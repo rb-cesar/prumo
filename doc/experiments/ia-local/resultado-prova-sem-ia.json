@@ -1,0 +1,91 @@
+{
+  "modelo": "sem-ia",
+  "conjunto": "prova",
+  "frasesCertas": "27/30",
+  "errosPorCampo": {
+    "valor": 4,
+    "acao-sobrando": 2,
+    "envelope": 2
+  },
+  "valoresInventados": 0,
+  "segundosPorFrase": 0,
+  "tokensDeSaidaPorSegundo": null,
+  "tokensDeSaidaPorFrase": 0,
+  "tokensDeEntrada": 0,
+  "falhas": [
+    {
+      "frase": "fui num show e gastei 220",
+      "erros": ["valor", "acao-sobrando"],
+      "resposta": [
+        {
+          "tipo": "gasto",
+          "valor": null,
+          "envelope": "Lazer",
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        },
+        {
+          "tipo": "gasto",
+          "valor": 220,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "gastei 23,90 na padaria e 14,50 num café",
+      "erros": ["valor", "envelope", "acao-sobrando"],
+      "resposta": [
+        {
+          "tipo": "gasto",
+          "valor": 23,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        },
+        {
+          "tipo": "gasto",
+          "valor": 90,
+          "envelope": "Mercado",
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        },
+        {
+          "tipo": "gasto",
+          "valor": 14,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        },
+        {
+          "tipo": "gasto",
+          "valor": 50,
+          "envelope": "Restaurantes",
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "gastei mil e duzentos no conserto do carro",
+      "erros": ["valor"],
+      "resposta": [
+        {
+          "tipo": "gasto",
+          "valor": null,
+          "envelope": "Transporte",
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    }
+  ]
+}

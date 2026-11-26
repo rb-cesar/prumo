@@ -1,0 +1,69 @@
+{
+  "modelo": "qwen3.5:0.8b + regras",
+  "conjunto": "prova2",
+  "frasesCertas": "18/20",
+  "errosPorCampo": {
+    "valor": 1,
+    "tipo": 1,
+    "envelope": 1
+  },
+  "valoresInventados": 0,
+  "segundosPorFrase": 0.37,
+  "tokensDeSaidaPorSegundo": 220,
+  "tokensDeSaidaPorFrase": 65,
+  "tokensDeEntrada": 995,
+  "falhas": [
+    {
+      "frase": "caiu o salário, 6200, e separei 600 pra reserva",
+      "erros": ["valor"],
+      "resposta": [
+        {
+          "tipo": "entrada",
+          "valor": null,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        },
+        {
+          "tipo": "aporte",
+          "valor": 600,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": "Reserva de emergência"
+        }
+      ]
+    },
+    {
+      "frase": "gastei 40 no cinema, 25 de uber e preciso ligar pro contador segunda",
+      "erros": ["tipo", "envelope"],
+      "resposta": [
+        {
+          "tipo": "gasto",
+          "valor": 40,
+          "envelope": "Lazer",
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        },
+        {
+          "tipo": "pendencia",
+          "valor": 25,
+          "envelope": null,
+          "direcao": "pagar",
+          "quando": null,
+          "meta": null
+        },
+        {
+          "tipo": "pendencia",
+          "valor": null,
+          "envelope": null,
+          "direcao": null,
+          "quando": "segunda",
+          "meta": null
+        }
+      ]
+    }
+  ]
+}
