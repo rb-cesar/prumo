@@ -9,6 +9,7 @@ import {
   type TransactionsData,
 } from "../../data/transactions";
 import { createFixedClock } from "../../infra/clock";
+import { createAppActions } from "../../shared/actions/app-actions";
 import { Envelope } from "../../shared/finance/domain/envelope";
 import { Transaction } from "../../shared/finance/domain/transaction";
 import { Task } from "../../shared/tasks/domain/task";
@@ -37,10 +38,12 @@ function createWrapper() {
 
 function renderModel(transactions: TransactionsData, tasks: TasksData = createFakeTasksData()) {
   let nextId = 1;
+  const clock = createFixedClock(today);
   const deps: MoneyModelDeps = {
+    actions: createAppActions({ transactions, clock }),
     tasks,
     transactions,
-    clock: createFixedClock(today),
+    clock,
     generateId: () => `new-${nextId++}`,
   };
   return renderHook(() => useMoneyModel(deps), { wrapper: createWrapper() });

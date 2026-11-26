@@ -6,6 +6,7 @@ import { createFakeGoalsData } from "../../data/goals";
 import { createFakeTasksData } from "../../data/tasks";
 import { createFakeTransactionsData } from "../../data/transactions";
 import { createFixedClock } from "../../infra/clock";
+import { createAppActions } from "../../shared/actions/app-actions";
 import { Goal } from "../../shared/goals/domain/goal";
 import { ServicesProvider } from "../../shared/services";
 import { GoalsPage } from "./goals-page";
@@ -30,7 +31,7 @@ const trip = Goal.fromRecord({
 
 function renderPage(seedGoals: Goal[] = []) {
   const transactions = createFakeTransactionsData();
-  const services = {
+  const fakes = {
     cycles: createFakeCyclesData(),
     goals: createFakeGoalsData(seedGoals),
     tasks: createFakeTasksData(),
@@ -38,6 +39,7 @@ function renderPage(seedGoals: Goal[] = []) {
     clock: createFixedClock(today),
     generateId: () => "new-id",
   };
+  const services = { ...fakes, actions: createAppActions(fakes) };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
