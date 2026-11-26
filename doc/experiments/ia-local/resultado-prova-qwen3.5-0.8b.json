@@ -1,0 +1,256 @@
+{
+  "modelo": "qwen3.5:0.8b",
+  "conjunto": "prova",
+  "frasesCertas": "16/30",
+  "errosPorCampo": {
+    "tipo": 6,
+    "envelope": 5,
+    "direcao": 1,
+    "quando": 5,
+    "valor": 1
+  },
+  "valoresInventados": 1,
+  "segundosPorFrase": 0.35,
+  "tokensDeSaidaPorSegundo": 220,
+  "tokensDeSaidaPorFrase": 61,
+  "tokensDeEntrada": 993,
+  "falhas": [
+    {
+      "frase": "coloquei 180 de gasolina no carro",
+      "erros": ["tipo"],
+      "resposta": [
+        {
+          "trecho": "coloca 180 de gasolina no carro",
+          "tipo": "aporte",
+          "valor": 180,
+          "envelope": "Transporte",
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "assinei um streaming de 55,90",
+      "erros": ["tipo", "envelope"],
+      "resposta": [
+        {
+          "trecho": "assinei um streaming de 55,90",
+          "tipo": "aporte",
+          "valor": 55.9,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": "Curso de inglês"
+        }
+      ]
+    },
+    {
+      "frase": "fui num show e gastei 220",
+      "erros": ["envelope"],
+      "resposta": [
+        {
+          "trecho": "fui num show e gastei 220",
+          "tipo": "gasto",
+          "valor": 220,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "recebi meu salário de 6200",
+      "erros": ["tipo"],
+      "resposta": [
+        {
+          "trecho": "recebi meu salário de 6200",
+          "tipo": "aporte",
+          "valor": 6200,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": "Curso de inglês"
+        }
+      ]
+    },
+    {
+      "frase": "a internet vence dia 29, são 119,90",
+      "erros": ["direcao"],
+      "resposta": [
+        {
+          "trecho": "a internet vence dia 29",
+          "tipo": "pendencia",
+          "valor": 119.9,
+          "envelope": null,
+          "direcao": null,
+          "quando": "dia 29",
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "tenho que marcar dentista semana que vem",
+      "erros": ["quando"],
+      "resposta": [
+        {
+          "trecho": "tenho que marcar dentista semana que vem",
+          "tipo": "pendencia",
+          "valor": null,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "lembrar de enviar os documentos pro contador amanhã",
+      "erros": ["quando"],
+      "resposta": [
+        {
+          "trecho": "lembrar de enviar os documentos pro contador amanhã",
+          "tipo": "pendencia",
+          "valor": null,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "cria uma tarefa pra revisar o orçamento até domingo",
+      "erros": ["quando"],
+      "resposta": [
+        {
+          "trecho": "cria uma tarefa pra revisar o orçamento até domingo",
+          "tipo": "pendencia",
+          "valor": null,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "quero juntar 5000 pra viajar até junho",
+      "erros": ["quando"],
+      "resposta": [
+        {
+          "trecho": "quero juntar 5000 pra viajar até junho",
+          "tipo": "meta",
+          "valor": 5000,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": "Viagem de julho"
+        }
+      ]
+    },
+    {
+      "frase": "cria uma meta de 4000 pra um notebook até fevereiro",
+      "erros": ["quando"],
+      "resposta": [
+        {
+          "trecho": "criar uma meta de 4000 pra um notebook",
+          "tipo": "meta",
+          "valor": 4000,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": "Notebook novo"
+        }
+      ]
+    },
+    {
+      "frase": "recebi 800 do freela e já guardei 300 na viagem",
+      "erros": ["tipo"],
+      "resposta": [
+        {
+          "trecho": "recebi 800 do freela",
+          "tipo": "aporte",
+          "valor": 800,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": "Viagem de julho"
+        },
+        {
+          "trecho": "guardei 300 na viagem",
+          "tipo": "aporte",
+          "valor": 300,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": "Viagem de julho"
+        }
+      ]
+    },
+    {
+      "frase": "uber de 27, delivery de 92 e tenho que buscar a encomenda amanhã",
+      "erros": ["tipo", "envelope"],
+      "resposta": [
+        {
+          "trecho": "Uber de 27",
+          "tipo": "aporte",
+          "valor": 27,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": "Viagem de julho"
+        },
+        {
+          "trecho": "Delivery de 92",
+          "tipo": "aporte",
+          "valor": 92,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": "Curso de inglês"
+        },
+        {
+          "trecho": "tenho que buscar a encomenda amanhã",
+          "tipo": "pendencia",
+          "valor": null,
+          "envelope": null,
+          "direcao": null,
+          "quando": "amanhã",
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "gastei no mercado hoje",
+      "erros": ["valor"],
+      "resposta": [
+        {
+          "trecho": "gastei no mercado hoje",
+          "tipo": "gasto",
+          "valor": 0,
+          "envelope": "Mercado",
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "gastei mil e duzentos no conserto do carro",
+      "erros": ["envelope"],
+      "resposta": [
+        {
+          "trecho": "gastei mil e duzentos no conserto do carro",
+          "tipo": "gasto",
+          "valor": 1200,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    }
+  ]
+}

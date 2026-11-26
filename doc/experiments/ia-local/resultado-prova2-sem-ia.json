@@ -1,0 +1,39 @@
+{
+  "modelo": "sem-ia",
+  "conjunto": "prova2",
+  "frasesCertas": "19/20",
+  "errosPorCampo": {
+    "tipo": 1,
+    "direcao": 1,
+    "quando": 1
+  },
+  "valoresInventados": 0,
+  "segundosPorFrase": 0,
+  "tokensDeSaidaPorSegundo": null,
+  "tokensDeSaidaPorFrase": 0,
+  "tokensDeEntrada": 0,
+  "falhas": [
+    {
+      "frase": "comprei pão por 8 e marquei de pagar o dentista de 120 na quinta",
+      "erros": ["tipo", "direcao", "quando"],
+      "resposta": [
+        {
+          "tipo": "gasto",
+          "valor": 8,
+          "envelope": "Mercado",
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        },
+        {
+          "tipo": "gasto",
+          "valor": 120,
+          "envelope": "Saúde",
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    }
+  ]
+}

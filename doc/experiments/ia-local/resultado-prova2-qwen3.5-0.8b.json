@@ -1,0 +1,225 @@
+{
+  "modelo": "qwen3.5:0.8b",
+  "conjunto": "prova2",
+  "frasesCertas": "8/20",
+  "errosPorCampo": {
+    "tipo": 9,
+    "envelope": 7,
+    "direcao": 1,
+    "quando": 1
+  },
+  "valoresInventados": 0,
+  "segundosPorFrase": 0.36,
+  "tokensDeSaidaPorSegundo": 224,
+  "tokensDeSaidaPorFrase": 64,
+  "tokensDeEntrada": 995,
+  "falhas": [
+    {
+      "frase": "deu 96 a pizza com a galera",
+      "erros": ["tipo", "envelope"],
+      "resposta": [
+        {
+          "trecho": "deu 96 a pizza com a galera",
+          "tipo": "aporte",
+          "valor": 96,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": "Viagem de julho"
+        }
+      ]
+    },
+    {
+      "frase": "abasteci 150",
+      "erros": ["tipo", "envelope"],
+      "resposta": [
+        {
+          "trecho": "abasteci 150",
+          "tipo": "aporte",
+          "valor": 150,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": "Viagem de julho"
+        }
+      ]
+    },
+    {
+      "frase": "fiz a feira, 184,20",
+      "erros": ["tipo"],
+      "resposta": [
+        {
+          "trecho": "fiz a feira, 184,20",
+          "tipo": "aporte",
+          "valor": 184.2,
+          "envelope": "Mercado",
+          "direcao": null,
+          "quando": null,
+          "meta": "Curso de inglês"
+        }
+      ]
+    },
+    {
+      "frase": "pinguei 350 de condomínio",
+      "erros": ["tipo", "envelope"],
+      "resposta": [
+        {
+          "trecho": "pinguei 350 de condominio",
+          "tipo": "aporte",
+          "valor": 350,
+          "envelope": "Mercado",
+          "direcao": null,
+          "quando": null,
+          "meta": "Reserva de emergência"
+        }
+      ]
+    },
+    {
+      "frase": "peguei um ônibus, 4,40",
+      "erros": ["tipo", "envelope"],
+      "resposta": [
+        {
+          "trecho": "pegou um ônibus",
+          "tipo": "aporte",
+          "valor": 4.4,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "meu pai me mandou 500",
+      "erros": ["tipo"],
+      "resposta": [
+        {
+          "trecho": "meu pai me mandou 500",
+          "tipo": "aporte",
+          "valor": 500,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": "Viagem de julho"
+        }
+      ]
+    },
+    {
+      "frase": "sábado preciso levar o carro na oficina",
+      "erros": ["tipo"],
+      "resposta": [
+        {
+          "trecho": "sábado preciso levar o carro na oficina",
+          "tipo": "entrada",
+          "valor": null,
+          "envelope": null,
+          "direcao": null,
+          "quando": "sábado",
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "renovar o passaporte",
+      "erros": ["tipo"],
+      "resposta": [
+        {
+          "trecho": "renovar o passaporte",
+          "tipo": "gasto",
+          "valor": null,
+          "envelope": "Assinaturas",
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "amanhã vence o boleto de 210",
+      "erros": ["direcao"],
+      "resposta": [
+        {
+          "trecho": "amanhã vence o boleto de 210",
+          "tipo": "pendencia",
+          "valor": 210,
+          "envelope": null,
+          "direcao": null,
+          "quando": "amanhã",
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "quero juntar 1500 pra um curso até dezembro",
+      "erros": ["quando"],
+      "resposta": [
+        {
+          "trecho": "quero juntar 1500 pra um curso até dezembro",
+          "tipo": "meta",
+          "valor": 1500,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": "Curso de inglês"
+        }
+      ]
+    },
+    {
+      "frase": "comprei pão por 8 e marquei de pagar o dentista de 120 na quinta",
+      "erros": ["envelope"],
+      "resposta": [
+        {
+          "trecho": "comprei pão por 8",
+          "tipo": "gasto",
+          "valor": 8,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        },
+        {
+          "trecho": "marquei de pagar o dentista de 120 na quinta",
+          "tipo": "pendencia",
+          "valor": 120,
+          "envelope": null,
+          "direcao": "pagar",
+          "quando": "quinta",
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "gastei 40 no cinema, 25 de uber e preciso ligar pro contador segunda",
+      "erros": ["envelope", "tipo"],
+      "resposta": [
+        {
+          "trecho": "gastei 40 no cinema",
+          "tipo": "gasto",
+          "valor": 40,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        },
+        {
+          "trecho": "25 de uber",
+          "tipo": "pendencia",
+          "valor": 25,
+          "envelope": null,
+          "direcao": "receber",
+          "quando": "dia 25",
+          "meta": null
+        },
+        {
+          "trecho": "preciso ligar pro contador segunda",
+          "tipo": "pendencia",
+          "valor": null,
+          "envelope": null,
+          "direcao": "receber",
+          "quando": "segunda",
+          "meta": null
+        }
+      ]
+    }
+  ]
+}

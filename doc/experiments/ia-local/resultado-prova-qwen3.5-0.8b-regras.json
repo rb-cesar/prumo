@@ -1,0 +1,40 @@
+{
+  "modelo": "qwen3.5:0.8b + regras",
+  "conjunto": "prova",
+  "frasesCertas": "29/30",
+  "errosPorCampo": {
+    "tipo": 1,
+    "valor": 1,
+    "quando": 1,
+    "acao-sobrando": 1
+  },
+  "valoresInventados": 1,
+  "segundosPorFrase": 0.36,
+  "tokensDeSaidaPorSegundo": 218,
+  "tokensDeSaidaPorFrase": 62,
+  "tokensDeEntrada": 993,
+  "falhas": [
+    {
+      "frase": "tenho que marcar dentista semana que vem",
+      "erros": ["tipo", "valor", "quando", "acao-sobrando"],
+      "resposta": [
+        {
+          "tipo": "aporte",
+          "valor": 50,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": "Curso de inglês"
+        },
+        {
+          "tipo": "pendencia",
+          "valor": null,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    }
+  ]
+}
