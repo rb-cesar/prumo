@@ -3,6 +3,8 @@ import { useState } from "react";
 import { type TasksData, tasksKeys } from "../../data/tasks";
 import { type TransactionsData, transactionsKeys } from "../../data/transactions";
 import type { Clock } from "../../infra/clock";
+import type { AppActions } from "../../shared/actions/app-actions";
+import type { CreateExpense } from "../../shared/actions/finance-actions";
 import { describeMonth, monthName } from "../../shared/day-labels";
 import {
   FinanceRuleViolation,
@@ -24,6 +26,7 @@ import { useCompleteTask } from "../../shared/tasks/use-complete-task";
 import { type PayableRowView, Payables } from "./domain";
 
 export type MoneyModelDeps = {
+  actions: AppActions;
   tasks: TasksData;
   transactions: TransactionsData;
   clock: Clock;
@@ -59,9 +62,13 @@ export type NewTransactionForm = {
 
 export type SaveResult =
   | { ok: true }
-  | { ok: false; reason: FinanceRuleViolationReason | "amount-not-a-number" };
+  | {
+      ok: false;
+      reason: FinanceRuleViolationReason | CreateExpense["reason"] | "amount-not-a-number";
+    };
 
 export function useMoneyModel({
+  actions: appActions,
   tasks: tasksData,
   transactions: transactionsData,
   clock,
@@ -88,6 +95,11 @@ export function useMoneyModel({
   const saveTransaction = useMutation({
     mutationFn: (transaction: Transaction) => transactionsData.saveTransaction(transaction),
     onSuccess: refreshFinance,
+  });
+  const createExpense = useMutation({
+    mutationFn: (parameters: CreateExpense["parameters"]) =>
+      appActions.finance.run("createExpense", parameters),
+    onSuccess: (result) => (result.ok ? refreshFinance() : undefined),
   });
   const removeTransaction = useMutation({
     mutationFn: (transactionId: string) => transactionsData.removeTransaction(transactionId),
@@ -153,7 +165,16 @@ export function useMoneyModel({
       async addTransaction(form: NewTransactionForm): Promise<SaveResult> {
         const amountInCents = Money.parse(form.amountText)?.cents ?? null;
         if (amountInCents === null) return { ok: false, reason: "amount-not-a-number" };
-        const chosenEnvelopeId = form.envelopeId === "" ? null : form.envelopeId;
+        if (form.kind === "expense") {
+          const result = await createExpense.mutateAsync({
+            id: generateId(),
+            amountInCents,
+            description: form.description,
+            envelopeId: form.envelopeId === "" ? null : form.envelopeId,
+          });
+          return result.ok ? { ok: true } : { ok: false, reason: result.reason };
+        }
+        // A receita ainda é criada aqui; ganha a action dela depois (ADR 0004).
         try {
           const transaction = Transaction.create({
             id: generateId(),
@@ -161,7 +182,7 @@ export function useMoneyModel({
             amountInCents,
             date: today,
             description: form.description,
-            envelopeId: form.kind === "expense" ? chosenEnvelopeId : null,
+            envelopeId: null,
           });
           await saveTransaction.mutateAsync(transaction);
           return { ok: true };

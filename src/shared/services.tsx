@@ -4,10 +4,12 @@ import type { GoalsData } from "../data/goals";
 import type { TasksData } from "../data/tasks";
 import type { TransactionsData } from "../data/transactions";
 import type { Clock } from "../infra/clock";
+import type { AppActions } from "./actions/app-actions";
 import type { IdGenerator } from "./ids";
 
 /** O mundo real, criado uma vez no `main.tsx`. Os testes entregam um fake no mesmo ponto. */
 export type Services = {
+  actions: AppActions;
   cycles: CyclesData;
   goals: GoalsData;
   tasks: TasksData;

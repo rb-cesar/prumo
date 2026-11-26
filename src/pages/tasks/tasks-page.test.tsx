@@ -6,6 +6,7 @@ import { createFakeGoalsData } from "../../data/goals";
 import { createFakeTasksData } from "../../data/tasks";
 import { createFakeTransactionsData } from "../../data/transactions";
 import { createFixedClock } from "../../infra/clock";
+import { createAppActions } from "../../shared/actions/app-actions";
 import { Envelope } from "../../shared/finance/domain/envelope";
 import { ServicesProvider } from "../../shared/services";
 import { Cycle } from "../../shared/tasks/domain/cycle";
@@ -26,7 +27,7 @@ const groceries = Envelope.fromRecord({
 function renderPage(seed: Task[] = []) {
   const tasks = createFakeTasksData(seed);
   const transactions = createFakeTransactionsData({ envelopes: [groceries] });
-  const services = {
+  const fakes = {
     cycles: createFakeCyclesData(),
     goals: createFakeGoalsData(),
     tasks,
@@ -34,6 +35,7 @@ function renderPage(seed: Task[] = []) {
     clock: createFixedClock(today),
     generateId: () => "new-id",
   };
+  const services = { ...fakes, actions: createAppActions(fakes) };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>

@@ -13,6 +13,7 @@ import { createSqliteTransactionsData } from "./data/transactions";
 import { systemClock } from "./infra/clock";
 import { openDeviceDatabase } from "./infra/device-database";
 import { bundledMigrations, runMigrations } from "./infra/sqlite";
+import { createAppActions } from "./shared/actions/app-actions";
 import { generateId } from "./shared/ids";
 import { ServicesProvider } from "./shared/services";
 
@@ -22,11 +23,13 @@ async function start(rootElement: HTMLElement): Promise<void> {
   try {
     const database = await openDeviceDatabase();
     await runMigrations(database, bundledMigrations);
+    const transactions = createSqliteTransactionsData(database, systemClock);
     const services = {
+      actions: createAppActions({ transactions, clock: systemClock }),
       cycles: createSqliteCyclesData(database, systemClock),
       goals: createSqliteGoalsData(database, systemClock),
       tasks: createSqliteTasksData(database, systemClock),
-      transactions: createSqliteTransactionsData(database, systemClock),
+      transactions,
       clock: systemClock,
       generateId,
     };

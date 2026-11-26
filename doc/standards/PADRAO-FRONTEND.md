@@ -458,6 +458,7 @@ prumo/
    │  ├─ services.tsx                 createServices · ServicesProvider · useServices                     F1
    │  ├─ iso-date.ts · day-labels.ts · ids.ts   datas AAAA-MM-DD, nome de dia e de mês, geração de ids   F1
    │  ├─ icon.tsx · tab-bar.tsx       ícones e barra de abas                                              F2
+   │  ├─ actions/                     actions do app (ADR 0004, doc/design/actions.md): create-actions.ts · app-actions.ts · um arquivo por grupo
    │  ├─ tasks/
    │  │  ├─ domain/                   pasta: dois conceitos, uma classe por arquivo                       F1
    │  │  │  ├─ task.ts · task.test.ts       classe Task

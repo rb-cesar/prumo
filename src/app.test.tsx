@@ -7,13 +7,14 @@ import { createFakeGoalsData } from "./data/goals";
 import { createFakeTasksData } from "./data/tasks";
 import { createFakeTransactionsData } from "./data/transactions";
 import { createFixedClock } from "./infra/clock";
+import { createAppActions } from "./shared/actions/app-actions";
 import { ServicesProvider } from "./shared/services";
 
 afterEach(cleanup);
 
 describe("App", () => {
   it("abre na tela Hoje", () => {
-    const services = {
+    const fakes = {
       cycles: createFakeCyclesData(),
       goals: createFakeGoalsData(),
       tasks: createFakeTasksData(),
@@ -21,6 +22,7 @@ describe("App", () => {
       clock: createFixedClock("2026-11-13"),
       generateId: () => "id-1",
     };
+    const services = { ...fakes, actions: createAppActions(fakes) };
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
     render(
