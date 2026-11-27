@@ -74,6 +74,25 @@ describe.each(adapters)("TransactionsData (%s)", (_name, createAdapter) => {
     expect(stored.map((transaction) => transaction.description)).toEqual(["Mercado corrigido"]);
   });
 
+  it("grava vários lançamentos de uma vez", async () => {
+    const data = await createAdapter();
+
+    await data.saveTransactions([buyGroceries, receiveSalary]);
+
+    expect((await data.listTransactions()).map((transaction) => transaction.id).sort()).toEqual([
+      "tx-1",
+      "tx-2",
+    ]);
+  });
+
+  it("gravar uma lista vazia não faz nada", async () => {
+    const data = await createAdapter();
+
+    await data.saveTransactions([]);
+
+    expect(await data.listTransactions()).toEqual([]);
+  });
+
   it("não lista o lançamento removido", async () => {
     const data = await createAdapter();
     await data.saveTransaction(buyGroceries);
@@ -206,5 +225,20 @@ describe("TransactionsData (SQLite em memória): o que só o banco faz", () => {
     );
 
     await expect(insertExpenseWithoutEnvelope).rejects.toThrow();
+  });
+});
+
+describe("TransactionsData no SQLite: gravar vários", () => {
+  it("se um falhar, nenhum é gravado", async () => {
+    const database = await createTestDatabase();
+    await database.runScript(
+      "CREATE TRIGGER refuse_second BEFORE INSERT ON transactions WHEN NEW.id = 'tx-2' " +
+        "BEGIN SELECT RAISE(ABORT, 'recusado'); END",
+    );
+    const data = createSqliteTransactionsData(database, clock);
+
+    await expect(data.saveTransactions([buyGroceries, receiveSalary])).rejects.toThrow("recusado");
+
+    expect(await data.listTransactions()).toEqual([]);
   });
 });

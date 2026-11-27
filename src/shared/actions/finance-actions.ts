@@ -21,43 +21,72 @@ export type CreateExpense = {
   reason: FinanceRuleViolationReason | "envelope-not-found";
 };
 
+/** Vários gastos confirmados de uma vez: todos são gravados, ou nenhum (chat.md, BR-C02). */
+export type CreateExpenses = {
+  parameters: { expenses: CreateExpense["parameters"][] };
+  output: { transactionIds: string[] };
+  reason: CreateExpense["reason"];
+};
+
 export type FinanceActionMap = {
   createExpense: CreateExpense;
+  createExpenses: CreateExpenses;
 };
 
 /** O compilador obriga a lista a ter todos os nomes do mapa; o teste confere o cadastro de cada um. */
-const everyFinanceAction: Record<keyof FinanceActionMap, true> = { createExpense: true };
+const everyFinanceAction: Record<keyof FinanceActionMap, true> = {
+  createExpense: true,
+  createExpenses: true,
+};
 export const financeActionNames = Object.keys(everyFinanceAction) as (keyof FinanceActionMap)[];
 
 export type FinanceActionDeps = { transactions: TransactionsData; clock: Clock };
 
-/** Registra um gasto com a data de hoje (BR-F03). Falha de banco não vira resultado: é lançada. */
-function createExpenseHandler({
-  transactions,
-  clock,
-}: FinanceActionDeps): ActionHandler<CreateExpense> {
-  return async ({ id, amountInCents, description, envelopeId }) => {
-    let expense: Transaction;
-    try {
-      expense = Transaction.create({
-        id,
-        kind: "expense",
-        amountInCents,
-        date: clock.today(),
-        description,
-        envelopeId,
-      });
-    } catch (error) {
-      if (error instanceof FinanceRuleViolation) return { ok: false, reason: error.reason };
-      throw error;
-    }
+type BuiltExpenses =
+  | { ok: true; expenses: Transaction[] }
+  | { ok: false; reason: CreateExpense["reason"] };
 
-    const envelopes = await transactions.listEnvelopes();
-    const envelopeExists = envelopes.some((envelope) => envelope.id === expense.envelopeId);
-    if (!envelopeExists) return { ok: false, reason: "envelope-not-found" };
+/** Monta os gastos com a data de hoje (BR-F03) e confere todos antes de qualquer gravação. */
+async function buildExpenses(
+  { transactions, clock }: FinanceActionDeps,
+  requests: readonly CreateExpense["parameters"][],
+): Promise<BuiltExpenses> {
+  let expenses: Transaction[];
+  try {
+    expenses = requests.map((request) =>
+      Transaction.create({ ...request, kind: "expense", date: clock.today() }),
+    );
+  } catch (error) {
+    if (error instanceof FinanceRuleViolation) return { ok: false, reason: error.reason };
+    throw error;
+  }
 
-    await transactions.saveTransaction(expense);
-    return { ok: true, output: { transactionId: expense.id } };
+  const envelopes = await transactions.listEnvelopes();
+  const existingEnvelopeIds = new Set(envelopes.map((envelope) => envelope.id));
+  const everyEnvelopeExists = expenses.every(
+    (expense) => expense.envelopeId !== null && existingEnvelopeIds.has(expense.envelopeId),
+  );
+  if (!everyEnvelopeExists) return { ok: false, reason: "envelope-not-found" };
+
+  return { ok: true, expenses };
+}
+
+/** Registra um gasto. Falha de banco não vira resultado: é lançada. */
+function createExpenseHandler(deps: FinanceActionDeps): ActionHandler<CreateExpense> {
+  return async (request) => {
+    const built = await buildExpenses(deps, [request]);
+    if (!built.ok) return built;
+    await deps.transactions.saveTransactions(built.expenses);
+    return { ok: true, output: { transactionId: request.id } };
+  };
+}
+
+function createExpensesHandler(deps: FinanceActionDeps): ActionHandler<CreateExpenses> {
+  return async ({ expenses: requests }) => {
+    const built = await buildExpenses(deps, requests);
+    if (!built.ok) return built;
+    await deps.transactions.saveTransactions(built.expenses);
+    return { ok: true, output: { transactionIds: built.expenses.map((expense) => expense.id) } };
   };
 }
 
@@ -65,5 +94,6 @@ function createExpenseHandler({
 export function createFinanceActions(deps: FinanceActionDeps) {
   const financeActions = createActions<FinanceActionMap>();
   financeActions.register("createExpense", createExpenseHandler(deps));
+  financeActions.register("createExpenses", createExpensesHandler(deps));
   return financeActions;
 }

@@ -865,6 +865,315 @@
   border-radius: 0 0 3px 3px;
   background: var(--accent);
 }
+
+/* Chat: tela inteira, com cabeçalho e caixa de texto emoldurando a conversa */
+.chat-screen {
+  max-width: 480px;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.chat-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: calc(8px + var(--safe-area-inset-top, 0px)) 16px 8px 8px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.chat-back {
+  flex: none;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  color: var(--ink);
+}
+.chat-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 22px;
+  line-height: var(--size-touch);
+  letter-spacing: -0.02em;
+}
+.chat-feed {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-7);
+}
+.chat-feed > * {
+  flex: none;
+}
+.chat-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+.chat-example {
+  align-self: stretch;
+  min-height: var(--size-touch);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+}
+.chat-bubble {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+}
+.chat-plan-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.chat-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+}
+.chat-card[data-marked="true"] {
+  border-color: var(--steel);
+}
+.chat-card[data-blocked="true"] {
+  border-color: var(--neg);
+}
+.chat-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+.chat-mark {
+  flex: none;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  margin: -8px -4px 0 -8px;
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  color: var(--ink-3);
+}
+.chat-mark-box {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink-3);
+  border-radius: 8px;
+}
+.chat-mark input:checked + .chat-mark-box {
+  background: var(--steel);
+  border-color: var(--steel);
+  color: var(--bg);
+}
+.chat-mark input:disabled + .chat-mark-box {
+  border-color: transparent;
+}
+.chat-mark input:focus-visible + .chat-mark-box {
+  outline: 2px solid var(--steel);
+  outline-offset: 2px;
+}
+.chat-card-kind {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.chat-card-amount {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.chat-envelope {
+  min-height: var(--size-touch);
+}
+.chat-adjust {
+  align-self: flex-start;
+  min-height: var(--size-touch);
+  margin-bottom: -12px;
+}
+.chat-alert {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.chat-alert[data-tone="near"] {
+  background: var(--near-bg);
+  color: var(--near-ink);
+}
+.chat-alert[data-tone="neg"] {
+  background: var(--neg-bg);
+  color: var(--neg-ink);
+}
+.chat-saved {
+  display: flex;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  border-radius: var(--radius-card);
+  background: var(--pos-bg);
+  color: var(--pos-ink);
+}
+.chat-plan-actions {
+  flex: none;
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) 16px var(--space-5);
+}
+.chat-plan-actions .btn:disabled {
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+.chat-composer {
+  flex: none;
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-5) 16px calc(var(--space-5) + var(--safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+.chat-send {
+  flex: none;
+  width: var(--size-button);
+  min-height: var(--size-input);
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.chat-send:disabled {
+  background: var(--surface-2);
+  color: var(--ink-3);
+}
+
+/* Mais: o próprio botão estica para cima (chat.md, BR-C12) */
+.more {
+  position: relative;
+}
+.more-veil {
+  /* Sai da célula para cobrir a tela toda acima da barra: 16px e 6px são o respiro da .tabbar. */
+  position: absolute;
+  bottom: calc(100% + 6px);
+  right: -16px;
+  width: min(100vw, 480px);
+  height: 100vh;
+  border: 0;
+  padding: 0;
+  background: var(--overlay);
+  animation: more-veil-in 0.25s ease;
+}
+@keyframes more-veil-in {
+  from {
+    opacity: 0;
+  }
+}
+/* A cápsula fica presa na base da célula: crescer a altura só a faz subir. */
+.more-capsule {
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  width: 64px;
+  height: 56px;
+  margin-left: -32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 32px;
+  transition:
+    height 0.38s cubic-bezier(0.22, 1.2, 0.36, 1),
+    background-color 0.25s ease,
+    border-color 0.25s ease;
+}
+.more-capsule[data-open="true"] {
+  height: 184px;
+  background: var(--surface-2);
+  border-color: var(--line);
+  box-shadow: var(--shadow-toast);
+}
+.more-items {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+}
+.more-item {
+  height: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.22s ease,
+    transform 0.3s ease;
+}
+.more-capsule[data-open="true"] .more-item {
+  opacity: 1;
+  transform: none;
+}
+/* O de baixo aparece primeiro, como quem sai de dentro do botão. */
+.more-capsule[data-open="true"] .more-item:nth-last-child(1) {
+  transition-delay: 0.06s;
+}
+.more-capsule[data-open="true"] .more-item:nth-last-child(2) {
+  transition-delay: 0.13s;
+}
+.more-toggle {
+  flex: none;
+  width: 100%;
+}
+.more-toggle .icon {
+  transition: transform 0.3s ease;
+}
+.more-toggle[aria-expanded="true"] {
+  color: var(--ink);
+}
+.more-toggle[aria-expanded="true"] .icon {
+  transform: rotate(90deg);
+}
+.more-toggle[data-current="true"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.more-capsule[data-open="false"] .more-toggle[data-current="true"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 22px;
+  height: 3px;
+  margin-left: -11px;
+  border-radius: 0 0 3px 3px;
+  background: var(--accent);
+}
 .toast {
   background: var(--ink);
   color: var(--bg);

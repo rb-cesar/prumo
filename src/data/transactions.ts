@@ -9,6 +9,8 @@ export type TransactionsData = {
   listEnvelopes(): Promise<Envelope[]>;
   listTransactions(): Promise<Transaction[]>;
   saveTransaction(transaction: Transaction): Promise<void>;
+  /** Grava vários de uma vez: todos ou nenhum (chat.md, BR-C02). */
+  saveTransactions(transactions: readonly Transaction[]): Promise<void>;
   /** Apaga marcando `deletedAt`, para a exclusão poder viajar numa sincronização futura. */
   removeTransaction(transactionId: string): Promise<void>;
   /** Apaga os lançamentos que uma pendência gerou ao ser concluída (ao reabri-la). */
@@ -74,6 +76,38 @@ export function createSqliteTransactionsData(
   database: SqlDatabase,
   clock: Clock,
 ): TransactionsData {
+  /** Um comando só para todas as linhas: o SQLite grava todas ou nenhuma. */
+  async function insertOrReplace(transactions: readonly Transaction[]): Promise<void> {
+    if (transactions.length === 0) return;
+    const updatedAt = clock.now().toISOString();
+    const rowPlaceholders = transactions.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)").join(", ");
+    const parameters = transactions.flatMap((transaction) => {
+      const record = transaction.toRecord();
+      return [
+        record.id,
+        record.kind,
+        record.amountInCents,
+        record.date,
+        record.description,
+        record.envelopeId,
+        record.taskId,
+        record.goalId,
+        updatedAt,
+      ];
+    });
+    await database.run(
+      `INSERT INTO transactions (id, kind, amount_in_cents, date, description, envelope_id,
+                                 task_id, goal_id, updated_at, deleted_at)
+       VALUES ${rowPlaceholders}
+       ON CONFLICT (id) DO UPDATE SET
+         kind = excluded.kind, amount_in_cents = excluded.amount_in_cents, date = excluded.date,
+         description = excluded.description, envelope_id = excluded.envelope_id,
+         task_id = excluded.task_id, goal_id = excluded.goal_id,
+         updated_at = excluded.updated_at, deleted_at = NULL`,
+      parameters,
+    );
+  }
+
   return {
     async listEnvelopes() {
       const rows = await database.queryAll<unknown>(
@@ -92,29 +126,10 @@ export function createSqliteTransactionsData(
     },
 
     async saveTransaction(transaction) {
-      const record = transaction.toRecord();
-      await database.run(
-        `INSERT INTO transactions (id, kind, amount_in_cents, date, description, envelope_id,
-                                   task_id, goal_id, updated_at, deleted_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
-         ON CONFLICT (id) DO UPDATE SET
-           kind = excluded.kind, amount_in_cents = excluded.amount_in_cents, date = excluded.date,
-           description = excluded.description, envelope_id = excluded.envelope_id,
-           task_id = excluded.task_id, goal_id = excluded.goal_id,
-           updated_at = excluded.updated_at, deleted_at = NULL`,
-        [
-          record.id,
-          record.kind,
-          record.amountInCents,
-          record.date,
-          record.description,
-          record.envelopeId,
-          record.taskId,
-          record.goalId,
-          clock.now().toISOString(),
-        ],
-      );
+      await insertOrReplace([transaction]);
     },
+
+    saveTransactions: insertOrReplace,
 
     async removeTransactionsOfTask(taskId) {
       const removedAt = clock.now().toISOString();
@@ -179,6 +194,9 @@ export function createFakeTransactionsData(seed: FakeTransactionsSeed = {}): Tra
     },
     async saveTransaction(transaction) {
       transactionsById.set(transaction.id, transaction);
+    },
+    async saveTransactions(transactions) {
+      for (const transaction of transactions) transactionsById.set(transaction.id, transaction);
     },
     async removeTransaction(transactionId) {
       transactionsById.delete(transactionId);

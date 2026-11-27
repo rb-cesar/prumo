@@ -4,6 +4,7 @@ import type { GoalsData } from "../data/goals";
 import type { TasksData } from "../data/tasks";
 import type { TransactionsData } from "../data/transactions";
 import type { Clock } from "../infra/clock";
+import type { PlanDrafter } from "../infra/plan-drafter";
 import type { AppActions } from "./actions/app-actions";
 import type { IdGenerator } from "./ids";
 
@@ -12,6 +13,7 @@ export type Services = {
   actions: AppActions;
   cycles: CyclesData;
   goals: GoalsData;
+  planDrafter: PlanDrafter;
   tasks: TasksData;
   transactions: TransactionsData;
   clock: Clock;
