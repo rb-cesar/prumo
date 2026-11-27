@@ -94,6 +94,13 @@ type PlanDrafter = {
 - Na primeira versão nascem só o contrato, o **falso** (para testes, inclusive com respostas ruins) e
   **um motor real**. Os outros só quando forem usados.
 
+**Primeira etapa (só gastos):** o contrato leva apenas `phrase`, `today` e `envelopeNames`; `goalNames` e
+`currentDraft` entram com o aporte e com a correção por conversa. O motor real é provisório e feito de
+regras de texto (`infra/rules-plan-drafter.ts`). As conferências que não podem depender do motor (outro
+dia na frase, valor que ficou de fora) são do código, em `pages/chat/domain/`. Gravar tudo ou nada já
+existe para lançamentos (`createExpenses`, um comando SQL só); a transação que junta pendências e metas
+continua pendente. Ainda não há eventos: nada precisou reagir.
+
 ## O que precisa ser construído
 
 - **Gravar tudo ou nada:** hoje cada adaptador grava um item por vez. O plano precisa de uma transação

@@ -12,6 +12,7 @@ import { createSqliteTasksData } from "./data/tasks";
 import { createSqliteTransactionsData } from "./data/transactions";
 import { systemClock } from "./infra/clock";
 import { openDeviceDatabase } from "./infra/device-database";
+import { createRulesPlanDrafter } from "./infra/rules-plan-drafter";
 import { bundledMigrations, runMigrations } from "./infra/sqlite";
 import { createAppActions } from "./shared/actions/app-actions";
 import { generateId } from "./shared/ids";
@@ -28,6 +29,7 @@ async function start(rootElement: HTMLElement): Promise<void> {
       actions: createAppActions({ transactions, clock: systemClock }),
       cycles: createSqliteCyclesData(database, systemClock),
       goals: createSqliteGoalsData(database, systemClock),
+      planDrafter: createRulesPlanDrafter(),
       tasks: createSqliteTasksData(database, systemClock),
       transactions,
       clock: systemClock,

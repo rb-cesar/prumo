@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import { parsePlanDraft } from "./plan-drafter";
+import { createRulesPlanDrafter } from "./rules-plan-drafter";
+
+const envelopeNames = [
+  "Moradia",
+  "Mercado",
+  "Transporte",
+  "Lazer",
+  "Saúde",
+  "Assinaturas",
+  "Restaurantes",
+];
+
+/** Cada gasto como "descrição | centavos | envelope"; o que ele não sabe fazer, como "?: trecho". */
+async function understand(phrase: string): Promise<string[]> {
+  const response = await createRulesPlanDrafter().draftPlan({
+    phrase,
+    today: "2026-11-13",
+    envelopeNames,
+  });
+  const draft = parsePlanDraft(response);
+  if (draft === null) throw new Error("rascunho fora do formato");
+  return draft.items.map((item) =>
+    item.action === "unsupported"
+      ? `?: ${item.sourceText}`
+      : `${item.description} | ${item.amountInCents} | ${item.envelopeName}`,
+  );
+}
+
+describe("motor provisório de regras", () => {
+  it.each([
+    ["paguei 45 no mercado", ["Mercado | 4500 | Mercado"]],
+    [
+      "gastei 15 num sorvete e 40 no cinema",
+      ["Sorvete | 1500 | Restaurantes", "Cinema | 4000 | Lazer"],
+    ],
+    [
+      "paguei 45 no mercado, 40 no cinema e 12 num negócio ali",
+      ["Mercado | 4500 | Mercado", "Cinema | 4000 | Lazer", "Negócio ali | 1200 | null"],
+    ],
+    ["Acabei de pagar um sorvete de R$15", ["Sorvete | 1500 | Restaurantes"]],
+    ["paguei a conta de luz de R$200 hoje", ["Conta de luz | 20000 | Moradia"]],
+    ["comprei pão e leite por 12,50", ["Pão e leite | 1250 | Mercado"]],
+    ["ontem gastei 30 reais na farmácia.", ["Farmácia | 3000 | Saúde"]],
+    ["uber 18", ["Uber | 1800 | Transporte"]],
+    ["almocei por 32", ["Almoço | 3200 | Restaurantes"]],
+    ["paguei a luz", ["Luz | null | Moradia"]],
+    ["comprei 2 camisas por 90", ["2 camisas | 9000 | null"]],
+    ["paguei 1.200,00 de aluguel", ["Aluguel | 120000 | Moradia"]],
+  ])("entende '%s'", async (phrase, expected) => {
+    expect(await understand(phrase)).toEqual(expected);
+  });
+
+  it.each([
+    "me lembra da academia toda segunda",
+    "recebi 500 de um freela",
+    "preciso pagar 80 da internet",
+    "guarda 200 na viagem",
+    "na verdade foi 54",
+    "quanto gastei esse mês?",
+    "bom dia",
+  ])("diz que não sabe fazer '%s'", async (phrase) => {
+    expect(await understand(phrase)).toEqual([`?: ${phrase}`]);
+  });
+
+  it("separa o gasto do que não sabe fazer", async () => {
+    expect(await understand("paguei 45 no mercado e preciso ligar pro banco")).toEqual([
+      "Mercado | 4500 | Mercado",
+      "?: preciso ligar pro banco",
+    ]);
+  });
+
+  it("não escolhe valor quando há dois candidatos e nenhum é claro", async () => {
+    expect(await understand("gastei 2 de 30 na feira")).toEqual([
+      expect.stringContaining("| null | Mercado"),
+    ]);
+  });
+});

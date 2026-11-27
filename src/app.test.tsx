@@ -7,6 +7,7 @@ import { createFakeGoalsData } from "./data/goals";
 import { createFakeTasksData } from "./data/tasks";
 import { createFakeTransactionsData } from "./data/transactions";
 import { createFixedClock } from "./infra/clock";
+import { createFakePlanDrafter } from "./infra/plan-drafter";
 import { createAppActions } from "./shared/actions/app-actions";
 import { ServicesProvider } from "./shared/services";
 
@@ -17,6 +18,7 @@ describe("App", () => {
     const fakes = {
       cycles: createFakeCyclesData(),
       goals: createFakeGoalsData(),
+      planDrafter: createFakePlanDrafter(),
       tasks: createFakeTasksData(),
       transactions: createFakeTransactionsData(),
       clock: createFixedClock("2026-11-13"),

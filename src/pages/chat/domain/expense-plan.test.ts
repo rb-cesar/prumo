@@ -1,0 +1,243 @@
+import { describe, expect, it } from "vitest";
+import { Envelope } from "../../../shared/finance/domain/envelope";
+import { Transaction } from "../../../shared/finance/domain/transaction";
+import type { PlanContext } from "./card-alerts";
+import { type DraftedExpense, ExpensePlan } from "./expense-plan";
+
+const today = "2026-11-13";
+
+const groceries = Envelope.fromRecord({
+  id: "groceries",
+  name: "Mercado",
+  budgetInCents: 100000,
+  isFixed: false,
+});
+const leisure = Envelope.fromRecord({
+  id: "leisure",
+  name: "Lazer",
+  budgetInCents: 10000,
+  isFixed: false,
+});
+
+function contextWith(change: Partial<PlanContext> = {}): PlanContext {
+  return {
+    envelopes: [groceries, leisure],
+    transactions: [],
+    openingBalanceInCents: null,
+    today,
+    ...change,
+  };
+}
+
+function drafted(change: Partial<DraftedExpense> = {}): DraftedExpense {
+  return {
+    id: "a",
+    sourceText: "paguei 45 no mercado",
+    description: "Mercado",
+    amountInCents: 4500,
+    envelopeName: "Mercado",
+    ...change,
+  };
+}
+
+const movie = (id: string, amountInCents: number) =>
+  drafted({
+    id,
+    description: "Cinema",
+    sourceText: "cinema",
+    envelopeName: "Lazer",
+    amountInCents,
+  });
+
+function planOf(expenses: DraftedExpense[], context = contextWith(), phrase = "") {
+  return ExpensePlan.empty().add(phrase, expenses, context);
+}
+
+const markedIds = (plan: ExpensePlan) => plan.confirmedExpenses().map((expense) => expense.id);
+
+describe("como o cartão nasce (BR-C04)", () => {
+  it("sem aviso, vem marcado, com o envelope sugerido", () => {
+    const context = contextWith();
+
+    const [card] = planOf([drafted()], context).toCardViews(context);
+
+    expect(card).toMatchObject({
+      isMarked: true,
+      isBlocked: false,
+      detailText: "Mercado (sugestão) · hoje",
+      formattedAmount: "R$ 45,00",
+      afterSavingText: "Depois de gravar: Mercado R$ 45 de R$ 1.000.",
+    });
+  });
+
+  it("acha o envelope sem ligar para acento e maiúscula", () => {
+    const plan = planOf([drafted({ envelopeName: "mercado" })]);
+
+    expect(plan.confirmedExpenses()).toEqual([
+      { id: "a", amountInCents: 4500, description: "Mercado", envelopeId: "groceries" },
+    ]);
+  });
+
+  it.each([
+    ["sem valor", { amountInCents: null }, "Falta resolver: informe o valor."],
+    ["sem descrição", { description: "" }, "Falta resolver: escreva uma descrição."],
+    ["sem envelope", { envelopeName: null }, "Falta resolver: escolha o envelope."],
+    [
+      "com envelope que não existe",
+      { envelopeName: "Viagem" },
+      "Falta resolver: escolha o envelope.",
+    ],
+  ])("%s, vem bloqueado e desmarcado", (_name, change, blockingText) => {
+    const context = contextWith();
+
+    const [card] = planOf([drafted(change)], context).toCardViews(context);
+
+    expect(card).toMatchObject({ isMarked: false, isBlocked: true, blockingText });
+  });
+
+  it("não deixa marcar um cartão bloqueado", () => {
+    const context = contextWith();
+    const plan = planOf([drafted({ envelopeName: null })], context);
+
+    expect(plan.toggle("a", context).markedCount).toBe(0);
+  });
+
+  it("marca sozinho quando a pessoa resolve o que faltava e não sobra aviso", () => {
+    const context = contextWith();
+    const plan = planOf([drafted({ envelopeName: null })], context);
+
+    const solved = plan.change("a", { envelopeId: "groceries" }, context);
+
+    expect(markedIds(solved)).toEqual(["a"]);
+  });
+
+  it("não remarca um cartão que a pessoa desmarcou, quando ela o ajusta", () => {
+    const context = contextWith();
+    const plan = planOf([drafted()], context).toggle("a", context);
+
+    expect(plan.change("a", { description: "Feira" }, context).markedCount).toBe(0);
+  });
+});
+
+describe("avisos de atenção (BR-C03)", () => {
+  it("olham o conjunto: avisa no gasto que passa do limite junto com o anterior", () => {
+    const context = contextWith();
+
+    const plan = planOf([movie("a", 6000), movie("b", 5000)], context);
+
+    const [first, second] = plan.toCardViews(context);
+    expect(first).toMatchObject({ isMarked: true, attentionTexts: [] });
+    expect(second).toMatchObject({
+      isMarked: false,
+      attentionTexts: ["Com este gasto, Lazer vai a R$ 110,00 de R$ 100,00, acima do limite."],
+    });
+  });
+
+  it("deixa marcar mesmo com o aviso, e continua marcado", () => {
+    const context = contextWith();
+    const plan = planOf([movie("a", 6000), movie("b", 5000)], context);
+
+    expect(markedIds(plan.toggle("b", context))).toEqual(["a", "b"]);
+  });
+
+  it("desmarca com destaque o cartão marcado que ganha um aviso novo", () => {
+    const context = contextWith();
+    const plan = planOf([movie("a", 6000), movie("b", 3000)], context);
+
+    const changed = plan.change("a", { amountText: "80" }, context);
+
+    const [first, second] = changed.toCardViews(context);
+    expect(first).toMatchObject({ isMarked: true, wasUnmarkedByNewAlert: false });
+    expect(second).toMatchObject({ isMarked: false, wasUnmarkedByNewAlert: true });
+  });
+
+  it("avisa quando o saldo ficaria negativo, se o saldo inicial foi informado", () => {
+    const context = contextWith({ openingBalanceInCents: 1000 });
+
+    const [card] = planOf([drafted()], context).toCardViews(context);
+
+    expect(card?.attentionTexts).toEqual(["O saldo em conta ficaria negativo: −R$ 35,00."]);
+  });
+
+  it("não fala de saldo enquanto o saldo inicial não foi informado", () => {
+    const context = contextWith();
+
+    expect(planOf([drafted()], context).toCardViews(context)[0]?.attentionTexts).toEqual([]);
+  });
+
+  it("avisa de um gasto igual já gravado hoje", () => {
+    const context = contextWith({
+      transactions: [
+        Transaction.create({
+          id: "old",
+          kind: "expense",
+          amountInCents: 4500,
+          date: today,
+          description: "Feira",
+          envelopeId: "groceries",
+        }),
+      ],
+    });
+
+    const [card] = planOf([drafted()], context).toCardViews(context);
+
+    expect(card).toMatchObject({
+      isMarked: false,
+      attentionTexts: ["Já há um gasto de hoje com este valor neste envelope."],
+    });
+  });
+
+  const said = (id: string, sourceText: string, amountInCents: number) => ({
+    ...movie(id, amountInCents),
+    sourceText,
+  });
+
+  it.each([
+    ["o outro dia vale para os gastos ditos depois", ["ontem gastei 20", "10 num café"], []],
+    ["não vale para o que foi dito antes", ["gastei 20", "ontem gastei 10"], ["a"]],
+    ["deixa de valer quando a pessoa fala em hoje", ["ontem gastei 20", "hoje gastei 10"], ["b"]],
+  ])("%s", (_name, [firstSaid = "", secondSaid = ""], expectedMarked) => {
+    const context = contextWith();
+
+    const plan = planOf(
+      [said("a", firstSaid, 2000), said("b", secondSaid, 1000)],
+      context,
+      `${firstSaid} e ${secondSaid}`,
+    );
+
+    expect(markedIds(plan)).toEqual(expectedMarked);
+  });
+
+  it("avisa em todos quando o motor não diz de qual gasto era o outro dia", () => {
+    const context = contextWith();
+
+    const plan = planOf([drafted(), movie("b", 2000)], context, "ontem: mercado e cinema");
+
+    expect(plan.markedCount).toBe(0);
+  });
+});
+
+describe("confirmar", () => {
+  it("leva só os cartões marcados", () => {
+    const context = contextWith();
+    const plan = planOf([drafted(), movie("b", 2000)], context).toggle("a", context);
+
+    expect(markedIds(plan)).toEqual(["b"]);
+  });
+
+  it("uma frase nova acrescenta cartões sem desfazer o que já estava marcado ou não", () => {
+    const context = contextWith();
+    const plan = planOf([drafted()], context).toggle("a", context);
+
+    const withMore = plan.add("20 no cinema", [movie("b", 2000)], context);
+
+    expect(withMore.size).toBe(2);
+    expect(markedIds(withMore)).toEqual(["b"]);
+  });
+
+  it("aponta o valor dito que não entrou em cartão nenhum", () => {
+    const plan = planOf([drafted()]);
+
+    expect(plan.amountsLeftOut([4500, 4500, 1200])).toEqual([4500, 1200]);
+  });
+});

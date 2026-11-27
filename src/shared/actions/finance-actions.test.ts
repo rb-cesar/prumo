@@ -74,13 +74,40 @@ describe("createExpense", () => {
   it("falha do banco não vira resultado: o erro continua sendo lançado", async () => {
     const transactions: TransactionsData = {
       ...createFakeTransactionsData({ envelopes: [groceries] }),
-      saveTransaction: async () => {
+      saveTransactions: async () => {
         throw new Error("banco indisponível");
       },
     };
     const { actions } = setUp(transactions);
 
     await expect(actions.run("createExpense", buyIceCream)).rejects.toThrow("banco indisponível");
+  });
+});
+
+describe("createExpenses", () => {
+  const goToTheMovies = { ...buyIceCream, id: "tx-2", description: "Cinema" };
+
+  it("grava todos os gastos pedidos", async () => {
+    const { actions, transactions } = setUp();
+
+    const result = await actions.run("createExpenses", { expenses: [buyIceCream, goToTheMovies] });
+
+    expect(result).toEqual({ ok: true, output: { transactionIds: ["tx-1", "tx-2"] } });
+    expect(await transactions.listTransactions()).toHaveLength(2);
+  });
+
+  it.each([
+    ["um deles não tem descrição", { description: " " }, "description-required"],
+    ["o envelope de um deles não existe", { envelopeId: "viagens" }, "envelope-not-found"],
+  ] as const)("não grava nenhum quando %s", async (_name, change, reason) => {
+    const { actions, transactions } = setUp();
+
+    const result = await actions.run("createExpenses", {
+      expenses: [buyIceCream, { ...goToTheMovies, ...change }],
+    });
+
+    expect(result).toEqual({ ok: false, reason });
+    expect(await transactions.listTransactions()).toEqual([]);
   });
 });
 

@@ -6,6 +6,7 @@ import { createFakeGoalsData } from "../../data/goals";
 import { createFakeTasksData } from "../../data/tasks";
 import { createFakeTransactionsData } from "../../data/transactions";
 import { createFixedClock } from "../../infra/clock";
+import { createFakePlanDrafter } from "../../infra/plan-drafter";
 import { createAppActions } from "../../shared/actions/app-actions";
 import { Goal } from "../../shared/goals/domain/goal";
 import { ServicesProvider } from "../../shared/services";
@@ -34,6 +35,7 @@ function renderPage(seedGoals: Goal[] = []) {
   const fakes = {
     cycles: createFakeCyclesData(),
     goals: createFakeGoalsData(seedGoals),
+    planDrafter: createFakePlanDrafter(),
     tasks: createFakeTasksData(),
     transactions,
     clock: createFixedClock(today),

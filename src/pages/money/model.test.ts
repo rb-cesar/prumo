@@ -61,6 +61,7 @@ function createFailingTransactionsData(): TransactionsData {
     listEnvelopes: fail,
     listTransactions: fail,
     saveTransaction: fail,
+    saveTransactions: fail,
     removeTransaction: fail,
     removeTransactionsOfTask: fail,
     getOpeningBalanceInCents: fail,

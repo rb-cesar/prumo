@@ -1,6 +1,6 @@
 # Chat com IA (ainda sem fatia)
 
-**Status: decisões aceitas pelo dono do produto em 2026-11-26. Há pontos em aberto, no fim. Nada foi implementado.** Não há desenho no artefato publicado. A parte técnica está no ADR 0004 (proposta).
+**Status: decisões aceitas pelo dono do produto em 2026-11-26. Há pontos em aberto, no fim. A primeira etapa (só gastos, com motor provisório de regras) está no código, ainda sem teste no celular.** O desenho aprovado está no canvas "Prumo · Chat com IA" (cópia em `doc/design/chat-canvas/`), não no artefato "Prumo". A parte técnica está no ADR 0004 (proposta).
 
 ## Requisito de desenvolvimento (dono do produto, 2026-11-26)
 
@@ -12,7 +12,7 @@ A pessoa pede em linguagem comum, **sem sair do Prumo**, o que quer registrar. O
 
 ## Conceitos
 
-- **Chat:** aberto por um botão dentro do app, não por uma aba nova.
+- **Chat:** aberto por um botão na barra de baixo; ocupa a tela inteira, por cima das telas do app (BR-C12).
 - **Plano:** a resposta a um pedido, com **um cartão por ação**.
 - **Alerta:** um aviso no cartão, gerado pelo **código do app** (não pela IA), a partir do plano, das regras e do que está gravado.
 
@@ -92,6 +92,15 @@ A pessoa pede em linguagem comum, **sem sair do Prumo**, o que quer registrar. O
 - **Sugestão não é alerta:** sem outro problema, o cartão vem marcado (BR-C04).
 - Trocar uma opção refaz as validações e os alertas.
 - O que a pessoa já escolheu antes para a mesma coisa (por exemplo, "sorvete" em Lazer) pode virar a sugestão. Quem faz isso é o código, sem mandar o histórico à IA.
+
+### BR-C12 Como se chega ao chat e como se sai
+*Design aprovado pelo dono do produto em 2026-11-26.*
+- A barra de baixo tem **Hoje, Pendências, Finanças, Chat e Mais**. O **Chat** abre com **um toque só**: o dono quer que ele seja fácil de acessar.
+- Ao tocar no **Mais**, **o próprio botão estica para cima**, com animação, e mostra **Histórico** e **Metas**. Ele fica destacado quando a pessoa está em uma dessas duas telas.
+- O botão **+** continua solto nas telas: adicionar leva **um toque só**.
+- Tocar fora, ou no "Mais" de novo, fecha.
+- O chat ocupa a **tela inteira**, sem a barra de baixo.
+- No alto há uma **barra de cabeçalho**, com fundo próprio, e uma **seta de voltar à esquerda** do título. Ela volta para a tela de onde a pessoa veio; o gesto de voltar do Android faz o mesmo.
 
 ## Em aberto
 
