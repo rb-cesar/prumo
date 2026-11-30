@@ -2,6 +2,7 @@ import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/inter";
 import "./styles/globals.css";
 import "./styles/components.css";
+import { Capacitor } from "@capacitor/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
@@ -10,13 +11,29 @@ import { createSqliteCyclesData } from "./data/cycles";
 import { createSqliteGoalsData } from "./data/goals";
 import { createSqliteTasksData } from "./data/tasks";
 import { createSqliteTransactionsData } from "./data/transactions";
+import { chooseChatEngine, DEVICE_MODEL_PATH } from "./infra/chat-engine";
 import { systemClock } from "./infra/clock";
 import { openDeviceDatabase } from "./infra/device-database";
+import { createLlamaEngine, loadLlamaFromPlugin } from "./infra/llama-engine";
+import { createModelPlanDrafter } from "./infra/model-plan-drafter";
+import type { PlanDrafter } from "./infra/plan-drafter";
 import { createRulesPlanDrafter } from "./infra/rules-plan-drafter";
 import { bundledMigrations, runMigrations } from "./infra/sqlite";
 import { createAppActions } from "./shared/actions/app-actions";
 import { generateId } from "./shared/ids";
 import { ServicesProvider } from "./shared/services";
+
+/** O modelo treinado só entra na APK de teste, gerada com VITE_CHAT_ENGINE=modelo. */
+function createChatPlanDrafter(): PlanDrafter {
+  const engine = chooseChatEngine({
+    requestedEngine: import.meta.env.VITE_CHAT_ENGINE,
+    platform: Capacitor.getPlatform(),
+  });
+  if (engine === "rules") return createRulesPlanDrafter();
+  return createModelPlanDrafter(
+    createLlamaEngine({ modelPath: DEVICE_MODEL_PATH, loadModel: loadLlamaFromPlugin }),
+  );
+}
 
 /** Único lugar que liga o mundo real: abre o banco, roda as migrações e entrega os serviços às telas. */
 async function start(rootElement: HTMLElement): Promise<void> {
@@ -29,7 +46,7 @@ async function start(rootElement: HTMLElement): Promise<void> {
       actions: createAppActions({ transactions, clock: systemClock }),
       cycles: createSqliteCyclesData(database, systemClock),
       goals: createSqliteGoalsData(database, systemClock),
-      planDrafter: createRulesPlanDrafter(),
+      planDrafter: createChatPlanDrafter(),
       tasks: createSqliteTasksData(database, systemClock),
       transactions,
       clock: systemClock,

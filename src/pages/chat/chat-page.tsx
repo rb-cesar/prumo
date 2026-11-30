@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import type { PlanDrafterEngine } from "../../infra/plan-drafter";
 import { Icon } from "../../shared/icon";
 import { useServices } from "../../shared/services";
 import { ChatHeader } from "./components/chat-header";
@@ -8,6 +9,14 @@ import { ExpenseCard } from "./components/expense-card";
 import { type ChatNotice, useChatModel } from "./model";
 
 const EXAMPLE_PHRASES = ["paguei 45 no mercado", "gastei 15 num sorvete e 40 no cinema"];
+
+const ENGINE_LABELS: Record<PlanDrafterEngine, string> = {
+  rules: "Motor provisório: só frases simples de gasto",
+  "trained-model": "IA em teste: modelo treinado no aparelho",
+};
+
+const replyTimeText = (seconds: number) =>
+  `IA em teste · respondeu em ${seconds.toFixed(1).replace(".", ",")} s`;
 
 const NOTICE_TEXTS: Record<ChatNotice, string> = {
   "drafter-failed": "Não consegui montar o plano. Nada foi gravado; tente de novo.",
@@ -43,6 +52,7 @@ export function ChatPage() {
   }
 
   const isReady = state.status === "ready";
+  const usesTrainedModel = state.status === "ready" && state.engine === "trained-model";
   const cardCount = state.status === "ready" ? state.cards.length : 0;
   const notice = state.status === "ready" ? state.notice : null;
   const feedRef = useFollowNewContent(cardCount, notice);
@@ -72,7 +82,7 @@ export function ChatPage() {
         {isEmpty ? (
           <div className="chat-welcome">
             <span className="chip" data-tone="near">
-              Motor provisório: só frases simples de gasto
+              {ENGINE_LABELS[state.status === "ready" ? state.engine : "rules"]}
             </span>
             <div className="empty">
               <strong>Diga o que você gastou</strong>
@@ -158,9 +168,22 @@ export function ChatPage() {
           </>
         ) : null}
 
+        {usesTrainedModel && state.isDrafting ? (
+          <p className="small muted" role="status">
+            Lendo a frase… a primeira pode demorar, porque o modelo ainda está sendo carregado.
+          </p>
+        ) : null}
+
+        {usesTrainedModel && state.lastReplySeconds !== null ? (
+          <p className="small muted">{replyTimeText(state.lastReplySeconds)}</p>
+        ) : null}
+
         {isReady && state.notice !== null ? (
           <p className="chat-alert" data-tone="neg" role="alert">
             {NOTICE_TEXTS[state.notice]}
+            {usesTrainedModel && state.drafterFailureReason !== null
+              ? ` Motivo (teste): ${state.drafterFailureReason}`
+              : null}
           </p>
         ) : null}
       </main>

@@ -173,6 +173,55 @@ describe("ChatPage", () => {
     expect(screen.getByRole("checkbox", { name: "Mercado" })).not.toBeNull();
   });
 
+  describe("mostra quem está respondendo", () => {
+    it("com as regras, diz que o motor é provisório e não fala em IA", async () => {
+      renderChat();
+      expect(await screen.findByText(/Motor provisório/)).not.toBeNull();
+
+      await send("paguei 45 no mercado");
+
+      await screen.findByRole("checkbox", { name: "Mercado" });
+      expect(screen.queryByText(/IA em teste/)).toBeNull();
+    });
+
+    it("com o modelo treinado, avisa antes e diz quanto a resposta demorou", async () => {
+      renderChat({ planDrafter: { ...createRulesPlanDrafter(), engine: "trained-model" } });
+      expect(await screen.findByText("IA em teste: modelo treinado no aparelho")).not.toBeNull();
+
+      await send("paguei 45 no mercado");
+
+      expect(await screen.findByText(/^IA em teste · respondeu em \d+,\d s$/)).not.toBeNull();
+    });
+
+    it("enquanto o modelo trabalha, diz que está lendo a frase", async () => {
+      const neverAnswers: PlanDrafter = {
+        engine: "trained-model",
+        draftPlan: () => new Promise(() => {}),
+      };
+      renderChat({ planDrafter: neverAnswers });
+
+      await send("paguei 45 no mercado");
+
+      expect(await screen.findByText(/Lendo a frase/)).not.toBeNull();
+    });
+
+    it("se o modelo falhar, mostra o motivo para o teste", async () => {
+      const brokenModel: PlanDrafter = {
+        engine: "trained-model",
+        draftPlan: async () => {
+          throw new Error("Failed to load model");
+        },
+      };
+      renderChat({ planDrafter: brokenModel });
+
+      await send("paguei 45 no mercado");
+
+      expect((await screen.findByRole("alert")).textContent).toContain(
+        "Motivo (teste): Failed to load model",
+      );
+    });
+  });
+
   it("a seta volta para a tela de onde a pessoa veio", async () => {
     renderChat({ openedFrom: "/money" });
 

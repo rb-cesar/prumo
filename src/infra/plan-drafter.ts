@@ -12,7 +12,11 @@ export type PlanDraftRequest = {
   envelopeNames: string[];
 };
 
+/** Quem interpreta a frase: a tela diz isso à pessoa. */
+export type PlanDrafterEngine = "rules" | "trained-model";
+
 export type PlanDrafter = {
+  engine: PlanDrafterEngine;
   /** A resposta não é confiável: passa por `parsePlanDraft` antes de virar plano. */
   draftPlan(request: PlanDraftRequest): Promise<unknown>;
 };
@@ -45,6 +49,7 @@ export function parsePlanDraft(response: unknown): PlanDraft | null {
 export function createFakePlanDrafter(response: unknown = { items: [] }) {
   const requests: PlanDraftRequest[] = [];
   return {
+    engine: "rules" as const,
     requests,
     async draftPlan(request: PlanDraftRequest): Promise<unknown> {
       requests.push(request);
