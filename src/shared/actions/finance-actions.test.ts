@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { createFakeTransactionsData, type TransactionsData } from "../../data/transactions";
+import { Envelope } from "../../domain/finance/envelope";
 import { createFixedClock } from "../../infra/clock";
-import { Envelope } from "../finance/domain/envelope";
+import {
+  createFakeTransactionsRepository,
+  type TransactionsRepository,
+} from "../../repositories/transactions";
 import { type CreateExpense, createFinanceActions, financeActionNames } from "./finance-actions";
 
 const today = "2026-11-13";
@@ -20,7 +23,9 @@ const buyIceCream: CreateExpense["parameters"] = {
 };
 
 function setUp(
-  transactions: TransactionsData = createFakeTransactionsData({ envelopes: [groceries] }),
+  transactions: TransactionsRepository = createFakeTransactionsRepository({
+    envelopes: [groceries],
+  }),
 ) {
   const actions = createFinanceActions({ transactions, clock: createFixedClock(today) });
   return { actions, transactions };
@@ -72,8 +77,8 @@ describe("createExpense", () => {
   });
 
   it("falha do banco não vira resultado: o erro continua sendo lançado", async () => {
-    const transactions: TransactionsData = {
-      ...createFakeTransactionsData({ envelopes: [groceries] }),
+    const transactions: TransactionsRepository = {
+      ...createFakeTransactionsRepository({ envelopes: [groceries] }),
       saveTransactions: async () => {
         throw new Error("banco indisponível");
       },

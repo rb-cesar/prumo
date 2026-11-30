@@ -1,4 +1,4 @@
-import type { TransactionRowView } from "../../../shared/finance/domain/ledger";
+import type { TransactionRowView } from "../../../shared/finance/transaction-row";
 import { Icon } from "../../../shared/icon";
 
 type TransactionRowProps = { row: TransactionRowView; onOpen: (transactionId: string) => void };

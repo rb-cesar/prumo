@@ -2,13 +2,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { App } from "./app";
-import { createFakeChatRequestsData } from "./data/chat-requests";
-import { createFakeCyclesData } from "./data/cycles";
-import { createFakeGoalsData } from "./data/goals";
-import { createFakeTasksData } from "./data/tasks";
-import { createFakeTransactionsData } from "./data/transactions";
 import { createFixedClock } from "./infra/clock";
 import { createFakePlanDrafter } from "./infra/plan-drafter";
+import { createFakeChatRequestsRepository } from "./repositories/chat-requests";
+import { createFakeCyclesRepository } from "./repositories/cycles";
+import { createFakeGoalsRepository } from "./repositories/goals";
+import { createFakeTasksRepository } from "./repositories/tasks";
+import { createFakeTransactionsRepository } from "./repositories/transactions";
 import { createAppActions } from "./shared/actions/app-actions";
 import { ServicesProvider } from "./shared/services";
 
@@ -17,12 +17,12 @@ afterEach(cleanup);
 describe("App", () => {
   it("abre na tela Hoje", () => {
     const fakes = {
-      cycles: createFakeCyclesData(),
-      goals: createFakeGoalsData(),
-      chatRequests: createFakeChatRequestsData(),
+      cycles: createFakeCyclesRepository(),
+      goals: createFakeGoalsRepository(),
+      chatRequests: createFakeChatRequestsRepository(),
       planDrafter: createFakePlanDrafter(),
-      tasks: createFakeTasksData(),
-      transactions: createFakeTransactionsData(),
+      tasks: createFakeTasksRepository(),
+      transactions: createFakeTransactionsRepository(),
       clock: createFixedClock("2026-11-13"),
       generateId: () => "id-1",
     };

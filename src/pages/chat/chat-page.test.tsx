@@ -2,16 +2,22 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
-import { type ChatRequestsData, createFakeChatRequestsData } from "../../data/chat-requests";
-import { createFakeCyclesData } from "../../data/cycles";
-import { createFakeGoalsData } from "../../data/goals";
-import { createFakeTasksData } from "../../data/tasks";
-import { createFakeTransactionsData, type TransactionsData } from "../../data/transactions";
+import { Envelope } from "../../domain/finance/envelope";
 import { createFixedClock } from "../../infra/clock";
 import { createFakePlanDrafter, type PlanDrafter } from "../../infra/plan-drafter";
 import { createRulesPlanDrafter } from "../../infra/rules-plan-drafter";
+import {
+  type ChatRequestsRepository,
+  createFakeChatRequestsRepository,
+} from "../../repositories/chat-requests";
+import { createFakeCyclesRepository } from "../../repositories/cycles";
+import { createFakeGoalsRepository } from "../../repositories/goals";
+import { createFakeTasksRepository } from "../../repositories/tasks";
+import {
+  createFakeTransactionsRepository,
+  type TransactionsRepository,
+} from "../../repositories/transactions";
 import { createAppActions } from "../../shared/actions/app-actions";
-import { Envelope } from "../../shared/finance/domain/envelope";
 import { ServicesProvider } from "../../shared/services";
 import { ChatPage } from "./chat-page";
 
@@ -26,19 +32,19 @@ const envelopes = [
 function renderChat(
   options: {
     planDrafter?: PlanDrafter;
-    transactions?: TransactionsData;
-    chatRequests?: ChatRequestsData;
+    transactions?: TransactionsRepository;
+    chatRequests?: ChatRequestsRepository;
     openedFrom?: string;
   } = {},
 ) {
-  const transactions = options.transactions ?? createFakeTransactionsData({ envelopes });
+  const transactions = options.transactions ?? createFakeTransactionsRepository({ envelopes });
   let nextId = 0;
   const fakes = {
-    chatRequests: options.chatRequests ?? createFakeChatRequestsData(),
-    cycles: createFakeCyclesData(),
-    goals: createFakeGoalsData(),
+    chatRequests: options.chatRequests ?? createFakeChatRequestsRepository(),
+    cycles: createFakeCyclesRepository(),
+    goals: createFakeGoalsRepository(),
     planDrafter: options.planDrafter ?? createRulesPlanDrafter(),
-    tasks: createFakeTasksData(),
+    tasks: createFakeTasksRepository(),
     transactions,
     clock: createFixedClock(today),
     generateId: () => {
@@ -72,7 +78,7 @@ async function send(phrase: string) {
   fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
 }
 
-const storedExpenses = async (transactions: TransactionsData) =>
+const storedExpenses = async (transactions: TransactionsRepository) =>
   (await transactions.listTransactions()).map((transaction) => transaction.toRecord());
 
 describe("ChatPage", () => {
@@ -165,8 +171,8 @@ describe("ChatPage", () => {
   });
 
   it("se a gravação falhar, avisa e mantém o plano", async () => {
-    const transactions: TransactionsData = {
-      ...createFakeTransactionsData({ envelopes }),
+    const transactions: TransactionsRepository = {
+      ...createFakeTransactionsRepository({ envelopes }),
       saveTransactions: async () => {
         throw new Error("banco indisponível");
       },
@@ -181,10 +187,10 @@ describe("ChatPage", () => {
   });
 
   describe("guarda o histórico dos pedidos", () => {
-    const recorded = (chatRequests: ChatRequestsData) => chatRequests.listRequests();
+    const recorded = (chatRequests: ChatRequestsRepository) => chatRequests.listRequests();
 
     it("ao enviar, guarda a frase e o que o motor respondeu, antes de qualquer confirmação", async () => {
-      const chatRequests = createFakeChatRequestsData();
+      const chatRequests = createFakeChatRequestsRepository();
       renderChat({ chatRequests });
 
       await send("paguei 45 no mercado");
@@ -204,7 +210,7 @@ describe("ChatPage", () => {
     });
 
     it("ao confirmar, anota como cada cartão ficou, inclusive o desmarcado", async () => {
-      const chatRequests = createFakeChatRequestsData();
+      const chatRequests = createFakeChatRequestsRepository();
       renderChat({ chatRequests });
       await send("paguei 45 no mercado e 40 no cinema");
 
@@ -222,7 +228,7 @@ describe("ChatPage", () => {
     });
 
     it("ao cancelar, anota que o plano foi cancelado", async () => {
-      const chatRequests = createFakeChatRequestsData();
+      const chatRequests = createFakeChatRequestsRepository();
       renderChat({ chatRequests });
       await send("paguei 45 no mercado");
 
@@ -233,7 +239,7 @@ describe("ChatPage", () => {
     });
 
     it("guarda também a frase que não virou cartão, como uma correção falada", async () => {
-      const chatRequests = createFakeChatRequestsData();
+      const chatRequests = createFakeChatRequestsRepository();
       renderChat({ chatRequests });
       await send("paguei 45 no mercado");
       await screen.findByRole("checkbox", { name: "Mercado" });
@@ -252,7 +258,7 @@ describe("ChatPage", () => {
     });
 
     it("se o motor falhar, guarda a frase e o motivo", async () => {
-      const chatRequests = createFakeChatRequestsData();
+      const chatRequests = createFakeChatRequestsRepository();
       const brokenModel: PlanDrafter = {
         engine: "trained-model",
         draftPlan: async () => {
@@ -270,7 +276,7 @@ describe("ChatPage", () => {
     });
 
     it("se a resposta vier fora do formato, guarda o que veio", async () => {
-      const chatRequests = createFakeChatRequestsData();
+      const chatRequests = createFakeChatRequestsRepository();
       const response = { items: [{ action: "apagarTudo" }] };
       renderChat({ chatRequests, planDrafter: createFakePlanDrafter(response) });
 
@@ -288,7 +294,7 @@ describe("ChatPage", () => {
       };
       const transactions = renderChat({
         chatRequests: {
-          ...createFakeChatRequestsData(),
+          ...createFakeChatRequestsRepository(),
           recordRequest: unavailable,
           recordReview: unavailable,
         },

@@ -1,4 +1,4 @@
-import type { HistoryScreenState } from "../model";
+import type { HistoryScreenState } from "../hooks/use-history-page";
 import { InsightCard } from "./insight-card";
 import { MonthlyChart } from "./monthly-chart";
 

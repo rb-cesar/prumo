@@ -4,6 +4,7 @@
  */
 
 import { z } from "zod";
+import type { PlanDrafterEngine } from "../domain/chat/chat-request";
 
 /** Tudo o que o motor recebe (chat.md, BR-C08): nada do que está gravado. */
 export type PlanDraftRequest = {
@@ -12,8 +13,8 @@ export type PlanDraftRequest = {
   envelopeNames: string[];
 };
 
-/** Quem interpreta a frase: a tela diz isso à pessoa. */
-export type PlanDrafterEngine = "rules" | "trained-model";
+/** A tela diz à pessoa quem interpretou a frase. */
+export type { PlanDrafterEngine };
 
 export type PlanDrafter = {
   engine: PlanDrafterEngine;

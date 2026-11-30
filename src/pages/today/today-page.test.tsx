@@ -1,19 +1,19 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { createFakeChatRequestsData } from "../../data/chat-requests";
-import { createFakeCyclesData } from "../../data/cycles";
-import { createFakeGoalsData } from "../../data/goals";
-import { createFakeTasksData } from "../../data/tasks";
-import { createFakeTransactionsData } from "../../data/transactions";
+import { Envelope } from "../../domain/finance/envelope";
+import { Transaction } from "../../domain/finance/transaction";
+import { Cycle } from "../../domain/tasks/cycle";
+import { Task } from "../../domain/tasks/task";
 import { createFixedClock } from "../../infra/clock";
 import { createFakePlanDrafter } from "../../infra/plan-drafter";
+import { createFakeChatRequestsRepository } from "../../repositories/chat-requests";
+import { createFakeCyclesRepository } from "../../repositories/cycles";
+import { createFakeGoalsRepository } from "../../repositories/goals";
+import { createFakeTasksRepository } from "../../repositories/tasks";
+import { createFakeTransactionsRepository } from "../../repositories/transactions";
 import { createAppActions } from "../../shared/actions/app-actions";
-import { Envelope } from "../../shared/finance/domain/envelope";
-import { Transaction } from "../../shared/finance/domain/transaction";
 import { ServicesProvider } from "../../shared/services";
-import { Cycle } from "../../shared/tasks/domain/cycle";
-import { Task } from "../../shared/tasks/domain/task";
 import { TodayPage } from "./today-page";
 
 afterEach(cleanup);
@@ -26,28 +26,28 @@ const groceries = Envelope.fromRecord({
   isFixed: false,
 });
 
-function renderPage(tasks: Task[] = [], cycles = createFakeCyclesData()) {
+function renderPage(tasks: Task[] = [], cycles = createFakeCyclesRepository()) {
   return renderPageWith({ tasks, cycles });
 }
 
 function renderPageWith({
   tasks = [],
-  cycles = createFakeCyclesData(),
-  transactions = createFakeTransactionsData({
+  cycles = createFakeCyclesRepository(),
+  transactions = createFakeTransactionsRepository({
     envelopes: [groceries],
     openingBalanceInCents: 0,
   }),
 }: {
   tasks?: Task[];
-  cycles?: ReturnType<typeof createFakeCyclesData>;
-  transactions?: ReturnType<typeof createFakeTransactionsData>;
+  cycles?: ReturnType<typeof createFakeCyclesRepository>;
+  transactions?: ReturnType<typeof createFakeTransactionsRepository>;
 }) {
   const fakes = {
     cycles,
-    goals: createFakeGoalsData(),
-    chatRequests: createFakeChatRequestsData(),
+    goals: createFakeGoalsRepository(),
+    chatRequests: createFakeChatRequestsRepository(),
     planDrafter: createFakePlanDrafter(),
-    tasks: createFakeTasksData(tasks),
+    tasks: createFakeTasksRepository(tasks),
     transactions,
     clock: createFixedClock(today),
     generateId: () => "new-id",
@@ -122,7 +122,7 @@ describe("TodayPage", () => {
     expect(screen.getByText("+R$ 800,00")).not.toBeNull();
   });
   it("mostra o gasto do dia a dia na semana contra o plano semanal", async () => {
-    const transactions = createFakeTransactionsData({
+    const transactions = createFakeTransactionsRepository({
       envelopes: [groceries],
       transactions: [
         Transaction.create({
@@ -144,7 +144,7 @@ describe("TodayPage", () => {
   });
 
   it("revisa o ciclo: pede pelo menos uma resposta, salva e troca o botão pelo aviso", async () => {
-    const cycles = createFakeCyclesData();
+    const cycles = createFakeCyclesRepository();
     renderPage([], cycles);
     fireEvent.click(await screen.findByRole("button", { name: "Fazer a revisão do ciclo" }));
     const sheet = await screen.findByRole("dialog", { name: "Revisão do ciclo 8 a 14 nov" });

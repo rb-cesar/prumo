@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { TaskFilter, TaskScope } from "../../domain/tasks/task-list";
 import { Icon } from "../../shared/icon";
 import { useServices } from "../../shared/services";
 import { CompleteTaskSheet } from "../../shared/tasks/complete-task-sheet";
@@ -6,8 +7,8 @@ import { AddTaskSheet } from "./components/add-task-sheet";
 import { Segmented } from "./components/segmented";
 import { TaskDetailSheet } from "./components/task-detail-sheet";
 import { TaskRow } from "./components/task-row";
-import { TaskDisplay, type TaskFilter, type TaskScope } from "./domain";
-import { useTasksModel } from "./model";
+import { useTasksPage } from "./hooks/use-tasks-page";
+import { TaskDisplay } from "./views/task-display";
 
 type OpenSheet = { kind: "add" } | { kind: "detail"; taskId: string } | null;
 
@@ -28,11 +29,11 @@ const FILTER_OPTIONS: Array<{ value: TaskFilter; label: string }> = [
 ];
 
 export function TasksPage() {
-  const model = useTasksModel(useServices());
+  const page = useTasksPage(useServices());
   const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
-  const { state, actions, controls } = model;
+  const { state, actions, controls } = page;
   const cycleLabel = state.status === "ready" ? state.cycleLabel : "";
-  const detailTask = openSheet?.kind === "detail" ? model.taskById(openSheet.taskId) : undefined;
+  const detailTask = openSheet?.kind === "detail" ? page.taskById(openSheet.taskId) : undefined;
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[480px] flex-col">
@@ -152,7 +153,7 @@ export function TasksPage() {
 
       {openSheet?.kind === "detail" && detailTask !== undefined ? (
         <TaskDetailSheet
-          detail={new TaskDisplay(detailTask).toDetailView(model.today)}
+          detail={new TaskDisplay(detailTask).toDetailView(page.today)}
           cycleLabel={cycleLabel}
           onChangeStage={(stage) => actions.moveToStage(detailTask.id, stage)}
           onPullToCycle={() => actions.pullToCycle(detailTask.id)}
@@ -163,12 +164,12 @@ export function TasksPage() {
       ) : null}
 
       {/* Por último de propósito: a folha de concluir abre por cima da de detalhes. */}
-      {model.completion.pending === null ? null : (
+      {page.completion.pending === null ? null : (
         <CompleteTaskSheet
-          pending={model.completion.pending}
-          today={model.today}
-          onChoose={model.completion.choose}
-          onCancel={model.completion.cancel}
+          pending={page.completion.pending}
+          today={page.today}
+          onChoose={page.completion.choose}
+          onCancel={page.completion.cancel}
         />
       )}
     </div>

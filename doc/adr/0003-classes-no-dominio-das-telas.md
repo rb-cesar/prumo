@@ -1,7 +1,7 @@
 # 0003 — Classes no domínio das telas
 
 - **Data:** 2026-11-24
-- **Status:** aceita
+- **Status:** aceita; o lugar das classes e o `index.ts` foram substituídos pelo ADR 0005
 - **Referências:** `doc/standards/PADRAO-NUCLEO.md` §3.6; `doc/standards/PADRAO-FRONTEND.md` §6.3 e §11.3
 
 ## Contexto
