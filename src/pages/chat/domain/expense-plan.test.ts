@@ -241,3 +241,26 @@ describe("confirmar", () => {
     expect(plan.amountsLeftOut([4500, 4500, 1200])).toEqual([4500, 1200]);
   });
 });
+
+describe("como os cartões ficaram, para o histórico", () => {
+  it("devolve os pedidos na ordem, com as correções e a marca de cada um", () => {
+    const context = contextWith();
+    const plan = planOf([drafted(), movie("b", 2000)], context)
+      .change("a", { description: " Feira ", amountText: "54,00", envelopeId: "leisure" }, context)
+      .toggle("b", context);
+
+    expect(plan.reviewedCards(["b", "a"], context)).toMatchObject([
+      { description: "Cinema", amountInCents: 2000, envelopeName: "Lazer", wasMarked: false },
+      { description: "Feira", amountInCents: 5400, envelopeName: "Lazer" },
+    ]);
+  });
+
+  it("o que a pessoa não preencheu fica em branco", () => {
+    const context = contextWith();
+    const plan = planOf([drafted({ amountInCents: null, envelopeName: null })], context);
+
+    expect(plan.reviewedCards(["a"], context)).toEqual([
+      { description: "Mercado", amountInCents: null, envelopeName: null, wasMarked: false },
+    ]);
+  });
+});

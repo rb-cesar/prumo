@@ -1,5 +1,6 @@
 /** O plano de gastos que a pessoa confere antes de gravar (chat.md, BR-C02, BR-C04 e BR-C11). */
 
+import type { ReviewedCard } from "../../../shared/chat/domain/chat-request";
 import { Money } from "../../../shared/finance/domain/money";
 import {
   type AttentionAlert,
@@ -287,6 +288,23 @@ export class ExpensePlan {
           amountInCents,
           description: card.description.trim(),
           envelopeId: card.envelopeId,
+        },
+      ];
+    });
+  }
+
+  /** Como os cartões indicados estão agora, na ordem pedida, marcados ou não. */
+  reviewedCards(cardIds: readonly string[], context: PlanContext): ReviewedCard[] {
+    return cardIds.flatMap((cardId) => {
+      const card = this.cards.find((candidate) => candidate.id === cardId);
+      if (card === undefined) return [];
+      const envelope = context.envelopes.find((candidate) => candidate.id === card.envelopeId);
+      return [
+        {
+          description: card.description.trim(),
+          amountInCents: amountInCentsOf(card),
+          envelopeName: envelope?.name ?? null,
+          wasMarked: card.isMarked,
         },
       ];
     });

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
+import { type ChatRequestsData, createFakeChatRequestsData } from "../../data/chat-requests";
 import { createFakeCyclesData } from "../../data/cycles";
 import { createFakeGoalsData } from "../../data/goals";
 import { createFakeTasksData } from "../../data/tasks";
@@ -23,11 +24,17 @@ const envelopes = [
 ];
 
 function renderChat(
-  options: { planDrafter?: PlanDrafter; transactions?: TransactionsData; openedFrom?: string } = {},
+  options: {
+    planDrafter?: PlanDrafter;
+    transactions?: TransactionsData;
+    chatRequests?: ChatRequestsData;
+    openedFrom?: string;
+  } = {},
 ) {
   const transactions = options.transactions ?? createFakeTransactionsData({ envelopes });
   let nextId = 0;
   const fakes = {
+    chatRequests: options.chatRequests ?? createFakeChatRequestsData(),
     cycles: createFakeCyclesData(),
     goals: createFakeGoalsData(),
     planDrafter: options.planDrafter ?? createRulesPlanDrafter(),
@@ -171,6 +178,128 @@ describe("ChatPage", () => {
 
     expect((await screen.findByRole("alert")).textContent).toContain("Nada foi gravado");
     expect(screen.getByRole("checkbox", { name: "Mercado" })).not.toBeNull();
+  });
+
+  describe("guarda o histórico dos pedidos", () => {
+    const recorded = (chatRequests: ChatRequestsData) => chatRequests.listRequests();
+
+    it("ao enviar, guarda a frase e o que o motor respondeu, antes de qualquer confirmação", async () => {
+      const chatRequests = createFakeChatRequestsData();
+      renderChat({ chatRequests });
+
+      await send("paguei 45 no mercado");
+      await screen.findByRole("checkbox", { name: "Mercado" });
+
+      expect(await recorded(chatRequests)).toMatchObject([
+        {
+          phrase: "paguei 45 no mercado",
+          sentOn: today,
+          engine: "rules",
+          envelopeNames: ["Mercado", "Lazer"],
+          reply: { items: [{ action: "createExpense", amountInCents: 4500 }] },
+          failure: null,
+          review: null,
+        },
+      ]);
+    });
+
+    it("ao confirmar, anota como cada cartão ficou, inclusive o desmarcado", async () => {
+      const chatRequests = createFakeChatRequestsData();
+      renderChat({ chatRequests });
+      await send("paguei 45 no mercado e 40 no cinema");
+
+      fireEvent.click(await screen.findByRole("checkbox", { name: "Cinema" }));
+      fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 2" }));
+      await screen.findByText("1 gasto gravado.");
+
+      expect((await recorded(chatRequests))[0]?.review).toEqual({
+        outcome: "confirmed",
+        cards: [
+          { description: "Mercado", amountInCents: 4500, envelopeName: "Mercado", wasMarked: true },
+          { description: "Cinema", amountInCents: 4000, envelopeName: "Lazer", wasMarked: false },
+        ],
+      });
+    });
+
+    it("ao cancelar, anota que o plano foi cancelado", async () => {
+      const chatRequests = createFakeChatRequestsData();
+      renderChat({ chatRequests });
+      await send("paguei 45 no mercado");
+
+      fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
+
+      await screen.findByText("Diga o que você gastou");
+      expect((await recorded(chatRequests))[0]?.review?.outcome).toBe("cancelled");
+    });
+
+    it("guarda também a frase que não virou cartão, como uma correção falada", async () => {
+      const chatRequests = createFakeChatRequestsData();
+      renderChat({ chatRequests });
+      await send("paguei 45 no mercado");
+      await screen.findByRole("checkbox", { name: "Mercado" });
+
+      fireEvent.change(screen.getByRole("textbox", { name: "Mensagem" }), {
+        target: { value: "na verdade foi 54" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+      await screen.findByRole("alert");
+      fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 1" }));
+      await screen.findByText("1 gasto gravado.");
+
+      const [first, correction] = await recorded(chatRequests);
+      expect(first?.review?.outcome).toBe("confirmed");
+      expect(correction).toMatchObject({ phrase: "na verdade foi 54", review: null });
+    });
+
+    it("se o motor falhar, guarda a frase e o motivo", async () => {
+      const chatRequests = createFakeChatRequestsData();
+      const brokenModel: PlanDrafter = {
+        engine: "trained-model",
+        draftPlan: async () => {
+          throw new Error("Failed to load model");
+        },
+      };
+      renderChat({ chatRequests, planDrafter: brokenModel });
+
+      await send("paguei 45 no mercado");
+      await screen.findByRole("alert");
+
+      expect(await recorded(chatRequests)).toMatchObject([
+        { phrase: "paguei 45 no mercado", reply: null, failure: "Failed to load model" },
+      ]);
+    });
+
+    it("se a resposta vier fora do formato, guarda o que veio", async () => {
+      const chatRequests = createFakeChatRequestsData();
+      const response = { items: [{ action: "apagarTudo" }] };
+      renderChat({ chatRequests, planDrafter: createFakePlanDrafter(response) });
+
+      await send("paguei 45 no mercado");
+      await screen.findByRole("alert");
+
+      expect(await recorded(chatRequests)).toMatchObject([
+        { reply: response, failure: "resposta fora do formato" },
+      ]);
+    });
+
+    it("se o histórico falhar, o chat monta o plano e grava os gastos do mesmo jeito", async () => {
+      const unavailable = async () => {
+        throw new Error("histórico indisponível");
+      };
+      const transactions = renderChat({
+        chatRequests: {
+          ...createFakeChatRequestsData(),
+          recordRequest: unavailable,
+          recordReview: unavailable,
+        },
+      });
+      await send("paguei 45 no mercado");
+
+      fireEvent.click(await screen.findByRole("button", { name: "Confirmar 1 de 1" }));
+
+      expect(await screen.findByText("1 gasto gravado.")).not.toBeNull();
+      expect(await storedExpenses(transactions)).toHaveLength(1);
+    });
   });
 
   describe("mostra quem está respondendo", () => {

@@ -7,6 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app";
+import { createSqliteChatRequestsData } from "./data/chat-requests";
 import { createSqliteCyclesData } from "./data/cycles";
 import { createSqliteGoalsData } from "./data/goals";
 import { createSqliteTasksData } from "./data/tasks";
@@ -44,6 +45,7 @@ async function start(rootElement: HTMLElement): Promise<void> {
     const transactions = createSqliteTransactionsData(database, systemClock);
     const services = {
       actions: createAppActions({ transactions, clock: systemClock }),
+      chatRequests: createSqliteChatRequestsData(database, systemClock),
       cycles: createSqliteCyclesData(database, systemClock),
       goals: createSqliteGoalsData(database, systemClock),
       planDrafter: createChatPlanDrafter(),

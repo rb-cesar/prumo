@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { createFakeChatRequestsData } from "../../data/chat-requests";
 import { createFakeCyclesData } from "../../data/cycles";
 import { createFakeGoalsData } from "../../data/goals";
 import { createFakeTasksData } from "../../data/tasks";
@@ -35,6 +36,7 @@ function renderPage(seedGoals: Goal[] = []) {
   const fakes = {
     cycles: createFakeCyclesData(),
     goals: createFakeGoalsData(seedGoals),
+    chatRequests: createFakeChatRequestsData(),
     planDrafter: createFakePlanDrafter(),
     tasks: createFakeTasksData(),
     transactions,

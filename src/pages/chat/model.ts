@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import type { ChatRequestsData } from "../../data/chat-requests";
 import { type TransactionsData, transactionsKeys } from "../../data/transactions";
 import type { Clock } from "../../infra/clock";
 import {
@@ -10,6 +11,7 @@ import {
 } from "../../infra/plan-drafter";
 import type { AppActions } from "../../shared/actions/app-actions";
 import type { CreateExpenses } from "../../shared/actions/finance-actions";
+import type { ChatReview } from "../../shared/chat/domain/chat-request";
 import { Money } from "../../shared/finance/domain/money";
 import { financeSnapshotQuery } from "../../shared/finance/finance-snapshot";
 import type { IdGenerator } from "../../shared/ids";
@@ -25,6 +27,7 @@ import {
 
 export type ChatModelDeps = {
   actions: AppActions;
+  chatRequests: ChatRequestsData;
   transactions: TransactionsData;
   planDrafter: PlanDrafter;
   clock: Clock;
@@ -61,8 +64,12 @@ export type ChatScreenState =
       isSaving: boolean;
     };
 
+/** Uma frase que virou cartões: liga o registro dela no histórico aos cartões do plano. */
+type PlannedRequest = { requestId: string; cardIds: string[] };
+
 type Conversation = {
   phrases: string[];
+  plannedRequests: PlannedRequest[];
   plan: ExpensePlan;
   writtenAmounts: number[];
   unsupportedPieces: string[];
@@ -72,6 +79,7 @@ type Conversation = {
 
 const emptyConversation: Conversation = {
   phrases: [],
+  plannedRequests: [],
   plan: ExpensePlan.empty(),
   writtenAmounts: [],
   unsupportedPieces: [],
@@ -100,8 +108,18 @@ function describeSaved(expenses: ConfirmedExpense[]): SavedExpensesView {
   };
 }
 
+/** O histórico serve para treinar depois: se não der para gravar nele, o chat segue. */
+async function keepInHistory(write: () => Promise<void>): Promise<void> {
+  try {
+    await write();
+  } catch (error) {
+    console.error(error);
+  }
+}
+
 export function useChatModel({
   actions: appActions,
+  chatRequests,
   transactions: transactionsData,
   planDrafter,
   clock,
@@ -117,17 +135,38 @@ export function useChatModel({
     financeQuery.data === undefined ? null : { ...financeQuery.data, today };
   const currentPlan = context === null ? conversation.plan : conversation.plan.settledWith(context);
 
+  /** Pede o rascunho ao motor e guarda no histórico a frase com o que voltou, mesmo se falhar. */
   const draftPlan = useMutation({
-    mutationFn: async (phrase: string): Promise<PlanDraft | null> => {
+    mutationFn: async (phrase: string) => {
       const envelopes = financeQuery.data?.envelopes ?? [];
+      const request = { phrase, today, envelopeNames: envelopes.map((envelope) => envelope.name) };
+      const requestId = generateId();
+      const remember = (reply: unknown, failure: string | null) =>
+        keepInHistory(() =>
+          chatRequests.recordRequest({
+            id: requestId,
+            phrase,
+            sentOn: today,
+            engine: planDrafter.engine,
+            envelopeNames: request.envelopeNames,
+            reply,
+            failure,
+            review: null,
+          }),
+        );
+
       const startedAt = performance.now();
-      const response = await planDrafter.draftPlan({
-        phrase,
-        today,
-        envelopeNames: envelopes.map((envelope) => envelope.name),
-      });
+      let response: unknown;
+      try {
+        response = await planDrafter.draftPlan(request);
+      } catch (error) {
+        await remember(null, error instanceof Error ? error.message : String(error));
+        throw error;
+      }
       setLastReplySeconds((performance.now() - startedAt) / 1000);
-      return parsePlanDraft(response);
+      const draft: PlanDraft | null = parsePlanDraft(response);
+      await remember(response, draft === null ? "resposta fora do formato" : null);
+      return { requestId, draft };
     },
   });
   const saveExpenses = useMutation({
@@ -139,7 +178,15 @@ export function useChatModel({
 
   const showNotice = (notice: ChatNotice) => setConversation((current) => ({ ...current, notice }));
 
-  function receive(phrase: string, draft: PlanDraft, planContext: PlanContext) {
+  /** Anota no histórico como os cartões de cada frase ficaram. */
+  function rememberReview(outcome: ChatReview["outcome"], planContext: PlanContext): void {
+    for (const { requestId, cardIds } of conversation.plannedRequests) {
+      const cards = currentPlan.reviewedCards(cardIds, planContext);
+      void keepInHistory(() => chatRequests.recordReview(requestId, { outcome, cards }));
+    }
+  }
+
+  function receive(requestId: string, phrase: string, draft: PlanDraft, planContext: PlanContext) {
     const drafted: DraftedExpense[] = draft.items.flatMap((item) =>
       item.action === "createExpense" ? [{ ...item, id: generateId() }] : [],
     );
@@ -154,8 +201,10 @@ export function useChatModel({
         return { ...emptyConversation, phrases: [phrase], unsupportedPieces: [phrase] };
       }
       const previous = hasPlan ? current : emptyConversation;
+      const cardIds = drafted.map((expense) => expense.id);
       return {
         phrases: [...previous.phrases, phrase],
+        plannedRequests: [...previous.plannedRequests, { requestId, cardIds }],
         plan: previous.plan.add(phrase, drafted, planContext),
         writtenAmounts: [
           ...previous.writtenAmounts,
@@ -202,12 +251,12 @@ export function useChatModel({
         const phrase = text.trim();
         if (phrase === "" || context === null || draftPlan.isPending) return false;
         try {
-          const draft = await draftPlan.mutateAsync(phrase);
+          const { requestId, draft } = await draftPlan.mutateAsync(phrase);
           if (draft === null) {
             showNotice("drafter-failed");
             return false;
           }
-          receive(phrase, draft, context);
+          receive(requestId, phrase, draft, context);
           return true;
         } catch (error) {
           console.error(error);
@@ -236,13 +285,17 @@ export function useChatModel({
         try {
           const result = await saveExpenses.mutateAsync({ expenses });
           if (!result.ok) return showNotice("not-saved");
+          if (context !== null) rememberReview("confirmed", context);
           setConversation({ ...emptyConversation, saved: describeSaved(expenses) });
         } catch (error) {
           console.error(error);
           showNotice("not-saved");
         }
       },
-      cancel: () => setConversation(emptyConversation),
+      cancel(): void {
+        if (context !== null) rememberReview("cancelled", context);
+        setConversation(emptyConversation);
+      },
     },
   };
 }
