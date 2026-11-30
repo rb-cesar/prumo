@@ -1,4 +1,4 @@
-import { createFinanceActions, type FinanceActionDeps } from "./finance-actions";
+import { createFinanceActions, type FinanceActionDeps } from "./finance/finance-actions";
 
 /** O que as actions do app usam. Cada grupo novo acrescenta o que precisar. */
 export type AppActionDeps = FinanceActionDeps;

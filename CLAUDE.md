@@ -39,6 +39,8 @@ a seção do porquê.
   `XPageDeps`); `components/` é da tela; `views/` prepara o que aparece, em TypeScript **sem React**.
 - **Regras em um lugar só:** `src/domain/<área>/`, mesmo que só uma tela use. Continuaria valendo sem a tela?
   É `domain/`. Só decide como aparece? É `views/`. `domain/` não importa telas, repositórios nem `infra/`.
+- **Actions** em `src/actions/`: a fábrica (`create-actions.ts`) e `app-actions.ts` na raiz; cada grupo em
+  `actions/<assunto>/`, com o teste (`doc/design/actions.md`).
 - A tela recebe dados por um repositório de `repositories/<assunto>.ts` (`XRepository`, com as versões SQLite e
   falsa); nunca há SQL na tela (§6.7).
 - Classe imutável para conceito com identidade e regra (converte com `fromRecord` e `toRecord`). Cálculo e

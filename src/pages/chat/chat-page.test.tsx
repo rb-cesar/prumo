@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
+import { createAppActions } from "../../actions/app-actions";
 import { Envelope } from "../../domain/finance/envelope";
 import { createFixedClock } from "../../infra/clock";
 import { createFakePlanDrafter, type PlanDrafter } from "../../infra/plan-drafter";
@@ -17,7 +18,6 @@ import {
   createFakeTransactionsRepository,
   type TransactionsRepository,
 } from "../../repositories/transactions";
-import { createAppActions } from "../../shared/actions/app-actions";
 import { ServicesProvider } from "../../shared/services";
 import { ChatPage } from "./chat-page";
 

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { createAppActions } from "../../actions/app-actions";
 import { Envelope } from "../../domain/finance/envelope";
 import { Cycle } from "../../domain/tasks/cycle";
 import { Task } from "../../domain/tasks/task";
@@ -11,7 +12,6 @@ import { createFakeCyclesRepository } from "../../repositories/cycles";
 import { createFakeGoalsRepository } from "../../repositories/goals";
 import { createFakeTasksRepository } from "../../repositories/tasks";
 import { createFakeTransactionsRepository } from "../../repositories/transactions";
-import { createAppActions } from "../../shared/actions/app-actions";
 import { ServicesProvider } from "../../shared/services";
 import { TasksPage } from "./tasks-page";
 
