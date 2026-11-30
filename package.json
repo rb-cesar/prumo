@@ -2,6 +2,7 @@
   "name": "prumo",
   "private": true,
   "version": "0.0.0",
+  "license": "GPL-3.0-only",
   "type": "module",
   "packageManager": "pnpm@10.28.0",
   "engines": {

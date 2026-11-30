@@ -67,3 +67,14 @@ gera um projeto que exige Java 21; o JDK 17 não serve.
 pnpm build && pnpm exec cap sync android   # copia dist/ para o projeto Android
 cd android && ./gradlew assembleDebug      # gera o APK de teste
 ```
+
+## Licença
+
+Copyright (C) 2026 rb-cesar
+
+O Prumo é software livre: você pode redistribuí-lo e modificá-lo nos termos da versão 3 da GNU General
+Public License (GPL-3.0-only). Ele é distribuído **sem nenhuma garantia**. O texto completo está em
+[LICENSE](LICENSE).
+
+Bibliotecas, fontes e modelos de terceiros continuam sob as próprias licenças. A licença do código não
+concede direito de usar o nome "Prumo" nem o ícone do app para identificar outro produto.
