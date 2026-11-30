@@ -7,7 +7,7 @@ import {
 import { Transaction } from "../../domain/finance/transaction";
 import type { Clock } from "../../infra/clock";
 import type { TransactionsRepository } from "../../repositories/transactions";
-import { type ActionHandler, createActions } from "./create-actions";
+import { type ActionHandler, createActions } from "../create-actions";
 
 export type CreateExpense = {
   parameters: {

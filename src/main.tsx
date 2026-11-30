@@ -6,6 +6,7 @@ import { Capacitor } from "@capacitor/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { createAppActions } from "./actions/app-actions";
 import { App } from "./app";
 import { chooseChatEngine, DEVICE_MODEL_PATH } from "./infra/chat-engine";
 import { systemClock } from "./infra/clock";
@@ -20,7 +21,6 @@ import { createSqliteCyclesRepository } from "./repositories/cycles";
 import { createSqliteGoalsRepository } from "./repositories/goals";
 import { createSqliteTasksRepository } from "./repositories/tasks";
 import { createSqliteTransactionsRepository } from "./repositories/transactions";
-import { createAppActions } from "./shared/actions/app-actions";
 import { generateId } from "./shared/ids";
 import { ServicesProvider } from "./shared/services";
 

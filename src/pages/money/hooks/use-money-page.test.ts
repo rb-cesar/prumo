@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
+import { createAppActions } from "../../../actions/app-actions";
 import { Envelope } from "../../../domain/finance/envelope";
 import { Transaction } from "../../../domain/finance/transaction";
 import { Task } from "../../../domain/tasks/task";
@@ -12,7 +13,6 @@ import {
   type FakeTransactionsSeed,
   type TransactionsRepository,
 } from "../../../repositories/transactions";
-import { createAppActions } from "../../../shared/actions/app-actions";
 import { type MoneyPageDeps, useMoneyPage } from "./use-money-page";
 
 const today = "2026-11-13";

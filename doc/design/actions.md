@@ -1,7 +1,7 @@
 # Actions: como funcionam
 
 **Status: aprovado pelo dono do produto e implementado em 2026-11-26.** Base: ADR 0004. O que vale é o
-código em `src/shared/actions/`.
+código em `src/actions/`.
 
 ## A ideia
 
@@ -13,10 +13,11 @@ As actions são agrupadas por assunto. **Cada grupo é uma instância própria**
 todas têm a mesma estrutura: `register`, `run` e `has`.
 
 ```
-shared/actions/
-  create-actions.ts     o mecanismo
-  finance-actions.ts    grupo de finanças: mapa de tipos, executores e cadastro
-  app-actions.ts        monta e reúne os grupos, sem misturá-los
+actions/
+  create-actions.ts       o mecanismo, com o teste ao lado
+  app-actions.ts          monta e reúne os grupos, sem misturá-los
+  finance/
+    finance-actions.ts    grupo de finanças: mapa de tipos, executores e cadastro, com o teste ao lado
 ```
 
 ## O caminho de um pedido
@@ -49,16 +50,17 @@ estar completa, e um teste confere se cada nome tem executor.
 3. Escreva os testes do executor e depois o executor.
 4. Cadastre na função que cria o grupo.
 
-**Grupo novo:** um arquivo `<assunto>-actions.ts` com a mesma forma, e uma linha em `app-actions.ts`.
-**Grupo grande** (perto de 300 linhas): vira subpasta, com o cadastro num arquivo e os executores em
-outros. As actions usam as regras de domínio e os dados; o domínio não conhece as actions.
+**Grupo novo:** uma pasta `actions/<assunto>/`, com `<assunto>-actions.ts` na mesma forma e o teste dele,
+e uma linha em `app-actions.ts`. **Grupo grande** (perto de 300 linhas): dentro da pasta, o cadastro fica
+num arquivo e os executores em outros. As actions usam as regras de domínio e os repositórios; o domínio
+não conhece as actions.
 
 ## A primeira: `createExpense`
 
 Registra um gasto com a data de hoje (BR-F03). Recebe o valor **em centavos** (ler "15,00" é papel de quem
 pede). O **id vem de quem pede**: repetir o pedido grava o mesmo registro, o que vai impedir o gasto em
 dobro no Confirmar do chat. Recusa envelope que não existe, regra nova (na tela é uma lista; a IA pode
-errar). A **receita** ainda é criada no model de Finanças.
+errar). A **receita** ainda é criada no hook da tela de Finanças.
 
 ## Ainda não existe
 

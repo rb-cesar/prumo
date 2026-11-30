@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import type { AppActions } from "../../../actions/app-actions";
+import type { CreateExpenses } from "../../../actions/finance/finance-actions";
 import type { PlanContext } from "../../../domain/chat/card-alerts";
 import type { ChatReview } from "../../../domain/chat/chat-request";
 import {
@@ -19,8 +21,6 @@ import {
 } from "../../../infra/plan-drafter";
 import type { ChatRequestsRepository } from "../../../repositories/chat-requests";
 import { type TransactionsRepository, transactionsKeys } from "../../../repositories/transactions";
-import type { AppActions } from "../../../shared/actions/app-actions";
-import type { CreateExpenses } from "../../../shared/actions/finance-actions";
 import { financeSnapshotQuery } from "../../../shared/finance/finance-snapshot";
 import type { IdGenerator } from "../../../shared/ids";
 import { ExpenseCards, type ExpenseCardView } from "../views/expense-cards";

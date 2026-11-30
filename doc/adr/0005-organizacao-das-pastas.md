@@ -8,10 +8,12 @@
 
 ```
 src/
+  actions/              os pedidos ao app
+    <assunto>/          um grupo de actions e o teste dele
   domain/<área>/        só regras, em um único lugar
   repositories/         guarda e busca, um arquivo por assunto
   infra/                parte técnica
-  shared/               actions e o que várias telas usam
+  shared/               o que várias telas usam
   pages/<tela>/
     <tela>-page.tsx     desenha a tela
     components/         pedaços visuais da tela
@@ -31,6 +33,9 @@ src/
 - **Repositórios:** `XRepository`, `createSqliteXRepository`, `createFakeXRepository` e as chaves das consultas,
   em `repositories/<assunto>.ts`.
 - **Hook da tela:** `useXPage`, com as dependências em `XPageDeps`.
+- **Actions:** na raiz de `actions/` ficam a fábrica de grupos (`create-actions.ts`), com o teste, e quem
+  reúne os grupos (`app-actions.ts`). Cada grupo tem a sua pasta, `actions/<assunto>/`, com
+  `<assunto>-actions.ts` e o teste.
 - **Classes** continuam como no ADR 0003, uma por conceito e um arquivo por classe.
 - **Sem `index.ts`** em `domain/` e `views/`: cada import aponta para o arquivo.
 - Uma pasta só existe quando há o que guardar nela. Os testes ficam ao lado do código.

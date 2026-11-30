@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import type { AppActions } from "../../../actions/app-actions";
+import type { CreateExpense } from "../../../actions/finance/finance-actions";
 import {
   FinanceRuleViolation,
   type FinanceRuleViolationReason,
@@ -10,8 +12,6 @@ import { Transaction } from "../../../domain/finance/transaction";
 import type { Clock } from "../../../infra/clock";
 import { type TasksRepository, tasksKeys } from "../../../repositories/tasks";
 import { type TransactionsRepository, transactionsKeys } from "../../../repositories/transactions";
-import type { AppActions } from "../../../shared/actions/app-actions";
-import type { CreateExpense } from "../../../shared/actions/finance-actions";
 import { describeMonth, monthName } from "../../../shared/day-labels";
 import { financeSnapshotQuery } from "../../../shared/finance/finance-snapshot";
 import type { TransactionRowView } from "../../../shared/finance/transaction-row";
