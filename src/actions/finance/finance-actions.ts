@@ -7,7 +7,7 @@ import {
 import { Transaction } from "../../domain/finance/transaction";
 import type { Clock } from "../../infra/clock";
 import type { TransactionsRepository } from "../../repositories/transactions";
-import { type ActionHandler, createActions } from "../create-actions";
+import { ActionGroup, type ActionHandler } from "../action-group";
 
 export type CreateExpense = {
   parameters: {
@@ -46,54 +46,58 @@ type BuiltExpenses =
   | { ok: true; expenses: Transaction[] }
   | { ok: false; reason: CreateExpense["reason"] };
 
-/** Monta os gastos com a data de hoje (BR-F03) e confere todos antes de qualquer gravação. */
-async function buildExpenses(
-  { transactions, clock }: FinanceActionDeps,
-  requests: readonly CreateExpense["parameters"][],
-): Promise<BuiltExpenses> {
-  let expenses: Transaction[];
-  try {
-    expenses = requests.map((request) =>
-      Transaction.create({ ...request, kind: "expense", date: clock.today() }),
-    );
-  } catch (error) {
-    if (error instanceof FinanceRuleViolation) return { ok: false, reason: error.reason };
-    throw error;
+/** O grupo já sai com todas as actions cadastradas. */
+export class FinanceActions extends ActionGroup<FinanceActionMap> {
+  private readonly deps: FinanceActionDeps;
+
+  constructor(deps: FinanceActionDeps) {
+    super();
+    this.deps = deps;
+    this.register("createExpense", (parameters) => this.createExpense(parameters));
+    this.register("createExpenses", (parameters) => this.createExpenses(parameters));
   }
 
-  const envelopes = await transactions.listEnvelopes();
-  const existingEnvelopeIds = new Set(envelopes.map((envelope) => envelope.id));
-  const everyEnvelopeExists = expenses.every(
-    (expense) => expense.envelopeId !== null && existingEnvelopeIds.has(expense.envelopeId),
-  );
-  if (!everyEnvelopeExists) return { ok: false, reason: "envelope-not-found" };
-
-  return { ok: true, expenses };
-}
-
-/** Registra um gasto. Falha de banco não vira resultado: é lançada. */
-function createExpenseHandler(deps: FinanceActionDeps): ActionHandler<CreateExpense> {
-  return async (request) => {
-    const built = await buildExpenses(deps, [request]);
+  /** Registra um gasto. Falha de banco não vira resultado: é lançada. */
+  private async createExpense(
+    request: CreateExpense["parameters"],
+  ): ReturnType<ActionHandler<CreateExpense>> {
+    const built = await this.buildExpenses([request]);
     if (!built.ok) return built;
-    await deps.transactions.saveTransactions(built.expenses);
+    await this.deps.transactions.saveTransactions(built.expenses);
     return { ok: true, output: { transactionId: request.id } };
-  };
-}
+  }
 
-function createExpensesHandler(deps: FinanceActionDeps): ActionHandler<CreateExpenses> {
-  return async ({ expenses: requests }) => {
-    const built = await buildExpenses(deps, requests);
+  private async createExpenses({
+    expenses: requests,
+  }: CreateExpenses["parameters"]): ReturnType<ActionHandler<CreateExpenses>> {
+    const built = await this.buildExpenses(requests);
     if (!built.ok) return built;
-    await deps.transactions.saveTransactions(built.expenses);
+    await this.deps.transactions.saveTransactions(built.expenses);
     return { ok: true, output: { transactionIds: built.expenses.map((expense) => expense.id) } };
-  };
-}
+  }
 
-/** O grupo já sai com todas as actions cadastradas. */
-export function createFinanceActions(deps: FinanceActionDeps) {
-  const financeActions = createActions<FinanceActionMap>();
-  financeActions.register("createExpense", createExpenseHandler(deps));
-  financeActions.register("createExpenses", createExpensesHandler(deps));
-  return financeActions;
+  /** Monta os gastos com a data de hoje (BR-F03) e confere todos antes de qualquer gravação. */
+  private async buildExpenses(
+    requests: readonly CreateExpense["parameters"][],
+  ): Promise<BuiltExpenses> {
+    const { transactions, clock } = this.deps;
+    let expenses: Transaction[];
+    try {
+      expenses = requests.map((request) =>
+        Transaction.create({ ...request, kind: "expense", date: clock.today() }),
+      );
+    } catch (error) {
+      if (error instanceof FinanceRuleViolation) return { ok: false, reason: error.reason };
+      throw error;
+    }
+
+    const envelopes = await transactions.listEnvelopes();
+    const existingEnvelopeIds = new Set(envelopes.map((envelope) => envelope.id));
+    const everyEnvelopeExists = expenses.every(
+      (expense) => expense.envelopeId !== null && existingEnvelopeIds.has(expense.envelopeId),
+    );
+    if (!everyEnvelopeExists) return { ok: false, reason: "envelope-not-found" };
+
+    return { ok: true, expenses };
+  }
 }
