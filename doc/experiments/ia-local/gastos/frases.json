@@ -1,0 +1,355 @@
+{
+  "leiaMe": "Prova só de gastos. 'gastos' é a lista de cartões que deveriam aparecer, na ordem; lista vazia = não é gasto. 'valor' em reais, null se não dá para saber. 'envelope' lista as respostas aceitas; null na lista = pode ficar sem palpite. 'ajuste' serve para acertar o avaliador e as instruções; 'prova' só mede; 'dono' são frases reais do dono do app, que nunca entram em exemplos nem em treino.",
+  "ajuste": [
+    {
+      "grupo": "ajuste",
+      "frase": "gastei 19 na papelaria",
+      "gastos": [{ "valor": 19, "envelope": [null] }]
+    },
+    {
+      "grupo": "ajuste",
+      "frase": "paguei 130 de gás de cozinha",
+      "gastos": [{ "valor": 130, "envelope": ["Moradia", "Mercado"] }]
+    },
+    {
+      "grupo": "ajuste",
+      "frase": "corrida de táxi, 31",
+      "gastos": [{ "valor": 31, "envelope": ["Transporte"] }]
+    },
+    {
+      "grupo": "ajuste",
+      "frase": "fui ao teatro",
+      "gastos": [{ "valor": null, "envelope": ["Lazer"] }]
+    },
+    {
+      "grupo": "ajuste",
+      "frase": "comprei vitamina por 48 e um suco por 9",
+      "gastos": [
+        { "valor": 48, "envelope": ["Saúde"] },
+        { "valor": 9, "envelope": ["Restaurantes", "Mercado"] }
+      ]
+    },
+    { "grupo": "ajuste", "frase": "tenho que pagar o seguro do carro", "gastos": [] },
+    { "grupo": "ajuste", "frase": "recebi 90 do Pedro", "gastos": [] },
+    {
+      "grupo": "ajuste",
+      "frase": "gastei vinte reais no estacionamento",
+      "gastos": [{ "valor": 20, "envelope": ["Transporte"] }]
+    },
+    {
+      "grupo": "ajuste",
+      "frase": "mandei 40 pro Marcos",
+      "gastos": [{ "valor": 40, "envelope": [null] }]
+    },
+    { "grupo": "ajuste", "frase": "bom dia", "gastos": [] }
+  ],
+  "prova": [
+    {
+      "grupo": "simples",
+      "frase": "paguei 52 no sacolão",
+      "gastos": [{ "valor": 52, "envelope": ["Mercado"] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "gastei 14 num pastel",
+      "gastos": [{ "valor": 14, "envelope": ["Restaurantes"] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "comprei um anti-inflamatório de 27,80",
+      "gastos": [{ "valor": 27.8, "envelope": ["Saúde"] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "paguei a conta de água, 94,15",
+      "gastos": [{ "valor": 94.15, "envelope": ["Moradia"] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "enchi o tanque, deu 230",
+      "gastos": [{ "valor": 230, "envelope": ["Transporte"] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "renovou o app de música, 21,90",
+      "gastos": [{ "valor": 21.9, "envelope": ["Assinaturas"] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "paguei 35 de ingresso pro museu",
+      "gastos": [{ "valor": 35, "envelope": ["Lazer"] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "marmita 22",
+      "gastos": [{ "valor": 22, "envelope": ["Restaurantes"] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "exame de sangue 160",
+      "gastos": [{ "valor": 160, "envelope": ["Saúde"] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "pedágio de 12,60",
+      "gastos": [{ "valor": 12.6, "envelope": ["Transporte"] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "paguei R$ 1.480,00 de aluguel",
+      "gastos": [{ "valor": 1480, "envelope": ["Moradia"] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "deu 67,40 no açougue",
+      "gastos": [{ "valor": 67.4, "envelope": ["Mercado"] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "cortei o cabelo, 45",
+      "gastos": [{ "valor": 45, "envelope": [null] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "comprei uma camiseta por 59,90",
+      "gastos": [{ "valor": 59.9, "envelope": [null] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "ração do cachorro 138",
+      "gastos": [{ "valor": 138, "envelope": [null, "Mercado"] }]
+    },
+    {
+      "grupo": "simples",
+      "frase": "paguei 80 na pelada de quinta",
+      "gastos": [{ "valor": 80, "envelope": ["Lazer"] }]
+    },
+
+    {
+      "grupo": "fala solta",
+      "frase": "ó acabei de passar na padaria e deixei 17 reais lá",
+      "gastos": [{ "valor": 17, "envelope": ["Mercado"] }]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "então eu pedi um lanche agora à noite e saiu por 43",
+      "gastos": [{ "valor": 43, "envelope": ["Restaurantes"] }]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "anota aí pra mim 29 de corrida de aplicativo",
+      "gastos": [{ "valor": 29, "envelope": ["Transporte"] }]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "cara a farmácia me levou 88 conto",
+      "gastos": [{ "valor": 88, "envelope": ["Saúde"] }]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "lancei 11 num cafezinho depois do almoço",
+      "gastos": [{ "valor": 11, "envelope": ["Restaurantes"] }]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "tive que desembolsar 320 pro encanador",
+      "gastos": [{ "valor": 320, "envelope": ["Moradia"] }]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "foram 36 pila de cerveja no bar",
+      "gastos": [{ "valor": 36, "envelope": ["Lazer", "Restaurantes"] }]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "a mensalidade da academia saiu hoje 109",
+      "gastos": [{ "valor": 109, "envelope": ["Saúde", "Assinaturas", "Lazer"] }]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "deixei setenta no lava-rápido",
+      "gastos": [{ "valor": 70, "envelope": ["Transporte"] }]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "morri em 54 no japonês",
+      "gastos": [{ "valor": 54, "envelope": ["Restaurantes"] }]
+    },
+
+    {
+      "grupo": "vários",
+      "frase": "gastei 90 no hortifruti e 15 de estacionamento",
+      "gastos": [
+        { "valor": 90, "envelope": ["Mercado"] },
+        { "valor": 15, "envelope": ["Transporte"] }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "paguei a luz 142 e a internet 99,90",
+      "gastos": [
+        { "valor": 142, "envelope": ["Moradia"] },
+        { "valor": 99.9, "envelope": ["Moradia", "Assinaturas"] }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "almoço 33, sorvete 12 e metrô 5,20",
+      "gastos": [
+        { "valor": 33, "envelope": ["Restaurantes"] },
+        { "valor": 12, "envelope": ["Restaurantes", "Lazer"] },
+        { "valor": 5.2, "envelope": ["Transporte"] }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "comprei fralda por 74 e um xarope por 31",
+      "gastos": [
+        { "valor": 74, "envelope": [null, "Mercado", "Saúde"] },
+        { "valor": 31, "envelope": ["Saúde"] }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "cinema deu 48 e a pipoca mais 26",
+      "gastos": [
+        { "valor": 48, "envelope": ["Lazer"] },
+        { "valor": 26, "envelope": ["Lazer", "Restaurantes"] }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "hoje foi 8 de pão 24 de uber e 60 no barbeiro",
+      "gastos": [
+        { "valor": 8, "envelope": ["Mercado"] },
+        { "valor": 24, "envelope": ["Transporte"] },
+        { "valor": 60, "envelope": [null] }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "paguei o dentista 250 e depois gastei 19 num açaí",
+      "gastos": [
+        { "valor": 250, "envelope": ["Saúde"] },
+        { "valor": 19, "envelope": ["Restaurantes"] }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "pão e queijo deu 27",
+      "gastos": [{ "valor": 27, "envelope": ["Mercado"] }]
+    },
+    {
+      "grupo": "vários",
+      "frase": "arroz feijão e carne, 112 no total",
+      "gastos": [{ "valor": 112, "envelope": ["Mercado"] }]
+    },
+
+    {
+      "grupo": "falta informação",
+      "frase": "paguei o condomínio",
+      "gastos": [{ "valor": null, "envelope": ["Moradia"] }]
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "fui na farmácia agora",
+      "gastos": [{ "valor": null, "envelope": ["Saúde"] }]
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "gastei 50",
+      "gastos": [{ "valor": 50, "envelope": [null] }]
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "paguei 200 pra Renata",
+      "gastos": [{ "valor": 200, "envelope": [null] }]
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "gastei um dinheiro no shopping",
+      "gastos": [{ "valor": null, "envelope": [null, "Lazer"] }]
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "saquei e gastei 100 numas coisas",
+      "gastos": [{ "valor": 100, "envelope": [null] }]
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "comprei um presente de 85",
+      "gastos": [{ "valor": 85, "envelope": [null, "Lazer"] }]
+    },
+
+    {
+      "grupo": "números difíceis",
+      "frase": "comprei 2 pizzas por 89",
+      "gastos": [{ "valor": 89, "envelope": ["Restaurantes"] }]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "paguei 3 reais e 50 no pão",
+      "gastos": [{ "valor": 3.5, "envelope": ["Mercado"] }]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "gastei cento e quarenta e cinco no mercado",
+      "gastos": [{ "valor": 145, "envelope": ["Mercado"] }]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "peguei um 99 de 18 reais",
+      "gastos": [{ "valor": 18, "envelope": ["Transporte"] }]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "às 3 da tarde tomei um café de 7",
+      "gastos": [{ "valor": 7, "envelope": ["Restaurantes"] }]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "a conta deu 180 mas minha parte foi 45",
+      "gastos": [{ "valor": 45, "envelope": [null, "Restaurantes"] }]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "comprei 5kg de arroz por 31,90",
+      "gastos": [{ "valor": 31.9, "envelope": ["Mercado"] }]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "dei dois mil no conserto do carro",
+      "gastos": [{ "valor": 2000, "envelope": ["Transporte"] }]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "parcela 4 de 10 do sofá, 175",
+      "gastos": [{ "valor": 175, "envelope": [null, "Moradia"] }]
+    },
+
+    { "grupo": "não é gasto", "frase": "preciso pagar a luz de 160 sexta", "gastos": [] },
+    { "grupo": "não é gasto", "frase": "tenho que comprar remédio amanhã", "gastos": [] },
+    { "grupo": "não é gasto", "frase": "recebi 2500 de um cliente", "gastos": [] },
+    { "grupo": "não é gasto", "frase": "a Júlia me pagou os 60 que devia", "gastos": [] },
+    { "grupo": "não é gasto", "frase": "guarda 300 na reserva", "gastos": [] },
+    { "grupo": "não é gasto", "frase": "quero juntar 800 pra um fone até abril", "gastos": [] },
+    { "grupo": "não é gasto", "frase": "quanto eu já gastei no mercado esse mês?", "gastos": [] },
+    { "grupo": "não é gasto", "frase": "apaga o último gasto", "gastos": [] },
+    { "grupo": "não é gasto", "frase": "quase comprei um tênis de 400 mas desisti", "gastos": [] },
+    { "grupo": "não é gasto", "frase": "o boleto de 230 vence dia 12", "gastos": [] },
+    { "grupo": "não é gasto", "frase": "vendi o videogame por 900", "gastos": [] },
+    { "grupo": "não é gasto", "frase": "lembra de mim ligar pro mecânico", "gastos": [] },
+
+    {
+      "grupo": "misturado",
+      "frase": "paguei 38 no mercado e preciso pagar o gás quinta",
+      "gastos": [{ "valor": 38, "envelope": ["Mercado"] }]
+    },
+    {
+      "grupo": "misturado",
+      "frase": "caiu o salário e já gastei 120 num jantar",
+      "gastos": [{ "valor": 120, "envelope": ["Restaurantes"] }]
+    }
+  ],
+  "dono": []
+}

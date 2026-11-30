@@ -1,0 +1,81 @@
+{
+  "arranjo": "modelo",
+  "modelo": "qwen3.5:0.8b",
+  "conjunto": "ajuste",
+  "frases": 10,
+  "vereditos": {
+    "certa": 6,
+    "incompleta": 0,
+    "errada": 4
+  },
+  "problemas": {
+    "envelope errado": 3,
+    "cartão faltando": 1
+  },
+  "certasPorGrupo": {
+    "ajuste": "6/10"
+  },
+  "segundosPorFraseNoPc": 0.26,
+  "maiorPedidoEmTokens": 758,
+  "falhas": [
+    {
+      "grupo": "ajuste",
+      "frase": "gastei 19 na papelaria",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "gastei 19 na papelaria",
+          "description": "Papelaria",
+          "amountInCents": 1900,
+          "envelopeName": "Mercado"
+        }
+      ]
+    },
+    {
+      "grupo": "ajuste",
+      "frase": "paguei 130 de gás de cozinha",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei 130 de gás de cozinha",
+          "description": "Gás de Cozinha",
+          "amountInCents": 13000,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "ajuste",
+      "frase": "comprei vitamina por 48 e um suco por 9",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "comprei vitamina por 48",
+          "description": "Vitamina",
+          "amountInCents": 4800,
+          "envelopeName": "Assinaturas"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "um suco por 9",
+          "description": "Suco",
+          "amountInCents": 900,
+          "envelopeName": "Assinaturas"
+        }
+      ]
+    },
+    {
+      "grupo": "ajuste",
+      "frase": "mandei 40 pro Marcos",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    }
+  ]
+}

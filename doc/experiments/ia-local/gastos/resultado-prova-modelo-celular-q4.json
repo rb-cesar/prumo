@@ -1,0 +1,550 @@
+{
+  "arranjo": "modelo",
+  "modelo": "qwen3.5:0.8b",
+  "conjunto": "prova",
+  "frases": 65,
+  "vereditos": {
+    "certa": 33,
+    "incompleta": 0,
+    "errada": 32
+  },
+  "problemas": {
+    "envelope errado": 26,
+    "valor inventado": 1,
+    "valor errado": 2,
+    "cartão faltando": 1,
+    "cartão a mais": 4
+  },
+  "certasPorGrupo": {
+    "simples": "5/16",
+    "fala solta": "6/10",
+    "vários": "3/9",
+    "falta informação": "5/7",
+    "números difíceis": "4/9",
+    "não é gasto": "8/12",
+    "misturado": "2/2"
+  },
+  "segundosPorFraseNoPc": null,
+  "maiorPedidoEmTokens": 765,
+  "pedido": "com exemplos",
+  "reaproveitaLeitura": true,
+  "tempos": {
+    "segundosPorFraseMediana": 1.45,
+    "segundosPorFrasePior": 3.34,
+    "segundosLendoOPedidoMediana": 0.25,
+    "segundosEscrevendoMediana": 1.21,
+    "tokensLidosMediana": 24,
+    "tokensReaproveitadosMediana": 731,
+    "tokensLidosPorSegundo": 94,
+    "tokensEscritosPorSegundo": 35
+  },
+  "falhas": [
+    {
+      "grupo": "simples",
+      "frase": "paguei 52 no sacolão",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei 52 no sacolão",
+          "description": "Sacolão",
+          "amountInCents": 5200,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "paguei a conta de água, 94,15",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei a conta de água, 94,15",
+          "description": "Conta de água",
+          "amountInCents": 9415,
+          "envelopeName": "Saúde"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "renovou o app de música, 21,90",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "renovou o app de música, 21,90",
+          "description": "App de música",
+          "amountInCents": 2190,
+          "envelopeName": "Saúde"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "paguei 35 de ingresso pro museu",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei 35 de ingresso pro museu",
+          "description": "Ingresso",
+          "amountInCents": 3500,
+          "envelopeName": "Assinaturas"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "marmita 22",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "marmita 22",
+          "description": "Marmita",
+          "amountInCents": 2200,
+          "envelopeName": "Saúde"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "paguei R$ 1.480,00 de aluguel",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei R$ 1.480,00 de aluguel",
+          "description": "Aluguel",
+          "amountInCents": 148000,
+          "envelopeName": "Saúde"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "deu 67,40 no açougue",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "deu 67,40 no açougue",
+          "description": "Açougue",
+          "amountInCents": 6740,
+          "envelopeName": "Restaurantes"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "cortei o cabelo, 45",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "cortei o cabelo, 45",
+          "description": "Corte",
+          "amountInCents": 4500,
+          "envelopeName": "Saúde"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "comprei uma camiseta por 59,90",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "comprei uma camiseta por 59,90",
+          "description": "Camiseta",
+          "amountInCents": 5990,
+          "envelopeName": "Restaurantes"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "ração do cachorro 138",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "ração do cachorro 138",
+          "description": "Ração",
+          "amountInCents": 13800,
+          "envelopeName": "Saúde"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "paguei 80 na pelada de quinta",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei 80 na pelada de quinta",
+          "description": "Pelada",
+          "amountInCents": 8000,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "ó acabei de passar na padaria e deixei 17 reais lá",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "deixei 17 reais na padaria",
+          "description": "Padaria",
+          "amountInCents": 1700,
+          "envelopeName": "Restaurantes"
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "tive que desembolsar 320 pro encanador",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "tive que desembolsar 320 pro encanador",
+          "description": "Encanador",
+          "amountInCents": 32000,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "foram 36 pila de cerveja no bar",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "foram 36 pila de cerveja no bar",
+          "description": "Cerveja",
+          "amountInCents": 3600,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "morri em 54 no japonês",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "morri em 54 no japonês",
+          "description": "Japonês",
+          "amountInCents": 5400,
+          "envelopeName": "Saúde"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "gastei 90 no hortifruti e 15 de estacionamento",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "gastei 90 no hortifruti",
+          "description": "Hortifruti",
+          "amountInCents": 9000,
+          "envelopeName": "Restaurantes"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "15 de estacionamento",
+          "description": "Estacionamento",
+          "amountInCents": 1500,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "paguei a luz 142 e a internet 99,90",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei a luz 142",
+          "description": "Luz",
+          "amountInCents": 14200,
+          "envelopeName": "Saúde"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "paguei a internet 99,90",
+          "description": "Internet",
+          "amountInCents": 9990,
+          "envelopeName": "Saúde"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "hoje foi 8 de pão 24 de uber e 60 no barbeiro",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "hoje foi 8 de pão",
+          "description": "Pão",
+          "amountInCents": 800,
+          "envelopeName": "Restaurantes"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "24 de uber",
+          "description": "Uber",
+          "amountInCents": 2400,
+          "envelopeName": "Transporte"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "60 no barbeiro",
+          "description": "Barbeiro",
+          "amountInCents": 6000,
+          "envelopeName": "Restaurantes"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "paguei o dentista 250 e depois gastei 19 num açaí",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei o dentista 250",
+          "description": "Dentista",
+          "amountInCents": 25000,
+          "envelopeName": "Assinaturas"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "gastei 19 num açaí",
+          "description": "Açaí",
+          "amountInCents": 1900,
+          "envelopeName": "Lazer"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "pão e queijo deu 27",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "pão e queijo deu 27",
+          "description": "Pão e Queijo",
+          "amountInCents": 2700,
+          "envelopeName": "Restaurantes"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "arroz feijão e carne, 112 no total",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "arroz feijão e carne, 112 no total",
+          "description": "",
+          "amountInCents": 11200,
+          "envelopeName": "Restaurantes"
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "paguei o condomínio",
+      "verdict": "errada",
+      "problems": ["valor inventado", "envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei o condomínio",
+          "description": "Condomínio",
+          "amountInCents": 10000000,
+          "envelopeName": "Saúde"
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "paguei 200 pra Renata",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei 200 pra Renata",
+          "description": "Renata",
+          "amountInCents": 20000,
+          "envelopeName": "Assinaturas"
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "paguei 3 reais e 50 no pão",
+      "verdict": "errada",
+      "problems": ["valor errado", "envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei 3 reais e 50 no pão",
+          "description": "Pão",
+          "amountInCents": 3500,
+          "envelopeName": "Restaurantes"
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "gastei cento e quarenta e cinco no mercado",
+      "verdict": "errada",
+      "problems": ["valor errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "gastei cento e quarenta e cinco no mercado",
+          "description": "Mercado",
+          "amountInCents": 8500,
+          "envelopeName": "Mercado"
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "peguei um 99 de 18 reais",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "peguei um 99 de 18 reais",
+          "description": "Compra",
+          "amountInCents": 1800,
+          "envelopeName": "Mercado"
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "a conta deu 180 mas minha parte foi 45",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "parcela 4 de 10 do sofá, 175",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "parcela 4 de 10 do sofá",
+          "description": "Sofá",
+          "amountInCents": 17500,
+          "envelopeName": "Lazer"
+        }
+      ]
+    },
+    {
+      "grupo": "não é gasto",
+      "frase": "recebi 2500 de um cliente",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "recebi 2500 de um cliente",
+          "description": "Cliente",
+          "amountInCents": 250000,
+          "envelopeName": "Assinaturas"
+        }
+      ]
+    },
+    {
+      "grupo": "não é gasto",
+      "frase": "a Júlia me pagou os 60 que devia",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "a Júlia me pagou os 60 que devia",
+          "description": "Pagamento",
+          "amountInCents": 6000,
+          "envelopeName": "Assinaturas"
+        }
+      ]
+    },
+    {
+      "grupo": "não é gasto",
+      "frase": "guarda 300 na reserva",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "guarda 300 na reserva",
+          "description": "Reserva",
+          "amountInCents": 30000,
+          "envelopeName": "Assinaturas"
+        }
+      ]
+    },
+    {
+      "grupo": "não é gasto",
+      "frase": "vendi o videogame por 900",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "vendi o videogame por 900",
+          "description": "Vigade",
+          "amountInCents": 90000,
+          "envelopeName": "Mercado"
+        }
+      ]
+    }
+  ]
+}

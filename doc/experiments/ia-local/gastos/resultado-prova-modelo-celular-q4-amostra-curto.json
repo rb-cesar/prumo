@@ -1,0 +1,91 @@
+{
+  "arranjo": "modelo",
+  "modelo": "qwen3.5:0.8b",
+  "conjunto": "prova",
+  "frases": 8,
+  "vereditos": {
+    "certa": 5,
+    "incompleta": 0,
+    "errada": 3
+  },
+  "problemas": {
+    "envelope errado": 2,
+    "cartão a mais": 1
+  },
+  "certasPorGrupo": {
+    "simples": "2/2",
+    "fala solta": "2/2",
+    "vários": "0/1",
+    "falta informação": "0/1",
+    "números difíceis": "1/1",
+    "não é gasto": "0/1"
+  },
+  "segundosPorFraseNoPc": null,
+  "maiorPedidoEmTokens": 361,
+  "pedido": "curto",
+  "reaproveitaLeitura": false,
+  "tempos": {
+    "segundosPorFraseMediana": 4.34,
+    "segundosPorFrasePior": 5.97,
+    "segundosLendoOPedidoMediana": 2.1,
+    "segundosEscrevendoMediana": 2.24,
+    "tokensLidosMediana": 353,
+    "tokensReaproveitadosMediana": 0,
+    "tokensLidosPorSegundo": 168,
+    "tokensEscritosPorSegundo": 37
+  },
+  "falhas": [
+    {
+      "grupo": "vários",
+      "frase": "paguei o dentista 250 e depois gastei 19 num açaí",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei o dentista 250",
+          "description": "Salário do dentista",
+          "amountInCents": 25000,
+          "envelopeName": "Assinaturas"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "gastei 19 num açaí",
+          "description": "Alimento",
+          "amountInCents": 1900,
+          "envelopeName": "Mercado"
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "saquei e gastei 100 numas coisas",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "saquei e gastei 100 numas coisas",
+          "description": "Gasto com dinheiro",
+          "amountInCents": 10000,
+          "envelopeName": "Mercado"
+        }
+      ]
+    },
+    {
+      "grupo": "não é gasto",
+      "frase": "quero juntar 800 pra um fone até abril",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "quero juntar 800 pra um fone até abril",
+          "description": "Gasto para comprar um fone",
+          "amountInCents": 80000,
+          "envelopeName": "Transporte"
+        }
+      ]
+    }
+  ]
+}
