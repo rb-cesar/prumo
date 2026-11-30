@@ -36,6 +36,8 @@ src/
 - **Actions:** na raiz de `actions/` ficam a classe `ActionGroup` (`action-group.ts`), com o teste, e quem
   reúne os grupos (`app-actions.ts`). Cada grupo é uma classe que herda dela, na sua pasta,
   `actions/<assunto>/`, com `<assunto>-actions.ts` e o teste. Cada action é um método do grupo.
+- **Catálogo:** o formato fica na raiz (`action-catalog.ts`); o que cada grupo oferece à IA fica na pasta
+  dele, em `<assunto>-catalog.ts`, com o teste. São dados, não classes.
 - **Classes** continuam como no ADR 0003, uma por conceito e um arquivo por classe.
 - **Sem `index.ts`** em `domain/` e `views/`: cada import aponta para o arquivo.
 - Uma pasta só existe quando há o que guardar nela. Os testes ficam ao lado do código.

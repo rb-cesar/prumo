@@ -16,9 +16,11 @@ Chame sempre pelo objeto (`grupo.run(...)`): separar o método dele perde o `thi
 ```
 actions/
   action-group.ts         a classe ActionGroup, o mecanismo, com o teste ao lado
+  action-catalog.ts       o formato do catálogo
   app-actions.ts          monta e reúne os grupos, sem misturá-los
   finance/
     finance-actions.ts    FinanceActions: mapa de tipos, executores e cadastro, com o teste ao lado
+    finance-catalog.ts    o que a IA pode pedir de finanças, com o teste ao lado
 ```
 
 ## O caminho de um pedido
@@ -64,7 +66,23 @@ pede). O **id vem de quem pede**: repetir o pedido grava o mesmo registro, o que
 dobro no Confirmar do chat. Recusa envelope que não existe, regra nova (na tela é uma lista; a IA pode
 errar). A **receita** ainda é criada no hook da tela de Finanças.
 
+## Catálogo
+
+O catálogo descreve cada action **para quem vai pedi-la**, no caso a IA. Os tipos do mapa somem quando o app
+roda; o catálogo são dados comuns, que o app consegue ler. Cada item diz o **nome**, **para que serve**, o
+**comportamento** (`card`, que espera a confirmação, ou `background`) e os **dados que a IA informa**: tipo,
+descrição, se é obrigatório e, nas escolhas, de onde vêm as opções.
+
+- **Obrigatório** quer dizer necessário para confirmar: a IA pode deixar vazio, e o cartão pede.
+- Os dados não são os mesmos do executor. A IA diz o valor em reais e o nome do envelope; o app converte para
+  centavos, acha o `envelopeId` e gera o `id`.
+- **Nem toda action entra.** `createExpenses` é como o app grava os gastos confirmados, e a IA não a pede.
+- O teste do catálogo confere se tudo o que ele oferece tem executor.
+
+Hoje há só o gasto, e **a IA ainda não usa o catálogo**: o chat segue com as instruções e o formato escritos
+à mão em `infra/`.
+
 ## Ainda não existe
 
-Emissor de eventos, catálogo das actions para a IA (os nomes terão de ser únicos entre os grupos) e
-gravação de várias actions em modo tudo ou nada.
+Emissor de eventos, ligação do catálogo com a IA (os nomes terão de ser únicos entre os grupos) e gravação de
+várias actions em modo tudo ou nada.
