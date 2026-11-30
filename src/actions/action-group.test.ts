@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createActions } from "./create-actions";
+import { ActionGroup } from "./action-group";
 
 type TestActions = {
   double: { parameters: { value: number }; output: number; reason: "negative-value" };
@@ -7,14 +7,14 @@ type TestActions = {
 };
 
 function createTestActions() {
-  const actions = createActions<TestActions>();
+  const actions = new ActionGroup<TestActions>();
   actions.register("double", async ({ value }) =>
     value < 0 ? { ok: false, reason: "negative-value" } : { ok: true, output: value * 2 },
   );
   return actions;
 }
 
-describe("createActions", () => {
+describe("ActionGroup", () => {
   it("run chama o executor cadastrado com esse nome, com os parâmetros", async () => {
     expect(await createTestActions().run("double", { value: 21 })).toEqual({
       ok: true,
@@ -50,7 +50,7 @@ describe("createActions", () => {
   });
 
   it("deixa passar o erro inesperado do executor", async () => {
-    const actions = createActions<TestActions>();
+    const actions = new ActionGroup<TestActions>();
     actions.register("double", async () => {
       throw new Error("banco indisponível");
     });
@@ -61,7 +61,7 @@ describe("createActions", () => {
   it("cada instância tem o seu próprio cadastro", () => {
     createTestActions();
 
-    expect(createActions<TestActions>().has("double")).toBe(false);
+    expect(new ActionGroup<TestActions>().has("double")).toBe(false);
   });
 
   it("não compila com action fora do grupo nem com parâmetro errado", () => {

@@ -5,7 +5,7 @@ import {
   createFakeTransactionsRepository,
   type TransactionsRepository,
 } from "../../repositories/transactions";
-import { type CreateExpense, createFinanceActions, financeActionNames } from "./finance-actions";
+import { type CreateExpense, FinanceActions, financeActionNames } from "./finance-actions";
 
 const today = "2026-11-13";
 const groceries = Envelope.fromRecord({
@@ -27,7 +27,7 @@ function setUp(
     envelopes: [groceries],
   }),
 ) {
-  const actions = createFinanceActions({ transactions, clock: createFixedClock(today) });
+  const actions = new FinanceActions({ transactions, clock: createFixedClock(today) });
   return { actions, transactions };
 }
 

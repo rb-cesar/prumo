@@ -9,21 +9,23 @@ Uma **action** é um pedido com nome e parâmetros: tem **um** executor, devolve
 recusada. As telas pedem hoje; o chat vai pedir depois. (Um **evento** é o aviso de que algo aconteceu;
 ainda não há nenhum no app.)
 
-As actions são agrupadas por assunto. **Cada grupo é uma instância própria**, com o seu mapa de tipos, e
-todas têm a mesma estrutura: `register`, `run` e `has`.
+As actions são agrupadas por assunto. **Cada grupo é uma classe que herda de `ActionGroup`**, com o seu
+mapa de tipos, e todos têm a mesma estrutura: `register`, `run` e `has`. Cada action é um método do grupo.
+Chame sempre pelo objeto (`grupo.run(...)`): separar o método dele perde o `this`.
 
 ```
 actions/
-  create-actions.ts       o mecanismo, com o teste ao lado
+  action-group.ts         a classe ActionGroup, o mecanismo, com o teste ao lado
   app-actions.ts          monta e reúne os grupos, sem misturá-los
   finance/
-    finance-actions.ts    grupo de finanças: mapa de tipos, executores e cadastro, com o teste ao lado
+    finance-actions.ts    FinanceActions: mapa de tipos, executores e cadastro, com o teste ao lado
 ```
 
 ## O caminho de um pedido
 
 1. **Mapa** (`finance-actions.ts`): diz os parâmetros, o resultado e os motivos de recusa de cada nome.
-2. **Cadastro**, na função que cria o grupo: `financeActions.register("createExpense", executor)`.
+2. **Cadastro**, no construtor do grupo:
+   `this.register("createExpense", (parameters) => this.createExpense(parameters))`.
 3. **Montagem** (`app-actions.ts`): `createAppActions(deps)` devolve `{ finance }`. É chamada uma vez, no
    `main.tsx`, e vai junto dos serviços. Os testes chamam com dados falsos.
 4. **Pedido**: `actions.finance.run("createExpense", parâmetros)`.
@@ -47,8 +49,8 @@ estar completa, e um teste confere se cada nome tem executor.
 
 1. Declare o tipo dela (parâmetros, resultado, motivos) e a linha no mapa do grupo.
 2. Acrescente o nome na lista de nomes (o compilador cobra).
-3. Escreva os testes do executor e depois o executor.
-4. Cadastre na função que cria o grupo.
+3. Escreva os testes do executor e depois o método que executa.
+4. Cadastre no construtor do grupo.
 
 **Grupo novo:** uma pasta `actions/<assunto>/`, com `<assunto>-actions.ts` na mesma forma e o teste dele,
 e uma linha em `app-actions.ts`. **Grupo grande** (perto de 300 linhas): dentro da pasta, o cadastro fica
