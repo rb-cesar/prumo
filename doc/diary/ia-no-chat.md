@@ -7,6 +7,8 @@ falhas, as soluções e o ponto em que estávamos.
 
 - Cada entrada mostra **o que se sabia naquela hora**. "Ainda não roda no celular" continua escrito assim,
   mesmo depois de rodar. O que mudar vira uma entrada nova, sem reescrever as antigas.
+- Os blocos **Detalhe técnico** trazem o que é preciso para uma pessoa, ou uma IA, entender e refazer cada
+  solução.
 - As entradas de 26 a 30/11/2026 foram escritas **em 30/11, depois dos fatos**, a partir do histórico das
   conversas com o assistente e dos documentos de cada etapa.
 - Os detalhes e os comandos de cada medição estão nos documentos apontados em cada entrada.
@@ -31,6 +33,12 @@ falhas, as soluções e o ponto em que estávamos.
 - Decidimos o desenho: a IA só **interpreta**; o código confere, e só ele grava. A IA fica atrás de um
   contrato, para o motor poder ser trocado ([ADR 0004](../adr/0004-chat-com-ia.md)).
 - Criamos a primeira *action*, `createExpense`, e o Chat entrou no app **com um motor de regras**, sem IA.
+
+#### Detalhe técnico
+
+- **Contrato do motor** (`src/infra/plan-drafter.ts`): `draftPlan({ phrase, today, envelopeNames })` devolve um
+  valor ainda **não confiável**. Quem valida é `parsePlanDraft`; resposta fora do formato não vira cartão.
+- Valores em centavos (`amountInCents`). O que o motor não sabe fica `null`, e o cartão pede à pessoa.
 
 ### Tropeço
 
@@ -61,10 +69,25 @@ Detalhes: [primeiro experimento](../experiments/ia-local/resultado.md).
 
 - Levantamos o que o treino exigiria e definimos a ordem: **velocidade no celular, treino e plugin**.
 
+#### Detalhe técnico
+
+- **Busca do RAG** (`similarity`, em `pontuar.mjs`): texto em minúsculas, sem acentos e com todo número
+  trocado por `0`; compara a contagem de **trechos de três letras** das duas frases. Não usa modelo de busca.
+- Nas chamadas ao modelo: resposta travada no desenho do plano, temperatura 0, sem modo de raciocínio.
+
 ### Falha e solução
 
 - **Falha:** o Ollama aberto no PC não enxergava os modelos de `D:\ollama\models`.
 - **Solução:** uma segunda instância temporária, em outra porta (11435), sem mudar as configurações.
+
+#### Detalhe técnico
+
+Instância temporária, e o avaliador apontado para ela:
+
+```bash
+OLLAMA_HOST=127.0.0.1:11435 OLLAMA_MODELS='D:\ollama\models' ollama serve
+OLLAMA_URL=http://127.0.0.1:11435 node doc/experiments/ia-local/gastos/avaliar.mjs modelo --detalhes
+```
 
 **Naquele momento:** o RAG pela escrita não ajudou de forma visível o modelo pequeno e piorou o grande. A
 aposta passou a ser o **treino**. Nada tinha sido treinado.
@@ -90,6 +113,13 @@ Detalhes: [prova de gastos](../experiments/ia-local/gastos/resultado.md) e
 
 - Ficamos com o **`Q8_0`**: o outro pareceu errar mais, sem ganho claro de velocidade.
 
+#### Detalhe técnico
+
+- `llama-server` do `llama.cpp` `b12816` para Android arm64, em `/data/local/tmp/`, com
+  `--host 127.0.0.1 -c 4096 -t 4 --parallel 1`. O PC falava com ele por `adb forward`.
+- **Reaproveitar a leitura:** as instruções e os exemplos, no começo do pedido, não são processados de novo na
+  frase seguinte. No avaliador, `--sem-cache` desliga isso.
+
 ### Estranheza
 
 - No PC, o mesmo arranjo, repetido quatro vezes com temperatura zero, deu 37 acertos na primeira e 35 nas
@@ -111,11 +141,35 @@ Detalhes: [teste no celular](../experiments/ia-local/gastos/celular.md).
   às das provas.
 - Um ensaio curto antes do treino completo. As três falhas abaixo apareceram nele.
 
+#### Detalhe técnico: a montagem do treino ([treinar.py](../experiments/ia-local/gastos/treino/treinar.py))
+
+- **LoRA:** posto `r=16`, `lora_alpha=32`, `lora_dropout=0.05`. Aprendem 10.822.656 de 863.808.576 parâmetros
+  (1,25%). Modelo carregado em `bfloat16`.
+- **O que é cobrado:** só a resposta. Os *tokens* do pedido recebem o alvo `-100`, que o cálculo do erro ignora.
+- **Mesmo texto no treino e no uso** (`comum.py`): `apply_chat_template` com `add_generation_prompt=True` e
+  `enable_thinking=False`; a resposta termina em `<|im_end|>`.
+- **Ajuste:** `AdamW`, taxa `2e-4`, `weight_decay=0.01`, norma do gradiente limitada a 1,0. A taxa sobe nos
+  primeiros 5% e desce em curva de cosseno até zero.
+- **Dados:** gerador com semente fixa (`gerar.mjs`; semente 20261130 em `escrever-dados.mjs`), que descarta
+  frase com semelhança maior que 0,95 com alguma frase medida (as de `ajuste`, `prova` e `dono`).
+
 ### Falha 1: uma camada não aceitava o LoRA
 
 - **Erro:** `ValueError: Targeting a Conv1d with groups=6144 and rank 16`.
 - **Causa:** entre as camadas escolhidas havia uma **convolução**, e não só camadas lineares.
 - **Solução:** escolher pelo nome **só as camadas lineares de texto**.
+
+#### Detalhe técnico
+
+- **Filtro que falhou** (`target_modules`, largo demais, porque pegava tudo dentro dos três blocos):
+  `model\.language_model\.layers\.\d+\.(linear_attn|mlp|self_attn)\.\w+`
+- O modelo é **híbrido**: parte das camadas usa `linear_attn`, que tem uma convolução, e parte usa
+  `self_attn`. O `peft` só aceita LoRA em convolução quando o posto (16) é divisível por `groups` (6144).
+- **Filtro corrigido** (`TEXT_LAYERS`, em [comum.py](../experiments/ia-local/gastos/treino/comum.py)), com os
+  nomes escritos um a um:
+  - `linear_attn`: `in_proj_qkv`, `in_proj_z`, `in_proj_b`, `in_proj_a`, `out_proj`;
+  - `self_attn`: `q_proj`, `k_proj`, `v_proj`, `o_proj`;
+  - `mlp`: `gate_proj`, `up_proj`, `down_proj`.
 
 ### Falha 2: faltou memória na placa
 
@@ -128,11 +182,35 @@ Detalhes: [teste no celular](../experiments/ia-local/gastos/celular.md).
 | 2 frases por vez, ajuste a cada 8 | 8,8 GB (mais que a placa) | 4,9 a 5,7 s |
 | **1 frase por vez, ajuste a cada 8** | **5,4 GB** | 4,7 a 4,9 s |
 
+#### Detalhe técnico
+
+- **Ponto de partida:** `--lote 8`. O erro: `Tried to allocate 40.00 MiB. GPU 0 has a total capacity of
+  7.96 GiB of which 0 bytes is free`.
+- A pilha do erro passava por `torch_chunk_gated_delta_rule`, a conta da `linear_attn` na versão em Python do
+  `transformers`, usada quando as bibliotecas aceleradoras não estão instaladas.
+- **No código:**
+  - `base_model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})`;
+  - `base_model.enable_input_require_grads()`, antes do `get_peft_model`;
+  - `use_cache=False` em cada chamada do modelo;
+  - **acumulação:** para cada lote, `loss / acumula` e `backward()`; só depois de `acumula` lotes vêm o
+    `optimizer.step()` e o `zero_grad()`.
+- **Configuração final:** `--lote 1 --acumula 8 --epocas 2`, ou seja, 8 frases por ajuste e 1.000 ajustes.
+- **Como medir antes de gastar horas:** `--passos 4` faz um ensaio e mostra memória e segundos por ajuste.
+
 ### Falha 3: a correção não tinha sido aplicada
 
 - **O que houve:** a mudança da falha 2 foi feita por um programa chamado com `python3`, que neste PC é um
   atalho quebrado. Ele **não rodou**, e o teste seguinte usou **o código antigo**.
 - **Solução:** editar o arquivo diretamente, repetir o teste e usar o Python do ambiente de treino.
+
+#### Detalhe técnico
+
+- A edição foi mandada como `python3 - <<'EOF' ...`, e o treino vinha na **linha seguinte, sem `&&`**. Por isso,
+  a falha da edição não impediu o treino de rodar.
+- O aviso apareceu no começo de uma saída longa: `No global/local python version has been set yet` (do
+  `pyenv`). O resto parecia um teste normal, de novo com erro de memória.
+- **Regra para repetir:** usar `D:/ia/prumo-treino/venv/Scripts/python.exe` e encadear com `&&` os comandos que
+  dependem um do outro.
 
 ### Resultado
 
@@ -167,12 +245,32 @@ Detalhes: [primeiro treino](../experiments/ia-local/gastos/treinado.md).
 - **Solução:** partir do arquivo original e trocar **só os 186 pesos treinados**. As 65 respostas continuaram
   iguais.
 
+#### Detalhe técnico ([juntar.py](../experiments/ia-local/gastos/treino/juntar.py))
+
+1. Carregar o modelo, aplicar o adaptador com `PeftModel.from_pretrained` e juntar com `merge_and_unload()`.
+2. Ler o `safetensors` **original** com `safe_open`.
+3. Trocar só os pesos cujo nome casa com `TEXT_LAYERS` + `\.weight`, convertendo cada um para o **tipo que o
+   peso original tinha**.
+4. **Parar** se nenhum nome casar ou se algum peso escolhido não tiver mudado.
+5. Gravar com os metadados originais e copiar os outros arquivos do modelo como estavam.
+
+São 186 pesos trocados, de 488.
+
 ### Alerta: avisos na compactação
 
 - **O que houve:** a conversão para `Q8_0` mostrou avisos de conta, como
   `RuntimeWarning: overflow encountered in divide`.
 - **O que fizemos:** comparamos com o arquivo oficial. Mesmas peças e formatos, nenhum valor inválido. Na prova
   no PC, o treinado manteve **54**; sem treino, no mesmo programa, eram 37 com exemplos.
+
+#### Detalhe técnico
+
+- **Conversão:** `convert_hf_to_gguf.py <pasta do modelo juntado> --outfile <arquivo> --outtype q8_0`, do
+  `llama.cpp` `b12816`.
+- **Comparação com o `Q8_0` oficial:** os mesmos 299 tensores, com os mesmos tipos e formas, e nenhum valor
+  inválido. Mudaram os 150 tensores treinados (no máximo 4,6% do maior valor de cada um). Outros 9 (`ssm_a`)
+  diferem só por arredondamento. A parte `mtp` ficou igual.
+- **Conversa:** o `llama-server` montou o mesmo texto e os mesmos *tokens* do treino nas 65 frases.
 
 ### Falha 5: o plugin e o arquivo
 
@@ -181,17 +279,53 @@ Detalhes: [primeiro treino](../experiments/ia-local/gastos/treinado.md).
 - Escolhemos o `@cantoo/capacitor-llama`, **pouco usado**. Ele não tratava uma parte extra do modelo (`mtp`).
 - **Solução:** converter de novo com `--no-mtp`. O arquivo ficou com 812 MB e a prova continuou em 54.
 
+#### Detalhe técnico
+
+- `mtp` (*multi-token prediction*) é um bloco extra, que o arquivo guarda com nomes `nextn`. Nos fontes do
+  modelo dentro do plugin não há `nextn`.
+- Mesmo comando de conversão, com `--no-mtp`: o arquivo passou a ter 284 tensores, idênticos aos
+  correspondentes do arquivo anterior.
+
 ### Falha 6: a instalação
 
 - **O pacote para computador** que o plugin pede não era necessário: ficou de fora com um `override` do pnpm.
 - **A parte nativa** não foi baixada, porque o pnpm bloqueia o script de instalação. Ele foi rodado à mão.
   **Uma instalação nova precisa repetir isso.**
 
+#### Detalhe técnico
+
+No `package.json`, para o pnpm não instalar o pacote de computador:
+
+```json
+"pnpm": { "overrides": { "@cantoo/capacitor-llama>node-llama-cpp": "-" } }
+```
+
+A parte nativa, na pasta `node_modules/@cantoo/capacitor-llama`, em um terminal com `unzip` (Git Bash):
+
+```bash
+node install/download-native-artifacts.js
+```
+
 ### Ligação com o app
 
 - A IA entrou atrás do mesmo contrato das regras, e só na APK de teste (`VITE_CHAT_ENGINE=modelo`).
 - No PC, o código do app montou **o mesmo texto do treino nas 65 frases** e fez 54 acertos.
 - A APK passou de 14,5 para 37,7 MB, sem o modelo.
+
+#### Detalhe técnico
+
+- **Peças:** [model-plan-drafter.ts](../../src/infra/model-plan-drafter.ts) (regra pura: texto, formato da
+  resposta e contrato), [llama-engine.ts](../../src/infra/llama-engine.ts) (borda: plugin) e
+  [chat-engine.ts](../../src/infra/chat-engine.ts) (escolha do motor).
+- **Texto enviado**, montado à mão para ser igual ao do treino:
+  `<|im_start|>system\n{instruções}<|im_end|>\n<|im_start|>user\n{frase}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n`.
+  Marcas `<|...|>` escritas pela pessoa são retiradas da frase.
+- **Formato travado:** um JSON Schema com 1 a 6 itens; `envelopeName` só aceita um envelope que existe, ou
+  `null`. O modelo responde em reais, e o app converte para centavos.
+- **Parâmetros:** `n_ctx` 2048, 4 *threads*, `use_mmap`, temperatura 0, `top_k` 1, `n_predict` 600, parada em
+  `<|im_end|>`.
+- **Carregamento:** o modelo é carregado uma vez, no primeiro pedido; se falhar, o pedido seguinte tenta de
+  novo.
 
 **Naquele momento:** tudo conferido no PC, mas o modelo **ainda não tinha rodado dentro do app no celular**.
 
@@ -215,6 +349,48 @@ Detalhes: [plugin](../experiments/ia-local/gastos/plugin.md).
   byte a byte: de 284 para 320 peças, **nenhum número mudou**.
 - **Por que o PC não avisou:** o `llama.cpp` usado no PC era mais novo que o de dentro do plugin.
 
+#### Detalhe técnico
+
+**1. Registro do Android** (`adb logcat`, filtrado pelo processo do app): a biblioteca nativa carregava, e cerca
+de 1,7 s depois vinha o erro, sem o motivo. Em `CapacitorLlama.java`, o `toggleNativeLog` está comentado.
+
+```text
+CAPLLAMA_ANDROID_JNI: JNI_OnLoad: Successfully initialized
+RNLlama : loadModel:251 unable to load model: /data/data/app.prumo/files/prumo-gastos.gguf
+```
+
+**2. Diagnóstico:** ler o cabeçalho do GGUF (chaves e nomes de tensores) e procurar cada nome dentro de
+`libcapllama_jni_v8_2_dotprod_i8mm.so`, a biblioteca que o aparelho carregou. Os nomes aparecem nela como
+texto, no formato `blk.%d.<nome>`. O nome do pré-tokenizador, `qwen35`, estava lá.
+
+**3. Confirmação:** em `conversion/qwen.py` do conversor, `_merge_shared_input` faz
+`torch.cat([primeira, segunda], dim=0)`, só nas camadas de `linear_attn`.
+
+**4. Separação**, com as linhas na ordem em que foram empilhadas:
+
+| Peça junta | Largura × linhas | Primeira parte | Segunda parte |
+|---|---|---|---|
+| `attn_qkv_gate` | 1024 × 8192 | `attn_qkv`: 6144 linhas | `attn_gate`: 2048 (`ssm.inner_size`) |
+| `ssm_beta_alpha` | 1024 × 32 | `ssm_beta`: 16 linhas | `ssm_alpha`: 16 (`ssm.group_count`) |
+
+- **Por que não perde nada:** os tensores são `Q8_0`, em blocos de 32 valores (34 bytes). Uma linha de 1.024
+  valores ocupa blocos inteiros (1.088 bytes), então cortar entre linhas é só dividir os bytes.
+- São 18 camadas com os dois pares: **36 peças juntas viraram 72**, e o total foi de 284 para 320.
+- Ao regravar, os metadados vão byte a byte, e as posições dos dados são recalculadas, alinhadas em 32 bytes.
+- Dividir `ssm_beta_alpha` ao meio **vale porque este modelo tem 16 de cada**. Outro tamanho de modelo precisa
+  ser conferido.
+- O arquivo tem uma chave que o plugin não conhece (`attention.recurrent_layers`), e carregou mesmo assim.
+
+**5. Gerar e copiar o arquivo** (o app precisa ser uma versão de depuração, por causa do `run-as`):
+
+```bash
+node doc/experiments/ia-local/gastos/treino/escrever-modelo-celular.mjs <sem-mtp.gguf> <celular.gguf>
+adb push <celular.gguf> /data/local/tmp/prumo-gastos.gguf
+adb shell run-as app.prumo cp /data/local/tmp/prumo-gastos.gguf files/prumo-gastos.gguf
+adb shell run-as app.prumo sha256sum files/prumo-gastos.gguf
+adb shell rm /data/local/tmp/prumo-gastos.gguf
+```
+
 ### Resultado
 
 **Funcionou.** A primeira frase levou 5,6 s, com o carregamento. Depois passamos as 65 pela tela do Chat, sem
@@ -226,6 +402,19 @@ confirmar nenhum gasto.
 | Tempo por frase | mediana de 2,9 s (de 2,3 a 4,8 s) |
 | Memória do app | de cerca de 170 MB para 1,9 GB ao carregar, e 1,2 GB no fim |
 | Temperatura da bateria | de 34,5 para 39 °C |
+
+#### Detalhe técnico: como as 65 frases foram medidas no celular
+
+- **Controle da tela**, sem capturas: na APK de depuração, `adb forward` para o soquete
+  `webview_devtools_remote_<pid>` e o protocolo do DevTools do Chrome (`Runtime.evaluate`). Cada frase foi
+  escrita e enviada numa tela de Chat limpa.
+- **Resposta crua:** a página teve `window.androidBridge.onmessage` envolvido para guardar o retorno do método
+  `completion` do plugin, com os tempos de leitura e de escrita.
+- **Correção:** o texto guardado passou pelo `createModelPlanDrafter`, pelo `parsePlanDraft` e pelo `judge` do
+  `pontuar.mjs`.
+- **Releitura:** o plugin registra `Partial cache removal failed (likely hybrid/recurrent model), doing full
+  cache clear`.
+- Os programas dessa medição eram **temporários e não foram guardados** no repositório.
 
 **Naquele momento:** a IA respondia **dentro do app**, na APK de teste. Em aberto:
 
