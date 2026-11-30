@@ -17,6 +17,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@cantoo/capacitor-llama": "0.1.6",
     "@capacitor-community/sqlite": "^8.1.1",
     "@capacitor/core": "^8.6.2",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
@@ -45,5 +46,10 @@
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "@cantoo/capacitor-llama>node-llama-cpp": "-"
+    }
   }
 }

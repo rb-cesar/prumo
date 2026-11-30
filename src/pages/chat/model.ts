@@ -2,7 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { type TransactionsData, transactionsKeys } from "../../data/transactions";
 import type { Clock } from "../../infra/clock";
-import { type PlanDraft, type PlanDrafter, parsePlanDraft } from "../../infra/plan-drafter";
+import {
+  type PlanDraft,
+  type PlanDrafter,
+  type PlanDrafterEngine,
+  parsePlanDraft,
+} from "../../infra/plan-drafter";
 import type { AppActions } from "../../shared/actions/app-actions";
 import type { CreateExpenses } from "../../shared/actions/finance-actions";
 import { Money } from "../../shared/finance/domain/money";
@@ -47,6 +52,11 @@ export type ChatScreenState =
       markedCount: number;
       notice: ChatNotice | null;
       saved: SavedExpensesView | null;
+      engine: PlanDrafterEngine;
+      /** Quanto o motor levou na última resposta, em segundos. */
+      lastReplySeconds: number | null;
+      /** Por que o motor falhou, quando falhou. Só ajuda no teste do modelo. */
+      drafterFailureReason: string | null;
       isDrafting: boolean;
       isSaving: boolean;
     };
@@ -99,6 +109,7 @@ export function useChatModel({
 }: ChatModelDeps) {
   const queryClient = useQueryClient();
   const [conversation, setConversation] = useState<Conversation>(emptyConversation);
+  const [lastReplySeconds, setLastReplySeconds] = useState<number | null>(null);
   const financeQuery = useQuery(financeSnapshotQuery(transactionsData));
   const today = clock.today();
 
@@ -109,11 +120,13 @@ export function useChatModel({
   const draftPlan = useMutation({
     mutationFn: async (phrase: string): Promise<PlanDraft | null> => {
       const envelopes = financeQuery.data?.envelopes ?? [];
+      const startedAt = performance.now();
       const response = await planDrafter.draftPlan({
         phrase,
         today,
         envelopeNames: envelopes.map((envelope) => envelope.name),
       });
+      setLastReplySeconds((performance.now() - startedAt) / 1000);
       return parsePlanDraft(response);
     },
   });
@@ -173,6 +186,9 @@ export function useChatModel({
       markedCount: currentPlan.markedCount,
       notice: conversation.notice,
       saved: conversation.saved,
+      engine: planDrafter.engine,
+      lastReplySeconds: draftPlan.isPending ? null : lastReplySeconds,
+      drafterFailureReason: draftPlan.error?.message ?? null,
       isDrafting: draftPlan.isPending,
       isSaving: saveExpenses.isPending,
     } as const;

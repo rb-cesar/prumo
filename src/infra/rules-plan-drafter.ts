@@ -182,6 +182,7 @@ function splitIntoPieces(phrase: string): string[] {
 
 export function createRulesPlanDrafter(): PlanDrafter {
   return {
+    engine: "rules",
     async draftPlan({ phrase, envelopeNames }): Promise<PlanDraft> {
       // "paguei 45 no mercado, 40 no cinema": o verbo vale para os pedaços seguintes.
       let isListingExpenses = false;
