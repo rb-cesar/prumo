@@ -1,0 +1,258 @@
+{
+  "leiaMe": "Banco de exemplos: frase e resposta certa. Os de 'fixos' vão sempre, no arranjo sem busca. No arranjo com busca, vão os mais parecidos de 'banco'. Nenhuma frase daqui pode repetir uma da prova. Cada item: [trecho, descrição, valor em reais, envelope]; \"fora\" = não é um gasto já feito.",
+  "fixos": [
+    {
+      "frase": "gastei 12 na quitanda",
+      "itens": [["gastei 12 na quitanda", "Quitanda", 12, "Mercado"]]
+    },
+    {
+      "frase": "paguei 25 de táxi e 18 num salgado",
+      "itens": [
+        ["paguei 25 de táxi", "Táxi", 25, "Transporte"],
+        ["18 num salgado", "Salgado", 18, "Restaurantes"]
+      ]
+    },
+    { "frase": "fui no boliche", "itens": [["fui no boliche", "Boliche", null, "Lazer"]] },
+    {
+      "frase": "gastei 70 com uma coisa aí",
+      "itens": [["gastei 70 com uma coisa aí", "", 70, null]]
+    },
+    {
+      "frase": "preciso pagar o telefone amanhã",
+      "itens": [["preciso pagar o telefone amanhã", "fora"]]
+    },
+    {
+      "frase": "ganhei 300 de bônus e gastei 40 numa pomada",
+      "itens": [["ganhei 300 de bônus", "fora"], ["gastei 40 numa pomada", "Pomada", 40, "Saúde"]]
+    }
+  ],
+  "banco": [
+    {
+      "frase": "paguei 64 no mercadinho",
+      "itens": [["paguei 64 no mercadinho", "Mercadinho", 64, "Mercado"]]
+    },
+    {
+      "frase": "gastei 41 nas compras de casa",
+      "itens": [["gastei 41 nas compras de casa", "Compras de casa", 41, "Mercado"]]
+    },
+    { "frase": "peixaria 58", "itens": [["peixaria 58", "Peixaria", 58, "Mercado"]] },
+    {
+      "frase": "comprei leite e ovos por 23,40",
+      "itens": [["comprei leite e ovos por 23,40", "Leite e ovos", 23.4, "Mercado"]]
+    },
+    {
+      "frase": "jantei fora, ficou em 76",
+      "itens": [["jantei fora, ficou em 76", "Jantar", 76, "Restaurantes"]]
+    },
+    {
+      "frase": "hambúrguer 39,90",
+      "itens": [["hambúrguer 39,90", "Hambúrguer", 39.9, "Restaurantes"]]
+    },
+    {
+      "frase": "tomei um milk shake de 16",
+      "itens": [["tomei um milk shake de 16", "Milk shake", 16, "Restaurantes"]]
+    },
+    {
+      "frase": "pedi comida pelo aplicativo, saiu 57",
+      "itens": [["pedi comida pelo aplicativo, saiu 57", "Pedido de comida", 57, "Restaurantes"]]
+    },
+    {
+      "frase": "passagem de trem 7,50",
+      "itens": [["passagem de trem 7,50", "Trem", 7.5, "Transporte"]]
+    },
+    {
+      "frase": "troquei o óleo da moto, 85",
+      "itens": [["troquei o óleo da moto, 85", "Troca de óleo", 85, "Transporte"]]
+    },
+    {
+      "frase": "paguei 15 de zona azul",
+      "itens": [["paguei 15 de zona azul", "Zona azul", 15, "Transporte"]]
+    },
+    {
+      "frase": "botei sessenta de álcool",
+      "itens": [["botei sessenta de álcool", "Combustível", 60, "Transporte"]]
+    },
+    { "frase": "paguei o IPVA, 640", "itens": [["paguei o IPVA, 640", "IPVA", 640, "Transporte"]] },
+    {
+      "frase": "conta de telefone fixo 72",
+      "itens": [["conta de telefone fixo 72", "Telefone fixo", 72, "Moradia"]]
+    },
+    {
+      "frase": "chamei um eletricista e paguei 180",
+      "itens": [["chamei um eletricista e paguei 180", "Eletricista", 180, "Moradia"]]
+    },
+    {
+      "frase": "comprei lâmpada pra casa, 22",
+      "itens": [["comprei lâmpada pra casa, 22", "Lâmpada", 22, "Moradia"]]
+    },
+    {
+      "frase": "paguei a faxina, 150",
+      "itens": [["paguei a faxina, 150", "Faxina", 150, "Moradia"]]
+    },
+    {
+      "frase": "consulta com a nutricionista, 190",
+      "itens": [["consulta com a nutricionista, 190", "Nutricionista", 190, "Saúde"]]
+    },
+    {
+      "frase": "paguei 95 nos óculos de grau",
+      "itens": [["paguei 95 nos óculos de grau", "Óculos de grau", 95, "Saúde"]]
+    },
+    {
+      "frase": "comprei protetor solar por 54",
+      "itens": [["comprei protetor solar por 54", "Protetor solar", 54, "Saúde"]]
+    },
+    {
+      "frase": "assinatura do canal de filmes 34,90",
+      "itens": [["assinatura do canal de filmes 34,90", "Canal de filmes", 34.9, "Assinaturas"]]
+    },
+    {
+      "frase": "cobraram 9,90 da assinatura do jornal",
+      "itens": [["cobraram 9,90 da assinatura do jornal", "Jornal", 9.9, "Assinaturas"]]
+    },
+    {
+      "frase": "comprei um jogo de videogame por 199",
+      "itens": [["comprei um jogo de videogame por 199", "Jogo", 199, "Lazer"]]
+    },
+    {
+      "frase": "fui no parque e gastei 65",
+      "itens": [["fui no parque e gastei 65", "Parque", 65, "Lazer"]]
+    },
+    {
+      "frase": "ingresso do estádio saiu 90",
+      "itens": [["ingresso do estádio saiu 90", "Estádio", 90, "Lazer"]]
+    },
+    {
+      "frase": "saíram 33 reais da carteira",
+      "itens": [["saíram 33 reais da carteira", "", 33, null]]
+    },
+    { "frase": "paguei 120 pro Caio", "itens": [["paguei 120 pro Caio", "Caio", 120, null]] },
+    {
+      "frase": "comprei um par de meias por 29",
+      "itens": [["comprei um par de meias por 29", "Meias", 29, null]]
+    },
+    { "frase": "manicure 40", "itens": [["manicure 40", "Manicure", 40, null]] },
+    {
+      "frase": "comprei um caderno de 18",
+      "itens": [["comprei um caderno de 18", "Caderno", 18, null]]
+    },
+    {
+      "frase": "paguei a conta do restaurante",
+      "itens": [["paguei a conta do restaurante", "Restaurante", null, "Restaurantes"]]
+    },
+    {
+      "frase": "abasteci a moto hoje cedo",
+      "itens": [["abasteci a moto hoje cedo", "Combustível", null, "Transporte"]]
+    },
+    {
+      "frase": "fiz as compras do mês",
+      "itens": [["fiz as compras do mês", "Compras do mês", null, "Mercado"]]
+    },
+    {
+      "frase": "po acabei de sair da lanchonete e foi 28 reais",
+      "itens": [
+        ["po acabei de sair da lanchonete e foi 28 reais", "Lanchonete", 28, "Restaurantes"]
+      ]
+    },
+    {
+      "frase": "bota na conta aí 47 que eu dei no petshop",
+      "itens": [["bota na conta aí 47 que eu dei no petshop", "Petshop", 47, null]]
+    },
+    {
+      "frase": "larguei 55 conto na balada",
+      "itens": [["larguei 55 conto na balada", "Balada", 55, "Lazer"]]
+    },
+    {
+      "frase": "registra aí treze pila de estacionamento",
+      "itens": [["registra aí treze pila de estacionamento", "Estacionamento", 13, "Transporte"]]
+    },
+    {
+      "frase": "paguei 6 reais e 25 na passagem",
+      "itens": [["paguei 6 reais e 25 na passagem", "Passagem", 6.25, "Transporte"]]
+    },
+    {
+      "frase": "gastei trezentos e vinte no dentista",
+      "itens": [["gastei trezentos e vinte no dentista", "Dentista", 320, "Saúde"]]
+    },
+    {
+      "frase": "mil e quinhentos de reforma no banheiro",
+      "itens": [["mil e quinhentos de reforma no banheiro", "Reforma no banheiro", 1500, "Moradia"]]
+    },
+    {
+      "frase": "comprei 3 esfihas por 21",
+      "itens": [["comprei 3 esfihas por 21", "Esfihas", 21, "Restaurantes"]]
+    },
+    {
+      "frase": "o total foi 210 mas eu só paguei 70",
+      "itens": [["o total foi 210 mas eu só paguei 70", "", 70, null]]
+    },
+    {
+      "frase": "às 8 peguei um táxi de 26",
+      "itens": [["às 8 peguei um táxi de 26", "Táxi", 26, "Transporte"]]
+    },
+    {
+      "frase": "comprei 2 litros de leite por 11",
+      "itens": [["comprei 2 litros de leite por 11", "Leite", 11, "Mercado"]]
+    },
+    {
+      "frase": "gastei 44 na quitanda, 12 de ônibus e 30 num remédio",
+      "itens": [
+        ["gastei 44 na quitanda", "Quitanda", 44, "Mercado"],
+        ["12 de ônibus", "Ônibus", 12, "Transporte"],
+        ["30 num remédio", "Remédio", 30, "Saúde"]
+      ]
+    },
+    {
+      "frase": "pastel 13 e caldo de cana 8",
+      "itens": [
+        ["pastel 13", "Pastel", 13, "Restaurantes"],
+        ["caldo de cana 8", "Caldo de cana", 8, "Restaurantes"]
+      ]
+    },
+    {
+      "frase": "fui no teatro, 70, e depois jantei por 84",
+      "itens": [
+        ["fui no teatro, 70", "Teatro", 70, "Lazer"],
+        ["depois jantei por 84", "Jantar", 84, "Restaurantes"]
+      ]
+    },
+    {
+      "frase": "sabão e detergente ficaram 19",
+      "itens": [["sabão e detergente ficaram 19", "Sabão e detergente", 19, "Mercado"]]
+    },
+    {
+      "frase": "tenho que pagar o aluguel dia 5",
+      "itens": [["tenho que pagar o aluguel dia 5", "fora"]]
+    },
+    { "frase": "preciso comprar pão", "itens": [["preciso comprar pão", "fora"]] },
+    {
+      "frase": "a fatura de 540 vence segunda",
+      "itens": [["a fatura de 540 vence segunda", "fora"]]
+    },
+    { "frase": "entrou 3000 do salário", "itens": [["entrou 3000 do salário", "fora"]] },
+    { "frase": "o Lucas me devolveu 45", "itens": [["o Lucas me devolveu 45", "fora"]] },
+    { "frase": "vendi uma cadeira por 120", "itens": [["vendi uma cadeira por 120", "fora"]] },
+    { "frase": "coloca 150 na viagem", "itens": [["coloca 150 na viagem", "fora"]] },
+    {
+      "frase": "cria uma meta de 2000 pra um celular",
+      "itens": [["cria uma meta de 2000 pra um celular", "fora"]]
+    },
+    { "frase": "qual o meu saldo?", "itens": [["qual o meu saldo?", "fora"]] },
+    { "frase": "exclui o gasto do mercado", "itens": [["exclui o gasto do mercado", "fora"]] },
+    {
+      "frase": "pensei em comprar um relógio de 600 mas não comprei",
+      "itens": [["pensei em comprar um relógio de 600 mas não comprei", "fora"]]
+    },
+    {
+      "frase": "me lembra de buscar o documento",
+      "itens": [["me lembra de buscar o documento", "fora"]]
+    },
+    { "frase": "vou receber 800 sexta", "itens": [["vou receber 800 sexta", "fora"]] },
+    {
+      "frase": "gastei 62 na feirinha e semana que vem tenho dentista",
+      "itens": [
+        ["gastei 62 na feirinha", "Feirinha", 62, "Mercado"],
+        ["semana que vem tenho dentista", "fora"]
+      ]
+    }
+  ]
+}

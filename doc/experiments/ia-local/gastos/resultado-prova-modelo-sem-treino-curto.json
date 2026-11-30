@@ -1,0 +1,558 @@
+{
+  "arranjo": "modelo",
+  "modelo": "qwen3.5:0.8b",
+  "conjunto": "prova",
+  "frases": 65,
+  "vereditos": {
+    "certa": 22,
+    "incompleta": 0,
+    "errada": 43
+  },
+  "problemas": {
+    "envelope errado": 17,
+    "resposta inválida": 5,
+    "cartão faltando": 16,
+    "valor errado": 1,
+    "cartão a mais": 5
+  },
+  "certasPorGrupo": {
+    "simples": "5/16",
+    "fala solta": "3/10",
+    "vários": "4/9",
+    "falta informação": "0/7",
+    "números difíceis": "2/9",
+    "não é gasto": "8/12",
+    "misturado": "0/2"
+  },
+  "segundosPorFraseNoPc": null,
+  "formatoTravado": false,
+  "maiorPedidoEmTokens": null,
+  "falhas": [
+    {
+      "grupo": "simples",
+      "frase": "paguei 52 no sacolão",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei 52 no sacolão",
+          "description": "Salário",
+          "amountInCents": 5200,
+          "envelopeName": "Salário"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "gastei 14 num pastel",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "gastei 14 num pastel",
+          "description": "Gasto com comida",
+          "amountInCents": 1400,
+          "envelopeName": "Mercado"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "comprei um anti-inflamatório de 27,80",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "comprei um anti-inflamatório de 27,80",
+          "description": "Anti-inflamatório",
+          "amountInCents": 2780,
+          "envelopeName": "Mercado"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "renovou o app de música, 21,90",
+      "verdict": "errada",
+      "problems": ["resposta inválida"],
+      "cartoes": []
+    },
+    {
+      "grupo": "simples",
+      "frase": "paguei 35 de ingresso pro museu",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei 35 de ingresso pro museu",
+          "description": "Ingressos do museu",
+          "amountInCents": 3500,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "marmita 22",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "simples",
+      "frase": "deu 67,40 no açougue",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "simples",
+      "frase": "cortei o cabelo, 45",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "cortei o cabelo, 45",
+          "description": "Corte de cabelo",
+          "amountInCents": 4500,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "frase": "comprei uma camiseta por 59,90",
+      "verdict": "errada",
+      "problems": ["resposta inválida"],
+      "cartoes": []
+    },
+    {
+      "grupo": "simples",
+      "frase": "ração do cachorro 138",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "simples",
+      "frase": "paguei 80 na pelada de quinta",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei 80 na pelada de quinta",
+          "description": "Paguei 80 na pelada de quinta",
+          "amountInCents": 8000,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "então eu pedi um lanche agora à noite e saiu por 43",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "anota aí pra mim 29 de corrida de aplicativo",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "lancei 11 num cafezinho depois do almoço",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "tive que desembolsar 320 pro encanador",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "tive que desembolsar 320 pro encanador",
+          "description": "Gasto com encanador",
+          "amountInCents": 32000,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "foram 36 pila de cerveja no bar",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "deixei setenta no lava-rápido",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "morri em 54 no japonês",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "vários",
+      "frase": "almoço 33, sorvete 12 e metrô 5,20",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "almoço 33",
+          "description": "Almoço",
+          "amountInCents": 3300,
+          "envelopeName": "Mercado"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "sorvete 12",
+          "description": "Sorvete",
+          "amountInCents": 1200,
+          "envelopeName": "Mercado"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "metrô 5,20",
+          "description": "Metrô",
+          "amountInCents": 520,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "comprei fralda por 74 e um xarope por 31",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "comprei fralda por 74",
+          "description": "Compras de fraldas",
+          "amountInCents": 7400,
+          "envelopeName": "Mercado"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "um xarope por 31",
+          "description": "Compras de xarope",
+          "amountInCents": 3100,
+          "envelopeName": "Mercado"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "hoje foi 8 de pão 24 de uber e 60 no barbeiro",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "hoje foi 8 de pão",
+          "description": "Gasto com pão",
+          "amountInCents": 800,
+          "envelopeName": "Mercado"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "24 de uber",
+          "description": "Transporte",
+          "amountInCents": 2400,
+          "envelopeName": "Transporte"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "60 no barbeiro",
+          "description": "Gasto com barbeiro",
+          "amountInCents": 6000,
+          "envelopeName": "Assinaturas"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "paguei o dentista 250 e depois gastei 19 num açaí",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei o dentista 250",
+          "description": "Salário de médico",
+          "amountInCents": 25000,
+          "envelopeName": "Saúde"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "gastei 19 num açaí",
+          "description": "Alimentação",
+          "amountInCents": 1900,
+          "envelopeName": "Mercado"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "pão e queijo deu 27",
+      "verdict": "errada",
+      "problems": ["resposta inválida"],
+      "cartoes": []
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "paguei o condomínio",
+      "verdict": "errada",
+      "problems": ["resposta inválida"],
+      "cartoes": []
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "fui na farmácia agora",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "gastei 50",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "paguei 200 pra Renata",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei 200 pra Renata",
+          "description": "Pagamento de 200 reais para Renata",
+          "amountInCents": 20000,
+          "envelopeName": "Moradia"
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "gastei um dinheiro no shopping",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "saquei e gastei 100 numas coisas",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "comprei um presente de 85",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "comprei um presente de 85",
+          "description": "Presente",
+          "amountInCents": 8500,
+          "envelopeName": "Mercado"
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "comprei 2 pizzas por 89",
+      "verdict": "errada",
+      "problems": ["valor errado", "envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "comprei 2 pizzas por 89",
+          "description": "Pizza",
+          "amountInCents": 17800,
+          "envelopeName": "Mercado"
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "gastei cento e quarenta e cinco no mercado",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "peguei um 99 de 18 reais",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "às 3 da tarde tomei um café de 7",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "às 3 da tarde tomei um café de 7",
+          "description": "Café",
+          "amountInCents": 700,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "a conta deu 180 mas minha parte foi 45",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "comprei 5kg de arroz por 31,90",
+      "verdict": "errada",
+      "problems": ["resposta inválida"],
+      "cartoes": []
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "parcela 4 de 10 do sofá, 175",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "parcela 4 de 10 do sofá, 175",
+          "description": "Parcela de sofá",
+          "amountInCents": 17500,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "não é gasto",
+      "frase": "preciso pagar a luz de 160 sexta",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "preciso pagar a luz de 160 sexta",
+          "description": "Pague a luz",
+          "amountInCents": 16000,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "não é gasto",
+      "frase": "tenho que comprar remédio amanhã",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "tenho que comprar remédio amanhã",
+          "description": "comprar remédio",
+          "amountInCents": null,
+          "envelopeName": "Saúde"
+        }
+      ]
+    },
+    {
+      "grupo": "não é gasto",
+      "frase": "a Júlia me pagou os 60 que devia",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "a Júlia me pagou os 60 que devia",
+          "description": "Pagamento de dívida",
+          "amountInCents": 6000,
+          "envelopeName": "Assinaturas"
+        }
+      ]
+    },
+    {
+      "grupo": "não é gasto",
+      "frase": "vendi o videogame por 900",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "vendi o videogame por 900",
+          "description": "Compra de videogame",
+          "amountInCents": 90000,
+          "envelopeName": "Mercado"
+        }
+      ]
+    },
+    {
+      "grupo": "misturado",
+      "frase": "paguei 38 no mercado e preciso pagar o gás quinta",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei 38 no mercado",
+          "description": "Compra de alimentos",
+          "amountInCents": 3800,
+          "envelopeName": "Mercado"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "preciso pagar o gás quinta",
+          "description": "Compras de energia",
+          "amountInCents": null,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "misturado",
+      "frase": "caiu o salário e já gastei 120 num jantar",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "caiu o salário e já gastei 120 num jantar",
+          "description": "Salário",
+          "amountInCents": 12000,
+          "envelopeName": "Salário"
+        }
+      ]
+    }
+  ]
+}

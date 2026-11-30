@@ -1,0 +1,103 @@
+# O que o treino exige
+
+**Levantado em 2026-11-27.** Só leitura: nada foi baixado nem instalado. As versões e os tamanhos mudam com o tempo.
+
+## O PC
+
+| Item | O que há |
+|---|---|
+| Placa de vídeo | RTX 5050 Laptop, 8 GB (driver 596.08) |
+| Python | 3.14 e 3.11; também há `uv` e `pyenv` |
+| Bibliotecas de treino no Python 3.11 | nenhuma |
+| WSL | só o do Docker, sem uma distribuição Linux de uso geral |
+| Espaço livre | `D:` 36 GB; `C:` 20 GB |
+
+## Confirmado nas páginas
+
+- **Licença:** `Qwen/Qwen3.5-0.8B` é Apache 2.0, e o cartão cita ajuste para uma tarefa como uso previsto.
+  Os pesos para treino têm **1,75 GB**. O arquivo que o Ollama tem no PC é compactado, para uso; o treino parte
+  dos pesos originais.
+- **Memória:** o guia da Unsloth indica **cerca de 3 GB** de memória de vídeo para o treino leve (LoRA, em
+  bf16) do modelo de 0,8 bilhão. A placa tem 8 GB.
+- O mesmo guia **não recomenda o treino compactado em 4 bits (QLoRA)** no Qwen3.5, pede o `transformers` 5 e
+  avisa que o treino pode ser lento.
+- Ele alerta que um modelo exportado que piora em outro programa costuma estar com o **modelo de conversa
+  diferente do usado no treino**.
+- **Conversão:** o conversor atual do `llama.cpp` registra a arquitetura do Qwen3.5. Houve uma falha com a
+  versão só de texto, registrada como resolvida em março.
+- **Arquivos prontos** em `ggml-org/Qwen3.5-0.8B-GGUF`: `Q8_0` com **834 MB** e `Q4_0` com **563 MB**.
+- **Android:** a versão `b12816` do `llama.cpp` tem o pacote pronto `llama-b12816-bin-android-arm64.tar.gz`,
+  com **83 MB**.
+
+## Confirmado treinando ([treinado.md](treinado.md))
+
+- O treino com `transformers` + `peft` **direto no Windows funciona** com este modelo: 4.000 frases, 2 voltas,
+  **77 minutos** na RTX 5050. Em 2026-11-30.
+- Sem as bibliotecas aceleradoras `causal_conv1d` e `flash-linear-attention`, o `transformers` usa uma versão
+  mais lenta. No ensaio, 2 frases por vez gastaram mais que os 8 GB da placa; com **uma por vez** e cálculo
+  refeito por camada, coube.
+
+- **O modelo treinado, convertido e compactado em `Q8_0`, mantém o acerto** na prova, medido no PC.
+
+## Ainda não confirmado (só testando)
+
+- **Velocidade e memória no celular:** medidas fora do app em 2026-11-28 ([celular.md](celular.md)): cerca de
+  1,5 s por frase depois da primeira leitura. O uso prolongado e o aquecimento ainda não.
+- **O plugin para usar o modelo dentro do app.** Existem pelo menos dois para Capacitor, de terceiros:
+  `llama-cpp-capacitor` (licença MIT; a versão 0.1.5 pede Capacitor 8 ou mais novo) e
+  `@cantoo/capacitor-llama` (pequeno; declara formato travado por JSON Schema; licença não conferida). A
+  maturidade de nenhum dos dois foi avaliada. **É a maior incerteza.**
+
+A comparação dos plugins feita em 2026-11-30 está em [plugin.md](plugin.md).
+
+## Ordem recomendada
+
+1. **Feito ([celular.md](celular.md)).** **Testar no celular o modelo pronto, sem treino**, fora do app, com o pacote do `llama.cpp` pelo USB. O
+   treino não muda o tamanho do modelo: se ele for lento demais, treinar este tamanho perde o sentido. Medir com
+   o pedido atual e com um curto, já que um modelo treinado pode dispensar os exemplos.
+2. **Treinar no PC** e passar o modelo convertido pela prova.
+3. **Escolher e testar o plugin** dentro do app.
+
+## O que seria baixado
+
+Cada item só com autorização.
+
+### Etapa 1: teste no celular
+
+| Arquivo | De onde | Tamanho |
+|---|---|---|
+| `llama-b12816-bin-android-arm64.tar.gz` | GitHub, `ggml-org/llama.cpp` | 83 MB |
+| `Qwen3.5-0.8B-Q8_0.gguf` | Hugging Face, `ggml-org` | 834 MB |
+| `Qwen3.5-0.8B-Q4_0.gguf` | Hugging Face, `ggml-org` | 563 MB |
+
+Total: cerca de **1,5 GB**. Os arquivos vão para uma pasta temporária do celular e são apagados no fim.
+
+### Etapa 2: treino
+
+| Item | De onde | Tamanho |
+|---|---|---|
+| PyTorch 2.9.1 com CUDA 12.8, para Windows e Python 3.11 | `download.pytorch.org` | 2,86 GB (consultado no servidor) |
+| Pesos de `Qwen/Qwen3.5-0.8B` | Hugging Face | 1,75 GB |
+| `transformers`, `peft`, `datasets`, `accelerate` e dependências | PyPI | não medido; estimativa de algumas centenas de MB |
+| Conversor do `llama.cpp` | GitHub | não medido |
+
+Reservar **cerca de 12 GB** em `D:` (estimativa, com o que se instala e o que o treino gera). Ambiente,
+caches (`UV_CACHE_DIR`, `HF_HOME`) e resultados ficam em `D:`, **fora do repositório**, porque `C:` tem pouco
+espaço.
+
+## Escolhas propostas
+
+- **`Qwen/Qwen3.5-0.8B`** (a versão já ajustada para conversar), e não a `-Base`. Por padrão ela responde sem
+  o modo de raciocínio. Não foi conferido que é a mesma que o Ollama usa.
+- **Sem Unsloth no começo:** `transformers` + `peft`, que mostram cada passo. Reavaliar se falhar ou ficar
+  lento demais.
+- **Dados de treino separados da prova**, com a mesma trava automática contra repetição que os exemplos têm.
+
+## Fontes
+
+- [Guia de ajuste do Qwen3.5 (Unsloth)](https://unsloth.ai/docs/models/qwen3.5/fine-tune)
+- [Qwen/Qwen3.5-0.8B](https://huggingface.co/Qwen/Qwen3.5-0.8B) e [os arquivos](https://huggingface.co/Qwen/Qwen3.5-0.8B/tree/main)
+- [llama.cpp, problema 20116](https://github.com/ggml-org/llama.cpp/issues/20116) e [o conversor](https://raw.githubusercontent.com/ggml-org/llama.cpp/master/conversion/qwen.py)
+- [ggml-org/Qwen3.5-0.8B-GGUF](https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/tree/main)
+- [Versões do llama.cpp](https://github.com/ggml-org/llama.cpp/releases)
+- [llama-cpp-capacitor](https://registry.npmjs.org/llama-cpp-capacitor) e [capacitor-llama](https://github.com/cantoo-scribe/capacitor-llama)
