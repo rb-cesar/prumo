@@ -1,7 +1,7 @@
-import type { CyclesData } from "../../data/cycles";
-import type { TasksData } from "../../data/tasks";
-import type { Cycle } from "./domain/cycle";
-import type { Task } from "./domain/task";
+import type { Cycle } from "../../domain/tasks/cycle";
+import type { Task } from "../../domain/tasks/task";
+import type { CyclesRepository } from "../../repositories/cycles";
+import type { TasksRepository } from "../../repositories/tasks";
 
 /**
  * BR-T08 e BR-H08: lê as pendências, anota quantas cada ciclo que acabou tinha e devolve ao
@@ -9,7 +9,7 @@ import type { Task } from "./domain/task";
  * vezes for, que o resultado é o mesmo.
  */
 export async function loadSettledTasks(
-  data: { tasks: TasksData; cycles: CyclesData },
+  data: { tasks: TasksRepository; cycles: CyclesRepository },
   currentCycle: Cycle,
 ): Promise<Task[]> {
   const stored = await data.tasks.list();

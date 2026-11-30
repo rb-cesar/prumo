@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BottomSheet } from "../../../shared/bottom-sheet";
-import type { CreateTaskResult, NewTaskForm } from "../model";
+import type { CreateTaskResult, NewTaskForm } from "../hooks/use-tasks-page";
 import { Segmented } from "./segmented";
 
 type AddTaskSheetProps = {

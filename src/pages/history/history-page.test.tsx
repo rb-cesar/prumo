@@ -1,20 +1,20 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { createFakeChatRequestsData } from "../../data/chat-requests";
-import { createFakeCyclesData } from "../../data/cycles";
-import { createFakeGoalsData } from "../../data/goals";
-import { createFakeTasksData } from "../../data/tasks";
-import { createFakeTransactionsData } from "../../data/transactions";
+import { Envelope } from "../../domain/finance/envelope";
+import { Transaction } from "../../domain/finance/transaction";
+import { Cycle } from "../../domain/tasks/cycle";
+import { CycleReview } from "../../domain/tasks/cycle-review";
+import type { Task } from "../../domain/tasks/task";
 import { createFixedClock } from "../../infra/clock";
 import { createFakePlanDrafter } from "../../infra/plan-drafter";
+import { createFakeChatRequestsRepository } from "../../repositories/chat-requests";
+import { createFakeCyclesRepository } from "../../repositories/cycles";
+import { createFakeGoalsRepository } from "../../repositories/goals";
+import { createFakeTasksRepository } from "../../repositories/tasks";
+import { createFakeTransactionsRepository } from "../../repositories/transactions";
 import { createAppActions } from "../../shared/actions/app-actions";
-import { Envelope } from "../../shared/finance/domain/envelope";
-import { Transaction } from "../../shared/finance/domain/transaction";
 import { ServicesProvider } from "../../shared/services";
-import { Cycle } from "../../shared/tasks/domain/cycle";
-import { CycleReview } from "../../shared/tasks/domain/cycle-review";
-import type { Task } from "../../shared/tasks/domain/task";
 import { HistoryPage } from "./history-page";
 
 afterEach(cleanup);
@@ -30,15 +30,15 @@ const groceries = Envelope.fromRecord({
 function renderPage({
   transactions = [] as Transaction[],
   tasks = [] as Task[],
-  cycles = createFakeCyclesData(),
+  cycles = createFakeCyclesRepository(),
 } = {}) {
   const fakes = {
     cycles,
-    goals: createFakeGoalsData(),
-    chatRequests: createFakeChatRequestsData(),
+    goals: createFakeGoalsRepository(),
+    chatRequests: createFakeChatRequestsRepository(),
     planDrafter: createFakePlanDrafter(),
-    tasks: createFakeTasksData(tasks),
-    transactions: createFakeTransactionsData({ envelopes: [groceries], transactions }),
+    tasks: createFakeTasksRepository(tasks),
+    transactions: createFakeTransactionsRepository({ envelopes: [groceries], transactions }),
     clock: createFixedClock(today),
     generateId: () => "new-id",
   };
@@ -97,7 +97,7 @@ describe("HistoryPage", () => {
       changeNext: "",
       savedOn: today,
     });
-    renderPage({ cycles: createFakeCyclesData({ reviews: [review] }) });
+    renderPage({ cycles: createFakeCyclesRepository({ reviews: [review] }) });
     fireEvent.click(await screen.findByRole("tab", { name: "Ciclos" }));
 
     expect(screen.getByText("Ciclo 22 a 28 nov")).not.toBeNull();

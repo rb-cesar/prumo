@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
-import { type TransactionsData, transactionsKeys } from "../../data/transactions";
-import type { Envelope } from "./domain/envelope";
-import type { Transaction } from "./domain/transaction";
+import type { Envelope } from "../../domain/finance/envelope";
+import type { Transaction } from "../../domain/finance/transaction";
+import { type TransactionsRepository, transactionsKeys } from "../../repositories/transactions";
 
 /** Tudo o que as contas de finanças leem: envelopes, lançamentos e saldo inicial. */
 export type FinanceSnapshot = {
@@ -15,14 +15,14 @@ export type FinanceSnapshot = {
  * A consulta de finanças: a tela de finanças lê e a folha de concluir pendência busca com a mesma
  * chave, então um lançamento novo atualiza as duas.
  */
-export function financeSnapshotQuery(transactionsData: TransactionsData) {
+export function financeSnapshotQuery(transactionsRepository: TransactionsRepository) {
   return queryOptions({
     queryKey: transactionsKeys.all,
     queryFn: async (): Promise<FinanceSnapshot> => {
       const [envelopes, transactions, openingBalanceInCents] = await Promise.all([
-        transactionsData.listEnvelopes(),
-        transactionsData.listTransactions(),
-        transactionsData.getOpeningBalanceInCents(),
+        transactionsRepository.listEnvelopes(),
+        transactionsRepository.listTransactions(),
+        transactionsRepository.getOpeningBalanceInCents(),
       ]);
       return { envelopes, transactions, openingBalanceInCents };
     },

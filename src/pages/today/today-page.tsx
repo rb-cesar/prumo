@@ -3,12 +3,12 @@ import { useServices } from "../../shared/services";
 import { CompleteTaskSheet } from "../../shared/tasks/complete-task-sheet";
 import { FocusTaskRow } from "./components/focus-task-row";
 import { ReviewSheet } from "./components/review-sheet";
-import { useTodayModel } from "./model";
+import { useTodayPage } from "./hooks/use-today-page";
 
 export function TodayPage() {
-  const model = useTodayModel(useServices());
+  const page = useTodayPage(useServices());
   const [isReviewSheetOpen, setIsReviewSheetOpen] = useState(false);
-  const { state } = model;
+  const { state } = page;
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[480px] flex-col">
@@ -89,7 +89,7 @@ export function TodayPage() {
               ) : (
                 <div className="card flush list">
                   {state.focusRows.map((row) => (
-                    <FocusTaskRow key={row.id} row={row} onComplete={model.actions.completeTask} />
+                    <FocusTaskRow key={row.id} row={row} onComplete={page.actions.completeTask} />
                   ))}
                 </div>
               )}
@@ -220,17 +220,17 @@ export function TodayPage() {
             spendingText: `${state.cycle.weeklySpending.spentText} de ${state.cycle.weeklySpending.planText}`,
             savedText: state.stats.savedText,
           }}
-          onSave={model.actions.saveReview}
+          onSave={page.actions.saveReview}
           onClose={() => setIsReviewSheetOpen(false)}
         />
       ) : null}
 
-      {model.completion.pending === null ? null : (
+      {page.completion.pending === null ? null : (
         <CompleteTaskSheet
-          pending={model.completion.pending}
-          today={model.today}
-          onChoose={model.completion.choose}
-          onCancel={model.completion.cancel}
+          pending={page.completion.pending}
+          today={page.today}
+          onChoose={page.completion.choose}
+          onCancel={page.completion.cancel}
         />
       )}
     </div>

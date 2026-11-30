@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BottomSheet } from "../../../shared/bottom-sheet";
-import type { ReviewForm, SaveReviewResult } from "../model";
+import type { ReviewForm, SaveReviewResult } from "../hooks/use-today-page";
 
 type ReviewSheetProps = {
   /** "22 a 28 nov". */

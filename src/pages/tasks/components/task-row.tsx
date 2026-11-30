@@ -1,5 +1,5 @@
 import { Icon } from "../../../shared/icon";
-import type { TaskRowView } from "../domain";
+import type { TaskRowView } from "../views/task-display";
 
 type TaskRowProps = {
   row: TaskRowView;

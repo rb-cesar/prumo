@@ -1,5 +1,5 @@
-import type { CycleRowView } from "../domain";
-import type { HistoryScreenState } from "../model";
+import type { HistoryScreenState } from "../hooks/use-history-page";
+import type { CycleRowView } from "../views/cycle-history";
 import { InsightCard } from "./insight-card";
 
 type CyclesViewProps = { cycles: Extract<HistoryScreenState, { status: "ready" }>["cycles"] };

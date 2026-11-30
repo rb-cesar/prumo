@@ -1,12 +1,12 @@
 /** O grupo de actions de finanças: o mapa de tipos, os executores e o cadastro. */
 
-import type { TransactionsData } from "../../data/transactions";
-import type { Clock } from "../../infra/clock";
 import {
   FinanceRuleViolation,
   type FinanceRuleViolationReason,
-} from "../finance/domain/finance-rule-violation";
-import { Transaction } from "../finance/domain/transaction";
+} from "../../domain/finance/finance-rule-violation";
+import { Transaction } from "../../domain/finance/transaction";
+import type { Clock } from "../../infra/clock";
+import type { TransactionsRepository } from "../../repositories/transactions";
 import { type ActionHandler, createActions } from "./create-actions";
 
 export type CreateExpense = {
@@ -40,7 +40,7 @@ const everyFinanceAction: Record<keyof FinanceActionMap, true> = {
 };
 export const financeActionNames = Object.keys(everyFinanceAction) as (keyof FinanceActionMap)[];
 
-export type FinanceActionDeps = { transactions: TransactionsData; clock: Clock };
+export type FinanceActionDeps = { transactions: TransactionsRepository; clock: Clock };
 
 type BuiltExpenses =
   | { ok: true; expenses: Transaction[] }

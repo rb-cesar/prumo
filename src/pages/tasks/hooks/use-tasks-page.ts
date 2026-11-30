@@ -1,0 +1,186 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Money } from "../../../domain/finance/money";
+import { Cycle } from "../../../domain/tasks/cycle";
+import {
+  type MoneyDirection,
+  Task,
+  type TaskPriority,
+  type TaskStage,
+} from "../../../domain/tasks/task";
+import { type TaskFilter, TaskList, type TaskScope } from "../../../domain/tasks/task-list";
+import {
+  TaskRuleViolation,
+  type TaskRuleViolationReason,
+} from "../../../domain/tasks/task-rule-violation";
+import type { Clock } from "../../../infra/clock";
+import type { CyclesRepository } from "../../../repositories/cycles";
+import { type TasksRepository, tasksKeys } from "../../../repositories/tasks";
+import type { TransactionsRepository } from "../../../repositories/transactions";
+import type { IdGenerator } from "../../../shared/ids";
+import { loadSettledTasks } from "../../../shared/tasks/settle-ended-cycles";
+import { useCompleteTask } from "../../../shared/tasks/use-complete-task";
+import type { TaskRowView } from "../views/task-display";
+import { TaskRows } from "../views/task-rows";
+
+export type TasksPageDeps = {
+  cycles: CyclesRepository;
+  tasks: TasksRepository;
+  transactions: TransactionsRepository;
+  clock: Clock;
+  generateId: IdGenerator;
+};
+
+export type TasksScreenState =
+  | { status: "loading" }
+  | { status: "error"; reason: "data-unavailable" }
+  | {
+      status: "ready";
+      cycleLabel: string;
+      scope: TaskScope;
+      stage: TaskStage;
+      filter: TaskFilter;
+      counts: { cycle: number; backlog: number; todo: number; doing: number; done: number };
+      rows: TaskRowView[];
+    };
+
+/** O que a pessoa preenche ao adicionar uma pendência. */
+export type NewTaskForm = {
+  title: string;
+  dueDate: string;
+  priority: TaskPriority;
+  placement: TaskScope;
+  amountText: string;
+  direction: MoneyDirection;
+};
+
+export type CreateTaskResult =
+  | { ok: true }
+  | { ok: false; reason: TaskRuleViolationReason | "amount-not-a-number" };
+
+export function useTasksPage({
+  cycles: cyclesRepository,
+  tasks: tasksRepository,
+  transactions: transactionsRepository,
+  clock,
+  generateId,
+}: TasksPageDeps) {
+  const queryClient = useQueryClient();
+  const completeTask = useCompleteTask({
+    tasks: tasksRepository,
+    transactions: transactionsRepository,
+    clock,
+    generateId,
+  });
+  const [scope, setScope] = useState<TaskScope>("cycle");
+  const [stage, setStage] = useState<TaskStage>("todo");
+  const [filter, setFilter] = useState<TaskFilter>("all");
+
+  const today = clock.today();
+  const currentCycle = Cycle.containing(today);
+
+  const tasksQuery = useQuery({
+    queryKey: tasksKeys.all,
+    queryFn: () =>
+      loadSettledTasks(
+        { tasks: tasksRepository, cycles: cyclesRepository },
+        Cycle.containing(clock.today()),
+      ),
+  });
+
+  const saveTask = useMutation({
+    mutationFn: (task: Task) => tasksRepository.save(task),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tasksKeys.all }),
+  });
+  const removeTask = useMutation({
+    mutationFn: (taskId: string) => tasksRepository.remove(taskId),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tasksKeys.all }),
+  });
+
+  const allTasks = tasksQuery.data ?? [];
+  const taskById = (taskId: string): Task | undefined =>
+    allTasks.find((task) => task.id === taskId);
+
+  function changeTask(taskId: string, change: (task: Task) => Task): void {
+    const task = taskById(taskId);
+    if (task !== undefined) saveTask.mutate(change(task));
+  }
+
+  function changeStage(taskId: string, wantedStage: (task: Task) => TaskStage): void {
+    const task = taskById(taskId);
+    if (task !== undefined) void completeTask.changeStage(task, wantedStage(task));
+  }
+
+  const state: TasksScreenState = (() => {
+    if (tasksQuery.isPending) return { status: "loading" } as const;
+    if (tasksQuery.isError) return { status: "error", reason: "data-unavailable" } as const;
+
+    const inCycle = new TaskList(allTasks).inCycle(currentCycle);
+    const inBacklog = new TaskList(allTasks).inBacklog();
+    const shownTasks = scope === "cycle" ? inCycle.inStage(stage) : inBacklog;
+
+    return {
+      status: "ready",
+      cycleLabel: currentCycle.label,
+      scope,
+      stage,
+      filter,
+      counts: {
+        cycle: inCycle.count,
+        backlog: inBacklog.count,
+        todo: inCycle.inStage("todo").count,
+        doing: inCycle.inStage("doing").count,
+        done: inCycle.inStage("done").count,
+      },
+      rows: new TaskRows(shownTasks.matching(filter).inListOrder()).toViews(today),
+    } as const;
+  })();
+
+  return {
+    state,
+    today,
+    taskById,
+    /** A pergunta "lançar no financeiro?" quando se conclui uma pendência com valor. */
+    completion: {
+      pending: completeTask.pending,
+      choose: completeTask.confirm,
+      cancel: completeTask.cancel,
+    },
+    controls: { setScope, setStage, setFilter },
+    actions: {
+      toggleDone: (taskId: string) =>
+        changeStage(taskId, (task) => (task.stage === "done" ? "todo" : "done")),
+      moveToStage: (taskId: string, wanted: TaskStage) => changeStage(taskId, () => wanted),
+      pullToCycle: (taskId: string) => changeTask(taskId, (task) => task.pullToCycle(currentCycle)),
+      moveToBacklog: (taskId: string) => changeTask(taskId, (task) => task.moveToBacklog()),
+      remove: (taskId: string) => removeTask.mutate(taskId),
+      async create(form: NewTaskForm): Promise<CreateTaskResult> {
+        const wantsMoney = form.amountText.trim() !== "";
+        const typedInCents = Money.parse(form.amountText)?.cents ?? 0;
+        // Pendência com valor é sempre maior que zero.
+        const amountInCents = wantsMoney && typedInCents > 0 ? typedInCents : null;
+        if (wantsMoney && amountInCents === null)
+          return { ok: false, reason: "amount-not-a-number" };
+
+        try {
+          const task = Task.create({
+            id: generateId(),
+            title: form.title,
+            priority: form.priority,
+            dueDate: form.dueDate === "" ? null : form.dueDate,
+            cycle: form.placement === "cycle" ? currentCycle : null,
+            money:
+              amountInCents === null
+                ? null
+                : { amountInCents, direction: form.direction, envelopeId: null },
+          });
+          await saveTask.mutateAsync(task);
+          return { ok: true };
+        } catch (error) {
+          if (error instanceof TaskRuleViolation) return { ok: false, reason: error.reason };
+          throw error;
+        }
+      },
+    },
+  };
+}

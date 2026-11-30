@@ -1,17 +1,17 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { type TasksData, tasksKeys } from "../../data/tasks";
-import { type TransactionsData, transactionsKeys } from "../../data/transactions";
+import { Ledger } from "../../domain/finance/ledger";
+import type { Task, TaskStage } from "../../domain/tasks/task";
+import { type CompletionContext, TaskCompletion } from "../../domain/tasks/task-completion";
 import type { Clock } from "../../infra/clock";
-import { Ledger } from "../finance/domain/ledger";
+import { type TasksRepository, tasksKeys } from "../../repositories/tasks";
+import { type TransactionsRepository, transactionsKeys } from "../../repositories/transactions";
 import { type FinanceSnapshot, financeSnapshotQuery } from "../finance/finance-snapshot";
 import type { IdGenerator } from "../ids";
-import type { Task, TaskStage } from "./domain/task";
-import { type CompletionContext, TaskCompletion } from "./domain/task-completion";
 
 export type CompleteTaskDeps = {
-  tasks: TasksData;
-  transactions: TransactionsData;
+  tasks: TasksRepository;
+  transactions: TransactionsRepository;
   clock: Clock;
   generateId: IdGenerator;
 };

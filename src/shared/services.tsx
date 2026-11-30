@@ -1,23 +1,23 @@
 import { createContext, type ReactNode, useContext } from "react";
-import type { ChatRequestsData } from "../data/chat-requests";
-import type { CyclesData } from "../data/cycles";
-import type { GoalsData } from "../data/goals";
-import type { TasksData } from "../data/tasks";
-import type { TransactionsData } from "../data/transactions";
 import type { Clock } from "../infra/clock";
 import type { PlanDrafter } from "../infra/plan-drafter";
+import type { ChatRequestsRepository } from "../repositories/chat-requests";
+import type { CyclesRepository } from "../repositories/cycles";
+import type { GoalsRepository } from "../repositories/goals";
+import type { TasksRepository } from "../repositories/tasks";
+import type { TransactionsRepository } from "../repositories/transactions";
 import type { AppActions } from "./actions/app-actions";
 import type { IdGenerator } from "./ids";
 
 /** O mundo real, criado uma vez no `main.tsx`. Os testes entregam um fake no mesmo ponto. */
 export type Services = {
   actions: AppActions;
-  chatRequests: ChatRequestsData;
-  cycles: CyclesData;
-  goals: GoalsData;
+  chatRequests: ChatRequestsRepository;
+  cycles: CyclesRepository;
+  goals: GoalsRepository;
   planDrafter: PlanDrafter;
-  tasks: TasksData;
-  transactions: TransactionsData;
+  tasks: TasksRepository;
+  transactions: TransactionsRepository;
   clock: Clock;
   generateId: IdGenerator;
 };

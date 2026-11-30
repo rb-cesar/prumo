@@ -7,11 +7,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app";
-import { createSqliteChatRequestsData } from "./data/chat-requests";
-import { createSqliteCyclesData } from "./data/cycles";
-import { createSqliteGoalsData } from "./data/goals";
-import { createSqliteTasksData } from "./data/tasks";
-import { createSqliteTransactionsData } from "./data/transactions";
 import { chooseChatEngine, DEVICE_MODEL_PATH } from "./infra/chat-engine";
 import { systemClock } from "./infra/clock";
 import { openDeviceDatabase } from "./infra/device-database";
@@ -20,6 +15,11 @@ import { createModelPlanDrafter } from "./infra/model-plan-drafter";
 import type { PlanDrafter } from "./infra/plan-drafter";
 import { createRulesPlanDrafter } from "./infra/rules-plan-drafter";
 import { bundledMigrations, runMigrations } from "./infra/sqlite";
+import { createSqliteChatRequestsRepository } from "./repositories/chat-requests";
+import { createSqliteCyclesRepository } from "./repositories/cycles";
+import { createSqliteGoalsRepository } from "./repositories/goals";
+import { createSqliteTasksRepository } from "./repositories/tasks";
+import { createSqliteTransactionsRepository } from "./repositories/transactions";
 import { createAppActions } from "./shared/actions/app-actions";
 import { generateId } from "./shared/ids";
 import { ServicesProvider } from "./shared/services";
@@ -42,14 +42,14 @@ async function start(rootElement: HTMLElement): Promise<void> {
   try {
     const database = await openDeviceDatabase();
     await runMigrations(database, bundledMigrations);
-    const transactions = createSqliteTransactionsData(database, systemClock);
+    const transactions = createSqliteTransactionsRepository(database, systemClock);
     const services = {
       actions: createAppActions({ transactions, clock: systemClock }),
-      chatRequests: createSqliteChatRequestsData(database, systemClock),
-      cycles: createSqliteCyclesData(database, systemClock),
-      goals: createSqliteGoalsData(database, systemClock),
+      chatRequests: createSqliteChatRequestsRepository(database, systemClock),
+      cycles: createSqliteCyclesRepository(database, systemClock),
+      goals: createSqliteGoalsRepository(database, systemClock),
       planDrafter: createChatPlanDrafter(),
-      tasks: createSqliteTasksData(database, systemClock),
+      tasks: createSqliteTasksRepository(database, systemClock),
       transactions,
       clock: systemClock,
       generateId,

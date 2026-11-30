@@ -1,5 +1,5 @@
 import { Icon } from "../../../shared/icon";
-import type { FocusRowView } from "../domain";
+import type { FocusRowView } from "../views/today-agenda";
 
 type FocusTaskRowProps = {
   row: FocusRowView;

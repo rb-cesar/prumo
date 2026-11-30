@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { BottomSheet } from "../bottom-sheet";
+import { CompletionSheet } from "./completion-preview";
 import type { CompletionChoice, PendingCompletion } from "./use-complete-task";
 
 type CompleteTaskSheetProps = {
@@ -18,11 +19,12 @@ export function CompleteTaskSheet({ pending, today, onChoose, onCancel }: Comple
   const [chosenEnvelopeId, setChosenEnvelopeId] = useState<string | null>(
     needsEnvelopeChoice ? (envelopeOptions[0]?.id ?? null) : null,
   );
-  const preview = completion.toPreview(context, chosenEnvelopeId, today);
+  const sheet = new CompletionSheet(completion);
+  const preview = sheet.toPreview(context, chosenEnvelopeId, today);
   const canPost = completion.isIncome || preview !== null;
   const questionText = completion.isIncome
-    ? `Registrar ${completion.amountText} como receita?`
-    : `Registrar ${completion.amountText} como gasto?`;
+    ? `Registrar ${sheet.amountText} como receita?`
+    : `Registrar ${sheet.amountText} como gasto?`;
 
   return (
     <BottomSheet title="Concluir e lançar no financeiro?" onClose={onCancel}>

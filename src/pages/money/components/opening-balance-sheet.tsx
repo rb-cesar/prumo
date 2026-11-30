@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BottomSheet } from "../../../shared/bottom-sheet";
-import type { SaveResult } from "../model";
+import type { SaveResult } from "../hooks/use-money-page";
 
 type OpeningBalanceSheetProps = {
   onSave: (amountText: string) => Promise<SaveResult>;

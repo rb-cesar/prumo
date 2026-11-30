@@ -1,15 +1,15 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { createFakeChatRequestsData } from "../../data/chat-requests";
-import { createFakeCyclesData } from "../../data/cycles";
-import { createFakeGoalsData } from "../../data/goals";
-import { createFakeTasksData } from "../../data/tasks";
-import { createFakeTransactionsData } from "../../data/transactions";
+import { Goal } from "../../domain/goals/goal";
 import { createFixedClock } from "../../infra/clock";
 import { createFakePlanDrafter } from "../../infra/plan-drafter";
+import { createFakeChatRequestsRepository } from "../../repositories/chat-requests";
+import { createFakeCyclesRepository } from "../../repositories/cycles";
+import { createFakeGoalsRepository } from "../../repositories/goals";
+import { createFakeTasksRepository } from "../../repositories/tasks";
+import { createFakeTransactionsRepository } from "../../repositories/transactions";
 import { createAppActions } from "../../shared/actions/app-actions";
-import { Goal } from "../../shared/goals/domain/goal";
 import { ServicesProvider } from "../../shared/services";
 import { GoalsPage } from "./goals-page";
 
@@ -32,13 +32,13 @@ const trip = Goal.fromRecord({
 });
 
 function renderPage(seedGoals: Goal[] = []) {
-  const transactions = createFakeTransactionsData();
+  const transactions = createFakeTransactionsRepository();
   const fakes = {
-    cycles: createFakeCyclesData(),
-    goals: createFakeGoalsData(seedGoals),
-    chatRequests: createFakeChatRequestsData(),
+    cycles: createFakeCyclesRepository(),
+    goals: createFakeGoalsRepository(seedGoals),
+    chatRequests: createFakeChatRequestsRepository(),
     planDrafter: createFakePlanDrafter(),
-    tasks: createFakeTasksData(),
+    tasks: createFakeTasksRepository(),
     transactions,
     clock: createFixedClock(today),
     generateId: () => "new-id",

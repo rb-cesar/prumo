@@ -1,5 +1,5 @@
 import { Icon } from "../../../shared/icon";
-import type { HistoryScreenState } from "../model";
+import type { HistoryScreenState } from "../hooks/use-history-page";
 
 type TimelineViewProps = {
   timeline: Extract<HistoryScreenState, { status: "ready" }>["timeline"];

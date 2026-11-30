@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BottomSheet } from "../../../shared/bottom-sheet";
-import type { NewGoalForm, SaveResult } from "../model";
+import type { NewGoalForm, SaveResult } from "../hooks/use-goals-page";
 
 type NewGoalSheetProps = {
   onCreate: (form: NewGoalForm) => Promise<SaveResult>;

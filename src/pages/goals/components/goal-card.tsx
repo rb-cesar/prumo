@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { GoalCardView } from "../domain";
-import type { SaveResult } from "../model";
+import type { SaveResult } from "../hooks/use-goals-page";
+import type { GoalCardView } from "../views/goal-board";
 
 const SHORTCUT_AMOUNTS = [50, 100, 200] as const;
 

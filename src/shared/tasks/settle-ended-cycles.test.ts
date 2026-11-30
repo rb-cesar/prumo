@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createFakeCyclesData } from "../../data/cycles";
-import { createFakeTasksData } from "../../data/tasks";
-import { Cycle } from "./domain/cycle";
-import { Task } from "./domain/task";
+import { Cycle } from "../../domain/tasks/cycle";
+import { Task } from "../../domain/tasks/task";
+import { createFakeCyclesRepository } from "../../repositories/cycles";
+import { createFakeTasksRepository } from "../../repositories/tasks";
 import { loadSettledTasks } from "./settle-ended-cycles";
 
 const today = "2026-11-25";
@@ -16,8 +16,8 @@ function inCycle(id: string, cycle: Cycle) {
 
 describe("loadSettledTasks", () => {
   it("anota quantas pendências o ciclo que acabou tinha, concluídas ou não", async () => {
-    const cycles = createFakeCyclesData();
-    const tasks = createFakeTasksData([
+    const cycles = createFakeCyclesRepository();
+    const tasks = createFakeTasksRepository([
       inCycle("a", lastWeek),
       inCycle("b", lastWeek).moveToStage("done", "2026-11-19"),
       inCycle("c", lastWeek).moveToStage("doing", "2026-11-19"),
@@ -34,12 +34,12 @@ describe("loadSettledTasks", () => {
   });
 
   it("devolve ao backlog, gravando, o que sobrou e mantém o concluído no ciclo", async () => {
-    const tasks = createFakeTasksData([
+    const tasks = createFakeTasksRepository([
       inCycle("open", lastWeek),
       inCycle("done", lastWeek).moveToStage("done", "2026-11-19"),
     ]);
 
-    await loadSettledTasks({ tasks, cycles: createFakeCyclesData() }, currentCycle);
+    await loadSettledTasks({ tasks, cycles: createFakeCyclesRepository() }, currentCycle);
 
     const stored = await tasks.list();
     expect(stored.find((task) => task.id === "open")?.isInBacklog).toBe(true);
@@ -47,8 +47,8 @@ describe("loadSettledTasks", () => {
   });
 
   it("não sobrescreve o fechamento já anotado, mesmo rodando de novo", async () => {
-    const cycles = createFakeCyclesData();
-    const tasks = createFakeTasksData([
+    const cycles = createFakeCyclesRepository();
+    const tasks = createFakeTasksRepository([
       inCycle("open", lastWeek),
       inCycle("done", lastWeek).moveToStage("done", "2026-11-19"),
     ]);
@@ -60,8 +60,8 @@ describe("loadSettledTasks", () => {
   });
 
   it("não anota o ciclo de hoje nem pendências do backlog", async () => {
-    const cycles = createFakeCyclesData();
-    const tasks = createFakeTasksData([
+    const cycles = createFakeCyclesRepository();
+    const tasks = createFakeTasksRepository([
       inCycle("now", currentCycle),
       Task.create({ id: "x", title: "x" }),
     ]);

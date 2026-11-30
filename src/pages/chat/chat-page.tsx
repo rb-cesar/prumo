@@ -6,7 +6,7 @@ import { useServices } from "../../shared/services";
 import { ChatHeader } from "./components/chat-header";
 import { Composer } from "./components/composer";
 import { ExpenseCard } from "./components/expense-card";
-import { type ChatNotice, useChatModel } from "./model";
+import { type ChatNotice, useChatPage } from "./hooks/use-chat-page";
 
 const EXAMPLE_PHRASES = ["paguei 45 no mercado", "gastei 15 num sorvete e 40 no cinema"];
 
@@ -41,7 +41,7 @@ function useFollowNewContent(cardCount: number, notice: ChatNotice | null) {
 }
 
 export function ChatPage() {
-  const { state, actions } = useChatModel(useServices());
+  const { state, actions } = useChatPage(useServices());
   const navigate = useNavigate();
   const location = useLocation();
 

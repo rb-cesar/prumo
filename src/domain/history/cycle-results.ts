@@ -1,0 +1,113 @@
+import type { Envelope } from "../finance/envelope";
+import { Ledger } from "../finance/ledger";
+import type { Transaction } from "../finance/transaction";
+import { WeeklyPlan } from "../finance/weekly-plan";
+import { Cycle } from "../tasks/cycle";
+import { CycleTally } from "../tasks/cycle-tally";
+import type { Task } from "../tasks/task";
+
+/** BR-H04: sem pelo menos 3 ciclos fechados, não há o que concluir deles. */
+const MIN_CLOSED_CYCLES_FOR_SUMMARY = 3;
+
+/** O fechamento anotado de um ciclo (BR-H08); `plannedCount` nulo = desconhecido. */
+export type CycleClosingInput = { cycleStart: string; plannedCount: number | null };
+
+export type CycleResultsInput = {
+  tasks: readonly Task[];
+  closings: readonly CycleClosingInput[];
+  transactions: readonly Transaction[];
+  envelopes: readonly Envelope[];
+  today: string;
+};
+
+export type CycleResult = {
+  cycle: Cycle;
+  isCurrent: boolean;
+  plannedCount: number;
+  doneCount: number;
+  /** O gasto do dia a dia no ciclo. */
+  spentInCents: number;
+};
+
+export type ClosedCyclesSummary = {
+  closedCount: number;
+  /** De tudo o que foi planejado, quanto foi concluído. */
+  doneRatio: number;
+  /** O maior número de pendências concluídas num ciclo. */
+  bestThroughput: number;
+  /** Quando fechar tudo veio com gasto menor, em média; senão, `null`. */
+  lowerSpendingWhenAllDone: { allDoneCount: number; differenceInCents: number } | null;
+};
+
+function averageOf(numbers: readonly number[]): number {
+  return numbers.reduce((total, value) => total + value, 0) / numbers.length;
+}
+
+/** Os ciclos derivados das pendências, do fechamento anotado e dos lançamentos (BR-H03, BR-H04 e BR-H06). Imutável. */
+export class CycleResults {
+  private readonly input: CycleResultsInput;
+  private readonly ledger: Ledger;
+  private readonly currentCycle: Cycle;
+
+  constructor(input: CycleResultsInput) {
+    this.input = input;
+    this.ledger = new Ledger(input.transactions);
+    this.currentCycle = Cycle.containing(input.today);
+  }
+
+  /** O ciclo de hoje primeiro, depois os fechados do mais novo para o mais antigo. */
+  all(): CycleResult[] {
+    const closed = this.input.closings
+      .filter(
+        (closing) =>
+          closing.plannedCount !== null &&
+          closing.plannedCount > 0 &&
+          closing.cycleStart < this.currentCycle.start,
+      )
+      .sort((first, second) => second.cycleStart.localeCompare(first.cycleStart))
+      .map((closing) =>
+        this.resultOf(Cycle.startingOn(closing.cycleStart), false, closing.plannedCount ?? 0),
+      );
+    const currentPlanned = new CycleTally(this.input.tasks, this.currentCycle).plannedCount;
+    return [this.resultOf(this.currentCycle, true, currentPlanned), ...closed];
+  }
+
+  /** BR-H04: só com 3 ciclos fechados. */
+  closedSummary(): ClosedCyclesSummary | null {
+    const closed = this.all().filter((result) => !result.isCurrent);
+    if (closed.length < MIN_CLOSED_CYCLES_FOR_SUMMARY) return null;
+
+    const totalPlanned = closed.reduce((total, result) => total + result.plannedCount, 0);
+    const totalDone = closed.reduce((total, result) => total + result.doneCount, 0);
+    return {
+      closedCount: closed.length,
+      doneRatio: totalDone / totalPlanned,
+      bestThroughput: Math.max(...closed.map((result) => result.doneCount)),
+      lowerSpendingWhenAllDone: this.lowerSpendingWhenAllDone(closed),
+    };
+  }
+
+  private lowerSpendingWhenAllDone(
+    closed: readonly CycleResult[],
+  ): ClosedCyclesSummary["lowerSpendingWhenAllDone"] {
+    const completed = closed.filter((result) => result.doneCount === result.plannedCount);
+    const unfinished = closed.filter((result) => result.doneCount < result.plannedCount);
+    if (completed.length === 0 || unfinished.length === 0) return null;
+
+    const differenceInCents =
+      averageOf(unfinished.map((result) => result.spentInCents)) -
+      averageOf(completed.map((result) => result.spentInCents));
+    return differenceInCents > 0 ? { allDoneCount: completed.length, differenceInCents } : null;
+  }
+
+  private resultOf(cycle: Cycle, isCurrent: boolean, plannedCount: number): CycleResult {
+    const plan = new WeeklyPlan(this.input.envelopes, cycle.start);
+    return {
+      cycle,
+      isCurrent,
+      plannedCount,
+      doneCount: new CycleTally(this.input.tasks, cycle).doneCount,
+      spentInCents: plan.spentIn(this.ledger, cycle),
+    };
+  }
+}
