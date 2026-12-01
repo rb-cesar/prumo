@@ -43,7 +43,7 @@ function renderPageHook(
   let nextId = 1;
   const clock = createFixedClock(today);
   const deps: MoneyPageDeps = {
-    actions: createAppActions({ transactions, clock }),
+    actions: createAppActions({ transactions, tasks, clock }),
     tasks,
     transactions,
     clock,

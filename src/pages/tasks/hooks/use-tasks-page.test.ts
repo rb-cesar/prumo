@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
+import { createAppActions } from "../../../actions/app-actions";
 import { Cycle } from "../../../domain/tasks/cycle";
 import { Task } from "../../../domain/tasks/task";
 import { createFixedClock } from "../../../infra/clock";
@@ -21,11 +22,14 @@ function createWrapper() {
 
 function createDeps(tasks: TasksRepository): TasksPageDeps {
   let nextId = 1;
+  const transactions = createFakeTransactionsRepository();
+  const clock = createFixedClock(today);
   return {
+    actions: createAppActions({ transactions, tasks, clock }),
     cycles: createFakeCyclesRepository(),
     tasks,
-    transactions: createFakeTransactionsRepository(),
-    clock: createFixedClock(today),
+    transactions,
+    clock,
     generateId: () => `new-${nextId++}`,
   };
 }
