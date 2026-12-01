@@ -43,13 +43,14 @@ async function start(rootElement: HTMLElement): Promise<void> {
     const database = await openDeviceDatabase();
     await runMigrations(database, bundledMigrations);
     const transactions = createSqliteTransactionsRepository(database, systemClock);
+    const tasks = createSqliteTasksRepository(database, systemClock);
     const services = {
-      actions: createAppActions({ transactions, clock: systemClock }),
+      actions: createAppActions({ transactions, tasks, clock: systemClock }),
       chatRequests: createSqliteChatRequestsRepository(database, systemClock),
       cycles: createSqliteCyclesRepository(database, systemClock),
       goals: createSqliteGoalsRepository(database, systemClock),
       planDrafter: createChatPlanDrafter(),
-      tasks: createSqliteTasksRepository(database, systemClock),
+      tasks,
       transactions,
       clock: systemClock,
       generateId,

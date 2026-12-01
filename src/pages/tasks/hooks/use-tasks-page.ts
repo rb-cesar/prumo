@@ -1,18 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import type { AppActions } from "../../../actions/app-actions";
+import type { CreateTask } from "../../../actions/tasks/task-actions";
 import { Money } from "../../../domain/finance/money";
 import { Cycle } from "../../../domain/tasks/cycle";
-import {
-  type MoneyDirection,
-  Task,
-  type TaskPriority,
-  type TaskStage,
-} from "../../../domain/tasks/task";
+import type { MoneyDirection, Task, TaskPriority, TaskStage } from "../../../domain/tasks/task";
 import { type TaskFilter, TaskList, type TaskScope } from "../../../domain/tasks/task-list";
-import {
-  TaskRuleViolation,
-  type TaskRuleViolationReason,
-} from "../../../domain/tasks/task-rule-violation";
+import type { TaskRuleViolationReason } from "../../../domain/tasks/task-rule-violation";
 import type { Clock } from "../../../infra/clock";
 import type { CyclesRepository } from "../../../repositories/cycles";
 import { type TasksRepository, tasksKeys } from "../../../repositories/tasks";
@@ -24,6 +18,7 @@ import type { TaskRowView } from "../views/task-display";
 import { TaskRows } from "../views/task-rows";
 
 export type TasksPageDeps = {
+  actions: AppActions;
   cycles: CyclesRepository;
   tasks: TasksRepository;
   transactions: TransactionsRepository;
@@ -59,6 +54,7 @@ export type CreateTaskResult =
   | { ok: false; reason: TaskRuleViolationReason | "amount-not-a-number" };
 
 export function useTasksPage({
+  actions: appActions,
   cycles: cyclesRepository,
   tasks: tasksRepository,
   transactions: transactionsRepository,
@@ -88,6 +84,11 @@ export function useTasksPage({
       ),
   });
 
+  const createTask = useMutation({
+    mutationFn: (parameters: CreateTask["parameters"]) =>
+      appActions.tasks.run("createTask", parameters),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tasksKeys.all }),
+  });
   const saveTask = useMutation({
     mutationFn: (task: Task) => tasksRepository.save(task),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tasksKeys.all }),
@@ -162,24 +163,18 @@ export function useTasksPage({
         if (wantsMoney && amountInCents === null)
           return { ok: false, reason: "amount-not-a-number" };
 
-        try {
-          const task = Task.create({
-            id: generateId(),
-            title: form.title,
-            priority: form.priority,
-            dueDate: form.dueDate === "" ? null : form.dueDate,
-            cycle: form.placement === "cycle" ? currentCycle : null,
-            money:
-              amountInCents === null
-                ? null
-                : { amountInCents, direction: form.direction, envelopeId: null },
-          });
-          await saveTask.mutateAsync(task);
-          return { ok: true };
-        } catch (error) {
-          if (error instanceof TaskRuleViolation) return { ok: false, reason: error.reason };
-          throw error;
-        }
+        const result = await createTask.mutateAsync({
+          id: generateId(),
+          title: form.title,
+          priority: form.priority,
+          dueDate: form.dueDate === "" ? null : form.dueDate,
+          placement: form.placement,
+          money:
+            amountInCents === null
+              ? null
+              : { amountInCents, direction: form.direction, envelopeId: null },
+        });
+        return result.ok ? { ok: true } : { ok: false, reason: result.reason };
       },
     },
   };

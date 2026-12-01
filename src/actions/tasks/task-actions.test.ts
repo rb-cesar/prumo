@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import { createFixedClock } from "../../infra/clock";
+import { createFakeTasksRepository, type TasksRepository } from "../../repositories/tasks";
+import { type CreateTask, TaskActions, taskActionNames } from "./task-actions";
+
+/** Uma sexta-feira; o ciclo dela começa no domingo, dia 8. */
+const today = "2026-11-13";
+
+const payElectricity: CreateTask["parameters"] = {
+  id: "task-1",
+  title: "Pagar conta de luz",
+  priority: "high",
+  dueDate: "2026-11-14",
+  placement: "cycle",
+  money: null,
+};
+
+/** A action de verdade, com as pendências em memória e o dia fixo. */
+function setUp(tasks: TasksRepository = createFakeTasksRepository()) {
+  const actions = new TaskActions({ tasks, clock: createFixedClock(today) });
+  const savedRecords = async () => (await tasks.list()).map((task) => task.toRecord());
+  return { actions, savedRecords };
+}
+
+describe("createTask", () => {
+  it("grava a pendência no ciclo de hoje e devolve o id dela", async () => {
+    const { actions, savedRecords } = setUp();
+
+    const result = await actions.run("createTask", payElectricity);
+
+    expect(result).toEqual({ ok: true, output: { taskId: "task-1" } });
+    expect(await savedRecords()).toEqual([
+      {
+        id: "task-1",
+        title: "Pagar conta de luz",
+        stage: "todo",
+        priority: "high",
+        dueDate: "2026-11-14",
+        cycleStart: "2026-11-08",
+        money: null,
+        doneDate: null,
+      },
+    ]);
+  });
+
+  it("no backlog, a pendência fica sem ciclo", async () => {
+    const { actions, savedRecords } = setUp();
+
+    await actions.run("createTask", { ...payElectricity, placement: "backlog" });
+
+    expect(await savedRecords()).toMatchObject([{ cycleStart: null }]);
+  });
+
+  it("sem prioridade informada, usa a média", async () => {
+    const { actions, savedRecords } = setUp();
+    const { priority: _notInformed, ...withoutPriority } = payElectricity;
+
+    await actions.run("createTask", withoutPriority);
+
+    expect(await savedRecords()).toMatchObject([{ priority: "medium" }]);
+  });
+
+  it.each([
+    ["a pagar", "expense"],
+    ["a receber", "income"],
+  ] as const)("grava a pendência com valor %s", async (_name, direction) => {
+    const { actions, savedRecords } = setUp();
+    const money = { amountInCents: 12000, direction, envelopeId: null };
+
+    await actions.run("createTask", { ...payElectricity, money });
+
+    expect(await savedRecords()).toMatchObject([{ money }]);
+  });
+
+  it.each([
+    ["sem título", { title: "  " }, "title-required"],
+    ["com um prazo que não existe", { dueDate: "2026-02-30" }, "invalid-date"],
+    [
+      "com valor zero",
+      { money: { amountInCents: 0, direction: "expense", envelopeId: null } },
+      "invalid-amount",
+    ],
+    [
+      "a receber com envelope",
+      { money: { amountInCents: 100, direction: "income", envelopeId: "groceries" } },
+      "envelope-only-for-expense",
+    ],
+  ] as const)("recusa a pendência %s e não grava nada", async (_name, change, reason) => {
+    const { actions, savedRecords } = setUp();
+
+    const result = await actions.run("createTask", { ...payElectricity, ...change });
+
+    expect(result).toEqual({ ok: false, reason });
+    expect(await savedRecords()).toEqual([]);
+  });
+
+  it("o mesmo pedido repetido deixa uma pendência só", async () => {
+    const { actions, savedRecords } = setUp();
+
+    await actions.run("createTask", payElectricity);
+    await actions.run("createTask", payElectricity);
+
+    expect(await savedRecords()).toHaveLength(1);
+  });
+
+  it("falha do banco não vira resultado: o erro continua sendo lançado", async () => {
+    const { actions } = setUp({
+      ...createFakeTasksRepository(),
+      save: async () => {
+        throw new Error("banco indisponível");
+      },
+    });
+
+    await expect(actions.run("createTask", payElectricity)).rejects.toThrow("banco indisponível");
+  });
+});
+
+describe("grupo de pendências", () => {
+  it("tem um executor cadastrado para cada action do grupo", () => {
+    const { actions } = setUp();
+
+    const withoutHandler = taskActionNames.filter((name) => !actions.has(name));
+
+    expect(taskActionNames).not.toEqual([]);
+    expect(withoutHandler).toEqual([]);
+  });
+});

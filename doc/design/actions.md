@@ -21,6 +21,8 @@ actions/
   finance/
     finance-actions.ts    FinanceActions: mapa de tipos, executores e cadastro, com o teste ao lado
     finance-catalog.ts    o que a IA pode pedir de finanças, com o teste ao lado
+  tasks/
+    task-actions.ts       TaskActions: o grupo de pendências, com o teste ao lado
 ```
 
 ## O caminho de um pedido
@@ -28,8 +30,9 @@ actions/
 1. **Mapa** (`finance-actions.ts`): diz os parâmetros, o resultado e os motivos de recusa de cada nome.
 2. **Cadastro**, no construtor do grupo:
    `this.register("createExpense", (parameters) => this.createExpense(parameters))`.
-3. **Montagem** (`app-actions.ts`): `createAppActions(deps)` devolve `{ finance }`. É chamada uma vez, no
-   `main.tsx`, e vai junto dos serviços. Os testes chamam com dados falsos.
+3. **Montagem** (`app-actions.ts`): `createAppActions(deps)` devolve `{ finance, tasks }`. É chamada uma vez,
+   no `main.tsx`, e vai junto dos serviços. As actions e as telas recebem os mesmos repositórios. Os testes
+   chamam com dados falsos.
 4. **Pedido**: `actions.finance.run("createExpense", parâmetros)`.
 5. **Resposta**: `{ ok: true, output }` ou `{ ok: false, reason }`.
 
@@ -44,8 +47,8 @@ actions/
 | Nome de outro grupo ou parâmetro errado | não compila |
 | Esquecer de cadastrar um executor | compila; **o teste do grupo falha** |
 
-Para o último caso, cada grupo tem uma lista de nomes (`financeActionNames`) que o compilador obriga a
-estar completa, e um teste confere se cada nome tem executor.
+Para o último caso, cada grupo tem uma lista de nomes (`financeActionNames`, `taskActionNames`) que o
+compilador obriga a estar completa, e um teste confere se cada nome tem executor.
 
 ## Como acrescentar uma action
 
@@ -65,6 +68,19 @@ Registra um gasto com a data de hoje (BR-F03). Recebe o valor **em centavos** (l
 pede). O **id vem de quem pede**: repetir o pedido grava o mesmo registro, o que vai impedir o gasto em
 dobro no Confirmar do chat. Recusa envelope que não existe, regra nova (na tela é uma lista; a IA pode
 errar). A **receita** ainda é criada no hook da tela de Finanças.
+
+## Pendências: `createTask`
+
+Cria uma pendência, pelas regras da classe `Task` (sem prioridade informada, usa a média). Recebe o título, o
+prazo ou `null`, o dinheiro ou `null` (valor **em centavos**, a pagar ou a receber) e o lugar: `cycle` ou
+`backlog`. **Qual é o ciclo atual** quem descobre é a action, pelo relógio. O **id vem de quem pede**, como no
+gasto.
+
+A action devolve como recusa o que a `Task` recusa, como título vazio ou prazo que não existe. Ela **ainda não
+confere se o envelope informado existe**, como o gasto faz: hoje a tela sempre envia a pendência sem envelope.
+
+A tela de Pendências cria por ela e continua lendo o texto do valor. **Concluir, mover e excluir** ainda
+gravam direto no repositório.
 
 ## Catálogo
 
