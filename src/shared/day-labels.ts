@@ -2,6 +2,15 @@
 import { daysBetween, parseIsoDate } from "./iso-date";
 
 const WEEKDAY_NAMES_SHORT = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const WEEKDAY_NAMES_LONG = [
+  "domingo",
+  "segunda-feira",
+  "terça-feira",
+  "quarta-feira",
+  "quinta-feira",
+  "sexta-feira",
+  "sábado",
+];
 const MONTH_NAMES_SHORT = [
   "jan",
   "fev",
@@ -55,4 +64,10 @@ export function monthName(isoDate: string): string {
 export function describeMonth(isoDate: string): string {
   const name = monthName(isoDate);
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} de ${parseIsoDate(isoDate).getUTCFullYear()}`;
+}
+
+/** "quarta-feira, 2 de dezembro de 2026": o dia por extenso, como a IA lê o "hoje". */
+export function describeFullDate(isoDate: string): string {
+  const date = parseIsoDate(isoDate);
+  return `${WEEKDAY_NAMES_LONG[date.getUTCDay()]}, ${date.getUTCDate()} de ${monthName(isoDate)} de ${date.getUTCFullYear()}`;
 }

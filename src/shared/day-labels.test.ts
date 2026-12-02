@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeDay, describeMonth, monthName } from "./day-labels";
+import { describeDay, describeFullDate, describeMonth, monthName } from "./day-labels";
 
 const today = "2026-11-13";
 
@@ -24,5 +24,16 @@ describe("meses", () => {
 
   it("descreve o mês e o ano, com a inicial maiúscula", () => {
     expect(describeMonth("2026-03-01")).toBe("Março de 2026");
+  });
+});
+
+describe("describeFullDate", () => {
+  it.each([
+    ["2026-12-02", "quarta-feira, 2 de dezembro de 2026"],
+    ["2026-11-29", "domingo, 29 de novembro de 2026"],
+    ["2027-01-01", "sexta-feira, 1 de janeiro de 2027"],
+    ["2028-02-29", "terça-feira, 29 de fevereiro de 2028"],
+  ])("escreve %s por extenso", (isoDate, expected) => {
+    expect(describeFullDate(isoDate)).toBe(expected);
   });
 });

@@ -10,8 +10,10 @@ import { TaskRuleViolation, type TaskRuleViolationReason } from "../tasks/task-r
 /** Uma tarefa como veio do motor, já com o id que ela vai ter. */
 export type DraftedTask = {
   id: string;
-  /** O pedaço da frase que virou esta tarefa; é também o título dela. */
+  /** O pedaço da frase que virou esta tarefa. */
   sourceText: string;
+  /** O título curto escrito pela IA. Vazio: o título é o próprio pedaço da frase. */
+  title: string;
   /** Dias a partir de hoje (0 é hoje, negativo é passado). `null`: a pessoa não disse. */
   days: number | null;
   /** `HH:MM` em 24 horas. `null`: a pessoa não disse. */
@@ -25,6 +27,8 @@ export type TaskCardProblem = TaskRuleViolationReason | "amount-not-a-number";
 
 type TaskCard = {
   id: string;
+  /** O que a pessoa disse, para o cartão mostrar de onde veio o título. Não se edita. */
+  sourceText: string;
   title: string;
   /** `AAAA-MM-DD`, ou vazio se não há prazo. Como está no campo. */
   dueDate: string;
@@ -38,7 +42,7 @@ type TaskCard = {
   isMarked: boolean;
 };
 
-export type TaskCardChange = Partial<Omit<TaskCard, "id" | "isMarked">>;
+export type TaskCardChange = Partial<Omit<TaskCard, "id" | "sourceText" | "isMarked">>;
 
 /** Um cartão já conferido: o estado dele, o problema se houver, e a tarefa que ele vai gravar. */
 export type EvaluatedTaskCard = TaskCard & {
@@ -118,7 +122,8 @@ export class TaskPlan {
       const moment = new DueMoment({ days: task.days, time: task.time }, today);
       const card: TaskCard = {
         id: task.id,
-        title: task.sourceText.trim(),
+        sourceText: task.sourceText.trim(),
+        title: task.title.trim() || task.sourceText.trim(),
         dueDate: moment.dueDate ?? "",
         dueTime: moment.dueTime ?? "",
         priority: "medium",

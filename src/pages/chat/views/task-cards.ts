@@ -10,6 +10,8 @@ export type TaskCardView = {
   id: string;
   /** O título, ou "Tarefa" enquanto não há um. */
   title: string;
+  /** O que a pessoa disse, quando o título é outro; senão `null`. */
+  sourceText: string | null;
   /** Os campos como estão, para os controles do cartão. */
   fields: {
     title: string;
@@ -66,6 +68,7 @@ export class TaskCards {
     return {
       id: card.id,
       title: card.title.trim() === "" ? "Tarefa" : card.title.trim(),
+      sourceText: card.sourceText === card.title.trim() ? null : card.sourceText,
       fields: {
         title: card.title,
         dueDate: card.dueDate,

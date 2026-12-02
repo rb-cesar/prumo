@@ -143,6 +143,7 @@ function draftTask(piece: string, plainPiece: string, amounts: FoundAmount[]): D
   return {
     action: "createTask",
     sourceText: piece,
+    title: piece.trim(),
     days,
     time: findTime(plainPiece),
     amountInCents: amount?.amountInCents ?? null,

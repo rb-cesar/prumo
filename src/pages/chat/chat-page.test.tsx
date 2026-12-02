@@ -244,6 +244,7 @@ describe("ChatPage: tarefas", () => {
     const item = {
       action: "createTask",
       sourceText: "levar o carro na oficina",
+      title: "",
       days: 3,
       time: "14:00",
       amountInCents: null,

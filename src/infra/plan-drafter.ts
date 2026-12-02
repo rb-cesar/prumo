@@ -34,8 +34,10 @@ const draftItemSchema = z.discriminatedUnion("action", [
   }),
   z.object({
     action: z.literal("createTask"),
-    /** O pedaço da frase que virou esta tarefa; é também o título dela. */
+    /** O pedaço da frase que virou esta tarefa. */
     sourceText: z.string(),
+    /** O título curto escrito pela IA. Vazio: o app usa o próprio pedaço da frase. */
+    title: z.string(),
     /** Dias a partir de hoje (0 é hoje, negativo é passado) e hora `HH:MM`. `null` é "não disse". */
     days: z.number().nullable(),
     time: z.string().nullable(),

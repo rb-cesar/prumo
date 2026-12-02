@@ -27,8 +27,8 @@ async function understand(phrase: string): Promise<string[]> {
   return draft.items.map((item) => {
     if (item.action === "unsupported") return `?: ${item.sourceText}`;
     if (item.action === "createTask") {
-      const { sourceText, days, time, amountInCents, direction } = item;
-      return `tarefa: ${sourceText} | ${days} | ${time} | ${amountInCents} | ${direction}`;
+      const { title, days, time, amountInCents, direction } = item;
+      return `tarefa: ${title} | ${days} | ${time} | ${amountInCents} | ${direction}`;
     }
     return `${item.description} | ${item.amountInCents} | ${item.envelopeName}`;
   });
