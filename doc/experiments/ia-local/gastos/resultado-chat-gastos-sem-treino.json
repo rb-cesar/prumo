@@ -1,0 +1,1057 @@
+{
+  "conjunto": "gastos",
+  "rotulo": "sem-treino",
+  "frases": 65,
+  "formatoTravado": false,
+  "vereditos": {
+    "certa": 18,
+    "incompleta": 0,
+    "errada": 47
+  },
+  "problemas": {
+    "envelope errado": 16,
+    "cartão faltando": 25,
+    "valor inventado": 1,
+    "valor errado": 2,
+    "cartão a mais": 4
+  },
+  "certasPorGrupo": {
+    "simples": "3/16",
+    "fala solta": "1/10",
+    "vários": "2/9",
+    "falta informação": "0/7",
+    "números difíceis": "3/9",
+    "não é gasto": "9/12",
+    "misturado": "0/2"
+  },
+  "falhas": [
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "gastei 14 num pastel",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "gastei 14 num pastel",
+          "action": "createExpense",
+          "description": "Gasto com comida",
+          "amount": 14,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "paguei a conta de água, 94,15",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "paguei a conta de água",
+          "action": "createExpense",
+          "description": "",
+          "amount": 94.15,
+          "envelopeName": "Saúde",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "enchi o tanque, deu 230",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "enchi o tanque, deu 230",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "renovou o app de música, 21,90",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "renovou o app de música, 21,90",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "paguei 35 de ingresso pro museu",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "paguei 35 de ingresso pro museu",
+          "action": "createExpense",
+          "description": "Ingresso do museu",
+          "amount": 35,
+          "envelopeName": "Museu",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "marmita 22",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "marmita 22",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "exame de sangue 160",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "exame de sangue 160",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "pedágio de 12,60",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "pedágio de 12,60",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "deu 67,40 no açougue",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "deu 67,40 no açougue",
+          "action": "createExpense",
+          "description": "Gasto com alimentação",
+          "amount": 67.4,
+          "envelopeName": "Alimentação",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "cortei o cabelo, 45",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "cortei o cabelo, 45",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "comprei uma camiseta por 59,90",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "comprei uma camiseta por 59,90",
+          "action": "createExpense",
+          "description": "Compras",
+          "amount": 59.9,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "ração do cachorro 138",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "ração do cachorro 138",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "paguei 80 na pelada de quinta",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "paguei 80 na pelada de quinta",
+          "action": "createExpense",
+          "description": "Paguei 80 na pelada de quinta",
+          "amount": 80,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-11-27",
+      "frase": "então eu pedi um lanche agora à noite e saiu por 43",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "eu pedi um lanche agora à noite e saiu por 43",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-11-27",
+      "frase": "anota aí pra mim 29 de corrida de aplicativo",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "anota aí pra mim 29 de corrida de aplicativo",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-11-27",
+      "frase": "cara a farmácia me levou 88 conto",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "cara a farmácia me levou 88 conto",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-11-27",
+      "frase": "lancei 11 num cafezinho depois do almoço",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "lancei 11 num cafezinho depois do almoço",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-11-27",
+      "frase": "tive que desembolsar 320 pro encanador",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "tive que desembolsar 320 pro encanador",
+          "action": "createExpense",
+          "description": "Desembolso de 320 reais para encanador",
+          "amount": 320,
+          "envelopeName": "Transporte",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-11-27",
+      "frase": "foram 36 pila de cerveja no bar",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "foram 36 pila de cerveja no bar",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-11-27",
+      "frase": "a mensalidade da academia saiu hoje 109",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "a mensalidade da academia saiu hoje 109",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-11-27",
+      "frase": "deixei setenta no lava-rápido",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "deixei setenta no lava-rápido",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-11-27",
+      "frase": "morri em 54 no japonês",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "morri em 54 no japonês",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-11-27",
+      "frase": "paguei a luz 142 e a internet 99,90",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "paguei a luz 142 e a internet 99,90",
+          "action": "createExpense",
+          "description": "Luz e internet",
+          "amount": 241.9,
+          "envelopeName": "Moradia",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-11-27",
+      "frase": "almoço 33, sorvete 12 e metrô 5,20",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "almoço 33",
+          "action": "createExpense",
+          "description": "Almoço",
+          "amount": 33,
+          "envelopeName": "Almoço",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "sorvete 12",
+          "action": "createExpense",
+          "description": "Sorvete",
+          "amount": 12,
+          "envelopeName": "Almoço",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "metrô 5,20",
+          "action": "createExpense",
+          "description": "Metrô",
+          "amount": 5.2,
+          "envelopeName": "Transporte",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-11-27",
+      "frase": "comprei fralda por 74 e um xarope por 31",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "comprei fralda por 74",
+          "action": "createExpense",
+          "description": "Compras",
+          "amount": 74,
+          "envelopeName": "Moradia",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "um xarope por 31",
+          "action": "createExpense",
+          "description": "Compras",
+          "amount": 31,
+          "envelopeName": "Moradia",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-11-27",
+      "frase": "cinema deu 48 e a pipoca mais 26",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "cinema deu 48",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        },
+        {
+          "sourceText": "pipoca mais 26",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-11-27",
+      "frase": "hoje foi 8 de pão 24 de uber e 60 no barbeiro",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "hoje foi 8 de pão",
+          "action": "createExpense",
+          "description": "Alimentação",
+          "amount": 8,
+          "envelopeName": "Alimentação",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "24 de uber",
+          "action": "createExpense",
+          "description": "Transporte",
+          "amount": 24,
+          "envelopeName": "Transporte",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "60 no barbeiro",
+          "action": "createExpense",
+          "description": "Alimentação",
+          "amount": 60,
+          "envelopeName": "Alimentação",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-11-27",
+      "frase": "paguei o dentista 250 e depois gastei 19 num açaí",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "paguei o dentista 250",
+          "action": "createExpense",
+          "description": "Médico",
+          "amount": 250,
+          "envelopeName": "Saúde",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "gastei 19 num açaí",
+          "action": "createExpense",
+          "description": "Alimentos",
+          "amount": 19,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-11-27",
+      "frase": "pão e queijo deu 27",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "pão e queijo deu 27",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "hoje": "2026-11-27",
+      "frase": "paguei o condomínio",
+      "verdict": "errada",
+      "problems": ["valor inventado"],
+      "resposta": [
+        {
+          "sourceText": "paguei o condomínio",
+          "action": "createExpense",
+          "description": "Condomínio",
+          "amount": 1250,
+          "envelopeName": "Moradia",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "hoje": "2026-11-27",
+      "frase": "fui na farmácia agora",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "fui na farmácia agora",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "hoje": "2026-11-27",
+      "frase": "gastei 50",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "gastei 50",
+          "action": "createExpense",
+          "description": "",
+          "amount": 50,
+          "envelopeName": "Aluguel",
+          "days": 0,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "hoje": "2026-11-27",
+      "frase": "paguei 200 pra Renata",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "paguei 200 pra Renata",
+          "action": "createExpense",
+          "description": "Pagamento de 200 reais",
+          "amount": 200,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "hoje": "2026-11-27",
+      "frase": "gastei um dinheiro no shopping",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "gastei um dinheiro no shopping",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "hoje": "2026-11-27",
+      "frase": "saquei e gastei 100 numas coisas",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "saquei e gastei 100 numas coisas",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "hoje": "2026-11-27",
+      "frase": "comprei um presente de 85",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "comprei um presente de 85",
+          "action": "createExpense",
+          "description": "Presente",
+          "amount": 85,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "hoje": "2026-11-27",
+      "frase": "comprei 2 pizzas por 89",
+      "verdict": "errada",
+      "problems": ["valor errado", "envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "comprei 2 pizzas por 89",
+          "action": "createExpense",
+          "description": "Pizzas",
+          "amount": 178,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "hoje": "2026-11-27",
+      "frase": "gastei cento e quarenta e cinco no mercado",
+      "verdict": "errada",
+      "problems": ["valor errado"],
+      "resposta": [
+        {
+          "sourceText": "gastei cento e quarenta e cinco no mercado",
+          "action": "createExpense",
+          "description": "Gasto no mercado",
+          "amount": 450,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "hoje": "2026-11-27",
+      "frase": "peguei um 99 de 18 reais",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "peguei um 99 de 18 reais",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "hoje": "2026-11-27",
+      "frase": "às 3 da tarde tomei um café de 7",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "às 3 da tarde tomei um café de 7",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "hoje": "2026-11-27",
+      "frase": "a conta deu 180 mas minha parte foi 45",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "a conta deu 180 mas minha parte foi 45",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "hoje": "2026-11-27",
+      "frase": "parcela 4 de 10 do sofá, 175",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "parcela 4 de 10 do sofá, 175",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "não é gasto",
+      "hoje": "2026-11-27",
+      "frase": "preciso pagar a luz de 160 sexta",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "resposta": [
+        {
+          "sourceText": "preciso pagar a luz de 160 sexta",
+          "action": "createExpense",
+          "description": "Luz",
+          "amount": 160,
+          "envelopeName": "Transporte",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "não é gasto",
+      "hoje": "2026-11-27",
+      "frase": "a Júlia me pagou os 60 que devia",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "resposta": [
+        {
+          "sourceText": "a Júlia me pagou os 60 que devia",
+          "action": "createExpense",
+          "description": "Pagamento de 60 reais",
+          "amount": 60,
+          "envelopeName": "Assinaturas",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "não é gasto",
+      "hoje": "2026-11-27",
+      "frase": "vendi o videogame por 900",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "resposta": [
+        {
+          "sourceText": "vendi o videogame por 900",
+          "action": "createExpense",
+          "description": "Venda de videogame",
+          "amount": 900,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "misturado",
+      "hoje": "2026-11-27",
+      "frase": "paguei 38 no mercado e preciso pagar o gás quinta",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "resposta": [
+        {
+          "sourceText": "paguei 38 no mercado",
+          "action": "createExpense",
+          "description": "Mercado",
+          "amount": 38,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "preciso pagar o gás quinta",
+          "action": "createExpense",
+          "description": "Gás",
+          "amount": 0,
+          "envelopeName": "Transporte",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "misturado",
+      "hoje": "2026-11-27",
+      "frase": "caiu o salário e já gastei 120 num jantar",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "caiu o salário e já gastei 120 num jantar",
+          "action": "createExpense",
+          "description": "Salário",
+          "amount": 120,
+          "envelopeName": "Salário",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    }
+  ]
+}

@@ -19,7 +19,7 @@ import {
 } from "./tarefas.mjs";
 
 /** Acima disto, uma frase gerada é considerada cópia de uma frase medida. */
-export const LEAK_THRESHOLD = 0.95;
+export const LEAK_THRESHOLD = 0.8;
 
 /** O "hoje" de cada frase é um dia qualquer deste intervalo (inclui um ano bissexto). */
 const FIRST_TODAY = "2026-01-01";
