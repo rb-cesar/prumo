@@ -12,6 +12,7 @@ import { chooseChatEngine, DEVICE_MODEL_PATH } from "./infra/chat-engine";
 import { systemClock } from "./infra/clock";
 import { openDeviceDatabase } from "./infra/device-database";
 import { createLlamaEngine, loadLlamaFromPlugin } from "./infra/llama-engine";
+import { createLlamaServerEngine } from "./infra/llama-server-engine";
 import { createModelPlanDrafter } from "./infra/model-plan-drafter";
 import type { PlanDrafter } from "./infra/plan-drafter";
 import { createRulesPlanDrafter } from "./infra/rules-plan-drafter";
@@ -24,16 +25,19 @@ import { createSqliteTransactionsRepository } from "./repositories/transactions"
 import { generateId } from "./shared/ids";
 import { ServicesProvider } from "./shared/services";
 
-/** O modelo treinado só entra na APK de teste, gerada com VITE_CHAT_ENGINE=modelo. */
+/**
+ * O modelo treinado só entra quando pedido: na APK de teste, gerada com VITE_CHAT_ENGINE=modelo, ou no
+ * navegador do PC, com VITE_CHAT_ENGINE=servidor e o `llama-server` aberto.
+ */
 function createChatPlanDrafter(): PlanDrafter {
-  const engine = chooseChatEngine({
-    requestedEngine: import.meta.env.VITE_CHAT_ENGINE,
-    platform: Capacitor.getPlatform(),
-  });
+  const platform = Capacitor.getPlatform();
+  const engine = chooseChatEngine({ requestedEngine: import.meta.env.VITE_CHAT_ENGINE, platform });
   if (engine === "rules") return createRulesPlanDrafter();
-  return createModelPlanDrafter(
-    createLlamaEngine({ modelPath: DEVICE_MODEL_PATH, loadModel: loadLlamaFromPlugin }),
-  );
+  const modelEngine =
+    platform === "android"
+      ? createLlamaEngine({ modelPath: DEVICE_MODEL_PATH, loadModel: loadLlamaFromPlugin })
+      : createLlamaServerEngine({ baseUrl: import.meta.env.VITE_LLAMA_SERVER_URL });
+  return createModelPlanDrafter(modelEngine);
 }
 
 /** Único lugar que liga o mundo real: abre o banco, roda as migrações e entrega os serviços às telas. */

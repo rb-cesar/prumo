@@ -13,7 +13,7 @@ const EXAMPLE_PHRASES = ["paguei 45 no mercado", "gastei 15 num sorvete e 40 no 
 
 const ENGINE_LABELS: Record<PlanDrafterEngine, string> = {
   rules: "Motor provisório: só frases simples de gasto",
-  "trained-model": "IA em teste: modelo treinado no aparelho",
+  "trained-model": "IA em teste: modelo treinado",
 };
 
 const replyTimeText = (seconds: number) =>

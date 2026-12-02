@@ -497,7 +497,7 @@ describe("ChatPage", () => {
 
     it("com o modelo treinado, avisa antes e diz quanto a resposta demorou", async () => {
       renderChat({ planDrafter: { ...createRulesPlanDrafter(), engine: "trained-model" } });
-      expect(await screen.findByText("IA em teste: modelo treinado no aparelho")).not.toBeNull();
+      expect(await screen.findByText("IA em teste: modelo treinado")).not.toBeNull();
 
       await send("paguei 45 no mercado");
 
