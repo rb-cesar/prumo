@@ -130,4 +130,28 @@ criam nada; 28% das frases têm mais de um item. Cada item tem também `done` (n
 `validacao.jsonl` (300). Os testes conferem, entre outros, que o dia da semana, o dia do mês e a hora ditos
 batem com os `days` e `time` esperados.
 
-**Ainda não feito:** a prova (`avaliar.mjs`, `frases.json`) segue no formato antigo, sem a data de hoje.
+A trava contra cópia subiu de 0,95 para **0,8** de semelhança (`LEAK_THRESHOLD`): frase gerada parecida demais com
+uma frase de prova, com as 19 do dono ou com um caso de `prova-chat.mjs` é descartada. O vocabulário do gerador
+foi inspirado nas 19 frases do dono (marmita, pet, bicicleta, oração), então **as palavras se repetem**: a prova
+do dono mede o jeito de dizer, não palavras inéditas.
+
+## A prova do `prumo-chat` (2026-12-02)
+
+| Arquivo | O que faz |
+|---|---|
+| `prova-chat.mjs` | 151 casos escritos à mão, à parte do gerador, cada um com o dia em que a frase foi escrita (virada de ano, fevereiro bissexto, sexta-feira, "dia 20") e o prazo esperado **como data** |
+| `pontuar-chat.mjs` | converte a data em dias a partir de hoje e nota **campo a campo**: ação, dias, hora, valor, sentido, já feita (tarefa); valor e envelope (gasto) |
+| `avaliar-chat.mjs` | roda um conjunto: `prova`, `dono` ou `gastos` (as 65 frases antigas de gasto, só nos cartões de gasto, para não regredir) |
+| `prova-chat.test.mjs` | confere que o dia da semana e o dia do mês ditos na frase batem com a data esperada |
+
+As 19 frases reais do dono, com o gabarito que ele corrigiu, ficam **fora do repositório**, em
+`D:/ia/prumo-treino/pedidos/gabarito-dono.json`; o gerador lê esse arquivo só para não copiá-las, e o resultado
+dessa prova também é gravado fora (`D:/ia/prumo-treino/medicao`).
+
+```powershell
+node doc/experiments/ia-local/gastos/avaliar-chat.mjs --conjunto=prova --exportar=D:/ia/prumo-treino/medicao/pedidos-chat-prova.json
+python doc/experiments/ia-local/gastos/treino/responder.py --modelo D:/ia/prumo-treino/modelo [--adaptador PASTA] --pedidos D:/ia/prumo-treino/medicao/pedidos-chat-prova.json --saida D:/ia/prumo-treino/medicao/respostas-chat-X-prova.json
+node doc/experiments/ia-local/gastos/avaliar-chat.mjs --conjunto=prova --respostas=D:/ia/prumo-treino/medicao/respostas-chat-X-prova.json --rotulo=X --detalhes
+```
+
+Com um `llama-server` no ar, `--servidor=http://127.0.0.1:18080` pergunta direto, com o formato travado como no app.

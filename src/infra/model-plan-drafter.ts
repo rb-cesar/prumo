@@ -38,7 +38,8 @@ export function buildModelPrompt(phrase: string, today: string): string {
 
 const nullable = (schema: object) => ({ anyOf: [schema, { type: "null" }] });
 
-function answerSchemaFor(envelopeNames: string[]) {
+/** Exportado para a prova do experimento travar o formato da resposta igual ao app. */
+export function answerSchemaFor(envelopeNames: string[]) {
   const hasEnvelopes = envelopeNames.length > 0;
   return {
     type: "object",

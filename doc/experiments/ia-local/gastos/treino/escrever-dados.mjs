@@ -2,8 +2,9 @@
 // Uso, na raiz do projeto:
 //   node doc/experiments/ia-local/gastos/treino/escrever-dados.mjs D:/ia/prumo-treino/dados [quantidade]
 // A quantidade é a de frases de treino (padrão 8000); a validação tem mais 300.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { cases as chatCases } from "../prova-chat.mjs";
 import { userMessage } from "./calendario.mjs";
 import { generateDataset } from "./gerar.mjs";
 
@@ -17,7 +18,14 @@ const SEED = 20261130;
 const readHere = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
 const instructions = readHere("../instrucoes.txt");
 const { ajuste, prova, dono } = JSON.parse(readHere("../frases.json"));
-const measuredPhrases = [...ajuste, ...prova, ...dono].map((measured) => measured.frase);
+// As frases reais do dono (com o gabarito dele) ficam fora do repositório; o gerador não pode copiá-las.
+const OWNER_PHRASES_FILE = "D:/ia/prumo-treino/pedidos/gabarito-dono.json";
+const ownerPhrases = existsSync(OWNER_PHRASES_FILE)
+  ? JSON.parse(readFileSync(OWNER_PHRASES_FILE, "utf8"))
+  : [];
+const measuredPhrases = [...ajuste, ...prova, ...dono, ...ownerPhrases, ...chatCases].map(
+  (measured) => measured.frase,
+);
 
 const dataset = generateDataset({
   seed: SEED,
