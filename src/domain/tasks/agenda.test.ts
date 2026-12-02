@@ -81,3 +81,15 @@ describe("Agenda: a pagar em 7 dias", () => {
     expect(agendaOf(later, noDueDate, income, done).amountDueSoonInCents).toBe(0);
   });
 });
+
+describe("Agenda.isDueSoon", () => {
+  it.each([
+    ["2026-11-01", true],
+    ["2026-11-13", true],
+    ["2026-11-20", true],
+    ["2026-11-21", false],
+    [null, false],
+  ])("o prazo %s: vencido ou dentro de 7 dias? %s", (dueDate, expected) => {
+    expect(Agenda.isDueSoon(dueDate, today)).toBe(expected);
+  });
+});
