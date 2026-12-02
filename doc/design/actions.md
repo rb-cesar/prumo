@@ -73,12 +73,13 @@ errar). A **receita** ainda é criada no hook da tela de Finanças.
 ## Tarefas: `createTask`
 
 Cria uma tarefa, pelas regras da classe `Task` (sem prioridade informada, usa a média). Recebe o título, o
-prazo ou `null`, o dinheiro ou `null` (valor **em centavos**, a pagar ou a receber) e o lugar: `cycle` ou
-`backlog`. **Qual é o ciclo atual** quem descobre é a action, pelo relógio. O **id vem de quem pede**, como no
-gasto.
+prazo ou `null`, o horário do dia (`dueTime`, `HH:MM` em 24 horas, opcional e só junto de um prazo), o dinheiro
+ou `null` (valor **em centavos**, a pagar ou a receber) e o lugar: `cycle` ou `backlog`. **Qual é o ciclo
+atual** quem descobre é a action, pelo relógio. O **id vem de quem pede**, como no gasto.
 
-A action devolve como recusa o que a `Task` recusa, como título vazio ou prazo que não existe. Ela **ainda não
-confere se o envelope informado existe**, como o gasto faz: hoje a tela sempre envia a tarefa sem envelope.
+A action devolve como recusa o que a `Task` recusa, como título vazio, prazo que não existe, horário inválido
+ou horário sem prazo. Ela **ainda não confere se o envelope informado existe**, como o gasto faz: hoje a tela
+sempre envia a tarefa sem envelope.
 
 A tela de Tarefas cria por ela e continua lendo o texto do valor. **Concluir, mover e excluir** ainda
 gravam direto no repositório.

@@ -31,6 +31,18 @@ describe("TaskDisplay.toRowView", () => {
     expect(view.chips).toEqual([{ text: "Hoje", tone: "near" }]);
   });
 
+  it("mostra o horário junto do dia, e não no atraso", () => {
+    const todayAtNight = makeTask({ dueDate: today, dueTime: "20:30" });
+    const late = makeTask({ dueDate: "2026-11-11", dueTime: "09:00" });
+
+    expect(new TaskDisplay(todayAtNight).toRowView(today).chips).toEqual([
+      { text: "Hoje · 20:30", tone: "near" },
+    ]);
+    expect(new TaskDisplay(late).toRowView(today).chips).toEqual([
+      { text: "Atrasada 2 dias", tone: "neg" },
+    ]);
+  });
+
   it("esconde prazo e prioridade quando a tarefa está feita", () => {
     const done = makeTask({ dueDate: "2026-11-11", priority: "high" }).toggleDone(today);
 
@@ -67,6 +79,20 @@ describe("TaskDisplay.toDetailView", () => {
       true,
       false,
       false,
+    ]);
+  });
+
+  it("mostra o horário no prazo, também quando está atrasada", () => {
+    const onTime = makeTask({ dueDate: "2026-11-14", dueTime: "20:30" });
+    const late = makeTask({ dueDate: "2026-11-11", dueTime: "09:00" });
+
+    expect(new TaskDisplay(onTime).toDetailView(today).rows[0]).toEqual([
+      "Prazo",
+      "Amanhã · 20:30",
+    ]);
+    expect(new TaskDisplay(late).toDetailView(today).rows[0]).toEqual([
+      "Prazo",
+      "qua, 11 nov · 09:00 (atrasada)",
     ]);
   });
 

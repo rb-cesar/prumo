@@ -1,6 +1,8 @@
 export type TaskRuleViolationReason =
   | "title-required"
   | "invalid-date"
+  | "invalid-time"
+  | "time-needs-due-date"
   | "invalid-amount"
   | "envelope-only-for-expense"
   | "doing-only-in-cycle"

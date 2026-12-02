@@ -12,6 +12,7 @@ type AddTaskSheetProps = {
 const emptyForm: NewTaskForm = {
   title: "",
   dueDate: "",
+  dueTime: "",
   priority: "medium",
   placement: "cycle",
   amountText: "",
@@ -24,6 +25,8 @@ function describeFailure(reason: Extract<CreateTaskResult, { ok: false }>["reaso
     return "O valor não parece certo. Use um formato como 120,50.";
   }
   if (reason === "invalid-date") return "A data não parece certa.";
+  if (reason === "invalid-time") return "O horário não parece certo. Use o formato 20:30.";
+  if (reason === "time-needs-due-date") return "Escolha um prazo para usar o horário.";
   return "Não foi possível salvar a tarefa.";
 }
 
@@ -34,6 +37,15 @@ export function AddTaskSheet({ cycleLabel, onCreate, onClose }: AddTaskSheetProp
 
   function change<Field extends keyof NewTaskForm>(field: Field, value: NewTaskForm[Field]) {
     setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  /** Sem prazo não há horário: apagar o dia apaga também a hora. */
+  function changeDueDate(dueDate: string) {
+    setForm((current) => ({
+      ...current,
+      dueDate,
+      dueTime: dueDate === "" ? "" : current.dueTime,
+    }));
   }
 
   async function submit() {
@@ -68,7 +80,7 @@ export function AddTaskSheet({ cycleLabel, onCreate, onClose }: AddTaskSheetProp
             id="new-task-due"
             type="date"
             value={form.dueDate}
-            onChange={(event) => change("dueDate", event.target.value)}
+            onChange={(event) => changeDueDate(event.target.value)}
           />
         </div>
         <div className="field">
@@ -86,6 +98,19 @@ export function AddTaskSheet({ cycleLabel, onCreate, onClose }: AddTaskSheetProp
             <option value="low">Baixa</option>
           </select>
         </div>
+      </div>
+      <div className="field">
+        <label className="field-label" htmlFor="new-task-time">
+          Horário (opcional)
+        </label>
+        <input
+          className="input"
+          id="new-task-time"
+          type="time"
+          disabled={form.dueDate === ""}
+          value={form.dueTime}
+          onChange={(event) => change("dueTime", event.target.value)}
+        />
       </div>
       <div className="field">
         <label className="field-label" htmlFor="new-task-amount">

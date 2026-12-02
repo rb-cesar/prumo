@@ -1,8 +1,8 @@
 import { Money } from "../../../domain/finance/money";
 import { Agenda } from "../../../domain/tasks/agenda";
 import type { MoneyDirection, Task, TaskStage } from "../../../domain/tasks/task";
-import { describeDay } from "../../../shared/day-labels";
 import { TaskChips, type TaskChipView } from "../../../shared/tasks/task-chips";
+import { TaskDue } from "../../../shared/tasks/task-due";
 
 export type ChipView = TaskChipView;
 
@@ -49,7 +49,7 @@ export class TodayAgenda {
     return this.agenda.upcomingTasks.map((task) => ({
       id: task.id,
       title: task.title,
-      dayText: task.dueDate === null ? "" : describeDay(task.dueDate, this.today),
+      dayText: new TaskDue(task).toText(this.today) ?? "",
       amountText: this.signedAmountOf(task),
       direction: task.money?.direction ?? null,
     }));

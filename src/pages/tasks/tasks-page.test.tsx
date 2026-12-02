@@ -189,6 +189,43 @@ describe("TasksPage", () => {
     expect(await screen.findByText("Pagar a internet")).not.toBeNull();
   });
 
+  it("o horário só pode ser preenchido depois de escolher o prazo", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Adicionar" }));
+    const time = screen.getByLabelText("Horário (opcional)") as HTMLInputElement;
+    expect(time.disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Prazo"), { target: { value: today } });
+
+    expect(time.disabled).toBe(false);
+  });
+
+  it("apagar o prazo apaga o horário", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Adicionar" }));
+    const time = screen.getByLabelText("Horário (opcional)") as HTMLInputElement;
+    fireEvent.change(screen.getByLabelText("Prazo"), { target: { value: today } });
+    fireEvent.change(time, { target: { value: "20:30" } });
+
+    fireEvent.change(screen.getByLabelText("Prazo"), { target: { value: "" } });
+
+    expect([time.value, time.disabled]).toEqual(["", true]);
+  });
+
+  it("cria uma tarefa com prazo e horário", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Adicionar" }));
+    fireEvent.change(screen.getByLabelText("O que precisa ser feito?"), {
+      target: { value: "Ligar para a dentista" },
+    });
+    fireEvent.change(screen.getByLabelText("Prazo"), { target: { value: today } });
+    fireEvent.change(screen.getByLabelText("Horário (opcional)"), { target: { value: "20:30" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByText("Hoje · 20:30")).not.toBeNull();
+  });
+
   it("avisa quando o título está vazio", async () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Adicionar" }));

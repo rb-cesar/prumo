@@ -46,6 +46,18 @@ describe("TodayAgenda: linhas de para hoje", () => {
   });
 });
 
+describe("TodayAgenda: o horário", () => {
+  it("mostra o horário junto do dia, em para hoje e nos próximos 7 dias", () => {
+    const [focus] = agendaOf(taskDueOn("a", today, { dueTime: "20:30" })).toFocusRowViews();
+    const [upcoming] = agendaOf(
+      taskDueOn("b", "2026-11-14", { dueTime: "09:00" }),
+    ).toUpcomingRowViews();
+
+    expect(focus?.chips).toEqual([{ text: "Hoje · 20:30", tone: "near" }]);
+    expect(upcoming?.dayText).toBe("Amanhã · 09:00");
+  });
+});
+
 describe("TodayAgenda: linhas dos próximos 7 dias", () => {
   it("mostra o dia e o valor, com + nas entradas", () => {
     const salary = taskDueOn("salary", "2026-11-14", {

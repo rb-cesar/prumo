@@ -1,7 +1,7 @@
 import { Money } from "../../../domain/finance/money";
 import type { MoneyDirection, Task, TaskStage } from "../../../domain/tasks/task";
-import { describeDay } from "../../../shared/day-labels";
 import { TaskChips } from "../../../shared/tasks/task-chips";
+import { TaskDue } from "../../../shared/tasks/task-due";
 
 export type ChipView = { text: string; tone: "neg" | "near" | "pos" | "steel" | null };
 
@@ -55,7 +55,7 @@ export class TaskDisplay {
     const dueText =
       task.dueDate === null
         ? "Sem prazo"
-        : `${describeDay(task.dueDate, today)}${task.isOverdue(today) ? " (atrasada)" : ""}`;
+        : `${new TaskDue(task).toText(today)}${task.isOverdue(today) ? " (atrasada)" : ""}`;
     const rows: TaskDetailView["rows"] = [
       ["Prazo", dueText],
       ["Prioridade", PRIORITY_NAMES[task.priority] ?? task.priority],

@@ -1,5 +1,5 @@
 import type { Task } from "../../domain/tasks/task";
-import { describeDay } from "../day-labels";
+import { TaskDue } from "./task-due";
 
 export type TaskChipView = { text: string; tone: "neg" | "near" | null };
 
@@ -15,17 +15,15 @@ export class TaskChips {
   toViews(today: string): TaskChipView[] {
     const { task } = this;
     const chips: TaskChipView[] = [];
-    if (task.dueDate !== null) {
-      const overdueDays = task.overdueDays(today);
-      if (overdueDays !== null) {
-        chips.push({
-          text: `Atrasada ${overdueDays} ${overdueDays === 1 ? "dia" : "dias"}`,
-          tone: "neg",
-        });
-      } else {
-        const isDueToday = task.dueDate === today;
-        chips.push({ text: describeDay(task.dueDate, today), tone: isDueToday ? "near" : null });
-      }
+    const overdueDays = task.overdueDays(today);
+    const dueText = new TaskDue(task).toText(today);
+    if (overdueDays !== null) {
+      chips.push({
+        text: `Atrasada ${overdueDays} ${overdueDays === 1 ? "dia" : "dias"}`,
+        tone: "neg",
+      });
+    } else if (dueText !== null) {
+      chips.push({ text: dueText, tone: task.dueDate === today ? "near" : null });
     }
     if (task.priority === "high") chips.push({ text: "Alta", tone: "near" });
     return chips;

@@ -1,6 +1,6 @@
 import { Money } from "../../../domain/finance/money";
 import type { Task } from "../../../domain/tasks/task";
-import { describeDay } from "../../../shared/day-labels";
+import { TaskDue } from "../../../shared/tasks/task-due";
 
 export type PayableRowView = {
   id: string;
@@ -29,7 +29,7 @@ export class Payables {
               {
                 id: task.id,
                 title: task.title,
-                dayText: task.dueDate === null ? "Sem prazo" : describeDay(task.dueDate, today),
+                dayText: new TaskDue(task).toText(today) ?? "Sem prazo",
                 amountText: Money.ofCents(task.money.amountInCents).format(),
                 direction: task.money.direction,
               },

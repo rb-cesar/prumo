@@ -22,6 +22,8 @@ export type TaskRecord = {
   stage: TaskStage;
   priority: TaskPriority;
   dueDate: string | null;
+  /** O horário do dia, `HH:MM` em 24 horas. Só existe junto de um prazo. */
+  dueTime: string | null;
   /** Início (domingo) do ciclo em que está; `null` é o backlog. */
   cycleStart: string | null;
   money: TaskMoney | null;
@@ -33,10 +35,14 @@ export type NewTaskInput = {
   title: string;
   priority?: TaskPriority;
   dueDate?: string | null;
+  dueTime?: string | null;
   /** `null` ou ausente: entra no backlog. */
   cycle?: Cycle | null;
   money?: TaskMoney | null;
 };
+
+/** De 00:00 a 23:59, com dois dígitos em cada parte. */
+const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function validatedSnapshot(snapshot: TaskRecord): TaskRecord {
   const title = snapshot.title.trim();
@@ -44,6 +50,10 @@ function validatedSnapshot(snapshot: TaskRecord): TaskRecord {
 
   if (snapshot.dueDate !== null && !isValidIsoDate(snapshot.dueDate)) {
     throw new TaskRuleViolation("invalid-date");
+  }
+  if (snapshot.dueTime !== null) {
+    if (!TIME_OF_DAY.test(snapshot.dueTime)) throw new TaskRuleViolation("invalid-time");
+    if (snapshot.dueDate === null) throw new TaskRuleViolation("time-needs-due-date");
   }
   if (snapshot.cycleStart !== null) Cycle.startingOn(snapshot.cycleStart);
 
@@ -89,6 +99,7 @@ export class Task {
       stage: "todo",
       priority: input.priority ?? "medium",
       dueDate: input.dueDate ?? null,
+      dueTime: input.dueTime ?? null,
       cycleStart: input.cycle?.start ?? null,
       money: input.money ?? null,
       doneDate: null,
@@ -118,6 +129,9 @@ export class Task {
   }
   get dueDate(): string | null {
     return this.snapshot.dueDate;
+  }
+  get dueTime(): string | null {
+    return this.snapshot.dueTime;
   }
   get money(): TaskMoney | null {
     return this.snapshot.money;
