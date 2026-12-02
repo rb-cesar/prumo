@@ -101,3 +101,25 @@ espaço.
 - [ggml-org/Qwen3.5-0.8B-GGUF](https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/tree/main)
 - [Versões do llama.cpp](https://github.com/ggml-org/llama.cpp/releases)
 - [llama-cpp-capacitor](https://registry.npmjs.org/llama-cpp-capacitor) e [capacitor-llama](https://github.com/cantoo-scribe/capacitor-llama)
+
+## Os dados do treino do `prumo-chat` (2026-12-02)
+
+O gerador (`treino/gerar.mjs`) agora faz gasto, tarefa e o que não cria nada. Cada exemplo diz em que dia a
+frase foi escrita (um dia qualquer de 2026 a 2028); a mensagem da pessoa é `Hoje é quarta-feira, 2 de
+dezembro de 2026.` e, na linha de baixo, a frase. O texto da data é o mesmo do app (um teste do app confere).
+
+| Arquivo | O que tem |
+|---|---|
+| `calendario.mjs` | datas: o texto de "hoje", dias até uma sexta, um dia 20, um 25/12 |
+| `prazos.mjs` | os jeitos de dizer quando (amanhã, sexta, dia 20, daqui a 10 dias, 18h, "6 da tarde", vago) com os dias e a hora certos |
+| `tarefas.mjs`, `vocabulario-tarefas.mjs` | tarefa com verbo, só a ação, compromisso ("dentista sexta", "tenho reunião"), pagar e receber com valor, vários prazos, **o que já foi feito** ("joguei LOL ontem", "já liguei para o banco") e **o que já entrou** ("recebi 500 de salário", "vendi a bicicleta por 200"), que saem com `done` verdadeiro |
+| `gastos.mjs` | os gastos de antes, sem mudança |
+| `nao-cria.mjs` | pergunta, cumprimento, apagar ou mudar o que está no app, quanto a pessoa tem, guardar, meta, o que não aconteceu |
+| `ruido.mjs` | gíria (pra, hj, vc), erro de digitação e, em outro ponto, frase sem acento |
+
+Proporção em 8.000 frases: cerca de 47% dos itens são gasto, 42% tarefa (16% delas já concluídas) e 10% não
+criam nada; 28% das frases têm mais de um item. Cada item tem também `done` (nulo fora da tarefa). `escrever-dados.mjs <pasta> [quantidade]` grava `treino.jsonl` (padrão 8.000) e
+`validacao.jsonl` (300). Os testes conferem, entre outros, que o dia da semana, o dia do mês e a hora ditos
+batem com os `days` e `time` esperados.
+
+**Ainda não feito:** a prova (`avaliar.mjs`, `frases.json`) segue no formato antigo, sem a data de hoje.

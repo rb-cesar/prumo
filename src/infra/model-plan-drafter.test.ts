@@ -48,6 +48,7 @@ const taskAnswer = JSON.stringify({
       days: 1,
       time: "18:00",
       direction: null,
+      done: false,
     },
     {
       sourceText: "receber 200 do João",
@@ -58,6 +59,18 @@ const taskAnswer = JSON.stringify({
       days: null,
       time: null,
       direction: "income",
+      done: false,
+    },
+    {
+      sourceText: "vendi a bancada por 950 ontem",
+      action: "createTask",
+      description: "Vender a bancada",
+      amount: 950,
+      envelopeName: null,
+      days: -1,
+      time: null,
+      direction: "income",
+      done: true,
     },
     {
       sourceText: "quanto gastei?",
@@ -133,6 +146,7 @@ describe("createModelPlanDrafter", () => {
           title: "Ligar para o banco",
           days: 1,
           time: "18:00",
+          done: false,
           amountInCents: null,
           direction: null,
         },
@@ -142,7 +156,18 @@ describe("createModelPlanDrafter", () => {
           title: "Receber do João",
           days: null,
           time: null,
+          done: false,
           amountInCents: 20000,
+          direction: "income",
+        },
+        {
+          action: "createTask",
+          sourceText: "vendi a bancada por 950 ontem",
+          title: "Vender a bancada",
+          days: -1,
+          time: null,
+          done: true,
+          amountInCents: 95000,
           direction: "income",
         },
         { action: "unsupported", sourceText: "quanto gastei?" },
@@ -156,7 +181,16 @@ describe("createModelPlanDrafter", () => {
     });
 
     expect(parsePlanDraft(await draftWith(oldAnswer))).toMatchObject({
-      items: [{ action: "createTask", title: "Ligar", days: null, time: null, direction: null }],
+      items: [
+        {
+          action: "createTask",
+          title: "Ligar",
+          days: null,
+          time: null,
+          done: false,
+          direction: null,
+        },
+      ],
     });
   });
 
@@ -174,6 +208,7 @@ describe("createModelPlanDrafter", () => {
     expect(schema).toContain('"days":{"anyOf":[{"type":"integer"},{"type":"null"}]}');
     expect(schema).toContain('"pattern":"^([01][0-9]|2[0-3]):[0-5][0-9]$"');
     expect(schema).toContain('"enum":["expense","income"]');
+    expect(schema).toContain('"done":{"anyOf":[{"type":"boolean"},{"type":"null"}]}');
   });
 
   it.each([null, 0, -3])("valor %s vira em branco, para o cartão pedir", async (amount) => {

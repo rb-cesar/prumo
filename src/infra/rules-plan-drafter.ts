@@ -146,6 +146,7 @@ function draftTask(piece: string, plainPiece: string, amounts: FoundAmount[]): D
     title: piece.trim(),
     days,
     time: findTime(plainPiece),
+    done: false,
     amountInCents: amount?.amountInCents ?? null,
     direction: amount === null ? null : direction,
   };

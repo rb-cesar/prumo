@@ -19,9 +19,12 @@ export type TaskCardView = {
     dueTime: string;
     priority: TaskPriority;
     placement: TaskScope;
+    isDone: boolean;
     amountText: string;
     direction: MoneyDirection;
   };
+  /** Já feita: grava concluída. */
+  isDone: boolean;
   /** "Hoje · 20:30 · Backlog" */
   detailText: string;
   /** "R$ 120,00", ou `null` quando a tarefa não tem valor. */
@@ -44,6 +47,12 @@ const PROBLEM_TEXTS: Partial<Record<TaskCardProblem, string>> = {
   "invalid-time": "o horário não parece certo",
   "time-needs-due-date": "escolha um prazo para usar o horário",
 };
+
+/** "Hoje · 20:30 · Backlog". Já feita: "Já feita · Ontem · Ciclo 29 nov a 5 dez". */
+function detailTextOf(isDone: boolean, dueText: string | null, placementText: string): string {
+  const parts = [isDone ? "Já feita" : null, dueText, placementText];
+  return parts.filter((part) => part !== null).join(" · ");
+}
 
 /** Os cartões de tarefa do plano como a tela do Chat os mostra. */
 export class TaskCards {
@@ -75,10 +84,12 @@ export class TaskCards {
         dueTime: card.dueTime,
         priority: card.priority,
         placement: card.placement,
+        isDone: card.isDone,
         amountText: card.amountText,
         direction: card.direction,
       },
-      detailText: dueText === null ? placementText : `${dueText} · ${placementText}`,
+      isDone: card.isDone,
+      detailText: detailTextOf(card.isDone, dueText, placementText),
       formattedAmount: amountInCents === null ? null : Money.ofCents(amountInCents).format(),
       isMarked: card.isMarked,
       isBlocked: card.problem !== null,

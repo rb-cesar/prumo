@@ -16,6 +16,7 @@ export type ActionParameter = {
 } & (
   | { readonly type: "text" }
   | { readonly type: "number" }
+  | { readonly type: "boolean" }
   /** As opções vêm de dados da pessoa, que só o app conhece, ou de uma lista fixa. */
   | { readonly type: "choice"; readonly options: ChoiceSource | readonly string[] }
 );

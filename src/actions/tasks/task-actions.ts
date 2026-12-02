@@ -18,6 +18,8 @@ export type CreateTask = {
     /** O horário do dia, `HH:MM` em 24 horas. Só vale junto de um prazo. */
     dueTime?: string | null;
     placement: "cycle" | "backlog";
+    /** Já feita: a tarefa nasce concluída, hoje, no ciclo atual, seja qual for o `placement`. */
+    done?: boolean;
     money: TaskMoney | null;
   };
   output: { taskId: string };
@@ -74,11 +76,15 @@ export class TaskActions extends ActionGroup<TaskActionMap> {
   private build(
     requests: readonly CreateTask["parameters"][],
   ): { ok: true; tasks: Task[] } | { ok: false; reason: TaskRuleViolationReason } {
-    const currentCycle = Cycle.containing(this.deps.clock.today());
+    const today = this.deps.clock.today();
+    const currentCycle = Cycle.containing(today);
     try {
-      const tasks = requests.map(({ placement, ...request }) =>
-        Task.create({ ...request, cycle: placement === "cycle" ? currentCycle : null }),
-      );
+      const tasks = requests.map(({ placement, done, ...request }) => {
+        if (done === true) {
+          return Task.create({ ...request, cycle: currentCycle }).moveToStage("done", today);
+        }
+        return Task.create({ ...request, cycle: placement === "cycle" ? currentCycle : null });
+      });
       return { ok: true, tasks };
     } catch (error) {
       if (error instanceof TaskRuleViolation) return { ok: false, reason: error.reason };

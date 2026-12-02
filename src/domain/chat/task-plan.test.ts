@@ -11,6 +11,7 @@ function drafted(change: Partial<DraftedTask> = {}): DraftedTask {
     title: "",
     days: null,
     time: null,
+    done: false,
     amountInCents: null,
     direction: null,
     ...change,
@@ -26,6 +27,47 @@ function firstCard(plan: TaskPlan) {
   if (card === undefined) throw new Error("o plano está vazio");
   return card;
 }
+
+describe("TaskPlan: tarefa que já foi feita", () => {
+  it("nasce marcada, concluída e no ciclo, com o dia em que aconteceu", () => {
+    const plan = planOf(drafted({ sourceText: "joguei LOL ontem", done: true, days: -1 }));
+    const card = firstCard(plan);
+
+    expect(card).toMatchObject({
+      isDone: true,
+      isMarked: true,
+      placement: "cycle",
+      dueDate: "2026-12-01",
+      problem: null,
+    });
+    expect(card.task?.stage).toBe("done");
+    expect(card.task?.doneDate).toBe(today);
+  });
+
+  it("sem dia, fica sem prazo e continua concluída no ciclo de hoje", () => {
+    const card = firstCard(planOf(drafted({ done: true })));
+
+    expect(card).toMatchObject({ isDone: true, dueDate: "", placement: "cycle" });
+  });
+
+  it("leva ao que se grava: concluída, no ciclo", () => {
+    const [confirmed] = planOf(drafted({ done: true, days: 30 })).confirmedTasks(today);
+
+    expect(confirmed).toMatchObject({ done: true, placement: "cycle" });
+  });
+
+  it("marcar como já feita puxa para o ciclo; desmarcar deixa onde está", () => {
+    const plan = planOf(drafted({ days: 30 }));
+    expect(firstCard(plan).placement).toBe("backlog");
+
+    const done = plan.change("task-1", { isDone: true }, today);
+    expect(firstCard(done)).toMatchObject({ isDone: true, placement: "cycle" });
+
+    const reopened = done.change("task-1", { isDone: false }, today);
+    expect(firstCard(reopened)).toMatchObject({ isDone: false, placement: "cycle" });
+    expect(firstCard(reopened).task?.stage).toBe("todo");
+  });
+});
 
 describe("TaskPlan: o cartão que nasce", () => {
   it("sem título da IA, usa o texto do pedido, e nasce marcado", () => {
@@ -232,6 +274,7 @@ describe("TaskPlan: o que vai para a gravação", () => {
         dueDate: "2026-12-03",
         dueTime: "09:00",
         placement: "cycle",
+        done: false,
         money: { amountInCents: 12000, direction: "expense", envelopeId: null },
       },
     ]);
