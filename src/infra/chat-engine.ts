@@ -8,6 +8,10 @@ import type { PlanDrafterEngine } from "./plan-drafter";
  */
 export const DEVICE_MODEL_PATH = "/data/data/app.prumo/files/prumo-gastos.gguf";
 
+/**
+ * `VITE_CHAT_ENGINE=modelo` pede o modelo no aparelho (APK de teste); `servidor` pede o modelo no
+ * `llama-server` do PC, para testar no navegador. Qualquer outro valor deixa as regras.
+ */
 export function chooseChatEngine({
   requestedEngine,
   platform,
@@ -15,7 +19,7 @@ export function chooseChatEngine({
   requestedEngine: string | undefined;
   platform: string;
 }): PlanDrafterEngine {
-  const asksForTrainedModel = requestedEngine === "modelo";
-  const canRunOnDevice = platform === "android";
-  return asksForTrainedModel && canRunOnDevice ? "trained-model" : "rules";
+  const canRunOnDevice = requestedEngine === "modelo" && platform === "android";
+  const canRunOnPcServer = requestedEngine === "servidor" && platform === "web";
+  return canRunOnDevice || canRunOnPcServer ? "trained-model" : "rules";
 }
