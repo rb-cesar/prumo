@@ -8,6 +8,7 @@ function drafted(change: Partial<DraftedTask> = {}): DraftedTask {
   return {
     id: "task-1",
     sourceText: "ligar para a dentista",
+    title: "",
     days: null,
     time: null,
     amountInCents: null,
@@ -27,10 +28,41 @@ function firstCard(plan: TaskPlan) {
 }
 
 describe("TaskPlan: o cartão que nasce", () => {
-  it("usa o texto do pedido como título, e nasce marcado", () => {
+  it("sem título da IA, usa o texto do pedido, e nasce marcado", () => {
     const card = firstCard(planOf(drafted({ sourceText: "  ligar para a dentista " })));
 
-    expect(card).toMatchObject({ title: "ligar para a dentista", isMarked: true, problem: null });
+    expect(card).toMatchObject({
+      title: "ligar para a dentista",
+      sourceText: "ligar para a dentista",
+      isMarked: true,
+      problem: null,
+    });
+  });
+
+  it("usa o título curto da IA e guarda o que a pessoa disse", () => {
+    const card = firstCard(
+      planOf(
+        drafted({ sourceText: "preciso ligar pra dentista", title: " Ligar para a dentista " }),
+      ),
+    );
+
+    expect(card).toMatchObject({
+      title: "Ligar para a dentista",
+      sourceText: "preciso ligar pra dentista",
+    });
+  });
+
+  it("ajustar o título não muda o que a pessoa disse", () => {
+    const plan = planOf(drafted({ sourceText: "dentista sexta", title: "Ir ao dentista" })).change(
+      "task-1",
+      { title: "Dentista da Ana" },
+      today,
+    );
+
+    expect(firstCard(plan)).toMatchObject({
+      title: "Dentista da Ana",
+      sourceText: "dentista sexta",
+    });
   });
 
   it("sem prazo, vai para o backlog", () => {

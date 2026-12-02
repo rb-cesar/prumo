@@ -53,6 +53,9 @@ export function TaskCard({ card, startsOpen, onToggle, onChange }: TaskCardProps
         <div className="grow">
           <div className="chat-card-kind">Tarefa</div>
           <div className="task-title">{card.title}</div>
+          {card.sourceText === null ? null : (
+            <div className="small muted">Você disse: “{card.sourceText}”</div>
+          )}
           <div className="small muted">{card.detailText}</div>
         </div>
         {card.formattedAmount === null ? null : (

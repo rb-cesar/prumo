@@ -4,6 +4,7 @@ import { parsePlanDraft } from "./plan-drafter";
 const callDentist = {
   action: "createTask",
   sourceText: "ligar para a dentista amanhã às 9",
+  title: "Ligar para a dentista",
   days: 1,
   time: "09:00",
   amountInCents: null,

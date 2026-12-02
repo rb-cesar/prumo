@@ -9,6 +9,7 @@ function drafted(change: Partial<DraftedTask> = {}): DraftedTask {
   return {
     id: "task-1",
     sourceText: "ligar para a dentista",
+    title: "",
     days: null,
     time: null,
     amountInCents: null,
@@ -27,6 +28,14 @@ const planWith = (change: Partial<DraftedTask> = {}) =>
   TaskPlan.empty().add([drafted(change)], today);
 
 describe("TaskCards", () => {
+  it("mostra o que a pessoa disse só quando o título da IA é outro", () => {
+    expect(viewOf(planWith()).sourceText).toBeNull();
+    expect(
+      viewOf(planWith({ sourceText: "preciso ligar pra dentista", title: "Ligar para a dentista" }))
+        .sourceText,
+    ).toBe("preciso ligar pra dentista");
+  });
+
   it("diz o prazo, com a hora, e o lugar", () => {
     expect(viewOf(planWith({ time: "20:30" })).detailText).toBe(
       "Hoje · 20:30 · Ciclo 29 nov a 5 dez",
