@@ -11,14 +11,16 @@ import {
 } from "./prazos.mjs";
 import { randomAmount } from "./valores.mjs";
 import { BILLS, PEOPLE, SPENDING, WISHES } from "./vocabulario.mjs";
-import { EVENTS, of, PAST_ACTIONS, TASKS, THINGS_SOLD } from "./vocabulario-tarefas.mjs";
+import { CONTEXTS, EVENTS, of, PAST_ACTIONS, TASKS, THINGS_SOLD } from "./vocabulario-tarefas.mjs";
 
 const capitalized = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** O prazo vai no fim, na maior parte das vezes, ou no começo. */
 function placeDeadline(random, core, deadlineText) {
   if (deadlineText === "") return core;
-  return random.chance(0.78) ? `${core} ${deadlineText}` : `${deadlineText} ${core}`;
+  if (random.chance(0.78)) return `${core}${random.chance(0.08) ? "," : ""} ${deadlineText}`;
+  const hasInnerComma = deadlineText.includes(",");
+  return `${deadlineText}${random.chance(hasInnerComma ? 0.7 : 0.3) ? "," : ""} ${core}`;
 }
 
 function finish(text, title, deadline, extras = {}) {
@@ -41,6 +43,10 @@ const INTENT_FORMS = [
   (task) => `lembrete: ${task}`,
   (task) => `falta ${task}`,
   (task) => `quero ${task}`,
+  (task) => `irei ${task}`,
+  (task) => `irei ${task}`,
+  (task) => `pretendo ${task}`,
+  (task) => `devo ${task}`,
 ];
 
 /** "preciso ligar para o banco amanhã": a pessoa diz que tem algo a fazer. */
@@ -77,6 +83,12 @@ export function eventTask(random, today) {
     `${event} marcado`,
   ]);
   return finish(placeDeadline(random, core, deadline.text), title, deadline);
+}
+
+/** "o carro quebrou, amanhã vou chamar o técnico": o que aconteceu não vira item, só a tarefa. */
+export function storyThenTask(random, today) {
+  const context = { text: random.pick(CONTEXTS), item: null };
+  return [context, intentTask(random, today)];
 }
 
 /** "joguei LOL ontem", "já liguei para o banco": o que a pessoa já fez vira tarefa concluída. */

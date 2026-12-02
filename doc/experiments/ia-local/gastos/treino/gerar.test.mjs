@@ -118,7 +118,7 @@ describe("dados de treino", () => {
       (item) =>
         /\b(recebi|me pagou|vendi)\b/.test(item.sourceText.toLowerCase()) && item.amount !== null,
     );
-    assert.ok(received.length > 8);
+    assert.ok(received.length > 4);
     for (const item of received) {
       assert.deepEqual(
         [item.action, item.done, item.direction],

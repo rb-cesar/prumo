@@ -122,6 +122,9 @@ function randomClock(random) {
     () => `${at}${numeric}`,
     () => `${at}${numeric}`,
     () => `${hour}:${pad(minute)}`,
+    () => (minute === 0 ? `${at}${hour}h00` : `${at}${numeric}`),
+    () => `por volta das ${numeric}`,
+    () => `após às ${numeric}`,
     () => (minute === 0 ? `${at}${hour} horas` : `${at}${numeric}`),
     () => (minute === 0 ? `às ${hour}` : `${at}${numeric}`),
   ];
@@ -149,6 +152,16 @@ const FUZZY = [
   "de manhã",
   "à noite",
   "à tarde",
+  "pela manhã",
+  "pela manhã",
+  "pela noite",
+  "durante a tarde",
+  "durante a noite",
+  "de madrugada",
+  "no próximo mês",
+  "no mês que vem",
+  "no mês que vêm",
+  "na semana que vem",
 ];
 
 /**
@@ -163,9 +176,10 @@ export function randomDeadline(random, today) {
       () => {
         const day = randomDay(random, today);
         const clock = randomClock(random);
+        const comma = random.chance(0.25) ? "," : "";
         const text = random.chance(0.85)
-          ? `${day.text} ${clock.text}`
-          : `${clock.text} ${day.text}`;
+          ? `${day.text}${comma} ${clock.text}`
+          : `${clock.text}${comma} ${day.text}`;
         return { text, days: day.days, time: clock.time };
       },
     ],
@@ -203,6 +217,7 @@ export function randomPast(random) {
       }),
     ],
     [0.2, () => ({ text: "ontem", days: -1, time: null })],
+    [0.04, () => ({ text: "ontem e hoje", days: null, time: null })],
     [0.05, () => ({ text: "anteontem", days: -2, time: null })],
     [0.05, () => ({ text: "ontem à noite", days: -1, time: null })],
     [
