@@ -23,6 +23,7 @@ actions/
     finance-catalog.ts    o que a IA pode pedir de finanças, com o teste ao lado
   tasks/
     task-actions.ts       TaskActions: o grupo de pendências, com o teste ao lado
+    task-catalog.ts       o que a IA pode pedir de pendências, com o teste ao lado
 ```
 
 ## O caminho de um pedido
@@ -87,16 +88,19 @@ gravam direto no repositório.
 O catálogo descreve cada action **para quem vai pedi-la**, no caso a IA. Os tipos do mapa somem quando o app
 roda; o catálogo são dados comuns, que o app consegue ler. Cada item diz o **nome**, **para que serve**, o
 **comportamento** (`card`, que espera a confirmação, ou `background`) e os **dados que a IA informa**: tipo,
-descrição, se é obrigatório e, nas escolhas, de onde vêm as opções.
+descrição, se é obrigatório e, nas escolhas, as opções: uma lista fixa ou dados da pessoa, como os envelopes.
 
 - **Obrigatório** quer dizer necessário para confirmar: a IA pode deixar vazio, e o cartão pede.
 - Os dados não são os mesmos do executor. A IA diz o valor em reais e o nome do envelope; o app converte para
   centavos, acha o `envelopeId` e gera o `id`.
 - **Nem toda action entra.** `createExpenses` é como o app grava os gastos confirmados, e a IA não a pede.
 - O teste do catálogo confere se tudo o que ele oferece tem executor.
+- **O título da pendência não é um dado da IA:** é o próprio texto do pedido. No prazo, a IA só copia o
+  trecho (`dueText`), como "amanhã", e quem calcula a data é o app. Valor e sentido (`amount`, `direction`)
+  são opcionais; o ciclo ou o backlog ainda será decidido quando o chat criar pendências.
 
-Hoje há só o gasto, e **a IA ainda não usa o catálogo**: o chat segue com as instruções e o formato escritos
-à mão em `infra/`.
+Hoje o catálogo tem o gasto e a pendência, e **a IA ainda não o usa**: o chat segue com as instruções e o
+formato escritos à mão em `infra/`.
 
 ## Ainda não existe
 
