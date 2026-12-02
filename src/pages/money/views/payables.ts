@@ -10,7 +10,7 @@ export type PayableRowView = {
   direction: "expense" | "income";
 };
 
-/** BR-F10: as pendências abertas que têm valor, a pagar ou a receber. Imutável. */
+/** BR-F10: as tarefas abertas que têm valor, a pagar ou a receber. Imutável. */
 export class Payables {
   private readonly openTasksWithMoney: readonly Task[];
 

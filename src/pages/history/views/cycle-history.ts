@@ -18,7 +18,7 @@ export type CycleRowView = {
   /** "3/9". */
   doneText: string;
   doneRatio: number;
-  /** Todas as pendências do ciclo foram concluídas. */
+  /** Todas as tarefas do ciclo foram concluídas. */
   isAllDone: boolean;
   /** "R$ 412", o gasto do dia a dia no ciclo. */
   spentText: string;
@@ -60,7 +60,7 @@ export class CycleHistory {
       {
         tone: "steel",
         title: `Você concluiu ${Math.round(summary.doneRatio * 100)}% do que planejou`,
-        text: `Nos últimos ${summary.closedCount} ciclos. Seu melhor ciclo fechou ${summary.bestThroughput} pendências; planejar bem mais que isso costuma não fechar.`,
+        text: `Nos últimos ${summary.closedCount} ciclos. Seu melhor ciclo fechou ${summary.bestThroughput} tarefas; planejar bem mais que isso costuma não fechar.`,
       },
     ];
     const lower = summary.lowerSpendingWhenAllDone;

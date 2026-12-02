@@ -55,7 +55,7 @@ const emptyForm = {
 } as const;
 
 describe("useTasksPage", () => {
-  it("começa carregando e depois mostra as pendências do ciclo", async () => {
+  it("começa carregando e depois mostra as tarefas do ciclo", async () => {
     const tasks = createFakeTasksRepository([
       Task.create({ id: "a", title: "Pagar conta de luz", cycle: currentCycle }),
     ]);
@@ -77,7 +77,7 @@ describe("useTasksPage", () => {
     await waitFor(() => expect(result.current.state.status).toBe("error"));
   });
 
-  it("mostra a lista vazia, sem erro, quando não há pendências", async () => {
+  it("mostra a lista vazia, sem erro, quando não há tarefas", async () => {
     const { result } = renderPageHook(createFakeTasksRepository());
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
@@ -99,7 +99,7 @@ describe("useTasksPage", () => {
     expect((await tasks.list())[0]?.isInBacklog).toBe(true);
   });
 
-  it("conclui a pendência ao tocar no círculo", async () => {
+  it("conclui a tarefa ao tocar no círculo", async () => {
     const tasks = createFakeTasksRepository([
       Task.create({ id: "a", title: "Pagar", cycle: currentCycle }),
     ]);
@@ -113,7 +113,7 @@ describe("useTasksPage", () => {
     );
   });
 
-  it("puxa uma pendência do backlog para o ciclo", async () => {
+  it("puxa uma tarefa do backlog para o ciclo", async () => {
     const tasks = createFakeTasksRepository([Task.create({ id: "a", title: "Pagar" })]);
     const { result } = renderPageHook(tasks);
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
@@ -125,7 +125,7 @@ describe("useTasksPage", () => {
     );
   });
 
-  it("cria uma pendência no ciclo com valor a pagar", async () => {
+  it("cria uma tarefa no ciclo com valor a pagar", async () => {
     const tasks = createFakeTasksRepository();
     const { result } = renderPageHook(tasks);
     await waitFor(() => expect(result.current.state.status).toBe("ready"));

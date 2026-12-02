@@ -31,7 +31,7 @@ describe("TaskDisplay.toRowView", () => {
     expect(view.chips).toEqual([{ text: "Hoje", tone: "near" }]);
   });
 
-  it("esconde prazo e prioridade quando a pendência está feita", () => {
+  it("esconde prazo e prioridade quando a tarefa está feita", () => {
     const done = makeTask({ dueDate: "2026-11-11", priority: "high" }).toggleDone(today);
 
     const view = new TaskDisplay(done).toRowView(today);
@@ -39,7 +39,7 @@ describe("TaskDisplay.toRowView", () => {
     expect([view.isDone, view.chips]).toEqual([true, []]);
   });
 
-  it("troca o rótulo do valor quando a pendência está feita", () => {
+  it("troca o rótulo do valor quando a tarefa está feita", () => {
     const received = makeTask({
       money: { amountInCents: 60000, direction: "income", envelopeId: null },
     }).toggleDone(today);
@@ -70,7 +70,7 @@ describe("TaskDisplay.toDetailView", () => {
     ]);
   });
 
-  it("sem prazo nem valor, mostra só o que a pendência tem", () => {
+  it("sem prazo nem valor, mostra só o que a tarefa tem", () => {
     const view = new TaskDisplay(makeTask()).toDetailView(today);
 
     expect(view.rows.map(([term]) => term)).toEqual(["Prazo", "Prioridade", "Onde está"]);

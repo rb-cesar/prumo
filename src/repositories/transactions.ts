@@ -13,7 +13,7 @@ export type TransactionsRepository = {
   saveTransactions(transactions: readonly Transaction[]): Promise<void>;
   /** Apaga marcando `deletedAt`, para a exclusão poder viajar numa sincronização futura. */
   removeTransaction(transactionId: string): Promise<void>;
-  /** Apaga os lançamentos que uma pendência gerou ao ser concluída (ao reabri-la). */
+  /** Apaga os lançamentos que uma tarefa gerou ao ser concluída (ao reabri-la). */
   removeTransactionsOfTask(taskId: string): Promise<void>;
   /** `null` enquanto a pessoa ainda não informou o saldo inicial. */
   getOpeningBalanceInCents(): Promise<number | null>;

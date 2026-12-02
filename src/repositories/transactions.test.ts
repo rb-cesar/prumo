@@ -131,8 +131,8 @@ const electricityBill = Transaction.create({
   taskId: "task-1",
 });
 
-describe("TransactionsRepository: lançamento que veio de uma pendência", () => {
-  it("fake: guarda o vínculo e remove só os lançamentos da pendência", async () => {
+describe("TransactionsRepository: lançamento que veio de uma tarefa", () => {
+  it("fake: guarda o vínculo e remove só os lançamentos da tarefa", async () => {
     const repository = createFakeTransactionsRepository({ envelopes: [groceries] });
     await repository.saveTransaction(electricityBill);
     await repository.saveTransaction(buyGroceries);
@@ -143,7 +143,7 @@ describe("TransactionsRepository: lançamento que veio de uma pendência", () =>
     expect(stored.map((transaction) => transaction.id)).toEqual(["tx-1"]);
   });
 
-  it("SQLite: guarda o vínculo e remove só os lançamentos da pendência", async () => {
+  it("SQLite: guarda o vínculo e remove só os lançamentos da tarefa", async () => {
     const database = await createTestDatabase();
     await createSqliteTasksRepository(database, clock).save(payElectricity);
     const repository = createSqliteTransactionsRepository(database, clock);

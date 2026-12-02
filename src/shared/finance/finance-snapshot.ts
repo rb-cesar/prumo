@@ -12,7 +12,7 @@ export type FinanceSnapshot = {
 };
 
 /**
- * A consulta de finanças: a tela de finanças lê e a folha de concluir pendência busca com a mesma
+ * A consulta de finanças: a tela de finanças lê e a folha de concluir tarefa busca com a mesma
  * chave, então um lançamento novo atualiza as duas.
  */
 export function financeSnapshotQuery(transactionsRepository: TransactionsRepository) {

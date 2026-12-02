@@ -3,7 +3,7 @@ import { Task, type TaskRecord } from "../domain/tasks/task";
 import type { Clock } from "../infra/clock";
 import type { SqlDatabase } from "../infra/sqlite";
 
-/** O que as telas enxergam das pendências guardadas. A tela não sabe se por trás há SQL ou memória. */
+/** O que as telas enxergam das tarefas guardadas. A tela não sabe se por trás há SQL ou memória. */
 export type TasksRepository = {
   list(): Promise<Task[]>;
   save(task: Task): Promise<void>;
@@ -14,11 +14,11 @@ export type TasksRepository = {
 /** Chaves das consultas: quem lê (o hook da tela) e quem invalida (a ação) usam as mesmas. */
 export const tasksKeys = {
   all: ["tasks"] as const,
-  /** As pendências que a tela de finanças lê; cai junto quando `all` é invalidada. */
+  /** As tarefas que a tela de finanças lê; cai junto quando `all` é invalidada. */
   withMoney: ["tasks", "with-money"] as const,
-  /** As pendências que a tela Hoje lê, sem gravar nada; cai junto quando `all` é invalidada. */
+  /** As tarefas que a tela Hoje lê, sem gravar nada; cai junto quando `all` é invalidada. */
   forToday: ["tasks", "for-today"] as const,
-  /** As pendências, os fechamentos e as revisões que a tela Histórico lê; cai junto quando `all` é invalidada. */
+  /** As tarefas, os fechamentos e as revisões que a tela Histórico lê; cai junto quando `all` é invalidada. */
   forHistory: ["tasks", "for-history"] as const,
 };
 
@@ -42,7 +42,7 @@ type TaskRow = z.infer<typeof taskRowSchema>;
 function recordFromRow(row: TaskRow): TaskRecord {
   const hasMoney = row.amount_in_cents !== null;
   if (hasMoney && row.money_direction === null) {
-    throw new Error(`A pendência ${row.id} tem valor sem sentido (a pagar ou a receber).`);
+    throw new Error(`A tarefa ${row.id} tem valor sem sentido (a pagar ou a receber).`);
   }
   return {
     id: row.id,

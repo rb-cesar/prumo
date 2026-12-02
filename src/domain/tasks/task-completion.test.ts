@@ -14,18 +14,18 @@ function expenseTask(envelopeId: string | null, amountInCents = 18420): Task {
 
 function completionOf(task: Task): TaskCompletion {
   const completion = TaskCompletion.of(task);
-  if (completion === null) throw new Error("a pendência de teste devia ter valor");
+  if (completion === null) throw new Error("a tarefa de teste devia ter valor");
   return completion;
 }
 
 describe("TaskCompletion.of", () => {
-  it("não existe para pendência sem valor", () => {
+  it("não existe para tarefa sem valor", () => {
     expect(TaskCompletion.of(makeTask())).toBeNull();
   });
 });
 
 describe("TaskCompletion.toTransaction", () => {
-  it("gera o gasto com o valor, o título, o dia de hoje e o vínculo com a pendência", () => {
+  it("gera o gasto com o valor, o título, o dia de hoje e o vínculo com a tarefa", () => {
     const transaction = completionOf(expenseTask("groceries")).toTransaction({
       id: "tx-1",
       today,
@@ -44,7 +44,7 @@ describe("TaskCompletion.toTransaction", () => {
     });
   });
 
-  it("usa o envelope escolhido quando a pendência ainda não tinha um", () => {
+  it("usa o envelope escolhido quando a tarefa ainda não tinha um", () => {
     const transaction = completionOf(expenseTask(null)).toTransaction({
       id: "tx-1",
       today,

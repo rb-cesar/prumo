@@ -15,7 +15,7 @@ function inCycle(id: string, cycle: Cycle) {
 }
 
 describe("loadSettledTasks", () => {
-  it("anota quantas pendências o ciclo que acabou tinha, concluídas ou não", async () => {
+  it("anota quantas tarefas o ciclo que acabou tinha, concluídas ou não", async () => {
     const cycles = createFakeCyclesRepository();
     const tasks = createFakeTasksRepository([
       inCycle("a", lastWeek),
@@ -59,7 +59,7 @@ describe("loadSettledTasks", () => {
     expect(await cycles.listClosings()).toEqual([{ cycleStart: lastWeek.start, plannedCount: 2 }]);
   });
 
-  it("não anota o ciclo de hoje nem pendências do backlog", async () => {
+  it("não anota o ciclo de hoje nem tarefas do backlog", async () => {
     const cycles = createFakeCyclesRepository();
     const tasks = createFakeTasksRepository([
       inCycle("now", currentCycle),

@@ -21,13 +21,13 @@ export type TaskDetailView = {
   canBeDoing: boolean;
   isInBacklog: boolean;
   canMoveToBacklog: boolean;
-  /** Pares de termo e valor, só do que a pendência tem. */
+  /** Pares de termo e valor, só do que a tarefa tem. */
   rows: Array<[term: string, value: string]>;
 };
 
 const PRIORITY_NAMES: Record<string, string> = { high: "Alta", medium: "Média", low: "Baixa" };
 
-/** O que a tela mostra de uma pendência: a linha da lista e a folha de detalhes, já decididas. */
+/** O que a tela mostra de uma tarefa: a linha da lista e a folha de detalhes, já decididas. */
 export class TaskDisplay {
   private readonly task: Task;
 
@@ -35,7 +35,7 @@ export class TaskDisplay {
     this.task = task;
   }
 
-  /** Tudo o que a linha de uma pendência mostra. A linha só desenha. */
+  /** Tudo o que a linha de uma tarefa mostra. A linha só desenha. */
   toRowView(today: string): TaskRowView {
     const { task } = this;
     return {
@@ -43,7 +43,7 @@ export class TaskDisplay {
       title: task.title,
       stage: task.stage,
       isDone: this.isDone,
-      // Prazo e prioridade só aparecem enquanto a pendência está aberta.
+      // Prazo e prioridade só aparecem enquanto a tarefa está aberta.
       chips: this.isDone ? [] : new TaskChips(task).toViews(today),
       money: this.rowMoney(),
     };

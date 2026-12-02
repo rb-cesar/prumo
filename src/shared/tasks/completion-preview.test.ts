@@ -25,7 +25,7 @@ function expenseTask(envelopeId: string | null, amountInCents = 18420): Task {
 
 function completionOf(task: Task): TaskCompletion {
   const completion = TaskCompletion.of(task);
-  if (completion === null) throw new Error("a pendência de teste devia ter valor");
+  if (completion === null) throw new Error("a tarefa de teste devia ter valor");
   return completion;
 }
 
@@ -60,7 +60,7 @@ describe("CompletionSheet.toPreview", () => {
     });
   });
 
-  it("usa o envelope escolhido na folha quando a pendência não tem um", () => {
+  it("usa o envelope escolhido na folha quando a tarefa não tem um", () => {
     const preview = new CompletionSheet(completionOf(expenseTask(null))).toPreview(
       context,
       "groceries",

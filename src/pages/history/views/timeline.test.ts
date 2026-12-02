@@ -37,7 +37,7 @@ function doneTask(id: string, title: string, doneOn: string) {
 }
 
 describe("Timeline (BR-H05)", () => {
-  it("mistura lançamentos e pendências concluídas, do mais novo para o mais antigo, por dia", () => {
+  it("mistura lançamentos e tarefas concluídas, do mais novo para o mais antigo, por dia", () => {
     const timeline = new Timeline(
       [oldSaving, bakery, freelance],
       envelopes,
@@ -53,7 +53,7 @@ describe("Timeline (BR-H05)", () => {
             id: "report",
             kind: "task",
             title: "Entregar o relatório",
-            detail: "Pendência concluída",
+            detail: "Tarefa concluída",
             signedAmountText: null,
             isFromTask: false,
           },
@@ -81,7 +81,7 @@ describe("Timeline (BR-H05)", () => {
     ]);
   });
 
-  it("a pendência que gerou um lançamento aparece só pelo lançamento, com a marca", () => {
+  it("a tarefa que gerou um lançamento aparece só pelo lançamento, com a marca", () => {
     const fromTask = Transaction.create({
       id: "tx-from-task",
       kind: "expense",
@@ -103,7 +103,7 @@ describe("Timeline (BR-H05)", () => {
     expect(timeline.toDayGroups(10)[0]?.rows[0]).toMatchObject({ isFromTask: true });
   });
 
-  it("ignora pendência que não está concluída", () => {
+  it("ignora tarefa que não está concluída", () => {
     const timeline = new Timeline(
       [],
       envelopes,

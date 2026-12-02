@@ -3,7 +3,7 @@ import { CycleReview } from "../domain/tasks/cycle-review";
 import type { Clock } from "../infra/clock";
 import type { SqlDatabase } from "../infra/sqlite";
 
-/** Quantas pendências um ciclo tinha quando acabou; `null` se não se sabe (ciclos anteriores à fatia 6). */
+/** Quantas tarefas um ciclo tinha quando acabou; `null` se não se sabe (ciclos anteriores à fatia 6). */
 export type CycleClosing = { cycleStart: string; plannedCount: number | null };
 
 /** O que as telas enxergam do histórico dos ciclos: o fechamento de cada um e as revisões. */

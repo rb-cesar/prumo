@@ -42,7 +42,7 @@ describe("Payables (BR-F10)", () => {
     expect(rows[0]?.direction).toBe("expense");
   });
 
-  it("fica vazia quando não há pendência com valor", () => {
+  it("fica vazia quando não há tarefa com valor", () => {
     expect(new Payables([Task.create({ id: "plain", title: "Ligar" })]).toRowViews(today)).toEqual(
       [],
     );

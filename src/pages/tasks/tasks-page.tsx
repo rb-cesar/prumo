@@ -13,13 +13,10 @@ import { TaskDisplay } from "./views/task-display";
 type OpenSheet = { kind: "add" } | { kind: "detail"; taskId: string } | null;
 
 const EMPTY_TEXTS = {
-  todo: [
-    "Nada a fazer neste filtro",
-    "Puxe algo do backlog ou adicione uma pendência com o botão +.",
-  ],
-  doing: ["Nada em andamento", "Abra uma pendência e mude a etapa para Fazendo."],
-  done: ["Nada concluído ainda", "Toque no círculo de uma pendência para concluir."],
-  backlog: ["Backlog vazio", "Nenhuma pendência com esse filtro."],
+  todo: ["Nada a fazer neste filtro", "Puxe algo do backlog ou adicione uma tarefa com o botão +."],
+  doing: ["Nada em andamento", "Abra uma tarefa e mude a etapa para Fazendo."],
+  done: ["Nada concluído ainda", "Toque no círculo de uma tarefa para concluir."],
+  backlog: ["Backlog vazio", "Nenhuma tarefa com esse filtro."],
 } as const;
 
 const FILTER_OPTIONS: Array<{ value: TaskFilter; label: string }> = [
@@ -42,7 +39,7 @@ export function TasksPage() {
           <div className="app-eyebrow">
             <span>Scrum pessoal</span>
           </div>
-          <h1 className="app-title">Pendências</h1>
+          <h1 className="app-title">Tarefas</h1>
           <p className="app-subtitle">{cycleLabel === "" ? " " : `Ciclo ${cycleLabel}`}</p>
         </div>
       </header>
@@ -53,7 +50,7 @@ export function TasksPage() {
         {state.status === "error" ? (
           <div className="card">
             <div className="empty">
-              <strong>Não foi possível carregar as pendências</strong>
+              <strong>Não foi possível carregar as tarefas</strong>
               Feche e abra o app de novo.
             </div>
           </div>
@@ -63,7 +60,7 @@ export function TasksPage() {
           <>
             <Segmented<TaskScope>
               kind="tabs"
-              label="Onde estão as pendências"
+              label="Onde estão as tarefas"
               value={state.scope}
               onChange={controls.setScope}
               options={[
@@ -74,13 +71,13 @@ export function TasksPage() {
 
             {state.scope === "backlog" ? (
               <p className="text-small text-ink-2">
-                Tudo que ainda não tem semana marcada. Toque em Puxar para levar uma pendência ao
+                Tudo que ainda não tem semana marcada. Toque em Puxar para levar uma tarefa ao
                 ciclo.
               </p>
             ) : (
               <Segmented
                 kind="tabs"
-                label="Etapa da pendência"
+                label="Etapa da tarefa"
                 value={state.stage}
                 onChange={controls.setStage}
                 options={[
@@ -92,7 +89,7 @@ export function TasksPage() {
             )}
 
             <fieldset className="chip-row m-0 min-w-0 border-0 p-0">
-              <legend className="sr-only">Filtrar pendências</legend>
+              <legend className="sr-only">Filtrar tarefas</legend>
               {FILTER_OPTIONS.map((option) => (
                 <button
                   key={option.value}

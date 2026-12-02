@@ -28,7 +28,7 @@ describe("CycleProgress", () => {
     });
   });
 
-  it("sem pendências no ciclo, o progresso é zero e não divide por zero", () => {
+  it("sem tarefas no ciclo, o progresso é zero e não divide por zero", () => {
     const view = new CycleProgress([], today).toView();
 
     expect(view).toMatchObject({ summaryText: "0 de 0", doneRatio: 0, donePercentText: "0" });

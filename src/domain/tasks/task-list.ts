@@ -5,7 +5,7 @@ export type TaskScope = "cycle" | "backlog";
 export type TaskFilter = "all" | "money" | "high";
 
 /**
- * As pendências, com os recortes feitos sobre elas. Imutável: cada recorte devolve outra
+ * As tarefas, com os recortes feitos sobre elas. Imutável: cada recorte devolve outra
  * `TaskList`, então dá para encadear: `list.inCycle(cycle).inStage("todo").matching("money")`.
  */
 export class TaskList {

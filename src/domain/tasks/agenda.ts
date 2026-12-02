@@ -4,7 +4,7 @@ import type { Task } from "./task";
 /** Quantos dias à frente a agenda olha: vencimentos e contas a pagar. */
 const UPCOMING_WINDOW_IN_DAYS = 7;
 
-/** O que pede atenção no dia e o que vence na semana. Só pendências abertas. Imutável. */
+/** O que pede atenção no dia e o que vence na semana. Só tarefas abertas. Imutável. */
 export class Agenda {
   private readonly openTasks: readonly Task[];
   private readonly today: string;

@@ -4,7 +4,7 @@ import { MoreMenu } from "./more-menu";
 
 const TABS = [
   { path: "/", label: "Hoje", icon: "today" },
-  { path: "/tasks", label: "Pendências", icon: "tasks" },
+  { path: "/tasks", label: "Tarefas", icon: "tasks" },
   { path: "/money", label: "Finanças", icon: "money" },
   { path: "/chat", label: "Chat", icon: "chat" },
 ] as const;

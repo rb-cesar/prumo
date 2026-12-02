@@ -3,7 +3,7 @@ import { describeDay } from "../day-labels";
 
 export type TaskChipView = { text: string; tone: "neg" | "near" | null };
 
-/** Os selos de uma pendência aberta, iguais em todas as listas. */
+/** Os selos de uma tarefa aberta, iguais em todas as listas. */
 export class TaskChips {
   private readonly task: Task;
 

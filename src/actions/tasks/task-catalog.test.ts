@@ -6,7 +6,7 @@ import { taskCatalog } from "./task-catalog";
 
 const createTaskEntry = taskCatalog[0];
 
-describe("catálogo de pendências", () => {
+describe("catálogo de tarefas", () => {
   it("só oferece actions que o grupo sabe executar", () => {
     const actions = new TaskActions({
       tasks: createFakeTasksRepository(),
@@ -16,7 +16,7 @@ describe("catálogo de pendências", () => {
     expect(taskCatalog.filter((entry) => !actions.has(entry.name))).toEqual([]);
   });
 
-  it("a pendência espera a confirmação em um cartão", () => {
+  it("a tarefa espera a confirmação em um cartão", () => {
     expect(createTaskEntry?.behavior).toBe("card");
   });
 
@@ -32,7 +32,7 @@ describe("catálogo de pendências", () => {
     ]);
   });
 
-  it("o sentido do valor tem só as duas opções que a pendência aceita", () => {
+  it("o sentido do valor tem só as duas opções que a tarefa aceita", () => {
     expect(createTaskEntry?.parameters.direction).toMatchObject({
       options: ["expense", "income"],
     });

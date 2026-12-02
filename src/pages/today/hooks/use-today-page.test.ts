@@ -92,7 +92,7 @@ describe("useTodayPage: os três estados", () => {
     await waitFor(() => expect(result.current.state.status).toBe("error"));
   });
 
-  it("mostra o dia vazio, sem erro, quando não há pendências nem lançamentos", async () => {
+  it("mostra o dia vazio, sem erro, quando não há tarefas nem lançamentos", async () => {
     const { result } = renderPageHook(createFakeTasksRepository());
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
@@ -198,7 +198,7 @@ describe("useTodayPage: o que mostra", () => {
 });
 
 describe("useTodayPage: concluir", () => {
-  it("concluir uma pendência sem valor tira da lista e conta no ciclo", async () => {
+  it("concluir uma tarefa sem valor tira da lista e conta no ciclo", async () => {
     const task = Task.create({ id: "a", title: "Ligar", dueDate: today, cycle: currentCycle });
     const { result } = renderPageHook(createFakeTasksRepository([task]));
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
@@ -213,7 +213,7 @@ describe("useTodayPage: concluir", () => {
     );
   });
 
-  it("concluir uma pendência com valor abre a pergunta de lançar antes", async () => {
+  it("concluir uma tarefa com valor abre a pergunta de lançar antes", async () => {
     const task = Task.create({
       id: "bill",
       title: "Pagar",

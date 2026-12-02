@@ -16,7 +16,7 @@ export type TransactionRecord = {
   description: string;
   /** Só o gasto tem envelope. */
   envelopeId: string | null;
-  /** A pendência que gerou este lançamento ao ser concluída; `null` se foi digitado à mão. */
+  /** A tarefa que gerou este lançamento ao ser concluída; `null` se foi digitado à mão. */
   taskId: string | null;
   /** Só o aporte tem meta (goals.md, BR-M03); continua preenchido se a meta for excluída. */
   goalId: string | null;

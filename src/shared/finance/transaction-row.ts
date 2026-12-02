@@ -9,7 +9,7 @@ export type TransactionRowView = {
   description: string;
   categoryName: string;
   signedAmountText: string;
-  /** Veio de uma pendência concluída. */
+  /** Veio de uma tarefa concluída. */
   isFromTask: boolean;
 };
 

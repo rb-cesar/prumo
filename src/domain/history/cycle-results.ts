@@ -33,7 +33,7 @@ export type ClosedCyclesSummary = {
   closedCount: number;
   /** De tudo o que foi planejado, quanto foi concluído. */
   doneRatio: number;
-  /** O maior número de pendências concluídas num ciclo. */
+  /** O maior número de tarefas concluídas num ciclo. */
   bestThroughput: number;
   /** Quando fechar tudo veio com gasto menor, em média; senão, `null`. */
   lowerSpendingWhenAllDone: { allDoneCount: number; differenceInCents: number } | null;
@@ -43,7 +43,7 @@ function averageOf(numbers: readonly number[]): number {
   return numbers.reduce((total, value) => total + value, 0) / numbers.length;
 }
 
-/** Os ciclos derivados das pendências, do fechamento anotado e dos lançamentos (BR-H03, BR-H04 e BR-H06). Imutável. */
+/** Os ciclos derivados das tarefas, do fechamento anotado e dos lançamentos (BR-H03, BR-H04 e BR-H06). Imutável. */
 export class CycleResults {
   private readonly input: CycleResultsInput;
   private readonly ledger: Ledger;

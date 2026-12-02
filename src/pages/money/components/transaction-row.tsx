@@ -23,7 +23,7 @@ export function TransactionRow({ row, onOpen }: TransactionRowProps) {
           {row.isFromTask ? (
             <span className="chip ml-1.5" data-tone="steel">
               <Icon name="link" size={12} />
-              de uma pendência
+              de uma tarefa
             </span>
           ) : null}
         </span>

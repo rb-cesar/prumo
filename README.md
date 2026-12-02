@@ -1,6 +1,6 @@
 # Prumo
 
-App mobile único de pendências e finanças pessoais, 100% local (React + Vite + Capacitor + SQLite).
+App mobile único de tarefas e finanças pessoais, 100% local (React + Vite + Capacitor + SQLite).
 Este arquivo é o **guia geral do projeto**: diz o que existe e onde fica. As instruções para a IA estão
 no `CLAUDE.md`.
 
@@ -10,13 +10,13 @@ Capturas do app no Android, com dados de exemplo.
 
 <table>
   <tr>
-    <td align="center"><img src="doc/screenshots/01-hoje.png" width="200" alt="Hoje: quanto posso gastar, pendências do dia e saldo"><br><sub><b>Hoje</b><br>quanto posso gastar</sub></td>
+    <td align="center"><img src="doc/screenshots/01-hoje.png" width="200" alt="Hoje: quanto posso gastar, tarefas do dia e saldo"><br><sub><b>Hoje</b><br>quanto posso gastar</sub></td>
     <td align="center"><img src="doc/screenshots/02-hoje-continuacao.png" width="200" alt="Hoje: cartão do ciclo, próximos 7 dias e meta em foco"><br><sub><b>Hoje, abaixo</b><br>ciclo, próximos 7 dias e meta</sub></td>
     <td align="center"><img src="doc/screenshots/16-revisao-do-ciclo.png" width="200" alt="Folha da revisão do ciclo com as três perguntas"><br><sub><b>Revisão do ciclo</b><br>o que funcionou e o que muda</sub></td>
-    <td align="center"><img src="doc/screenshots/03-pendencias.png" width="200" alt="Pendências do ciclo semanal em A fazer, Fazendo e Feito"><br><sub><b>Pendências</b><br>ciclo semanal</sub></td>
+    <td align="center"><img src="doc/screenshots/03-tarefas.png" width="200" alt="Tarefas do ciclo semanal em A fazer, Fazendo e Feito"><br><sub><b>Tarefas</b><br>ciclo semanal</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="doc/screenshots/04-pendencias-backlog.png" width="200" alt="Backlog de pendências"><br><sub><b>Backlog</b><br>o que ainda não tem semana</sub></td>
+    <td align="center"><img src="doc/screenshots/04-tarefas-backlog.png" width="200" alt="Backlog de tarefas"><br><sub><b>Backlog</b><br>o que ainda não tem semana</sub></td>
     <td align="center"><img src="doc/screenshots/05-financas.png" width="200" alt="Finanças: envelopes do mês e saldo em conta"><br><sub><b>Finanças</b><br>envelopes do mês</sub></td>
     <td align="center"><img src="doc/screenshots/06-financas-lancamentos.png" width="200" alt="Finanças: a pagar, a receber e lançamentos"><br><sub><b>Lançamentos</b><br>agrupados por dia</sub></td>
     <td align="center"><img src="doc/screenshots/07-metas-curto-prazo.png" width="200" alt="Metas de curto prazo com progresso e ritmo necessário"><br><sub><b>Metas</b><br>curto prazo</sub></td>
@@ -29,9 +29,9 @@ Capturas do app no Android, com dados de exemplo.
   </tr>
   <tr>
     <td align="center"><img src="doc/screenshots/12-historico-meses-insights.png" width="200" alt="Histórico: insights e tabela dos meses"><br><sub><b>Insights</b><br>o que os números dizem</sub></td>
-    <td align="center"><img src="doc/screenshots/13-historico-ciclos.png" width="200" alt="Histórico: ciclos semanais com pendências e gasto"><br><sub><b>Ciclos</b><br>semana a semana</sub></td>
+    <td align="center"><img src="doc/screenshots/13-historico-ciclos.png" width="200" alt="Histórico: ciclos semanais com tarefas e gasto"><br><sub><b>Ciclos</b><br>semana a semana</sub></td>
     <td align="center"><img src="doc/screenshots/14-historico-revisoes.png" width="200" alt="Histórico: revisões dos ciclos"><br><sub><b>Revisões</b><br>o que você aprendeu</sub></td>
-    <td align="center"><img src="doc/screenshots/15-historico-cronologia.png" width="200" alt="Histórico: cronologia de lançamentos e pendências"><br><sub><b>Cronologia</b><br>o que aconteceu e o que custou</sub></td>
+    <td align="center"><img src="doc/screenshots/15-historico-cronologia.png" width="200" alt="Histórico: cronologia de lançamentos e tarefas"><br><sub><b>Cronologia</b><br>o que aconteceu e o que custou</sub></td>
   </tr>
 </table>
 

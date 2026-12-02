@@ -12,7 +12,7 @@ type CompleteTaskSheetProps = {
 
 const BAR_TONE_BY_STATUS = { ok: undefined, "near-limit": "near", "over-budget": "over" } as const;
 
-/** "Concluir e lançar no financeiro?": a pendência tem valor, então a pessoa decide se ele vira lançamento. */
+/** "Concluir e lançar no financeiro?": a tarefa tem valor, então a pessoa decide se ele vira lançamento. */
 export function CompleteTaskSheet({ pending, today, onChoose, onCancel }: CompleteTaskSheetProps) {
   const { completion, context, envelopeOptions } = pending;
   const needsEnvelopeChoice = !completion.isIncome && completion.envelopeIdFromTask === null;

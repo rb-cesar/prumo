@@ -6,7 +6,7 @@ const validInput = {
   cycleStart: "2026-11-22",
   worked: "Planejei na segunda",
   hindered: "Gastei demais no fim de semana",
-  changeNext: "Planejar no máximo 7 pendências",
+  changeNext: "Planejar no máximo 7 tarefas",
   savedOn: "2026-11-27",
 };
 

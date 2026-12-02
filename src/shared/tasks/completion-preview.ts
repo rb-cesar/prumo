@@ -14,7 +14,7 @@ export type CompletionPreview =
       status: EnvelopeStatus;
     };
 
-/** Os textos da folha de concluir uma pendência com valor. */
+/** Os textos da folha de concluir uma tarefa com valor. */
 export class CompletionSheet {
   private readonly completion: TaskCompletion;
 

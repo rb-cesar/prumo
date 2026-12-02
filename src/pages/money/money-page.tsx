@@ -114,7 +114,7 @@ export function MoneyPage() {
                 <div className="card">
                   <div className="empty">
                     <strong>Nada a pagar ou receber</strong>
-                    Pendências com valor aparecem aqui.
+                    Tarefas com valor aparecem aqui.
                   </div>
                 </div>
               ) : (
