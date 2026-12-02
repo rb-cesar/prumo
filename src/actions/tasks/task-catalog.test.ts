@@ -20,7 +20,7 @@ describe("catálogo de tarefas", () => {
     expect(createTaskEntry?.behavior).toBe("card");
   });
 
-  it("a IA informa os dias, a hora, o valor e o sentido, todos opcionais", () => {
+  it("a IA informa os dias, a hora, o valor, o sentido e se já foi feita, todos opcionais", () => {
     const parameters = Object.entries(createTaskEntry?.parameters ?? {}).map(
       ([name, parameter]) => [name, parameter.type, parameter.required],
     );
@@ -30,6 +30,7 @@ describe("catálogo de tarefas", () => {
       ["time", "text", false],
       ["amount", "number", false],
       ["direction", "choice", false],
+      ["done", "boolean", false],
     ]);
   });
 

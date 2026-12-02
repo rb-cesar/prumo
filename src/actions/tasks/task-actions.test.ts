@@ -105,6 +105,29 @@ describe("createTask", () => {
     expect(await savedRecords()).toEqual([]);
   });
 
+  it("a tarefa já feita nasce concluída hoje, no ciclo de hoje, mesmo pedida para o backlog", async () => {
+    const { actions, savedRecords } = setUp();
+
+    await actions.run("createTask", {
+      ...payElectricity,
+      dueDate: "2026-11-12",
+      placement: "backlog",
+      done: true,
+    });
+
+    expect(await savedRecords()).toMatchObject([
+      { stage: "done", doneDate: today, cycleStart: "2026-11-08", dueDate: "2026-11-12" },
+    ]);
+  });
+
+  it("sem dizer que já foi feita, a tarefa nasce em A fazer", async () => {
+    const { actions, savedRecords } = setUp();
+
+    await actions.run("createTask", { ...payElectricity, done: false });
+
+    expect(await savedRecords()).toMatchObject([{ stage: "todo", doneDate: null }]);
+  });
+
   it("o mesmo pedido repetido deixa uma tarefa só", async () => {
     const { actions, savedRecords } = setUp();
 

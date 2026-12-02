@@ -7,6 +7,7 @@ const callDentist = {
   title: "Ligar para a dentista",
   days: 1,
   time: "09:00",
+  done: false,
   amountInCents: null,
   direction: null,
 };

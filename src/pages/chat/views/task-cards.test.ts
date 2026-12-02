@@ -12,6 +12,7 @@ function drafted(change: Partial<DraftedTask> = {}): DraftedTask {
     title: "",
     days: null,
     time: null,
+    done: false,
     amountInCents: null,
     direction: null,
     ...change,
@@ -28,6 +29,16 @@ const planWith = (change: Partial<DraftedTask> = {}) =>
   TaskPlan.empty().add([drafted(change)], today);
 
 describe("TaskCards", () => {
+  it("a tarefa já feita diz isso no detalhe", () => {
+    const view = viewOf(planWith({ done: true, days: -1 }));
+
+    expect(view.isDone).toBe(true);
+    expect(view.fields.isDone).toBe(true);
+    expect(view.detailText).toBe("Já feita · Ontem · Ciclo 29 nov a 5 dez");
+    expect(view.backlogNoteText).toBeNull();
+    expect(viewOf(planWith()).isDone).toBe(false);
+  });
+
   it("mostra o que a pessoa disse só quando o título da IA é outro", () => {
     expect(viewOf(planWith()).sourceText).toBeNull();
     expect(
@@ -93,6 +104,7 @@ describe("TaskCards", () => {
       dueTime: "09:00",
       priority: "medium",
       placement: "cycle",
+      isDone: false,
       amountText: "",
       direction: "expense",
     });

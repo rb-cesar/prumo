@@ -58,6 +58,7 @@ function answerSchemaFor(envelopeNames: string[]) {
             days: nullable({ type: "integer" }),
             time: nullable({ type: "string", pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }),
             direction: nullable({ enum: ["expense", "income"] }),
+            done: nullable({ type: "boolean" }),
           },
           required: [
             "sourceText",
@@ -68,6 +69,7 @@ function answerSchemaFor(envelopeNames: string[]) {
             "days",
             "time",
             "direction",
+            "done",
           ],
         },
       },
@@ -89,6 +91,7 @@ type ModelItem = {
   days?: unknown;
   time?: unknown;
   direction?: unknown;
+  done?: unknown;
 };
 
 /** Em cada ação, só os campos dela: o resto do que o modelo escreveu não entra no contrato. */
@@ -110,6 +113,7 @@ function toContractItem(item: ModelItem): unknown {
       title: item.description ?? "",
       days: item.days ?? null,
       time: item.time ?? null,
+      done: item.done === true,
       amountInCents: toCents(item.amount),
       direction: item.direction ?? null,
     };

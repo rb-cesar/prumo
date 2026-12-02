@@ -165,21 +165,36 @@ export function TaskCard({ card, startsOpen, onToggle, onChange }: TaskCardProps
             </fieldset>
           )}
           <fieldset className="field">
-            <legend className="field-label">Entra em</legend>
+            <legend className="field-label">Situação</legend>
             <div className="chip-row">
-              {placementOptions.map((option) => (
-                <button
-                  key={option.value}
-                  className="filter-chip chat-envelope"
-                  type="button"
-                  aria-pressed={fields.placement === option.value}
-                  onClick={() => onChange(card.id, { placement: option.value })}
-                >
-                  {option.label}
-                </button>
-              ))}
+              <button
+                className="filter-chip chat-envelope"
+                type="button"
+                aria-pressed={fields.isDone}
+                onClick={() => onChange(card.id, { isDone: !fields.isDone })}
+              >
+                Já feita
+              </button>
             </div>
           </fieldset>
+          {fields.isDone ? null : (
+            <fieldset className="field">
+              <legend className="field-label">Entra em</legend>
+              <div className="chip-row">
+                {placementOptions.map((option) => (
+                  <button
+                    key={option.value}
+                    className="filter-chip chat-envelope"
+                    type="button"
+                    aria-pressed={fields.placement === option.value}
+                    onClick={() => onChange(card.id, { placement: option.value })}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
         </div>
       ) : null}
 

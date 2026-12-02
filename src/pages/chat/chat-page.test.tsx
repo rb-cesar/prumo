@@ -247,6 +247,7 @@ describe("ChatPage: tarefas", () => {
       title: "",
       days: 3,
       time: "14:00",
+      done: false,
       amountInCents: null,
       direction: null,
     };
@@ -255,6 +256,31 @@ describe("ChatPage: tarefas", () => {
     await send("levar o carro na oficina na segunda às 14");
 
     expect(await screen.findByText("seg, 16 nov · 14:00 · Backlog")).not.toBeNull();
+  });
+
+  it("uma tarefa que a pessoa já fez vem como 'Já feita' e é gravada concluída", async () => {
+    const tasks = createFakeTasksRepository();
+    const item = {
+      action: "createTask",
+      sourceText: "joguei LOL ontem",
+      title: "Jogar LOL",
+      days: -1,
+      time: null,
+      done: true,
+      amountInCents: null,
+      direction: null,
+    };
+    renderChat({ tasks, planDrafter: createFakePlanDrafter({ items: [item] }) });
+
+    await send("joguei LOL ontem");
+
+    expect(await screen.findByText(/Já feita · Ontem/)).not.toBeNull();
+    expect(screen.getByText("Você disse: “joguei LOL ontem”")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 1" }));
+    await screen.findByText("1 tarefa gravada.");
+    expect(await storedTasks(tasks)).toMatchObject([
+      { title: "Jogar LOL", stage: "done", cycleStart: "2026-11-08" },
+    ]);
   });
 });
 

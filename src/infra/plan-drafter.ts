@@ -41,6 +41,8 @@ const draftItemSchema = z.discriminatedUnion("action", [
     /** Dias a partir de hoje (0 é hoje, negativo é passado) e hora `HH:MM`. `null` é "não disse". */
     days: z.number().nullable(),
     time: z.string().nullable(),
+    /** A pessoa diz que já fez (ou já recebeu): a tarefa nasce concluída. */
+    done: z.boolean(),
     amountInCents: z.number().int().positive().nullable(),
     direction: z.enum(["expense", "income"]).nullable(),
   }),

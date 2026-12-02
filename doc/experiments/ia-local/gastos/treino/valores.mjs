@@ -67,6 +67,13 @@ export function numberInWords(number) {
   return `${head}${joinsWithAnd ? " e " : " "}${numberInWords(rest)}`;
 }
 
+/** Todas as palavras que aparecem num número por extenso, para o ruído não estragar um valor. */
+export const NUMBER_WORDS = new Set(
+  Array.from({ length: 999 }, (_, index) => numberInWords(index + 1))
+    .join(" ")
+    .split(" "),
+);
+
 const twoDigits = (cents) => String(cents).padStart(2, "0");
 
 function wholeAmount(random) {

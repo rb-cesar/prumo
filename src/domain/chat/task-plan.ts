@@ -18,6 +18,8 @@ export type DraftedTask = {
   days: number | null;
   /** `HH:MM` em 24 horas. `null`: a pessoa não disse. */
   time: string | null;
+  /** A pessoa disse que já fez: a tarefa nasce concluída. */
+  done: boolean;
   amountInCents: number | null;
   direction: MoneyDirection | null;
 };
@@ -36,6 +38,8 @@ type TaskCard = {
   dueTime: string;
   priority: TaskPriority;
   placement: TaskScope;
+  /** Já feita: grava concluída, hoje, no ciclo atual. */
+  isDone: boolean;
   /** Como está no campo; o valor em centavos sai daqui. */
   amountText: string;
   direction: MoneyDirection;
@@ -59,6 +63,7 @@ export type ConfirmedTask = {
   dueDate: string | null;
   dueTime: string | null;
   placement: TaskScope;
+  done: boolean;
   money: TaskMoney | null;
 };
 
@@ -74,18 +79,19 @@ function evaluate(card: TaskCard, today: string): EvaluatedTaskCard {
     return { ...card, problem: "amount-not-a-number", task: null };
   }
   try {
-    const task = Task.create({
+    const created = Task.create({
       id: card.id,
       title: card.title,
       priority: card.priority,
       dueDate: card.dueDate === "" ? null : card.dueDate,
       dueTime: card.dueTime === "" ? null : card.dueTime,
-      cycle: card.placement === "cycle" ? Cycle.containing(today) : null,
+      cycle: card.placement === "cycle" || card.isDone ? Cycle.containing(today) : null,
       money:
         amountInCents === null
           ? null
           : { amountInCents, direction: card.direction, envelopeId: null },
     });
+    const task = card.isDone ? created.moveToStage("done", today) : created;
     return { ...card, problem: null, task };
   } catch (error) {
     if (error instanceof TaskRuleViolation) return { ...card, problem: error.reason, task: null };
@@ -127,7 +133,8 @@ export class TaskPlan {
         dueDate: moment.dueDate ?? "",
         dueTime: moment.dueTime ?? "",
         priority: "medium",
-        placement: moment.placement,
+        placement: task.done ? "cycle" : moment.placement,
+        isDone: task.done,
         amountText: amountTextOf(task.amountInCents),
         direction: task.direction ?? "expense",
         isMarked: false,
@@ -159,6 +166,7 @@ export class TaskPlan {
         const wasBlocked = evaluate(card, today).problem !== null;
         const changed: TaskCard = { ...card, ...change };
         if (changed.dueDate === "") changed.dueTime = "";
+        if (changed.isDone) changed.placement = "cycle";
         const hasProblem = evaluate(changed, today).problem !== null;
         if (hasProblem) return { ...changed, isMarked: false };
         return wasBlocked ? { ...changed, isMarked: true } : changed;
@@ -180,7 +188,7 @@ export class TaskPlan {
 
   /** Só os marcados; o resto é descartado. */
   confirmedTasks(today: string): ConfirmedTask[] {
-    return this.evaluatedCards(today).flatMap(({ task, placement, priority }) => {
+    return this.evaluatedCards(today).flatMap(({ task, placement, priority, isDone }) => {
       if (task === null || !this.isMarked(task.id)) return [];
       return [
         {
@@ -189,7 +197,8 @@ export class TaskPlan {
           priority,
           dueDate: task.dueDate,
           dueTime: task.dueTime,
-          placement,
+          placement: isDone ? "cycle" : placement,
+          done: isDone,
           money: task.money,
         },
       ];

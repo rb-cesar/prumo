@@ -100,17 +100,20 @@ descrição, se é obrigatório e, nas escolhas, as opções: uma lista fixa ou 
   centavos, acha o `envelopeId` e gera o `id`.
 - **Nem toda action entra.** `createExpenses` é como o app grava os gastos confirmados, e a IA não a pede.
 - O teste do catálogo confere se tudo o que ele oferece tem executor.
-- **O título da tarefa não é um dado da IA:** é o próprio texto do pedido. No prazo, a IA diz só números:
+- **O título da tarefa vem da IA** (um título curto no infinitivo, no campo `description` do modelo); se vier
+  vazio, vale o texto do pedido. No prazo, a IA diz só números:
   quantos dias a partir de hoje (`days`: 0 é hoje, 1 é amanhã, -1 é ontem) e a hora (`time`, `HH:MM` em
   24 horas). Quem calcula a data e decide o lugar é o app (`DueMoment`): dentro do ciclo atual, a tarefa vai
   para o ciclo; sem prazo ou fora dele, para o backlog. Valor e sentido (`amount`, `direction`) são
-  opcionais. A IA não devolve o lugar.
+  opcionais. A IA não devolve o lugar. **O que a pessoa já fez ou já recebeu** ("joguei LOL ontem", "vendi a
+  bancada por 950") também é `createTask`, com `done` verdadeiro: a tarefa nasce concluída hoje, no ciclo
+  atual, e `days` é o dia em que aconteceu. Gasto já feito continua sendo `createExpense`.
 
 Hoje o catálogo tem o gasto e a tarefa. **O chat já entende o rascunho da tarefa** (`createTask` em
-`infra/plan-drafter.ts`, com `days`, `time`, valor e sentido), monta o cartão e grava por `createTasks`. Mas **a
+`infra/plan-drafter.ts`, com `title`, `days`, `time`, `done`, valor e sentido), monta o cartão e grava por `createTasks`. Mas **a
 IA ainda não gera a partir do catálogo**: as instruções e o formato do modelo treinado continuam escritos à mão
-em `infra/` e só falam de gasto, até o próximo treino. Quem produz tarefas hoje é o motor de regras
-(frases com "preciso", "tenho que" e "tenho de").
+em `infra/` (agora já com tarefa, `done` e a data de hoje no pedido), mas o modelo treinado só aprende isso no
+próximo treino. Quem produz tarefas até lá é o motor de regras (frases com "preciso", "tenho que" e "tenho de").
 
 ## Ainda não existe
 
