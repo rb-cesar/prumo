@@ -38,11 +38,13 @@ export class Agenda {
     return isDueByToday || task.stage === "doing";
   }
 
-  /** Vencida ou dentro dos próximos 7 dias. */
+  /** Prazo vencido ou dentro dos próximos 7 dias. Serve também para um prazo solto, sem tarefa. */
+  static isDueSoon(dueDate: string | null, today: string): boolean {
+    return dueDate !== null && daysBetween(today, dueDate) <= UPCOMING_WINDOW_IN_DAYS;
+  }
+
   private isDueWithinWindow(task: Task): boolean {
-    return (
-      task.dueDate !== null && daysBetween(this.today, task.dueDate) <= UPCOMING_WINDOW_IN_DAYS
-    );
+    return Agenda.isDueSoon(task.dueDate, this.today);
   }
 
   private isDueAfterTodayWithinWindow(task: Task): boolean {
