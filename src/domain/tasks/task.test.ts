@@ -61,6 +61,43 @@ describe("Task: criar", () => {
   });
 });
 
+describe("Task: horário", () => {
+  it("guarda o horário do dia, em 24 horas, junto do prazo", () => {
+    const task = makeTask({ dueDate: "2026-11-14", dueTime: "20:30" });
+
+    expect([task.dueDate, task.dueTime]).toEqual(["2026-11-14", "20:30"]);
+    expect(task.toRecord()).toMatchObject({ dueTime: "20:30" });
+  });
+
+  it("sem horário, a tarefa não tem horário", () => {
+    expect(makeTask({ dueDate: "2026-11-14" }).dueTime).toBeNull();
+  });
+
+  it.each(["00:00", "09:05", "23:59"])("aceita %s", (time) => {
+    expect(makeTask({ dueDate: "2026-11-14", dueTime: time }).dueTime).toBe(time);
+  });
+
+  it.each(["24:00", "20:60", "9:30", "20h30", "20:30:00", "", "ontem"])(
+    "recusa o horário %j",
+    (time) => {
+      expect(reasonOf(() => makeTask({ dueDate: "2026-11-14", dueTime: time }))).toBe(
+        "invalid-time",
+      );
+    },
+  );
+
+  it("recusa horário sem prazo", () => {
+    expect(reasonOf(() => makeTask({ dueTime: "20:30" }))).toBe("time-needs-due-date");
+  });
+
+  it("o horário continua quando a tarefa muda de etapa ou de lugar", () => {
+    const task = makeTask({ dueDate: "2026-11-14", dueTime: "20:30", cycle: currentCycle });
+
+    expect(task.moveToStage("doing", today).dueTime).toBe("20:30");
+    expect(task.moveToBacklog().dueTime).toBe("20:30");
+  });
+});
+
 describe("Task: etapas", () => {
   it("conclui uma tarefa aberta e guarda o dia", () => {
     const done = makeTask().toggleDone(today);

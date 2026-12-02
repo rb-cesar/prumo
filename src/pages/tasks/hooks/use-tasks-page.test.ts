@@ -48,6 +48,7 @@ function createFailingTasksRepository(): TasksRepository {
 const emptyForm = {
   title: "Pagar a internet",
   dueDate: "",
+  dueTime: "",
   priority: "medium",
   placement: "cycle",
   amountText: "",
@@ -161,6 +162,41 @@ describe("useTasksPage", () => {
     });
 
     expect(outcome).toEqual({ ok: false, reason: "amount-not-a-number" });
+  });
+
+  it("cria uma tarefa com prazo e horário", async () => {
+    const tasks = createFakeTasksRepository();
+    const { result } = renderPageHook(tasks);
+    await waitFor(() => expect(result.current.state.status).toBe("ready"));
+
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.actions.create({
+        ...emptyForm,
+        dueDate: "2026-11-14",
+        dueTime: "20:30",
+      });
+    });
+
+    expect(outcome).toEqual({ ok: true });
+    expect((await tasks.list())[0]?.toRecord()).toMatchObject({
+      dueDate: "2026-11-14",
+      dueTime: "20:30",
+    });
+  });
+
+  it("recusa horário sem prazo e avisa o motivo", async () => {
+    const tasks = createFakeTasksRepository();
+    const { result } = renderPageHook(tasks);
+    await waitFor(() => expect(result.current.state.status).toBe("ready"));
+
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.actions.create({ ...emptyForm, dueTime: "20:30" });
+    });
+
+    expect(outcome).toEqual({ ok: false, reason: "time-needs-due-date" });
+    expect(await tasks.list()).toEqual([]);
   });
 
   it("recusa valor zero do mesmo jeito que um texto sem número", async () => {

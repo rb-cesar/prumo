@@ -30,6 +30,7 @@ const taskRowSchema = z.object({
   stage: z.enum(["todo", "doing", "done"]),
   priority: z.enum(["high", "medium", "low"]),
   due_date: z.string().nullable(),
+  due_time: z.string().nullable(),
   cycle_start: z.string().nullable(),
   amount_in_cents: z.number().int().nullable(),
   money_direction: z.enum(["expense", "income"]).nullable(),
@@ -50,6 +51,7 @@ function recordFromRow(row: TaskRow): TaskRecord {
     stage: row.stage,
     priority: row.priority,
     dueDate: row.due_date,
+    dueTime: row.due_time,
     cycleStart: row.cycle_start,
     money:
       row.amount_in_cents !== null && row.money_direction !== null
@@ -74,7 +76,7 @@ export function createSqliteTasksRepository(database: SqlDatabase, clock: Clock)
   return {
     async list() {
       const rows = await database.queryAll<unknown>(
-        `SELECT id, title, stage, priority, due_date, cycle_start, amount_in_cents,
+        `SELECT id, title, stage, priority, due_date, due_time, cycle_start, amount_in_cents,
                 money_direction, envelope_id, done_date
            FROM tasks WHERE deleted_at IS NULL`,
       );
@@ -84,12 +86,14 @@ export function createSqliteTasksRepository(database: SqlDatabase, clock: Clock)
     async save(task) {
       const record = task.toRecord();
       await database.run(
-        `INSERT INTO tasks (id, title, stage, priority, due_date, cycle_start, amount_in_cents,
-                            money_direction, envelope_id, done_date, updated_at, deleted_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+        `INSERT INTO tasks (id, title, stage, priority, due_date, due_time, cycle_start,
+                            amount_in_cents, money_direction, envelope_id, done_date, updated_at,
+                            deleted_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
          ON CONFLICT (id) DO UPDATE SET
            title = excluded.title, stage = excluded.stage, priority = excluded.priority,
-           due_date = excluded.due_date, cycle_start = excluded.cycle_start,
+           due_date = excluded.due_date, due_time = excluded.due_time,
+           cycle_start = excluded.cycle_start,
            amount_in_cents = excluded.amount_in_cents, money_direction = excluded.money_direction,
            envelope_id = excluded.envelope_id, done_date = excluded.done_date,
            updated_at = excluded.updated_at, deleted_at = NULL`,
@@ -99,6 +103,7 @@ export function createSqliteTasksRepository(database: SqlDatabase, clock: Clock)
           record.stage,
           record.priority,
           record.dueDate,
+          record.dueTime,
           record.cycleStart,
           record.money?.amountInCents ?? null,
           record.money?.direction ?? null,

@@ -15,6 +15,8 @@ export type CreateTask = {
     title: string;
     priority?: TaskPriority;
     dueDate: string | null;
+    /** O horário do dia, `HH:MM` em 24 horas. Só vale junto de um prazo. */
+    dueTime?: string | null;
     placement: "cycle" | "backlog";
     money: TaskMoney | null;
   };

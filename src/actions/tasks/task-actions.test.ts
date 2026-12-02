@@ -36,11 +36,20 @@ describe("createTask", () => {
         stage: "todo",
         priority: "high",
         dueDate: "2026-11-14",
+        dueTime: null,
         cycleStart: "2026-11-08",
         money: null,
         doneDate: null,
       },
     ]);
+  });
+
+  it("grava o horário do dia junto do prazo", async () => {
+    const { actions, savedRecords } = setUp();
+
+    await actions.run("createTask", { ...payElectricity, dueTime: "20:30" });
+
+    expect(await savedRecords()).toMatchObject([{ dueDate: "2026-11-14", dueTime: "20:30" }]);
   });
 
   it("no backlog, a tarefa fica sem ciclo", async () => {
@@ -75,6 +84,8 @@ describe("createTask", () => {
   it.each([
     ["sem título", { title: "  " }, "title-required"],
     ["com um prazo que não existe", { dueDate: "2026-02-30" }, "invalid-date"],
+    ["com um horário que não existe", { dueTime: "25:00" }, "invalid-time"],
+    ["com horário e sem prazo", { dueDate: null, dueTime: "20:30" }, "time-needs-due-date"],
     [
       "com valor zero",
       { money: { amountInCents: 0, direction: "expense", envelopeId: null } },

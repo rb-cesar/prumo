@@ -18,6 +18,7 @@ const payElectricityBill = Task.create({
   title: "Pagar conta de luz",
   priority: "high",
   dueDate: today,
+  dueTime: "20:30",
   cycle: currentCycle,
   money: { amountInCents: 18740, direction: "expense", envelopeId: "housing" },
 });
@@ -89,6 +90,30 @@ describe("TasksRepository (SQLite em memória): o que só o banco faz", () => {
 
     const rows = await database.queryAll<{ updated_at: string }>("SELECT updated_at FROM tasks");
     expect(rows[0]?.updated_at).toBe(clock.now().toISOString());
+  });
+
+  it("lê uma linha antiga, de antes do horário existir, como tarefa sem horário", async () => {
+    const database = await createTestDatabase();
+    await database.run(
+      `INSERT INTO tasks (id, title, stage, priority, due_date, updated_at)
+       VALUES ('old', 'Pagar a internet', 'todo', 'medium', '2026-11-14', 'agora')`,
+    );
+    const tasksRepository = createSqliteTasksRepository(database, clock);
+
+    const [stored] = await tasksRepository.list();
+
+    expect(stored?.toRecord()).toMatchObject({ dueDate: "2026-11-14", dueTime: null });
+  });
+
+  it("recusa uma linha com horário e sem prazo", async () => {
+    const database = await createTestDatabase();
+    await database.run(
+      `INSERT INTO tasks (id, title, stage, priority, due_time, updated_at)
+       VALUES ('bad-time', 'Ligar para a mãe', 'todo', 'medium', '20:30', 'agora')`,
+    );
+    const tasksRepository = createSqliteTasksRepository(database, clock);
+
+    await expect(tasksRepository.list()).rejects.toThrow();
   });
 
   it("recusa, em voz alta, uma linha que quebra a regra", async () => {

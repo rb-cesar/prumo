@@ -36,6 +36,18 @@ describe("Payables (BR-F10)", () => {
     ]);
   });
 
+  it("mostra o horário junto do dia", () => {
+    const withTime = Task.create({
+      id: "luz",
+      title: "Luz",
+      dueDate: "2026-11-15",
+      dueTime: "18:00",
+      money: { amountInCents: 18740, direction: "expense", envelopeId: null },
+    });
+
+    expect(new Payables([withTime]).toRowViews(today)[0]?.dayText).toBe("dom, 15 nov · 18:00");
+  });
+
   it("guarda o sentido do valor, a pagar ou a receber", () => {
     const rows = new Payables([payableTask("a", "Luz", "expense", 100)]).toRowViews(today);
 

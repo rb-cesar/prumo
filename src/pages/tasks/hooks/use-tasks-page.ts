@@ -43,6 +43,8 @@ export type TasksScreenState =
 export type NewTaskForm = {
   title: string;
   dueDate: string;
+  /** O horário do dia, `HH:MM`; vazio se não há. */
+  dueTime: string;
   priority: TaskPriority;
   placement: TaskScope;
   amountText: string;
@@ -168,6 +170,7 @@ export function useTasksPage({
           title: form.title,
           priority: form.priority,
           dueDate: form.dueDate === "" ? null : form.dueDate,
+          dueTime: form.dueTime === "" ? null : form.dueTime,
           placement: form.placement,
           money:
             amountInCents === null
