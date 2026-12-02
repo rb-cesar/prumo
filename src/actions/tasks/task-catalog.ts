@@ -3,7 +3,8 @@ import type { TaskActionMap } from "./task-actions";
 
 /**
  * O que a IA pode pedir de tarefas. O título não está aqui: é o próprio texto do pedido, que o
- * app já tem. No prazo, a IA só copia o trecho; quem calcula a data é o app.
+ * app já tem. No prazo, a IA só diz quantos dias a partir de hoje e a hora, em números; quem
+ * calcula a data e decide o lugar é o app (`DueMoment`).
  */
 export const taskCatalog: ActionCatalog<keyof TaskActionMap> = [
   {
@@ -12,9 +13,16 @@ export const taskCatalog: ActionCatalog<keyof TaskActionMap> = [
       "Registrar algo que a pessoa ainda vai fazer, pagar ou receber. Use também quando houver dúvida. Não use para perguntas, pedidos para apagar ou cumprimentos.",
     behavior: "card",
     parameters: {
-      dueText: {
+      days: {
+        type: "number",
+        description:
+          "Quantos dias a partir de hoje: 0 é hoje, 1 é amanhã, 2 é depois de amanhã, -1 é ontem. Se o pedido só tiver a hora, use 0. Deixe vazio se ele não disser quando.",
+        required: false,
+      },
+      time: {
         type: "text",
-        description: "O trecho do pedido que diz quando fazer. Deixe vazio se ele não disser.",
+        description:
+          "A hora, em 24 horas, no formato HH:MM, por exemplo 20:30. Deixe vazio se ele não disser.",
         required: false,
       },
       amount: {

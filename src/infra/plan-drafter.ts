@@ -32,6 +32,16 @@ const draftItemSchema = z.discriminatedUnion("action", [
     amountInCents: z.number().int().positive().nullable(),
     envelopeName: z.string().nullable(),
   }),
+  z.object({
+    action: z.literal("createTask"),
+    /** O pedaço da frase que virou esta tarefa; é também o título dela. */
+    sourceText: z.string(),
+    /** Dias a partir de hoje (0 é hoje, negativo é passado) e hora `HH:MM`. `null` é "não disse". */
+    days: z.number().nullable(),
+    time: z.string().nullable(),
+    amountInCents: z.number().int().positive().nullable(),
+    direction: z.enum(["expense", "income"]).nullable(),
+  }),
   /** A saída do motor para o que o app não faz (BR-C10). */
   z.object({ action: z.literal("unsupported"), sourceText: z.string() }),
 ]);

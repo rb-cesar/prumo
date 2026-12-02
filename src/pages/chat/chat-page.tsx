@@ -6,6 +6,7 @@ import { useServices } from "../../shared/services";
 import { ChatHeader } from "./components/chat-header";
 import { Composer } from "./components/composer";
 import { ExpenseCard } from "./components/expense-card";
+import { TaskCard } from "./components/task-card";
 import { type ChatNotice, useChatPage } from "./hooks/use-chat-page";
 
 const EXAMPLE_PHRASES = ["paguei 45 no mercado", "gastei 15 num sorvete e 40 no cinema"];
@@ -21,7 +22,7 @@ const replyTimeText = (seconds: number) =>
 const NOTICE_TEXTS: Record<ChatNotice, string> = {
   "drafter-failed": "Não consegui montar o plano. Nada foi gravado; tente de novo.",
   "cannot-change-plan":
-    'Não entendi como um gasto novo, e ainda não sei corrigir conversando. Para mudar um cartão, toque em "Ajustar".',
+    'Não entendi como um gasto ou uma tarefa nova, e ainda não sei corrigir conversando. Para mudar um cartão, toque em "Ajustar".',
   "not-saved": "Não foi possível gravar. Nada foi gravado.",
 };
 
@@ -53,15 +54,15 @@ export function ChatPage() {
 
   const isReady = state.status === "ready";
   const usesTrainedModel = state.status === "ready" && state.engine === "trained-model";
-  const cardCount = state.status === "ready" ? state.cards.length : 0;
+  const cardCount = state.status === "ready" ? state.cardCount : 0;
   const notice = state.status === "ready" ? state.notice : null;
   const feedRef = useFollowNewContent(cardCount, notice);
-  const hasPlan = isReady && state.cards.length > 0;
+  const hasPlan = isReady && state.cardCount > 0;
   const isEmpty = isReady && state.phrases.length === 0 && state.saved === null;
   const didNotUnderstand = isReady && !hasPlan && state.unsupportedPieces.length > 0;
   const confirmText =
     isReady && state.markedCount > 0
-      ? `Confirmar ${state.markedCount} de ${state.cards.length}`
+      ? `Confirmar ${state.markedCount} de ${state.cardCount}`
       : "Nada marcado";
 
   return (
@@ -85,7 +86,7 @@ export function ChatPage() {
               {ENGINE_LABELS[state.status === "ready" ? state.engine : "rules"]}
             </span>
             <div className="empty">
-              <strong>Diga o que você gastou</strong>
+              <strong>Diga o que você gastou ou precisa fazer</strong>
               Escreva ou use o microfone do teclado. Nada é gravado antes de você confirmar.
             </div>
             {EXAMPLE_PHRASES.map((phrase) => (
@@ -114,7 +115,8 @@ export function ChatPage() {
           <div className="chat-card" role="status">
             <strong>Ainda não sei fazer isso</strong>
             <p className="muted">
-              Por enquanto eu registro gastos. Escreva assim: "paguei 45 no mercado".
+              Por enquanto eu registro gastos e tarefas. Escreva assim: "paguei 45 no mercado" ou
+              "preciso ligar para o banco amanhã".
             </p>
           </div>
         ) : null}
@@ -128,9 +130,18 @@ export function ChatPage() {
                   key={card.id}
                   card={card}
                   envelopeOptions={state.envelopeOptions}
-                  startsOpen={state.cards.length === 1}
+                  startsOpen={state.cardCount === 1}
                   onToggle={actions.toggleCard}
                   onChange={actions.changeCard}
+                />
+              ))}
+              {state.taskCards.map((card) => (
+                <TaskCard
+                  key={card.id}
+                  card={card}
+                  startsOpen={state.cardCount === 1}
+                  onToggle={actions.toggleTaskCard}
+                  onChange={actions.changeTaskCard}
                 />
               ))}
             </ul>
@@ -162,9 +173,7 @@ export function ChatPage() {
                 ))}
               </div>
             </div>
-            <p className="small muted">
-              Errou? O gasto se exclui na tela Finanças, como os outros.
-            </p>
+            <p className="small muted">{state.saved.undoHint}</p>
           </>
         ) : null}
 
@@ -205,7 +214,9 @@ export function ChatPage() {
       ) : null}
 
       <Composer
-        placeholder={hasPlan ? "Acrescente outro gasto" : "Escreva o que você gastou"}
+        placeholder={
+          hasPlan ? "Acrescente outro pedido" : "Escreva o que você gastou ou precisa fazer"
+        }
         isBusy={!isReady || state.isDrafting || state.isSaving}
         onSend={actions.send}
       />
