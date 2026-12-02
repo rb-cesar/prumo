@@ -14,6 +14,7 @@ import {
   payTask,
   receivedTask,
   sharedDeadlineTasks,
+  storyThenTask,
   valueTask,
 } from "./tarefas.mjs";
 
@@ -54,7 +55,14 @@ export function createRandom(seed) {
 
 const OPENINGS = ["ah, ", "então, ", "olha, ", "anota aí: ", "só pra registrar, ", "bom, ", "ó, "];
 const MOMENTS = ["hoje ", "ontem ", "agora há pouco ", "hoje cedo ", "no almoço ", "sábado "];
-const PAYMENT_ENDINGS = [" no pix", " no cartão", " em dinheiro", " no débito", " no crédito"];
+const PAYMENT_ENDINGS = [
+  " no pix",
+  " no cartão",
+  " em dinheiro",
+  " no débito",
+  " no crédito",
+  " só hoje",
+];
 const CONNECTORS = [" e ", " e ", ", ", ", e ", " e depois ", " e também ", ". ", " e ainda "];
 const JOINING_CONNECTORS = [" e ", " e ", ", "];
 
@@ -62,6 +70,7 @@ const withoutAccents = (text) => text.normalize("NFD").replace(/\p{M}/gu, "");
 const capitalized = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 
 function decorated(random, clause) {
+  if (clause.item === null) return { text: roughened(random, clause.text), item: null };
   const isExpense = clause.item.action === "createExpense";
   const moment = isExpense && random.chance(0.18) ? random.pick(MOMENTS) : "";
   const ending = isExpense && random.chance(0.12) ? random.pick(PAYMENT_ENDINGS) : "";
@@ -82,13 +91,15 @@ function assemble(random, clauses, connectors = CONNECTORS) {
   const isTyped = random.chance(0.4);
   const dropsAccents = random.chance(0.12);
   const asWritten = (text) => (dropsAccents ? withoutAccents(text) : text);
-  const items = pieces.map(({ item }, position) => {
+  const items = pieces.flatMap(({ item }, position) => {
+    if (item === null) return [];
     const startsSentence = isTyped && position === 0 && !opening;
     const sourceText = startsSentence ? capitalized(item.sourceText) : item.sourceText;
-    return { ...item, sourceText: asWritten(sourceText) };
+    return [{ ...item, sourceText: asWritten(sourceText) }];
   });
   const endsAlready = /[.?!]$/.test(sentence);
-  const frase = isTyped ? `${capitalized(sentence)}${endsAlready ? "" : "."}` : sentence;
+  const ending = random.chance(0.08) ? "!" : ".";
+  const frase = isTyped ? `${capitalized(sentence)}${endsAlready ? "" : ending}` : sentence;
   return { frase: asWritten(frase), itens: items };
 }
 
@@ -102,15 +113,15 @@ const inRandomOrder = (random, clauses) => (random.chance(0.5) ? clauses : claus
  * os únicos conectores que servem: um prazo dito no começo vale para todos os pedaços ligados por "e".
  */
 const KINDS = [
-  [0.18, (random) => [expenseClause(random)]],
+  [0.17, (random) => [expenseClause(random)]],
   [0.07, (random) => several(random, 2, expenseClause)],
   [0.03, (random) => several(random, random.between(3, 4), expenseClause)],
   [0.04, (random) => [clauseWithoutValue(random)]],
   [0.02, (random) => [clauseWithoutSubject(random)]],
   [0.02, (random) => [expenseClause(random), clauseWithoutValue(random)]],
-  [0.09, (random, today) => [intentTask(random, today)]],
+  [0.08, (random, today) => [intentTask(random, today)]],
   [0.04, (random, today) => [bareTask(random, today)]],
-  [0.07, (random, today) => [eventTask(random, today)]],
+  [0.06, (random, today) => [eventTask(random, today)]],
   [0.06, (random, today) => [payTask(random, today)]],
   [0.05, (random, today) => [valueTask(random, today)]],
   [
@@ -121,6 +132,7 @@ const KINDS = [
       ),
   ],
   [0.02, (random, today) => sharedDeadlineTasks(random, today), JOINING_CONNECTORS],
+  [0.03, (random, today) => storyThenTask(random, today), [", ", ", ", ". ", " e "]],
   [0.05, (random) => [pastTask(random)]],
   [0.03, (random) => [receivedTask(random)]],
   [0.09, (random) => [notCreatingClause(random)]],

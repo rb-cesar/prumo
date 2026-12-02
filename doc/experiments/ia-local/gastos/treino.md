@@ -117,7 +117,15 @@ dezembro de 2026.` e, na linha de baixo, a frase. O texto da data é o mesmo do 
 | `nao-cria.mjs` | pergunta, cumprimento, apagar ou mudar o que está no app, quanto a pessoa tem, guardar, meta, o que não aconteceu |
 | `ruido.mjs` | gíria (pra, hj, vc), erro de digitação e, em outro ponto, frase sem acento |
 
-Proporção em 8.000 frases: cerca de 47% dos itens são gasto, 42% tarefa (16% delas já concluídas) e 10% não
+**O jeito de escrever dele.** As 19 frases reais do dono (30/11/2026) mostraram o estilo do dia a dia, e o
+gerador ganhou frases **novas** nesse estilo, sem copiar as dele: rotina (orar, ler, lanchar, passear com o
+cachorro, jogar videogame, alongar), bichos e bicicleta no gasto (ração, remédio do cachorro, câmara da
+bicicleta, sem envelope), "irei/pretendo/devo", "me custou", "só hoje", prazos como "pela manhã", "durante a
+tarde", "no próximo mês", "por volta das 17h", "após às 16h45", "16h00", "ontem e hoje" (concluída sem um dia só),
+vírgulas em volta do prazo ("Amanhã, às 17h30, tenho…") e um fato antes da tarefa ("o carro quebrou, amanhã vou
+chamar o técnico"), que não vira item. Cerca de 20% das frases usam algum desses jeitos.
+
+Proporção em 8.000 frases: cerca de 46% dos itens são gasto, 44% tarefa (16% delas já concluídas) e 10% não
 criam nada; 28% das frases têm mais de um item. Cada item tem também `done` (nulo fora da tarefa). `escrever-dados.mjs <pasta> [quantidade]` grava `treino.jsonl` (padrão 8.000) e
 `validacao.jsonl` (300). Os testes conferem, entre outros, que o dia da semana, o dia do mês e a hora ditos
 batem com os `days` e `time` esperados.

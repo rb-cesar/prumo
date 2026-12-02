@@ -16,6 +16,7 @@ const PLACE_CLAUSES = [
   (place, value) => `${place} gastei ${value}`,
   (place, value) => `passei ${place} e gastei ${value}`,
   (place, value) => `torrei ${value} ${place}`,
+  (place, value) => `me custou ${value} ${place}`,
 ];
 
 const THING_CLAUSES = [
@@ -31,6 +32,8 @@ const THING_CLAUSES = [
   (thing, value) => `${thing} saiu por ${value}`,
   (thing, value) => `${thing}, ${value}`,
   (thing, value) => `acertei ${thing}: ${value}`,
+  (thing, value) => `${thing} me custou ${value}`,
+  (thing, value) => `${value} ${thing.replace(/^(o|a|os|as) /, "n$1 ")}`,
 ];
 
 const CLAUSES_WITHOUT_VALUE = {

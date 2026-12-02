@@ -69,6 +69,29 @@ export const TASKS = [
   ["meditar 10 minutos", "medita 10 minutos"],
   ["estudar uma hora", "estuda uma hora"],
   ["ler 20 páginas do livro", "lê 20 páginas do livro"],
+  ["orar", "ora"],
+  ["ler um livro", "lê um livro"],
+  ["lanchar", "lancha"],
+  ["me preparar para sair", "se prepara para sair"],
+  ["dar resposta ao mecânico", "dá resposta ao mecânico"],
+  ["dar um retorno para o cliente", "dá um retorno para o cliente"],
+  ["fazer exercício", "faz exercício"],
+  ["alongar", "alonga"],
+  ["estudar inglês", "estuda inglês"],
+  ["passear com o cachorro", "passeia com o cachorro"],
+  ["cozinhar o jantar", "cozinha o jantar"],
+  ["arrumar a mesa de trabalho", "arruma a mesa de trabalho"],
+  ["separar a roupa para lavar", "separa a roupa para lavar"],
+  ["jogar videogame", "joga videogame"],
+  ["assistir à série", "assiste à série"],
+  ["fazer a barba", "faz a barba"],
+  ["fazer compras", "faz compras"],
+  ["comprar uma câmara nova para a bicicleta", "compra uma câmara nova para a bicicleta"],
+  ["comprar um pneu novo", "compra um pneu novo"],
+  ["chamar o técnico", "chama o técnico"],
+  ["consertar o computador", "conserta o computador"],
+  ["pedir ajuda ao mecânico", "pede ajuda ao mecânico"],
+  ["comprar café", "compra café"],
 ].map(([infinitive, imperative]) => ({ infinitive, imperative }));
 
 /** Compromissos ditos como coisa, não como verbo. O título é o próprio nome. */
@@ -100,6 +123,28 @@ export const EVENTS = [
   "formatura do Lucas",
   "casamento da Julia",
   "festa da empresa",
+  "leitura",
+  "oração",
+  "caminhada",
+  "treino",
+  "culto",
+  "aula de natação",
+  "estudo de inglês",
+  "lanche com a família",
+];
+
+/** Algo que aconteceu e explica o pedido, sem ser um item: vem antes da tarefa. */
+export const CONTEXTS = [
+  "tive um problema com o pneu da minha bicicleta",
+  "o carro quebrou",
+  "acabou o café",
+  "o chuveiro queimou",
+  "estou sem tempo essa semana",
+  "a internet caiu de novo",
+  "o computador travou",
+  "minha mãe não está bem",
+  "choveu muito",
+  "estou muito cansado",
 ];
 
 /** "o João" vira "do João"; "meu pai", "do meu pai"; "a empresa", "da empresa". */
@@ -144,6 +189,18 @@ export const PAST_ACTIONS = [
   ["entreguei o trabalho", "entregar o trabalho"],
   ["resolvi o problema do pneu da bicicleta", "resolver o problema do pneu da bicicleta"],
   ["assisti ao jogo", "assistir ao jogo"],
+  ["li um livro", "ler um livro"],
+  ["lanchei", "lanchar"],
+  ["me preparei para sair", "me preparar para sair"],
+  ["dei resposta ao mecânico", "dar resposta ao mecânico"],
+  ["fiz exercício", "fazer exercício"],
+  ["estudei inglês", "estudar inglês"],
+  ["passeei com o cachorro", "passear com o cachorro"],
+  ["cozinhei o jantar", "cozinhar o jantar"],
+  ["fiz compras", "fazer compras"],
+  ["consertei o computador", "consertar o computador"],
+  ["chamei o técnico", "chamar o técnico"],
+  ["troquei a câmara da bicicleta", "trocar a câmara da bicicleta"],
 ];
 
 /** Coisas que a pessoa vende. */

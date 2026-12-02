@@ -123,6 +123,12 @@ export const SPENDING = [
     ["", "o conserto do celular", "Conserto do celular"],
     ["", "uma doação", "Doação"],
     ["na livraria", "um livro", "Livro"],
+    ["no pet shop", "a ração do cachorro", "Ração do cachorro"],
+    ["na veterinária", "o remédio do cachorro", "Remédio do cachorro"],
+    ["", "a vacina do gato", "Vacina do gato"],
+    ["", "a areia do gato", "Areia do gato"],
+    ["na loja de bicicleta", "a câmara da bicicleta", "Câmara da bicicleta"],
+    ["", "o conserto da bicicleta", "Conserto da bicicleta"],
   ]),
 ];
 
