@@ -24,12 +24,20 @@ export type CreateTask = {
   reason: TaskRuleViolationReason;
 };
 
+/** Várias tarefas confirmadas de uma vez: todas são conferidas antes de qualquer gravação. */
+export type CreateTasks = {
+  parameters: { tasks: CreateTask["parameters"][] };
+  output: { taskIds: string[] };
+  reason: TaskRuleViolationReason;
+};
+
 export type TaskActionMap = {
   createTask: CreateTask;
+  createTasks: CreateTasks;
 };
 
 /** O compilador obriga a lista a ter todos os nomes do mapa; o teste confere o cadastro de cada um. */
-const everyTaskAction: Record<keyof TaskActionMap, true> = { createTask: true };
+const everyTaskAction: Record<keyof TaskActionMap, true> = { createTask: true, createTasks: true };
 export const taskActionNames = Object.keys(everyTaskAction) as (keyof TaskActionMap)[];
 
 export type TaskActionDeps = { tasks: TasksRepository; clock: Clock };
@@ -41,21 +49,40 @@ export class TaskActions extends ActionGroup<TaskActionMap> {
     super();
     this.deps = deps;
     this.register("createTask", (parameters) => this.createTask(parameters));
+    this.register("createTasks", (parameters) => this.createTasks(parameters));
   }
 
-  private async createTask({
-    placement,
-    ...request
-  }: CreateTask["parameters"]): ReturnType<ActionHandler<CreateTask>> {
-    let task: Task;
+  private async createTask(
+    request: CreateTask["parameters"],
+  ): ReturnType<ActionHandler<CreateTask>> {
+    const built = this.build([request]);
+    if (!built.ok) return built;
+    for (const task of built.tasks) await this.deps.tasks.save(task);
+    return { ok: true, output: { taskId: request.id } };
+  }
+
+  private async createTasks({
+    tasks: requests,
+  }: CreateTasks["parameters"]): ReturnType<ActionHandler<CreateTasks>> {
+    const built = this.build(requests);
+    if (!built.ok) return built;
+    for (const task of built.tasks) await this.deps.tasks.save(task);
+    return { ok: true, output: { taskIds: built.tasks.map((task) => task.id) } };
+  }
+
+  /** Monta as tarefas no ciclo de hoje, ou no backlog, e confere todas antes de qualquer gravação. */
+  private build(
+    requests: readonly CreateTask["parameters"][],
+  ): { ok: true; tasks: Task[] } | { ok: false; reason: TaskRuleViolationReason } {
+    const currentCycle = Cycle.containing(this.deps.clock.today());
     try {
-      const cycle = placement === "cycle" ? Cycle.containing(this.deps.clock.today()) : null;
-      task = Task.create({ ...request, cycle });
+      const tasks = requests.map(({ placement, ...request }) =>
+        Task.create({ ...request, cycle: placement === "cycle" ? currentCycle : null }),
+      );
+      return { ok: true, tasks };
     } catch (error) {
       if (error instanceof TaskRuleViolation) return { ok: false, reason: error.reason };
       throw error;
     }
-    await this.deps.tasks.save(task);
-    return { ok: true, output: { taskId: task.id } };
   }
 }

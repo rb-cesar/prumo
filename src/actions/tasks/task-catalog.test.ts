@@ -20,13 +20,14 @@ describe("catálogo de tarefas", () => {
     expect(createTaskEntry?.behavior).toBe("card");
   });
 
-  it("a IA informa o trecho do prazo, o valor e o sentido, todos opcionais", () => {
+  it("a IA informa os dias, a hora, o valor e o sentido, todos opcionais", () => {
     const parameters = Object.entries(createTaskEntry?.parameters ?? {}).map(
       ([name, parameter]) => [name, parameter.type, parameter.required],
     );
 
     expect(parameters).toEqual([
-      ["dueText", "text", false],
+      ["days", "number", false],
+      ["time", "text", false],
       ["amount", "number", false],
       ["direction", "choice", false],
     ]);

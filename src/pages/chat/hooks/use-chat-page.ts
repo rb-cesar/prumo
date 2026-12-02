@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { AppActions } from "../../../actions/app-actions";
 import type { CreateExpenses } from "../../../actions/finance/finance-actions";
+import type { CreateTasks } from "../../../actions/tasks/task-actions";
 import type { PlanContext } from "../../../domain/chat/card-alerts";
 import type { ChatReview } from "../../../domain/chat/chat-request";
 import {
@@ -11,6 +12,12 @@ import {
   ExpensePlan,
 } from "../../../domain/chat/expense-plan";
 import { Phrase } from "../../../domain/chat/phrase";
+import {
+  type ConfirmedTask,
+  type DraftedTask,
+  type TaskCardChange,
+  TaskPlan,
+} from "../../../domain/chat/task-plan";
 import { Money } from "../../../domain/finance/money";
 import type { Clock } from "../../../infra/clock";
 import {
@@ -20,10 +27,12 @@ import {
   parsePlanDraft,
 } from "../../../infra/plan-drafter";
 import type { ChatRequestsRepository } from "../../../repositories/chat-requests";
+import { tasksKeys } from "../../../repositories/tasks";
 import { type TransactionsRepository, transactionsKeys } from "../../../repositories/transactions";
 import { financeSnapshotQuery } from "../../../shared/finance/finance-snapshot";
 import type { IdGenerator } from "../../../shared/ids";
 import { ExpenseCards, type ExpenseCardView } from "../views/expense-cards";
+import { TaskCards, type TaskCardView } from "../views/task-cards";
 
 export type ChatPageDeps = {
   actions: AppActions;
@@ -37,7 +46,8 @@ export type ChatPageDeps = {
 /** Por que o último pedido não deu certo. */
 export type ChatNotice = "drafter-failed" | "cannot-change-plan" | "not-saved";
 
-export type SavedExpensesView = { title: string; lines: string[] };
+/** O que foi gravado, para a pessoa conferir: gastos e tarefas. */
+export type SavedView = { title: string; lines: string[]; undoHint: string };
 
 export type ChatScreenState =
   | { status: "loading" }
@@ -47,6 +57,9 @@ export type ChatScreenState =
       /** O que a pessoa escreveu e que está no plano (ou ficou sem resposta). */
       phrases: string[];
       cards: ExpenseCardView[];
+      taskCards: TaskCardView[];
+      /** Gastos e tarefas juntos. */
+      cardCount: number;
       envelopeOptions: Array<{ id: string; name: string }>;
       /** Trechos que o motor não sabe fazer. */
       unsupportedPieces: string[];
@@ -54,7 +67,7 @@ export type ChatScreenState =
       leftOutAmountTexts: string[];
       markedCount: number;
       notice: ChatNotice | null;
-      saved: SavedExpensesView | null;
+      saved: SavedView | null;
       engine: PlanDrafterEngine;
       /** Quanto o motor levou na última resposta, em segundos. */
       lastReplySeconds: number | null;
@@ -71,16 +84,18 @@ type Conversation = {
   phrases: string[];
   plannedRequests: PlannedRequest[];
   plan: ExpensePlan;
+  tasks: TaskPlan;
   writtenAmounts: number[];
   unsupportedPieces: string[];
   notice: ChatNotice | null;
-  saved: SavedExpensesView | null;
+  saved: SavedView | null;
 };
 
 const emptyConversation: Conversation = {
   phrases: [],
   plannedRequests: [],
   plan: ExpensePlan.empty(),
+  tasks: TaskPlan.empty(),
   writtenAmounts: [],
   unsupportedPieces: [],
   notice: null,
@@ -97,14 +112,51 @@ function amountsExpectedInCards(phrase: string, unsupportedPieces: string[]): nu
   return expected;
 }
 
-function describeSaved(expenses: ConfirmedExpense[]): SavedExpensesView {
-  const isSingle = expenses.length === 1;
+/**
+ * A frase sem os trechos que não são gasto. O aviso de "outro dia" olha só o que é gasto: o
+ * "amanhã" de uma tarefa não é motivo para desconfiar do gasto da mesma frase.
+ */
+function withoutPieces(phrase: string, pieces: readonly string[]): string {
+  return pieces.reduce((text, piece) => text.replace(piece, " "), phrase);
+}
+
+/** Tira da lista os valores já cobertos por cartões, um por um. */
+function withoutCovered(amounts: readonly number[], covered: readonly number[]): number[] {
+  const remaining = [...amounts];
+  for (const amount of covered) {
+    const position = remaining.indexOf(amount);
+    if (position !== -1) remaining.splice(position, 1);
+  }
+  return remaining;
+}
+
+function describeSaved(expenses: ConfirmedExpense[], tasks: ConfirmedTask[]): SavedView {
+  const total = expenses.length + tasks.length;
+  const whatWasSaved = [
+    expenses.length === 0
+      ? null
+      : `${expenses.length} ${expenses.length === 1 ? "gasto" : "gastos"}`,
+    tasks.length === 0 ? null : `${tasks.length} ${tasks.length === 1 ? "tarefa" : "tarefas"}`,
+  ]
+    .filter((part) => part !== null)
+    .join(" e ");
+  // "tarefa" é feminina; com um gasto no meio, vale o masculino.
+  const savedWord = expenses.length === 0 ? "gravada" : "gravado";
+  const undoHint = (() => {
+    if (tasks.length === 0) return "Errou? O gasto se exclui na tela Finanças, como os outros.";
+    if (expenses.length === 0) return "Errou? A tarefa se exclui na tela Tarefas, como as outras.";
+    return "Errou? O gasto se exclui na tela Finanças, e a tarefa na tela Tarefas.";
+  })();
   return {
-    title: isSingle ? "1 gasto gravado." : `${expenses.length} gastos gravados.`,
-    lines: expenses.map(
-      (expense) =>
-        `${expense.description} · ${Money.ofCents(expense.amountInCents).format()} · hoje`,
-    ),
+    undoHint,
+    title: `${whatWasSaved} ${total === 1 ? savedWord : `${savedWord}s`}.`,
+    lines: [
+      ...expenses.map(
+        (expense) =>
+          `${expense.description} · ${Money.ofCents(expense.amountInCents).format()} · hoje`,
+      ),
+      ...tasks.map((task) => task.title),
+    ],
   };
 }
 
@@ -176,6 +228,13 @@ export function useChatPage({
       result.ok ? queryClient.invalidateQueries({ queryKey: transactionsKeys.all }) : undefined,
   });
 
+  const saveTasks = useMutation({
+    mutationFn: (parameters: CreateTasks["parameters"]) =>
+      appActions.tasks.run("createTasks", parameters),
+    onSuccess: (result) =>
+      result.ok ? queryClient.invalidateQueries({ queryKey: tasksKeys.all }) : undefined,
+  });
+
   const showNotice = (notice: ChatNotice) => setConversation((current) => ({ ...current, notice }));
 
   /** Anota no histórico como os cartões de cada frase ficaram. */
@@ -190,22 +249,33 @@ export function useChatPage({
     const drafted: DraftedExpense[] = draft.items.flatMap((item) =>
       item.action === "createExpense" ? [{ ...item, id: generateId() }] : [],
     );
+    const draftedTasks: DraftedTask[] = draft.items.flatMap((item) =>
+      item.action === "createTask" ? [{ ...item, id: generateId() }] : [],
+    );
     const unsupportedPieces = draft.items.flatMap((item) =>
       item.action === "unsupported" ? [item.sourceText] : [],
     );
 
     setConversation((current) => {
-      const hasPlan = current.plan.size > 0;
-      if (drafted.length === 0) {
+      const hasPlan = current.plan.size + current.tasks.size > 0;
+      if (drafted.length + draftedTasks.length === 0) {
         if (hasPlan) return { ...current, notice: "cannot-change-plan" };
         return { ...emptyConversation, phrases: [phrase], unsupportedPieces: [phrase] };
       }
       const previous = hasPlan ? current : emptyConversation;
-      const cardIds = drafted.map((expense) => expense.id);
+      const cardIds = [...drafted, ...draftedTasks].map((card) => card.id);
       return {
         phrases: [...previous.phrases, phrase],
         plannedRequests: [...previous.plannedRequests, { requestId, cardIds }],
-        plan: previous.plan.add(phrase, drafted, planContext),
+        plan: previous.plan.add(
+          withoutPieces(phrase, [
+            ...draftedTasks.map((task) => task.sourceText),
+            ...unsupportedPieces,
+          ]),
+          drafted,
+          planContext,
+        ),
+        tasks: previous.tasks.add(draftedTasks, planContext.today),
         writtenAmounts: [
           ...previous.writtenAmounts,
           ...amountsExpectedInCards(phrase, unsupportedPieces),
@@ -220,26 +290,32 @@ export function useChatPage({
   const state: ChatScreenState = (() => {
     if (financeQuery.isError) return { status: "error", reason: "data-unavailable" } as const;
     if (context === null) return { status: "loading" } as const;
-    const hasPlan = currentPlan.size > 0;
+    const hasPlan = currentPlan.size + conversation.tasks.size > 0;
+    const writtenAmountsNotInTasks = withoutCovered(
+      conversation.writtenAmounts,
+      conversation.tasks.amountsInCents(),
+    );
     return {
       status: "ready",
       phrases: conversation.phrases,
       cards: new ExpenseCards(currentPlan).toViews(context),
+      taskCards: new TaskCards(conversation.tasks).toViews(today),
+      cardCount: currentPlan.size + conversation.tasks.size,
       envelopeOptions: context.envelopes.map(({ id, name }) => ({ id, name })),
       unsupportedPieces: conversation.unsupportedPieces,
       leftOutAmountTexts: hasPlan
         ? currentPlan
-            .amountsLeftOut(conversation.writtenAmounts)
+            .amountsLeftOut(writtenAmountsNotInTasks)
             .map((amount) => Money.ofCents(amount).format())
         : [],
-      markedCount: currentPlan.markedCount,
+      markedCount: currentPlan.markedCount + conversation.tasks.markedCount,
       notice: conversation.notice,
       saved: conversation.saved,
       engine: planDrafter.engine,
       lastReplySeconds: draftPlan.isPending ? null : lastReplySeconds,
       drafterFailureReason: draftPlan.error?.message ?? null,
       isDrafting: draftPlan.isPending,
-      isSaving: saveExpenses.isPending,
+      isSaving: saveExpenses.isPending || saveTasks.isPending,
     } as const;
   })();
 
@@ -278,15 +354,35 @@ export function useChatPage({
           plan: current.plan.settledWith(context).change(cardId, change, context),
         }));
       },
-      /** BR-C02: grava só os marcados, todos juntos ou nenhum. */
+      toggleTaskCard(cardId: string): void {
+        setConversation((current) => ({ ...current, tasks: current.tasks.toggle(cardId, today) }));
+      },
+      changeTaskCard(cardId: string, change: TaskCardChange): void {
+        setConversation((current) => ({
+          ...current,
+          tasks: current.tasks.change(cardId, change, today),
+        }));
+      },
+      /**
+       * BR-C02: grava só os marcados. Os gastos e as tarefas são conferidos por inteiro antes de
+       * qualquer gravação; só uma falha de banco pode deixar um grupo gravado sem o outro.
+       */
       async confirm(): Promise<void> {
         const expenses = currentPlan.confirmedExpenses();
-        if (expenses.length === 0 || saveExpenses.isPending) return;
+        const tasks = conversation.tasks.confirmedTasks(today);
+        const isSaving = saveExpenses.isPending || saveTasks.isPending;
+        if (expenses.length + tasks.length === 0 || isSaving) return;
         try {
-          const result = await saveExpenses.mutateAsync({ expenses });
-          if (!result.ok) return showNotice("not-saved");
+          if (expenses.length > 0) {
+            const result = await saveExpenses.mutateAsync({ expenses });
+            if (!result.ok) return showNotice("not-saved");
+          }
+          if (tasks.length > 0) {
+            const result = await saveTasks.mutateAsync({ tasks });
+            if (!result.ok) return showNotice("not-saved");
+          }
           if (context !== null) rememberReview("confirmed", context);
-          setConversation({ ...emptyConversation, saved: describeSaved(expenses) });
+          setConversation({ ...emptyConversation, saved: describeSaved(expenses, tasks) });
         } catch (error) {
           console.error(error);
           showNotice("not-saved");

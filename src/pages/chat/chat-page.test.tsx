@@ -13,7 +13,7 @@ import {
 } from "../../repositories/chat-requests";
 import { createFakeCyclesRepository } from "../../repositories/cycles";
 import { createFakeGoalsRepository } from "../../repositories/goals";
-import { createFakeTasksRepository } from "../../repositories/tasks";
+import { createFakeTasksRepository, type TasksRepository } from "../../repositories/tasks";
 import {
   createFakeTransactionsRepository,
   type TransactionsRepository,
@@ -33,6 +33,7 @@ function renderChat(
   options: {
     planDrafter?: PlanDrafter;
     transactions?: TransactionsRepository;
+    tasks?: TasksRepository;
     chatRequests?: ChatRequestsRepository;
     openedFrom?: string;
   } = {},
@@ -44,7 +45,7 @@ function renderChat(
     cycles: createFakeCyclesRepository(),
     goals: createFakeGoalsRepository(),
     planDrafter: options.planDrafter ?? createRulesPlanDrafter(),
-    tasks: createFakeTasksRepository(),
+    tasks: options.tasks ?? createFakeTasksRepository(),
     transactions,
     clock: createFixedClock(today),
     generateId: () => {
@@ -73,13 +74,188 @@ function renderChat(
 
 async function send(phrase: string) {
   const messageBox = await screen.findByRole("textbox", { name: "Mensagem" });
-  await screen.findByText("Diga o que você gastou");
+  await screen.findByText("Diga o que você gastou ou precisa fazer");
   fireEvent.change(messageBox, { target: { value: phrase } });
   fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
 }
 
 const storedExpenses = async (transactions: TransactionsRepository) =>
   (await transactions.listTransactions()).map((transaction) => transaction.toRecord());
+
+const storedTasks = async (tasks: TasksRepository) =>
+  (await tasks.list()).map((task) => task.toRecord());
+
+describe("ChatPage: tarefas", () => {
+  it("monta o cartão sem gravar, e grava a tarefa só depois de confirmar", async () => {
+    const tasks = createFakeTasksRepository();
+    renderChat({ tasks });
+
+    await send("preciso ligar para a dentista amanhã");
+
+    const mark = await screen.findByRole("checkbox", {
+      name: "preciso ligar para a dentista amanhã",
+    });
+    expect((mark as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText("Amanhã · Ciclo 8 a 14 nov")).not.toBeNull();
+    expect(await storedTasks(tasks)).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 1" }));
+
+    expect(await screen.findByText("1 tarefa gravada.")).not.toBeNull();
+    expect(await storedTasks(tasks)).toMatchObject([
+      {
+        title: "preciso ligar para a dentista amanhã",
+        stage: "todo",
+        dueDate: "2026-11-14",
+        cycleStart: "2026-11-08",
+      },
+    ]);
+  });
+
+  it("a hora dita vale para hoje, e vai junto da tarefa", async () => {
+    const tasks = createFakeTasksRepository();
+    renderChat({ tasks });
+
+    await send("preciso ligar para minha mãe às 20h30");
+
+    expect(await screen.findByText("Hoje · 20:30 · Ciclo 8 a 14 nov")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 1" }));
+    await screen.findByText("1 tarefa gravada.");
+    expect(await storedTasks(tasks)).toMatchObject([{ dueDate: today, dueTime: "20:30" }]);
+  });
+
+  it("sem prazo, vai para o backlog e o cartão avisa, sem desmarcar", async () => {
+    const tasks = createFakeTasksRepository();
+    renderChat({ tasks });
+
+    await send("preciso ligar pro banco");
+
+    expect(
+      await screen.findByText(
+        "Vai para o backlog e não aparece em Hoje até você puxá-la para o ciclo.",
+      ),
+    ).not.toBeNull();
+    const mark = screen.getByRole("checkbox", { name: "preciso ligar pro banco" });
+    expect((mark as HTMLInputElement).checked).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 1" }));
+    await screen.findByText("1 tarefa gravada.");
+    expect(await storedTasks(tasks)).toMatchObject([{ dueDate: null, cycleStart: null }]);
+  });
+
+  it("trocar para o ciclo tira a nota e grava a tarefa no ciclo", async () => {
+    const tasks = createFakeTasksRepository();
+    renderChat({ tasks });
+    await send("preciso ligar pro banco");
+    await screen.findByText(/Vai para o backlog/);
+
+    fireEvent.click(screen.getByRole("button", { name: "Ciclo 8 a 14 nov" }));
+
+    expect(screen.queryByText(/Vai para o backlog/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 1" }));
+    await screen.findByText("1 tarefa gravada.");
+    expect(await storedTasks(tasks)).toMatchObject([{ cycleStart: "2026-11-08" }]);
+  });
+
+  it("o valor da tarefa aparece no cartão e conta como coberto", async () => {
+    renderChat();
+
+    await send("preciso pagar 80 da internet");
+
+    expect(await screen.findByText("R$ 80,00")).not.toBeNull();
+    expect(screen.queryByText(/não está em nenhum cartão/)).toBeNull();
+  });
+
+  it("grava o gasto e a tarefa da mesma frase juntos", async () => {
+    const tasks = createFakeTasksRepository();
+    const transactions = renderChat({ tasks });
+
+    await send("paguei 45 no mercado e preciso ligar pro banco");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Confirmar 2 de 2" }));
+
+    expect(await screen.findByText("1 gasto e 1 tarefa gravados.")).not.toBeNull();
+    expect(await storedExpenses(transactions)).toHaveLength(1);
+    expect(await storedTasks(tasks)).toHaveLength(1);
+  });
+
+  it("o 'amanhã' de uma tarefa não faz o gasto da mesma frase desconfiar de outro dia", async () => {
+    renderChat();
+
+    await send("paguei 45 no mercado e preciso ligar pro banco amanhã");
+
+    const expense = await screen.findByRole("checkbox", { name: "Mercado" });
+    expect((expense as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByText(/outro dia/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Confirmar 2 de 2" })).not.toBeNull();
+  });
+
+  it("desmarcar a tarefa grava só o gasto", async () => {
+    const tasks = createFakeTasksRepository();
+    const transactions = renderChat({ tasks });
+    await send("paguei 45 no mercado e preciso ligar pro banco");
+
+    fireEvent.click(await screen.findByRole("checkbox", { name: "preciso ligar pro banco" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 2" }));
+
+    expect(await screen.findByText("1 gasto gravado.")).not.toBeNull();
+    expect(await storedExpenses(transactions)).toHaveLength(1);
+    expect(await storedTasks(tasks)).toEqual([]);
+  });
+
+  it("sem título, o cartão fica bloqueado até a pessoa escrever um", async () => {
+    renderChat();
+    await send("preciso ligar pro banco");
+
+    fireEvent.change(await screen.findByLabelText("O que precisa ser feito?"), {
+      target: { value: "" },
+    });
+
+    expect(screen.getByText("Falta resolver: escreva o que precisa ser feito.")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Nada marcado" }).hasAttribute("disabled")).toBe(
+      true,
+    );
+
+    fireEvent.change(screen.getByLabelText("O que precisa ser feito?"), {
+      target: { value: "Ligar pro banco" },
+    });
+
+    expect(screen.getByRole("button", { name: "Confirmar 1 de 1" })).not.toBeNull();
+  });
+
+  it("se a gravação falhar, avisa e mantém o cartão", async () => {
+    const tasks: TasksRepository = {
+      ...createFakeTasksRepository(),
+      save: async () => {
+        throw new Error("banco indisponível");
+      },
+    };
+    renderChat({ tasks });
+    await send("preciso ligar pro banco");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Confirmar 1 de 1" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain("Não foi possível gravar");
+    expect(screen.getByRole("checkbox", { name: "preciso ligar pro banco" })).not.toBeNull();
+  });
+
+  it("uma tarefa vinda do modelo, com dias e hora em números, vira o prazo certo", async () => {
+    const tasks = createFakeTasksRepository();
+    const item = {
+      action: "createTask",
+      sourceText: "levar o carro na oficina",
+      days: 3,
+      time: "14:00",
+      amountInCents: null,
+      direction: null,
+    };
+    renderChat({ tasks, planDrafter: createFakePlanDrafter({ items: [item] }) });
+
+    await send("levar o carro na oficina na segunda às 14");
+
+    expect(await screen.findByText("seg, 16 nov · 14:00 · Backlog")).not.toBeNull();
+  });
+});
 
 describe("ChatPage", () => {
   it("monta o plano sem gravar, e grava só depois de confirmar", async () => {
@@ -234,7 +410,7 @@ describe("ChatPage", () => {
 
       fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
 
-      await screen.findByText("Diga o que você gastou");
+      await screen.findByText("Diga o que você gastou ou precisa fazer");
       expect((await recorded(chatRequests))[0]?.review?.outcome).toBe("cancelled");
     });
 

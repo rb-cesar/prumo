@@ -22,6 +22,16 @@ const SPENDING_VERB =
 const OTHER_INTENT =
   /\b(recebi|receber|caiu|entrou|vendi|me pagou|me deve|preciso|tenho que|tenho de|lembr\w+|vence|vou|guard\w+|meta|juntar|apag\w+|exclu\w+|quanto|na verdade|corrig\w+|tira|muda|troca)\b/;
 
+/** Só o que é claramente "a fazer": o motor de regras não adivinha tarefas. */
+const TASK_INTENT = /\b(preciso|tenho que|tenho de)\b/;
+
+/** Os únicos dias que o motor de regras sabe contar: dias a partir de hoje. */
+const DAYS_BY_WORD: ReadonlyArray<[RegExp, number]> = [
+  [/\bdepois de amanha\b/, 2],
+  [/\bamanha\b/, 1],
+  [/\bhoje\b/, 0],
+];
+
 const ENVELOPE_WORDS: Record<string, RegExp> = {
   Moradia: /\b(aluguel|condominio|(conta de )?(luz|agua|energia))\b/,
   Mercado: /\b(mercado|supermercado|padaria|feira|pao|hortifruti|acougue)\b/,
@@ -118,6 +128,28 @@ function describePiece(piece: string, plainPiece: string, amount: FoundAmount | 
   return DESCRIPTION_BY_VERB[verb] ?? "";
 }
 
+/** "às 20h30", "as 9" ou "as 20:30", como HH:MM. `null` se a frase não tem hora. */
+function findTime(plainPiece: string): string | null {
+  const found = plainPiece.match(/\bas (\d{1,2})(?:[h:](\d{2})?)?(?!\d)/);
+  if (found === null) return null;
+  const [, hour = "", minutes = "00"] = found;
+  return `${hour.padStart(2, "0")}:${minutes}`;
+}
+
+function draftTask(piece: string, plainPiece: string, amounts: FoundAmount[]): DraftItem {
+  const days = DAYS_BY_WORD.find(([pattern]) => pattern.test(plainPiece))?.[1] ?? null;
+  const amount = chooseAmount(amounts);
+  const direction = /\breceb\w+/.test(plainPiece) ? "income" : "expense";
+  return {
+    action: "createTask",
+    sourceText: piece,
+    days,
+    time: findTime(plainPiece),
+    amountInCents: amount?.amountInCents ?? null,
+    direction: amount === null ? null : direction,
+  };
+}
+
 function suggestEnvelope(plainPiece: string, envelopeNames: string[]): string | null {
   const saidByName = envelopeNames.find((name) => plainPiece.includes(plain(name)));
   if (saidByName !== undefined) return saidByName;
@@ -153,6 +185,7 @@ function splitIntoPieces(phrase: string): string[] {
       range.followsAnd &&
       findAmounts(before).length === 0 &&
       !SPENDING_VERB.test(piece) &&
+      !TASK_INTENT.test(piece) &&
       findAmounts(piece)[0]?.start !== 0
     );
   };
@@ -193,6 +226,11 @@ export function createRulesPlanDrafter(): PlanDrafter {
         const isOtherIntent = OTHER_INTENT.test(plainPiece);
         const amounts = findAmounts(plainPiece);
         const envelopeName = suggestEnvelope(plainPiece, envelopeNames);
+
+        if (TASK_INTENT.test(plainPiece) && !hasOwnVerb) {
+          isListingExpenses = false;
+          return draftTask(piece, plainPiece, amounts);
+        }
 
         const continuesTheList = isListingExpenses && amounts.length > 0;
         const namesSomethingKnown = envelopeName !== null && amounts.length > 0;

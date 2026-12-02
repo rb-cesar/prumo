@@ -126,6 +126,39 @@ describe("createTask", () => {
   });
 });
 
+describe("createTasks", () => {
+  const callDentist: CreateTask["parameters"] = {
+    id: "task-2",
+    title: "Ligar para a dentista",
+    dueDate: null,
+    placement: "backlog",
+    money: null,
+  };
+
+  it("grava todas as tarefas, no lugar de cada uma", async () => {
+    const { actions, savedRecords } = setUp();
+
+    const result = await actions.run("createTasks", { tasks: [payElectricity, callDentist] });
+
+    expect(result).toEqual({ ok: true, output: { taskIds: ["task-1", "task-2"] } });
+    expect(await savedRecords()).toMatchObject([
+      { id: "task-1", cycleStart: "2026-11-08" },
+      { id: "task-2", cycleStart: null },
+    ]);
+  });
+
+  it("se uma tarefa não vale, nenhuma é gravada", async () => {
+    const { actions, savedRecords } = setUp();
+
+    const result = await actions.run("createTasks", {
+      tasks: [payElectricity, { ...callDentist, title: " " }],
+    });
+
+    expect(result).toEqual({ ok: false, reason: "title-required" });
+    expect(await savedRecords()).toEqual([]);
+  });
+});
+
 describe("grupo de tarefas", () => {
   it("tem um executor cadastrado para cada action do grupo", () => {
     const { actions } = setUp();

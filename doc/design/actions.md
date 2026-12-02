@@ -84,6 +84,10 @@ sempre envia a tarefa sem envelope.
 A tela de Tarefas cria por ela e continua lendo o texto do valor. **Concluir, mover e excluir** ainda
 gravam direto no repositório.
 
+**`createTasks`** grava várias tarefas de uma vez, como `createExpenses` faz com os gastos: monta e confere
+**todas** antes de gravar qualquer uma, e se uma não vale, nenhuma é gravada. É por ela que o Confirmar do
+chat grava as tarefas. A IA não a pede (fica fora do catálogo).
+
 ## Catálogo
 
 O catálogo descreve cada action **para quem vai pedi-la**, no caso a IA. Os tipos do mapa somem quando o app
@@ -96,14 +100,21 @@ descrição, se é obrigatório e, nas escolhas, as opções: uma lista fixa ou 
   centavos, acha o `envelopeId` e gera o `id`.
 - **Nem toda action entra.** `createExpenses` é como o app grava os gastos confirmados, e a IA não a pede.
 - O teste do catálogo confere se tudo o que ele oferece tem executor.
-- **O título da tarefa não é um dado da IA:** é o próprio texto do pedido. No prazo, a IA só copia o
-  trecho (`dueText`), como "amanhã", e quem calcula a data é o app. Valor e sentido (`amount`, `direction`)
-  são opcionais; o ciclo ou o backlog ainda será decidido quando o chat criar tarefas.
+- **O título da tarefa não é um dado da IA:** é o próprio texto do pedido. No prazo, a IA diz só números:
+  quantos dias a partir de hoje (`days`: 0 é hoje, 1 é amanhã, -1 é ontem) e a hora (`time`, `HH:MM` em
+  24 horas). Quem calcula a data e decide o lugar é o app (`DueMoment`): dentro do ciclo atual, a tarefa vai
+  para o ciclo; sem prazo ou fora dele, para o backlog. Valor e sentido (`amount`, `direction`) são
+  opcionais. A IA não devolve o lugar.
 
-Hoje o catálogo tem o gasto e a tarefa, e **a IA ainda não o usa**: o chat segue com as instruções e o
-formato escritos à mão em `infra/`.
+Hoje o catálogo tem o gasto e a tarefa. **O chat já entende o rascunho da tarefa** (`createTask` em
+`infra/plan-drafter.ts`, com `days`, `time`, valor e sentido), monta o cartão e grava por `createTasks`. Mas **a
+IA ainda não gera a partir do catálogo**: as instruções e o formato do modelo treinado continuam escritos à mão
+em `infra/` e só falam de gasto, até o próximo treino. Quem produz tarefas hoje é o motor de regras
+(frases com "preciso", "tenho que" e "tenho de").
 
 ## Ainda não existe
 
 Emissor de eventos, ligação do catálogo com a IA (os nomes terão de ser únicos entre os grupos) e gravação de
-várias actions em modo tudo ou nada.
+várias actions **de grupos diferentes** em modo tudo ou nada. No Confirmar do chat, gastos e tarefas são
+conferidos por inteiro antes de gravar, mas são duas gravações: só uma falha de banco no meio deixaria um grupo
+gravado sem o outro.
