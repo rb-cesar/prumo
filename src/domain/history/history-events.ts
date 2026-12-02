@@ -6,8 +6,8 @@ export type HistoryEvent =
   | { source: "task"; date: string; task: Task };
 
 /**
- * Lançamentos e pendências concluídas na mesma linha do tempo, do mais novo para o mais antigo
- * (BR-H05). A pendência que gerou um lançamento aparece só pelo lançamento. Imutável.
+ * Lançamentos e tarefas concluídas na mesma linha do tempo, do mais novo para o mais antigo
+ * (BR-H05). A tarefa que gerou um lançamento aparece só pelo lançamento. Imutável.
  */
 export class HistoryEvents {
   private readonly eventsNewestFirst: HistoryEvent[];

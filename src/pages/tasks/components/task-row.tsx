@@ -5,7 +5,7 @@ type TaskRowProps = {
   row: TaskRowView;
   onToggle: (taskId: string) => void;
   onOpen: (taskId: string) => void;
-  /** Só no backlog: leva a pendência ao ciclo. */
+  /** Só no backlog: leva a tarefa ao ciclo. */
   onPull?: ((taskId: string) => void) | undefined;
 };
 

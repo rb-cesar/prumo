@@ -43,7 +43,7 @@ describe("Transaction: criação (BR-F03)", () => {
     expect(build).toThrow(new FinanceRuleViolation("goal-only-for-saving"));
   });
 
-  it("guarda de qual pendência o lançamento veio", () => {
+  it("guarda de qual tarefa o lançamento veio", () => {
     const transaction = Transaction.create({ ...buyGroceries, taskId: "task-1" });
 
     expect(transaction.taskId).toBe("task-1");

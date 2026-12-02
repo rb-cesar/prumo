@@ -107,7 +107,7 @@ export function TodayPage() {
               </div>
               <div>
                 <div className="goal-line">
-                  <span>Pendências concluídas</span>
+                  <span>Tarefas concluídas</span>
                   <strong>{state.cycle.donePercentText}%</strong>
                 </div>
                 <span className="bar mt-1.5 block">

@@ -149,14 +149,14 @@ export function useTodayPage({
   return {
     state,
     today,
-    /** A pergunta "lançar no financeiro?" quando se conclui uma pendência com valor. */
+    /** A pergunta "lançar no financeiro?" quando se conclui uma tarefa com valor. */
     completion: {
       pending: completeTask.pending,
       choose: completeTask.confirm,
       cancel: completeTask.cancel,
     },
     actions: {
-      /** Tocar no círculo conclui; se a pendência tem valor, a pergunta de lançar abre antes. */
+      /** Tocar no círculo conclui; se a tarefa tem valor, a pergunta de lançar abre antes. */
       completeTask(taskId: string): void {
         const task = settledTasks.find((candidate) => candidate.id === taskId);
         if (task !== undefined) void completeTask.changeStage(task, "done");

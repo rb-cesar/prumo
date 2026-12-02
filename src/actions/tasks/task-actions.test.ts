@@ -15,7 +15,7 @@ const payElectricity: CreateTask["parameters"] = {
   money: null,
 };
 
-/** A action de verdade, com as pendências em memória e o dia fixo. */
+/** A action de verdade, com as tarefas em memória e o dia fixo. */
 function setUp(tasks: TasksRepository = createFakeTasksRepository()) {
   const actions = new TaskActions({ tasks, clock: createFixedClock(today) });
   const savedRecords = async () => (await tasks.list()).map((task) => task.toRecord());
@@ -23,7 +23,7 @@ function setUp(tasks: TasksRepository = createFakeTasksRepository()) {
 }
 
 describe("createTask", () => {
-  it("grava a pendência no ciclo de hoje e devolve o id dela", async () => {
+  it("grava a tarefa no ciclo de hoje e devolve o id dela", async () => {
     const { actions, savedRecords } = setUp();
 
     const result = await actions.run("createTask", payElectricity);
@@ -43,7 +43,7 @@ describe("createTask", () => {
     ]);
   });
 
-  it("no backlog, a pendência fica sem ciclo", async () => {
+  it("no backlog, a tarefa fica sem ciclo", async () => {
     const { actions, savedRecords } = setUp();
 
     await actions.run("createTask", { ...payElectricity, placement: "backlog" });
@@ -63,7 +63,7 @@ describe("createTask", () => {
   it.each([
     ["a pagar", "expense"],
     ["a receber", "income"],
-  ] as const)("grava a pendência com valor %s", async (_name, direction) => {
+  ] as const)("grava a tarefa com valor %s", async (_name, direction) => {
     const { actions, savedRecords } = setUp();
     const money = { amountInCents: 12000, direction, envelopeId: null };
 
@@ -85,7 +85,7 @@ describe("createTask", () => {
       { money: { amountInCents: 100, direction: "income", envelopeId: "groceries" } },
       "envelope-only-for-expense",
     ],
-  ] as const)("recusa a pendência %s e não grava nada", async (_name, change, reason) => {
+  ] as const)("recusa a tarefa %s e não grava nada", async (_name, change, reason) => {
     const { actions, savedRecords } = setUp();
 
     const result = await actions.run("createTask", { ...payElectricity, ...change });
@@ -94,7 +94,7 @@ describe("createTask", () => {
     expect(await savedRecords()).toEqual([]);
   });
 
-  it("o mesmo pedido repetido deixa uma pendência só", async () => {
+  it("o mesmo pedido repetido deixa uma tarefa só", async () => {
     const { actions, savedRecords } = setUp();
 
     await actions.run("createTask", payElectricity);
@@ -115,7 +115,7 @@ describe("createTask", () => {
   });
 });
 
-describe("grupo de pendências", () => {
+describe("grupo de tarefas", () => {
   it("tem um executor cadastrado para cada action do grupo", () => {
     const { actions } = setUp();
 

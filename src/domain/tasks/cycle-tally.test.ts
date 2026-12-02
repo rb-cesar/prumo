@@ -7,7 +7,7 @@ const cycle = Cycle.containing("2026-11-13");
 const previousCycle = Cycle.containing("2026-11-06");
 
 describe("CycleTally", () => {
-  it("conta as pendências do ciclo e, entre elas, as concluídas", () => {
+  it("conta as tarefas do ciclo e, entre elas, as concluídas", () => {
     const tasks = [
       Task.create({ id: "a", title: "aberta", cycle }),
       Task.create({ id: "b", title: "feita", cycle }).moveToStage("done", "2026-11-12"),

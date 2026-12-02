@@ -4,7 +4,7 @@ import type { CyclesRepository } from "../../repositories/cycles";
 import type { TasksRepository } from "../../repositories/tasks";
 
 /**
- * BR-T08 e BR-H08: lê as pendências, anota quantas cada ciclo que acabou tinha e devolve ao
+ * BR-T08 e BR-H08: lê as tarefas, anota quantas cada ciclo que acabou tinha e devolve ao
  * backlog, gravando, o que sobrou deles. Idempotente: pode rodar em qualquer tela, quantas
  * vezes for, que o resultado é o mesmo.
  */

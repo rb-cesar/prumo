@@ -28,7 +28,7 @@ const adapters: Array<[string, () => Promise<TasksRepository>]> = [
 ];
 
 describe.each(adapters)("TasksRepository (%s)", (_name, createAdapter) => {
-  it("devolve a pendência que foi gravada, igual", async () => {
+  it("devolve a tarefa que foi gravada, igual", async () => {
     const tasksRepository = await createAdapter();
 
     await tasksRepository.save(payElectricityBill);
@@ -37,7 +37,7 @@ describe.each(adapters)("TasksRepository (%s)", (_name, createAdapter) => {
     expect(stored?.toRecord()).toEqual(payElectricityBill.toRecord());
   });
 
-  it("grava de novo a mesma pendência sem duplicar", async () => {
+  it("grava de novo a mesma tarefa sem duplicar", async () => {
     const tasksRepository = await createAdapter();
     await tasksRepository.save(payElectricityBill);
 
@@ -47,7 +47,7 @@ describe.each(adapters)("TasksRepository (%s)", (_name, createAdapter) => {
     expect(stored.map((task) => task.stage)).toEqual(["done"]);
   });
 
-  it("não lista a pendência removida", async () => {
+  it("não lista a tarefa removida", async () => {
     const tasksRepository = await createAdapter();
     await tasksRepository.save(payElectricityBill);
 
@@ -56,7 +56,7 @@ describe.each(adapters)("TasksRepository (%s)", (_name, createAdapter) => {
     expect(await tasksRepository.list()).toEqual([]);
   });
 
-  it("guarda pendência sem valor, sem prazo e no backlog", async () => {
+  it("guarda tarefa sem valor, sem prazo e no backlog", async () => {
     const tasksRepository = await createAdapter();
     const plain = Task.create({ id: "task-2", title: "Cancelar o streaming" });
 
@@ -81,7 +81,7 @@ describe("TasksRepository (SQLite em memória): o que só o banco faz", () => {
     expect(rows[0]?.deleted_at).not.toBeNull();
   });
 
-  it("registra quando a pendência foi gravada", async () => {
+  it("registra quando a tarefa foi gravada", async () => {
     const database = await createTestDatabase();
     const tasksRepository = createSqliteTasksRepository(database, clock);
 

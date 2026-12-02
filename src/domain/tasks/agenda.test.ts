@@ -11,7 +11,7 @@ function taskDueOn(
   dueDate: string | null,
   extra: Partial<Parameters<typeof Task.create>[0]> = {},
 ) {
-  return Task.create({ id, title: `Pendência ${id}`, dueDate, cycle: currentCycle, ...extra });
+  return Task.create({ id, title: `Tarefa ${id}`, dueDate, cycle: currentCycle, ...extra });
 }
 
 function agendaOf(...tasks: Task[]) {
@@ -30,13 +30,13 @@ describe("Agenda: para hoje", () => {
     expect(ids).toEqual(["overdue", "today", "doing"]);
   });
 
-  it("não mostra pendência concluída, mesmo vencida", () => {
+  it("não mostra tarefa concluída, mesmo vencida", () => {
     const done = taskDueOn("done", "2026-11-10").moveToStage("done", today);
 
     expect(agendaOf(done).focusTasks).toEqual([]);
   });
 
-  it("não mostra pendência sem prazo que não está em Fazendo", () => {
+  it("não mostra tarefa sem prazo que não está em Fazendo", () => {
     expect(agendaOf(taskDueOn("none", null)).focusTasks).toEqual([]);
   });
 });

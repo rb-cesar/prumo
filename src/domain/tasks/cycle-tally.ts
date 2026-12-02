@@ -1,7 +1,7 @@
 import type { Cycle } from "./cycle";
 import type { Task } from "./task";
 
-/** Quantas pendências estão num ciclo e quantas delas foram concluídas. Imutável. */
+/** Quantas tarefas estão num ciclo e quantas delas foram concluídas. Imutável. */
 export class CycleTally {
   readonly plannedCount: number;
   readonly doneCount: number;

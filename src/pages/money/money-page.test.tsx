@@ -61,14 +61,14 @@ const buyGroceries = Transaction.create({
   envelopeId: "groceries",
 });
 
-describe("MoneyPage: concluir uma pendência a pagar", () => {
+describe("MoneyPage: concluir uma tarefa a pagar", () => {
   const electricityBill = Task.create({
     id: "luz",
     title: "Pagar conta de luz",
     money: { amountInCents: 18740, direction: "expense", envelopeId: "groceries" },
   });
 
-  it("lança o gasto, tira a pendência de 'a pagar' e marca o lançamento como de uma pendência", async () => {
+  it("lança o gasto, tira a tarefa de 'a pagar' e marca o lançamento como de uma tarefa", async () => {
     renderPage({ openingBalanceInCents: 0, tasks: [electricityBill] });
 
     fireEvent.click(await screen.findByRole("button", { name: "Concluir: Pagar conta de luz" }));
@@ -76,7 +76,7 @@ describe("MoneyPage: concluir uma pendência a pagar", () => {
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Lançar e concluir" }),
     );
 
-    expect(await screen.findByText("de uma pendência")).not.toBeNull();
+    expect(await screen.findByText("de uma tarefa")).not.toBeNull();
     expect(screen.getByText("Nada a pagar ou receber")).not.toBeNull();
     expect(screen.getByText("− R$ 187,40")).not.toBeNull();
   });

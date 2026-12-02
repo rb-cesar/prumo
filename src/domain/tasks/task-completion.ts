@@ -17,8 +17,8 @@ export type CompletionContext = {
 };
 
 /**
- * Concluir uma pendência que tem valor: o lançamento que ela gera e o efeito dele (doc de regras de
- * pendências, BR-T03). Só existe para pendência com valor. Imutável.
+ * Concluir uma tarefa que tem valor: o lançamento que ela gera e o efeito dele (doc de regras de
+ * tarefas, BR-T03). Só existe para tarefa com valor. Imutável.
  */
 export class TaskCompletion {
   private readonly task: Task;
@@ -29,7 +29,7 @@ export class TaskCompletion {
     this.money = money;
   }
 
-  /** `null` se a pendência não tem valor: concluir é só mudar a etapa. */
+  /** `null` se a tarefa não tem valor: concluir é só mudar a etapa. */
   static of(task: Task): TaskCompletion | null {
     return task.money === null ? null : new TaskCompletion(task, task.money);
   }
@@ -46,12 +46,12 @@ export class TaskCompletion {
     return this.money.amountInCents;
   }
 
-  /** Só o valor a pagar precisa de envelope, e a pendência pode ainda não ter um. */
+  /** Só o valor a pagar precisa de envelope, e a tarefa pode ainda não ter um. */
   get envelopeIdFromTask(): string | null {
     return this.money.envelopeId;
   }
 
-  /** BR-F03: o lançamento tem a data de hoje e a descrição é o título da pendência. */
+  /** BR-F03: o lançamento tem a data de hoje e a descrição é o título da tarefa. */
   toTransaction(input: { id: string; today: string; envelopeId: string | null }): Transaction {
     return Transaction.create({
       id: input.id,

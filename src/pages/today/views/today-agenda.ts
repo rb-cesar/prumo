@@ -6,7 +6,7 @@ import { TaskChips, type TaskChipView } from "../../../shared/tasks/task-chips";
 
 export type ChipView = TaskChipView;
 
-/** A linha de "Para hoje": a pendência com círculo para concluir. */
+/** A linha de "Para hoje": a tarefa com círculo para concluir. */
 export type FocusRowView = {
   id: string;
   title: string;
@@ -20,7 +20,7 @@ export type UpcomingRowView = {
   id: string;
   title: string;
   dayText: string;
-  /** Com sinal "+" nas entradas; `null` quando a pendência não tem valor. */
+  /** Com sinal "+" nas entradas; `null` quando a tarefa não tem valor. */
   amountText: string | null;
   direction: MoneyDirection | null;
 };

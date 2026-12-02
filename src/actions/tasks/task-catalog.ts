@@ -2,7 +2,7 @@ import type { ActionCatalog } from "../action-catalog";
 import type { TaskActionMap } from "./task-actions";
 
 /**
- * O que a IA pode pedir de pendências. O título não está aqui: é o próprio texto do pedido, que o
+ * O que a IA pode pedir de tarefas. O título não está aqui: é o próprio texto do pedido, que o
  * app já tem. No prazo, a IA só copia o trecho; quem calcula a data é o app.
  */
 export const taskCatalog: ActionCatalog<keyof TaskActionMap> = [

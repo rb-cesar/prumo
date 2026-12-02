@@ -1,4 +1,4 @@
-/** Regra de pendências (doc/business-rules/tasks.md, BR-T01 a BR-T10). Regra pura: sem tela, banco ou relógio. */
+/** Regra de tarefas (doc/business-rules/tasks.md, BR-T01 a BR-T10). Regra pura: sem tela, banco ou relógio. */
 
 import { daysBetween, isValidIsoDate } from "../../shared/iso-date";
 import { Cycle } from "./cycle";
@@ -15,7 +15,7 @@ export type TaskMoney = {
   envelopeId: string | null;
 };
 
-/** O estado completo de uma pendência, sem comportamento: o que a camada de dados grava e lê. */
+/** O estado completo de uma tarefa, sem comportamento: o que a camada de dados grava e lê. */
 export type TaskRecord = {
   id: string;
   title: string;
@@ -73,7 +73,7 @@ function validatedSnapshot(snapshot: TaskRecord): TaskRecord {
 
 const PRIORITY_RANK: Record<TaskPriority, number> = { high: 0, medium: 1, low: 2 };
 
-/** Pendência imutável: cada mudança devolve outra instância e a original fica como estava. */
+/** Tarefa imutável: cada mudança devolve outra instância e a original fica como estava. */
 export class Task {
   private readonly snapshot: TaskRecord;
 
@@ -95,7 +95,7 @@ export class Task {
     });
   }
 
-  /** Para a camada de dados reconstruir uma pendência gravada. */
+  /** Para a camada de dados reconstruir uma tarefa gravada. */
   static fromRecord(snapshot: TaskRecord): Task {
     return new Task(snapshot);
   }
@@ -151,12 +151,12 @@ export class Task {
     return new Task({ ...this.snapshot, stage, doneDate: stage === "done" ? today : null });
   }
 
-  /** BR-T03: tocar no círculo conclui uma pendência aberta e reabre uma feita em A fazer. */
+  /** BR-T03: tocar no círculo conclui uma tarefa aberta e reabre uma feita em A fazer. */
   toggleDone(today: string): Task {
     return this.moveToStage(this.snapshot.stage === "done" ? "todo" : "done", today);
   }
 
-  /** BR-T07: "Puxar" leva a pendência ao ciclo. */
+  /** BR-T07: "Puxar" leva a tarefa ao ciclo. */
   pullToCycle(cycle: Cycle): Task {
     return new Task({ ...this.snapshot, cycleStart: cycle.start });
   }

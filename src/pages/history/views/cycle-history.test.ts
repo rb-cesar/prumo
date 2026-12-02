@@ -99,7 +99,7 @@ describe("CycleHistory: lista de ciclos (BR-H03)", () => {
     });
   });
 
-  it("não mostra ciclo fechado com fechamento desconhecido ou sem pendências planejadas", () => {
+  it("não mostra ciclo fechado com fechamento desconhecido ou sem tarefas planejadas", () => {
     const history = historyOf({
       closings: [
         { cycleStart: week1.start, plannedCount: null },
@@ -178,7 +178,7 @@ describe("CycleHistory: insights (BR-H04)", () => {
     expect(history.insights()[0]).toEqual({
       tone: "steel",
       title: "Você concluiu 75% do que planejou",
-      text: "Nos últimos 3 ciclos. Seu melhor ciclo fechou 6 pendências; planejar bem mais que isso costuma não fechar.",
+      text: "Nos últimos 3 ciclos. Seu melhor ciclo fechou 6 tarefas; planejar bem mais que isso costuma não fechar.",
     });
   });
 

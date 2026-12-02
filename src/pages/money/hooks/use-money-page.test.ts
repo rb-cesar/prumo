@@ -108,7 +108,7 @@ describe("useMoneyPage: os quatro estados", () => {
     });
   });
 
-  it("mostra lançamentos, totais, saldo e pendências a pagar", async () => {
+  it("mostra lançamentos, totais, saldo e tarefas a pagar", async () => {
     const payInternet = Task.create({
       id: "bill",
       title: "Pagar a internet",

@@ -94,7 +94,7 @@ describe("TodayPage", () => {
     expect(screen.getByText("1 de 1")).not.toBeNull();
   });
 
-  it("concluir uma pendência com valor pergunta e, se lançar, o gasto entra no financeiro", async () => {
+  it("concluir uma tarefa com valor pergunta e, se lançar, o gasto entra no financeiro", async () => {
     const transactions = renderPage([
       taskDueToday({ amountInCents: 18740, direction: "expense", envelopeId: "groceries" }),
     ]);

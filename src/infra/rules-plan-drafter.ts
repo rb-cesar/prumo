@@ -18,7 +18,7 @@ function plain(text: string): string {
 const SPENDING_VERB =
   /\b(acabei de (?:pagar|comprar|gastar|almocar|jantar|abastecer)|paguei|gastei|comprei|almocei|jantei|lanchei|abasteci|assinei|torrei|peguei|custou|deu)\b/;
 
-/** Entrada, pendência, meta, correção ou pergunta: nada disso o motor provisório faz. */
+/** Entrada, tarefa, meta, correção ou pergunta: nada disso o motor provisório faz. */
 const OTHER_INTENT =
   /\b(recebi|receber|caiu|entrou|vendi|me pagou|me deve|preciso|tenho que|tenho de|lembr\w+|vence|vou|guard\w+|meta|juntar|apag\w+|exclu\w+|quanto|na verdade|corrig\w+|tira|muda|troca)\b/;
 

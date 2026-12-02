@@ -18,7 +18,7 @@ function CycleRow({ row }: { row: CycleRowView }) {
       <div className="cycle-bars">
         <div>
           <div className="cycle-bar-label">
-            <span>Pendências</span>
+            <span>Tarefas</span>
             <strong className="numeric">{row.doneText}</strong>
           </div>
           <span className="bar block" data-tone={row.isAllDone ? "pos" : undefined}>

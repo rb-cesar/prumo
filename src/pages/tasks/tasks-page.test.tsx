@@ -61,7 +61,7 @@ function paidTask(envelopeId: string | null) {
 }
 
 describe("TasksPage", () => {
-  it("mostra as pendências do ciclo e o intervalo do ciclo", async () => {
+  it("mostra as tarefas do ciclo e o intervalo do ciclo", async () => {
     renderPage([
       Task.create({ id: "a", title: "Pagar conta de luz", cycle: Cycle.containing(today) }),
     ]);
@@ -76,7 +76,7 @@ describe("TasksPage", () => {
     expect(await screen.findByText("Nada a fazer neste filtro")).not.toBeNull();
   });
 
-  it("conclui uma pendência ao tocar no círculo", async () => {
+  it("conclui uma tarefa ao tocar no círculo", async () => {
     renderPage([
       Task.create({ id: "a", title: "Pagar conta de luz", cycle: Cycle.containing(today) }),
     ]);
@@ -88,7 +88,7 @@ describe("TasksPage", () => {
     );
   });
 
-  it("concluir uma pendência com valor pergunta e, se lançar, cria o gasto no envelope", async () => {
+  it("concluir uma tarefa com valor pergunta e, se lançar, cria o gasto no envelope", async () => {
     const { transactions } = renderPage([paidTask("groceries")]);
 
     fireEvent.click(await screen.findByRole("button", { name: "Concluir: Fazer a feira" }));
@@ -123,7 +123,7 @@ describe("TasksPage", () => {
     expect(await transactions.listTransactions()).toEqual([]);
   });
 
-  it("deixa escolher o envelope quando a pendência a pagar ainda não tem um", async () => {
+  it("deixa escolher o envelope quando a tarefa a pagar ainda não tem um", async () => {
     const { transactions } = renderPage([paidTask(null)]);
 
     fireEvent.click(await screen.findByRole("button", { name: "Concluir: Fazer a feira" }));
@@ -161,7 +161,7 @@ describe("TasksPage", () => {
     });
   });
 
-  it("reabrir a pendência remove o lançamento que ela gerou", async () => {
+  it("reabrir a tarefa remove o lançamento que ela gerou", async () => {
     const { transactions } = renderPage([paidTask("groceries")]);
     fireEvent.click(await screen.findByRole("button", { name: "Concluir: Fazer a feira" }));
     fireEvent.click(
@@ -177,7 +177,7 @@ describe("TasksPage", () => {
     );
   });
 
-  it("cria uma pendência pela folha Adicionar", async () => {
+  it("cria uma tarefa pela folha Adicionar", async () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Adicionar" }));
 
@@ -198,7 +198,7 @@ describe("TasksPage", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Escreva o que precisa ser feito.");
   });
 
-  it("puxa uma pendência do backlog para o ciclo", async () => {
+  it("puxa uma tarefa do backlog para o ciclo", async () => {
     renderPage([Task.create({ id: "a", title: "Renovar o passaporte" })]);
     fireEvent.click(await screen.findByRole("tab", { name: /Backlog/ }));
 

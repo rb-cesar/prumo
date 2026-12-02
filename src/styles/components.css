@@ -404,7 +404,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Linha de pendência */
+/* Linha de tarefa */
 .list > * + * {
   border-top: 1px solid var(--line);
 }

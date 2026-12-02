@@ -16,7 +16,7 @@ export type CompleteTaskDeps = {
   generateId: IdGenerator;
 };
 
-/** A pergunta aberta: "lançar no financeiro?". Guarda a pendência e o que a folha precisa mostrar. */
+/** A pergunta aberta: "lançar no financeiro?". Guarda a tarefa e o que a folha precisa mostrar. */
 export type PendingCompletion = {
   task: Task;
   completion: TaskCompletion;
@@ -40,9 +40,9 @@ function contextOf(snapshot: FinanceSnapshot): CompletionContext {
 }
 
 /**
- * Mudar a etapa de uma pendência de qualquer tela. Concluir uma pendência com valor pergunta se
+ * Mudar a etapa de uma tarefa de qualquer tela. Concluir uma tarefa com valor pergunta se
  * lança no financeiro; reabrir uma concluída remove o lançamento que ela gerou. Ao terminar,
- * atualiza as consultas das pendências e do financeiro, então uma tela atualiza a outra.
+ * atualiza as consultas das tarefas e do financeiro, então uma tela atualiza a outra.
  */
 export function useCompleteTask({ tasks, transactions, clock, generateId }: CompleteTaskDeps) {
   const queryClient = useQueryClient();
@@ -73,7 +73,7 @@ export function useCompleteTask({ tasks, transactions, clock, generateId }: Comp
       ]),
   });
 
-  /** Concluir uma pendência com valor abre a pergunta; qualquer outra mudança vale na hora. */
+  /** Concluir uma tarefa com valor abre a pergunta; qualquer outra mudança vale na hora. */
   async function changeStage(task: Task, stage: TaskStage): Promise<void> {
     const isCompleting = stage === "done" && task.stage !== "done";
     const completion = TaskCompletion.of(task);

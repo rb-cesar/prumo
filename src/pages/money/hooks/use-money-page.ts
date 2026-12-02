@@ -151,7 +151,7 @@ export function useMoneyPage({
     today,
     envelopeOptions,
     findTransactionRow,
-    /** A pergunta "lançar no financeiro?" quando se conclui uma pendência com valor. */
+    /** A pergunta "lançar no financeiro?" quando se conclui uma tarefa com valor. */
     completion: {
       pending: completeTask.pending,
       choose: completeTask.confirm,
@@ -194,7 +194,7 @@ export function useMoneyPage({
         }
       },
       removeTransaction: (transactionId: string) => removeTransaction.mutate(transactionId),
-      /** BR-F10: tocar no círculo de uma pendência a pagar ou a receber pergunta se lança. */
+      /** BR-F10: tocar no círculo de uma tarefa a pagar ou a receber pergunta se lança. */
       completePayable(taskId: string): void {
         const task = tasksQuery.data?.find((candidate) => candidate.id === taskId);
         if (task !== undefined) void completeTask.changeStage(task, "done");

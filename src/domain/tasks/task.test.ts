@@ -62,7 +62,7 @@ describe("Task: criar", () => {
 });
 
 describe("Task: etapas", () => {
-  it("conclui uma pendência aberta e guarda o dia", () => {
+  it("conclui uma tarefa aberta e guarda o dia", () => {
     const done = makeTask().toggleDone(today);
 
     expect([done.stage, done.doneDate]).toEqual(["done", today]);
@@ -83,7 +83,7 @@ describe("Task: etapas", () => {
     expect([doing.stage, backToTodo.stage]).toEqual(["doing", "todo"]);
   });
 
-  it("não deixa uma pendência do backlog ficar em Fazendo", () => {
+  it("não deixa uma tarefa do backlog ficar em Fazendo", () => {
     expect(reasonOf(() => makeTask().moveToStage("doing", today))).toBe("doing-only-in-cycle");
   });
 
@@ -150,7 +150,7 @@ describe("sortTasksForList", () => {
 });
 
 describe("Task: ciclo e backlog", () => {
-  it("puxa uma pendência do backlog para o ciclo", () => {
+  it("puxa uma tarefa do backlog para o ciclo", () => {
     const pulled = makeTask().pullToCycle(currentCycle);
 
     expect(pulled.cycle?.start).toBe(currentCycle.start);
@@ -164,7 +164,7 @@ describe("Task: ciclo e backlog", () => {
     expect([back.isInBacklog, back.stage]).toEqual([true, "todo"]);
   });
 
-  it("não move uma pendência feita para o backlog", () => {
+  it("não move uma tarefa feita para o backlog", () => {
     const done = makeTask({ cycle: currentCycle }).toggleDone(today);
 
     expect(reasonOf(() => done.moveToBacklog())).toBe("done-task-stays-in-cycle");
@@ -205,7 +205,7 @@ describe("Task: ciclo e backlog", () => {
 });
 
 describe("Task: registro", () => {
-  it("reconstrói a mesma pendência que foi gravada", () => {
+  it("reconstrói a mesma tarefa que foi gravada", () => {
     const original = makeTask({
       cycle: currentCycle,
       dueDate: today,

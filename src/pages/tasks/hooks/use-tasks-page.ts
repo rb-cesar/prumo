@@ -39,7 +39,7 @@ export type TasksScreenState =
       rows: TaskRowView[];
     };
 
-/** O que a pessoa preenche ao adicionar uma pendência. */
+/** O que a pessoa preenche ao adicionar uma tarefa. */
 export type NewTaskForm = {
   title: string;
   dueDate: string;
@@ -141,7 +141,7 @@ export function useTasksPage({
     state,
     today,
     taskById,
-    /** A pergunta "lançar no financeiro?" quando se conclui uma pendência com valor. */
+    /** A pergunta "lançar no financeiro?" quando se conclui uma tarefa com valor. */
     completion: {
       pending: completeTask.pending,
       choose: completeTask.confirm,
@@ -158,7 +158,7 @@ export function useTasksPage({
       async create(form: NewTaskForm): Promise<CreateTaskResult> {
         const wantsMoney = form.amountText.trim() !== "";
         const typedInCents = Money.parse(form.amountText)?.cents ?? 0;
-        // Pendência com valor é sempre maior que zero.
+        // Tarefa com valor é sempre maior que zero.
         const amountInCents = wantsMoney && typedInCents > 0 ? typedInCents : null;
         if (wantsMoney && amountInCents === null)
           return { ok: false, reason: "amount-not-a-number" };

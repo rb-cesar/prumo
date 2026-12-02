@@ -24,7 +24,7 @@ function describeFailure(reason: Extract<CreateTaskResult, { ok: false }>["reaso
     return "O valor não parece certo. Use um formato como 120,50.";
   }
   if (reason === "invalid-date") return "A data não parece certa.";
-  return "Não foi possível salvar a pendência.";
+  return "Não foi possível salvar a tarefa.";
 }
 
 export function AddTaskSheet({ cycleLabel, onCreate, onClose }: AddTaskSheetProps) {
@@ -43,7 +43,7 @@ export function AddTaskSheet({ cycleLabel, onCreate, onClose }: AddTaskSheetProp
   }
 
   return (
-    <BottomSheet title="Nova pendência" onClose={onClose}>
+    <BottomSheet title="Nova tarefa" onClose={onClose}>
       <div className="field">
         <label className="field-label" htmlFor="new-task-title">
           O que precisa ser feito?
@@ -121,7 +121,7 @@ export function AddTaskSheet({ cycleLabel, onCreate, onClose }: AddTaskSheetProp
         <span className="field-label">Entra em</span>
         <Segmented
           kind="choice"
-          label="Onde a pendência entra"
+          label="Onde a tarefa entra"
           value={form.placement}
           onChange={(value) => change("placement", value)}
           options={[

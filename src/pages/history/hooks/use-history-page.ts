@@ -51,7 +51,7 @@ export function useHistoryPage({
   const today = clock.today();
 
   const financeQuery = useQuery(financeSnapshotQuery(transactionsRepository));
-  // As pendências vêm já acertadas (BR-T08), e só depois se leem os fechamentos (BR-H08), que a
+  // As tarefas vêm já acertadas (BR-T08), e só depois se leem os fechamentos (BR-H08), que a
   // própria leitura anota.
   const cyclesQuery = useQuery({
     queryKey: tasksKeys.forHistory,

@@ -22,8 +22,8 @@ actions/
     finance-actions.ts    FinanceActions: mapa de tipos, executores e cadastro, com o teste ao lado
     finance-catalog.ts    o que a IA pode pedir de finanças, com o teste ao lado
   tasks/
-    task-actions.ts       TaskActions: o grupo de pendências, com o teste ao lado
-    task-catalog.ts       o que a IA pode pedir de pendências, com o teste ao lado
+    task-actions.ts       TaskActions: o grupo de tarefas, com o teste ao lado
+    task-catalog.ts       o que a IA pode pedir de tarefas, com o teste ao lado
 ```
 
 ## O caminho de um pedido
@@ -70,17 +70,17 @@ pede). O **id vem de quem pede**: repetir o pedido grava o mesmo registro, o que
 dobro no Confirmar do chat. Recusa envelope que não existe, regra nova (na tela é uma lista; a IA pode
 errar). A **receita** ainda é criada no hook da tela de Finanças.
 
-## Pendências: `createTask`
+## Tarefas: `createTask`
 
-Cria uma pendência, pelas regras da classe `Task` (sem prioridade informada, usa a média). Recebe o título, o
+Cria uma tarefa, pelas regras da classe `Task` (sem prioridade informada, usa a média). Recebe o título, o
 prazo ou `null`, o dinheiro ou `null` (valor **em centavos**, a pagar ou a receber) e o lugar: `cycle` ou
 `backlog`. **Qual é o ciclo atual** quem descobre é a action, pelo relógio. O **id vem de quem pede**, como no
 gasto.
 
 A action devolve como recusa o que a `Task` recusa, como título vazio ou prazo que não existe. Ela **ainda não
-confere se o envelope informado existe**, como o gasto faz: hoje a tela sempre envia a pendência sem envelope.
+confere se o envelope informado existe**, como o gasto faz: hoje a tela sempre envia a tarefa sem envelope.
 
-A tela de Pendências cria por ela e continua lendo o texto do valor. **Concluir, mover e excluir** ainda
+A tela de Tarefas cria por ela e continua lendo o texto do valor. **Concluir, mover e excluir** ainda
 gravam direto no repositório.
 
 ## Catálogo
@@ -95,11 +95,11 @@ descrição, se é obrigatório e, nas escolhas, as opções: uma lista fixa ou 
   centavos, acha o `envelopeId` e gera o `id`.
 - **Nem toda action entra.** `createExpenses` é como o app grava os gastos confirmados, e a IA não a pede.
 - O teste do catálogo confere se tudo o que ele oferece tem executor.
-- **O título da pendência não é um dado da IA:** é o próprio texto do pedido. No prazo, a IA só copia o
+- **O título da tarefa não é um dado da IA:** é o próprio texto do pedido. No prazo, a IA só copia o
   trecho (`dueText`), como "amanhã", e quem calcula a data é o app. Valor e sentido (`amount`, `direction`)
-  são opcionais; o ciclo ou o backlog ainda será decidido quando o chat criar pendências.
+  são opcionais; o ciclo ou o backlog ainda será decidido quando o chat criar tarefas.
 
-Hoje o catálogo tem o gasto e a pendência, e **a IA ainda não o usa**: o chat segue com as instruções e o
+Hoje o catálogo tem o gasto e a tarefa, e **a IA ainda não o usa**: o chat segue com as instruções e o
 formato escritos à mão em `infra/`.
 
 ## Ainda não existe

@@ -1,7 +1,7 @@
 import type { TaskList } from "../../../domain/tasks/task-list";
 import { TaskDisplay, type TaskRowView } from "./task-display";
 
-/** As linhas de uma lista de pendências, na ordem em que a lista está. */
+/** As linhas de uma lista de tarefas, na ordem em que a lista está. */
 export class TaskRows {
   private readonly list: TaskList;
 

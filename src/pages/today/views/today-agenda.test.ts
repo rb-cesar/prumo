@@ -11,7 +11,7 @@ function taskDueOn(
   dueDate: string | null,
   extra: Partial<Parameters<typeof Task.create>[0]> = {},
 ) {
-  return Task.create({ id, title: `Pendência ${id}`, dueDate, cycle: currentCycle, ...extra });
+  return Task.create({ id, title: `Tarefa ${id}`, dueDate, cycle: currentCycle, ...extra });
 }
 
 function agendaOf(...tasks: Task[]) {
@@ -28,7 +28,7 @@ describe("TodayAgenda: linhas de para hoje", () => {
     expect(agendaOf(overdueBill).toFocusRowViews()).toEqual([
       {
         id: "bill",
-        title: "Pendência bill",
+        title: "Tarefa bill",
         stage: "todo",
         chips: [
           { text: "Atrasada 2 dias", tone: "neg" },
@@ -56,14 +56,14 @@ describe("TodayAgenda: linhas dos próximos 7 dias", () => {
     expect(agendaOf(salary, noMoney).toUpcomingRowViews()).toEqual([
       {
         id: "salary",
-        title: "Pendência salary",
+        title: "Tarefa salary",
         dayText: "Amanhã",
         amountText: "+R$ 6.200,00",
         direction: "income",
       },
       {
         id: "plain",
-        title: "Pendência plain",
+        title: "Tarefa plain",
         dayText: "dom, 15 nov",
         amountText: null,
         direction: null,

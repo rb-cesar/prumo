@@ -88,7 +88,7 @@ export function TaskDetailSheet({
           type="button"
           onClick={() => setIsConfirmingRemoval(true)}
         >
-          Excluir pendência
+          Excluir tarefa
         </button>
       )}
     </BottomSheet>

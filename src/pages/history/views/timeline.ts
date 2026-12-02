@@ -9,11 +9,11 @@ export type TimelineRowView = {
   id: string;
   kind: TransactionKind | "task";
   title: string;
-  /** O envelope, "Receita", "Aporte em meta" ou "Pendência concluída". */
+  /** O envelope, "Receita", "Aporte em meta" ou "Tarefa concluída". */
   detail: string;
-  /** "− R$ 38,40"; `null` para a pendência concluída sem valor lançado. */
+  /** "− R$ 38,40"; `null` para a tarefa concluída sem valor lançado. */
   signedAmountText: string | null;
-  /** O lançamento veio de uma pendência concluída. */
+  /** O lançamento veio de uma tarefa concluída. */
   isFromTask: boolean;
 };
 
@@ -64,7 +64,7 @@ export class Timeline {
         id: event.task.id,
         kind: "task",
         title: event.task.title,
-        detail: "Pendência concluída",
+        detail: "Tarefa concluída",
         signedAmountText: null,
         isFromTask: false,
       };
