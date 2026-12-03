@@ -81,8 +81,14 @@ A action devolve como recusa o que a `Task` recusa, como título vazio, prazo qu
 ou horário sem prazo. Ela **ainda não confere se o envelope informado existe**, como o gasto faz: hoje a tela
 sempre envia a tarefa sem envelope.
 
-A tela de Tarefas cria por ela e continua lendo o texto do valor. **Concluir, mover e excluir** ainda
-gravam direto no repositório.
+A tela de Tarefas cria por ela e continua lendo o texto do valor. **Puxar para o ciclo, mover para o
+backlog e excluir** ainda gravam direto no repositório.
+
+**`changeTaskStage`** muda a etapa de uma tarefa gravada. Reabrir uma concluída **remove o lançamento** que
+ela gerou. Concluir uma com valor lança no financeiro **só quando quem pede manda** (`posting`, com o id do
+lançamento e o envelope); a pergunta à pessoa é da tela. A tarefa e o lançamento são conferidos antes de
+qualquer gravação. Recusa tarefa que não existe (`task-not-found`) e o que a `Task` ou o `Transaction`
+recusam. A IA não a pede (fica fora do catálogo).
 
 **`createTasks`** grava várias tarefas de uma vez, como `createExpenses` faz com os gastos: monta e confere
 **todas** antes de gravar qualquer uma, e se uma não vale, nenhuma é gravada. É por ela que o Confirmar do

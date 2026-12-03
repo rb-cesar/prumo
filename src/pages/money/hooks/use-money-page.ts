@@ -77,9 +77,8 @@ export function useMoneyPage({
 }: MoneyPageDeps) {
   const queryClient = useQueryClient();
   const completeTask = useCompleteTask({
-    tasks: tasksRepository,
+    actions: appActions,
     transactions: transactionsRepository,
-    clock,
     generateId,
   });
   const [envelopeFilterId, setEnvelopeFilterId] = useState<string | null>(null);

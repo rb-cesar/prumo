@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { Task } from "../../domain/tasks/task";
 import { createFixedClock } from "../../infra/clock";
 import { createFakeTasksRepository, type TasksRepository } from "../../repositories/tasks";
+import { createFakeTransactionsRepository } from "../../repositories/transactions";
 import { type CreateTask, TaskActions, taskActionNames } from "./task-actions";
 
 /** Uma sexta-feira; o ciclo dela começa no domingo, dia 8. */
@@ -17,9 +19,12 @@ const payElectricity: CreateTask["parameters"] = {
 
 /** A action de verdade, com as tarefas em memória e o dia fixo. */
 function setUp(tasks: TasksRepository = createFakeTasksRepository()) {
-  const actions = new TaskActions({ tasks, clock: createFixedClock(today) });
+  const transactions = createFakeTransactionsRepository();
+  const actions = new TaskActions({ tasks, transactions, clock: createFixedClock(today) });
   const savedRecords = async () => (await tasks.list()).map((task) => task.toRecord());
-  return { actions, savedRecords };
+  const savedTransactions = async () =>
+    (await transactions.listTransactions()).map((transaction) => transaction.toRecord());
+  return { actions, savedRecords, savedTransactions };
 }
 
 describe("createTask", () => {
@@ -179,6 +184,73 @@ describe("createTasks", () => {
 
     expect(result).toEqual({ ok: false, reason: "title-required" });
     expect(await savedRecords()).toEqual([]);
+  });
+});
+
+describe("changeTaskStage", () => {
+  const bill = Task.create({
+    id: "bill",
+    title: "Conta de luz",
+    money: { amountInCents: 9000, direction: "expense", envelopeId: null },
+  });
+  const posting = { transactionId: "t1", envelopeId: "home" };
+
+  function withBill(task: Task = bill) {
+    return setUp(createFakeTasksRepository([task]));
+  }
+
+  it("conclui e lança no financeiro quando quem pede manda lançar", async () => {
+    const { actions, savedRecords, savedTransactions } = withBill();
+
+    const result = await actions.run("changeTaskStage", { taskId: "bill", stage: "done", posting });
+
+    expect(result).toEqual({ ok: true, output: { taskId: "bill" } });
+    expect(await savedRecords()).toMatchObject([{ stage: "done", doneDate: today }]);
+    expect(await savedTransactions()).toMatchObject([
+      { id: "t1", amountInCents: 9000, envelopeId: "home", taskId: "bill" },
+    ]);
+  });
+
+  it("conclui sem lançar quando não há o que lançar", async () => {
+    const { actions, savedTransactions } = withBill();
+
+    await actions.run("changeTaskStage", { taskId: "bill", stage: "done", posting: null });
+
+    expect(await savedTransactions()).toEqual([]);
+  });
+
+  it("reabrir remove o lançamento que a tarefa gerou", async () => {
+    const { actions, savedTransactions } = withBill();
+    await actions.run("changeTaskStage", { taskId: "bill", stage: "done", posting });
+
+    await actions.run("changeTaskStage", { taskId: "bill", stage: "todo", posting: null });
+
+    expect(await savedTransactions()).toEqual([]);
+  });
+
+  it("um lançamento que não vale não grava nada", async () => {
+    const { actions, savedRecords, savedTransactions } = withBill();
+
+    const result = await actions.run("changeTaskStage", {
+      taskId: "bill",
+      stage: "done",
+      posting: { transactionId: "t1", envelopeId: null },
+    });
+
+    expect(result).toEqual({ ok: false, reason: "expense-needs-envelope" });
+    expect(await savedRecords()).toMatchObject([{ stage: "todo" }]);
+    expect(await savedTransactions()).toEqual([]);
+  });
+
+  it("recusa o que a tarefa recusa e a tarefa que não existe", async () => {
+    const { actions } = withBill();
+
+    expect(
+      await actions.run("changeTaskStage", { taskId: "bill", stage: "doing", posting: null }),
+    ).toEqual({ ok: false, reason: "doing-only-in-cycle" });
+    expect(
+      await actions.run("changeTaskStage", { taskId: "other", stage: "done", posting: null }),
+    ).toEqual({ ok: false, reason: "task-not-found" });
   });
 });
 
