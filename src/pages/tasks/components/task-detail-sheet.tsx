@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { TaskStage } from "../../../domain/tasks/task";
-import { BottomSheet } from "../../../shared/bottom-sheet";
+import { BottomSheet } from "../../../shared/components/bottom-sheet";
 import type { TaskDetailView } from "../views/task-display";
 import { Segmented } from "./segmented";
 

@@ -13,8 +13,8 @@ import {
 import type { Clock } from "../../../infra/clock";
 import { type GoalsRepository, goalsKeys } from "../../../repositories/goals";
 import { type TransactionsRepository, transactionsKeys } from "../../../repositories/transactions";
-import { financeSnapshotQuery } from "../../../shared/finance/finance-snapshot";
 import type { IdGenerator } from "../../../shared/ids";
+import { financeSnapshotQuery } from "../../../shared/queries/finance-snapshot";
 import { GoalBoard, type GoalCardView } from "../views/goal-board";
 
 export type GoalsPageDeps = {

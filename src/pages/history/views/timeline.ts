@@ -3,7 +3,7 @@ import type { Transaction, TransactionKind } from "../../../domain/finance/trans
 import { type HistoryEvent, HistoryEvents } from "../../../domain/history/history-events";
 import type { Task } from "../../../domain/tasks/task";
 import { describeDay } from "../../../shared/day-labels";
-import { TransactionRow } from "../../../shared/finance/transaction-row";
+import { TransactionRow } from "../../../shared/views/transaction-row";
 
 export type TimelineRowView = {
   id: string;

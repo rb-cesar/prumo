@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { CompleteTaskSheet } from "../../shared/components/complete-task-sheet";
 import { useServices } from "../../shared/services";
-import { CompleteTaskSheet } from "../../shared/tasks/complete-task-sheet";
 import { FocusTaskRow } from "./components/focus-task-row";
 import { ReviewSheet } from "./components/review-sheet";
 import { useTodayPage } from "./hooks/use-today-page";

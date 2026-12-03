@@ -3,7 +3,7 @@ import type { Goal } from "../../../domain/goals/goal";
 import { type GoalHorizon, GoalList } from "../../../domain/goals/goal-list";
 import type { GoalProgress } from "../../../domain/goals/goal-progress";
 import { RequiredPace } from "../../../domain/goals/required-pace";
-import { GoalProgressDisplay } from "../../../shared/goals/goal-progress-display";
+import { GoalProgressDisplay } from "../../../shared/views/goal-progress-display";
 import { PaceText } from "./required-pace-text";
 
 /** O que a tela desenha de uma meta. */

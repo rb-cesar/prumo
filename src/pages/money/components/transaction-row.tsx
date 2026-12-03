@@ -1,5 +1,5 @@
-import type { TransactionRowView } from "../../../shared/finance/transaction-row";
-import { Icon } from "../../../shared/icon";
+import { Icon } from "../../../shared/components/icon";
+import type { TransactionRowView } from "../../../shared/views/transaction-row";
 
 type TransactionRowProps = { row: TransactionRowView; onOpen: (transactionId: string) => void };
 

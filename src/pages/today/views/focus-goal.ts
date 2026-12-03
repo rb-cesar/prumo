@@ -1,7 +1,7 @@
 import type { Transaction } from "../../../domain/finance/transaction";
 import type { Goal } from "../../../domain/goals/goal";
 import { GoalList } from "../../../domain/goals/goal-list";
-import { GoalProgressDisplay } from "../../../shared/goals/goal-progress-display";
+import { GoalProgressDisplay } from "../../../shared/views/goal-progress-display";
 
 /** O que o cartão "Meta em foco" mostra. */
 export type FocusGoalView =

@@ -11,9 +11,9 @@ import type { Clock } from "../../../infra/clock";
 import type { CyclesRepository } from "../../../repositories/cycles";
 import { type TasksRepository, tasksKeys } from "../../../repositories/tasks";
 import type { TransactionsRepository } from "../../../repositories/transactions";
+import { useCompleteTask } from "../../../shared/hooks/use-complete-task";
 import type { IdGenerator } from "../../../shared/ids";
-import { loadSettledTasks } from "../../../shared/tasks/settle-ended-cycles";
-import { useCompleteTask } from "../../../shared/tasks/use-complete-task";
+import { loadSettledTasks } from "../../../shared/queries/settle-ended-cycles";
 import type { TaskRowView } from "../views/task-display";
 import { TaskRows } from "../views/task-rows";
 

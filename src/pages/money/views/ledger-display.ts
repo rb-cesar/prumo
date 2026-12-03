@@ -3,7 +3,7 @@ import type { Ledger } from "../../../domain/finance/ledger";
 import { Money } from "../../../domain/finance/money";
 import type { TransactionKind } from "../../../domain/finance/transaction";
 import { describeDay } from "../../../shared/day-labels";
-import { TransactionRow, type TransactionRowView } from "../../../shared/finance/transaction-row";
+import { TransactionRow, type TransactionRowView } from "../../../shared/views/transaction-row";
 
 export type ChipView = { text: string; tone: "neg" | "near" | null };
 

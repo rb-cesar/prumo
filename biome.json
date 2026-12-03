@@ -29,7 +29,7 @@
       }
     },
     {
-      "includes": ["src/domain/**", "src/pages/*/views/**"],
+      "includes": ["src/domain/**", "src/pages/*/views/**", "src/shared/views/**"],
       "linter": {
         "rules": {
           "style": {

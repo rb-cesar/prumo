@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { BottomSheet } from "../bottom-sheet";
-import { CompletionSheet } from "./completion-preview";
-import type { CompletionChoice, PendingCompletion } from "./use-complete-task";
+import type { CompletionChoice, PendingCompletion } from "../hooks/use-complete-task";
+import { CompletionSheet } from "../views/completion-sheet";
+import { BottomSheet } from "./bottom-sheet";
 
 type CompleteTaskSheetProps = {
   pending: PendingCompletion;
