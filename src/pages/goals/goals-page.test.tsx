@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppActions } from "../../actions/app-actions";
 import { Goal } from "../../domain/goals/goal";
+import { createFakePlanDrafter } from "../../infra/chat/plan-drafter";
 import { createFixedClock } from "../../infra/clock";
-import { createFakePlanDrafter } from "../../infra/plan-drafter";
 import { createFakeChatRequestsRepository } from "../../repositories/chat-requests";
 import { createFakeCyclesRepository } from "../../repositories/cycles";
 import { createFakeGoalsRepository } from "../../repositories/goals";

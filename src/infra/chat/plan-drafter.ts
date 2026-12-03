@@ -4,7 +4,7 @@
  */
 
 import { z } from "zod";
-import type { PlanDrafterEngine } from "../domain/chat/chat-request";
+import type { PlanDrafterEngine } from "../../domain/chat/chat-request";
 
 /** Tudo o que o motor recebe (chat.md, BR-C08): nada do que está gravado. */
 export type PlanDraftRequest = {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Task, type TaskRecord } from "../domain/tasks/task";
 import type { Clock } from "../infra/clock";
-import type { SqlDatabase } from "../infra/sqlite";
+import type { SqlDatabase } from "../infra/database/sqlite";
 
 /** O que as telas enxergam das tarefas guardadas. A tela não sabe se por trás há SQL ou memória. */
 export type TasksRepository = {

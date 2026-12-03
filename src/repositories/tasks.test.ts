@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Cycle } from "../domain/tasks/cycle";
 import { Task } from "../domain/tasks/task";
 import { createFixedClock } from "../infra/clock";
-import { createTestDatabase } from "../infra/test-database";
+import { createTestDatabase } from "../infra/database/test-database";
 import {
   createFakeTasksRepository,
   createSqliteTasksRepository,

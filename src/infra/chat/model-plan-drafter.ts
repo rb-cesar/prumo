@@ -3,7 +3,7 @@
  * contrato. Não sabe como o modelo roda: o motor de texto entra por parâmetro.
  */
 
-import { describeFullDate } from "../shared/day-labels";
+import { describeFullDate } from "../../shared/day-labels";
 import type { PlanDrafter } from "./plan-drafter";
 import instructionsFile from "./trained-model-instructions.txt?raw";
 

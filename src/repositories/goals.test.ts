@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { Transaction } from "../domain/finance/transaction";
 import { Goal } from "../domain/goals/goal";
 import { createFixedClock } from "../infra/clock";
-import { createTestDatabase } from "../infra/test-database";
+import { createTestDatabase } from "../infra/database/test-database";
 import {
   createFakeGoalsRepository,
   createSqliteGoalsRepository,

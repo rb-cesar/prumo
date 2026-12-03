@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ChatRequest, ChatReview } from "../domain/chat/chat-request";
 import { createFixedClock } from "../infra/clock";
-import { createTestDatabase } from "../infra/test-database";
+import { createTestDatabase } from "../infra/database/test-database";
 import {
   type ChatRequestsRepository,
   createFakeChatRequestsRepository,

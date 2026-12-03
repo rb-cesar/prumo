@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import experimentInstructions from "../../doc/experiments/ia-local/gastos/instrucoes.txt?raw";
+import experimentInstructions from "../../../doc/experiments/ia-local/gastos/instrucoes.txt?raw";
 import {
   buildModelPrompt,
   createModelPlanDrafter,
