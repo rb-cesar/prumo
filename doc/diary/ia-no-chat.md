@@ -433,3 +433,33 @@ confirmar nenhum gasto.
 - **Antes de confiar em um teste, confirmar que a mudança foi aplicada.**
 - **Prova escrita por quem escreveu o treino ou as regras favorece o resultado.** O número que vai valer vem de
   frases de outra pessoa.
+
+---
+
+## 02 e 03/12: o treino do `prumo-chat`
+
+- Antes do treino completo fizemos um ensaio curto: 6,3 s por passo e 8,1 GB, no limite da placa de 8 GB. A
+  previsão foi de cerca de 3h30.
+- **Falha:** depois de pouco mais de cem passos, o passo ficou cada vez mais lento, até cerca de 24 s. A placa
+  encheu e o Windows passou a usar a RAM como extensão (cerca de 15 GB), com o PC acima de 90% de uso. O ensaio
+  era curto demais para mostrar isso.
+- O dono decidiu deixar acabar. Levou **13h19**. O modelo da 1ª volta foi copiado antes de a 2ª sobrescrever.
+- **Resultado:** na prova nova, de 24 para **137 de 151**; nas 19 frases do dono, de 2 para **18**; nas 65 de
+  gasto, 57. Depois de juntar, converter e compactar, o placar no `llama-server` do PC foi o mesmo.
+- O que mais erra é a conta de "dia 10", "dia 5".
+
+**Naquele momento:** o `prumo-chat` existe como arquivo no PC, mas ainda não rodou no celular nem no app. O
+próximo script de treino será planejado com o dono antes de rodar (memória, salvamentos, retomada). O
+`treinar.py` ganhou `--continuar` e um ajuste de memória, ainda sem teste.
+
+---
+
+## 03/12: primeiro teste do `prumo-chat` no app
+
+- O app rodou no navegador do PC com o modelo no `llama-server`.
+- **Falha:** "Gastei 300 reais em bebidas" virou um gasto chamado **"Café"**, em Restaurantes. A palavra
+  "bebida" não aparece nenhuma vez nos 8.000 exemplos de treino. A prova também não tinha esse caso.
+- Em frases parecidas, "refrigerante" caiu em Moradia; "brinquedos" e "perfume" mantiveram o nome.
+
+**Naquele momento:** a correção ficou guardada para o próximo treino (palavras gerais no gerador). Falta o dono
+decidir o envelope de "bebidas". Antes disso, vem um refactor no app.
