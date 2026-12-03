@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { AppActions } from "../../../actions/app-actions";
 import { EverydayBudget } from "../../../domain/finance/everyday-budget";
 import { Ledger } from "../../../domain/finance/ledger";
 import { Money } from "../../../domain/finance/money";
@@ -26,6 +27,7 @@ import { type FocusRowView, TodayAgenda, type UpcomingRowView } from "../views/t
 import { WeeklySpending, type WeeklySpendingView } from "../views/weekly-spending";
 
 export type TodayPageDeps = {
+  actions: AppActions;
   cycles: CyclesRepository;
   goals: GoalsRepository;
   tasks: TasksRepository;
@@ -62,15 +64,15 @@ export type SaveReviewResult = { ok: true } | { ok: false; reason: TaskRuleViola
 export function useTodayPage({
   cycles: cyclesRepository,
   goals: goalsRepository,
+  actions: appActions,
   tasks: tasksRepository,
   transactions: transactionsRepository,
   clock,
   generateId,
 }: TodayPageDeps) {
   const completeTask = useCompleteTask({
-    tasks: tasksRepository,
+    actions: appActions,
     transactions: transactionsRepository,
-    clock,
     generateId,
   });
   const queryClient = useQueryClient();

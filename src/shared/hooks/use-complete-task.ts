@@ -1,18 +1,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import type { AppActions } from "../../actions/app-actions";
 import { Ledger } from "../../domain/finance/ledger";
 import type { Task, TaskStage } from "../../domain/tasks/task";
-import { type CompletionContext, TaskCompletion } from "../../domain/tasks/task-completion";
-import type { Clock } from "../../infra/clock";
-import { type TasksRepository, tasksKeys } from "../../repositories/tasks";
+import type { CompletionContext, TaskCompletion } from "../../domain/tasks/task-completion";
+import { TaskStageChange } from "../../domain/tasks/task-stage-change";
+import { tasksKeys } from "../../repositories/tasks";
 import { type TransactionsRepository, transactionsKeys } from "../../repositories/transactions";
 import type { IdGenerator } from "../ids";
 import { type FinanceSnapshot, financeSnapshotQuery } from "../queries/finance-snapshot";
 
 export type CompleteTaskDeps = {
-  tasks: TasksRepository;
+  actions: AppActions;
   transactions: TransactionsRepository;
-  clock: Clock;
   generateId: IdGenerator;
 };
 
@@ -29,7 +29,7 @@ export type CompletionChoice =
   | { kind: "only-complete" }
   | { kind: "post"; envelopeId: string | null };
 
-type StageChange = { task: Task; stage: TaskStage; choice: CompletionChoice | null };
+type StageRequest = { task: Task; stage: TaskStage; choice: CompletionChoice | null };
 
 function contextOf(snapshot: FinanceSnapshot): CompletionContext {
   return {
@@ -40,31 +40,26 @@ function contextOf(snapshot: FinanceSnapshot): CompletionContext {
 }
 
 /**
- * Mudar a etapa de uma tarefa de qualquer tela. Concluir uma tarefa com valor pergunta se
- * lança no financeiro; reabrir uma concluída remove o lançamento que ela gerou. Ao terminar,
- * atualiza as consultas das tarefas e do financeiro, então uma tela atualiza a outra.
+ * Mudar a etapa de uma tarefa de qualquer tela: guarda a pergunta aberta (`TaskStageChange` diz
+ * quando há o que perguntar) e pede a action. Ao terminar, atualiza as consultas das tarefas e do
+ * financeiro, então uma tela atualiza a outra.
  */
-export function useCompleteTask({ tasks, transactions, clock, generateId }: CompleteTaskDeps) {
+export function useCompleteTask({ actions, transactions, generateId }: CompleteTaskDeps) {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<PendingCompletion | null>(null);
 
   const applyStageChange = useMutation({
-    mutationFn: async ({ task, stage, choice }: StageChange) => {
-      const today = clock.today();
-      await tasks.save(task.moveToStage(stage, today));
-
-      const isReopening = task.stage === "done" && stage !== "done";
-      if (isReopening) await transactions.removeTransactionsOfTask(task.id);
-
-      const completion = TaskCompletion.of(task);
-      if (choice?.kind === "post" && completion !== null) {
-        const transaction = completion.toTransaction({
-          id: generateId(),
-          today,
-          envelopeId: choice.envelopeId,
-        });
-        await transactions.saveTransaction(transaction);
-      }
+    mutationFn: async ({ task, stage, choice }: StageRequest) => {
+      const posting =
+        choice?.kind === "post"
+          ? { transactionId: generateId(), envelopeId: choice.envelopeId }
+          : null;
+      const result = await actions.tasks.run("changeTaskStage", {
+        taskId: task.id,
+        stage,
+        posting,
+      });
+      if (!result.ok) throw new Error(`Mudança de etapa recusada: ${result.reason}`);
     },
     onSuccess: () =>
       Promise.all([
@@ -75,9 +70,8 @@ export function useCompleteTask({ tasks, transactions, clock, generateId }: Comp
 
   /** Concluir uma tarefa com valor abre a pergunta; qualquer outra mudança vale na hora. */
   async function changeStage(task: Task, stage: TaskStage): Promise<void> {
-    const isCompleting = stage === "done" && task.stage !== "done";
-    const completion = TaskCompletion.of(task);
-    if (!isCompleting || completion === null) {
+    const completion = TaskStageChange.of(task, stage).completionToAsk;
+    if (completion === null) {
       await applyStageChange.mutateAsync({ task, stage, choice: null });
       return;
     }

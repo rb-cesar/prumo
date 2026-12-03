@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
+import { createAppActions } from "../../../actions/app-actions";
 import { Envelope } from "../../../domain/finance/envelope";
 import { Transaction } from "../../../domain/finance/transaction";
 import { Goal } from "../../../domain/goals/goal";
@@ -39,12 +40,14 @@ function renderPageHook(
   goals: Goal[] = [],
   cycles = createFakeCyclesRepository(),
 ) {
+  const clock = createFixedClock(today);
   const deps: TodayPageDeps = {
+    actions: createAppActions({ tasks, transactions, clock }),
     cycles,
     goals: createFakeGoalsRepository(goals),
     tasks,
     transactions,
-    clock: createFixedClock(today),
+    clock,
     generateId: () => "new-id",
   };
   return renderHook(() => useTodayPage(deps), { wrapper: createWrapper() });

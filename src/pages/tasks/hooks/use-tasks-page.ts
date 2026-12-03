@@ -65,9 +65,8 @@ export function useTasksPage({
 }: TasksPageDeps) {
   const queryClient = useQueryClient();
   const completeTask = useCompleteTask({
-    tasks: tasksRepository,
+    actions: appActions,
     transactions: transactionsRepository,
-    clock,
     generateId,
   });
   const [scope, setScope] = useState<TaskScope>("cycle");

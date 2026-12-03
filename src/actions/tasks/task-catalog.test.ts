@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createFixedClock } from "../../infra/clock";
 import { createFakeTasksRepository } from "../../repositories/tasks";
+import { createFakeTransactionsRepository } from "../../repositories/transactions";
 import { TaskActions } from "./task-actions";
 import { taskCatalog } from "./task-catalog";
 
@@ -10,6 +11,7 @@ describe("catálogo de tarefas", () => {
   it("só oferece actions que o grupo sabe executar", () => {
     const actions = new TaskActions({
       tasks: createFakeTasksRepository(),
+      transactions: createFakeTransactionsRepository(),
       clock: createFixedClock("2026-11-13"),
     });
 
