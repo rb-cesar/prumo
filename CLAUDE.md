@@ -1,7 +1,7 @@
 # Prumo
 
 App mobile único de tarefas e finanças pessoais, 100% local (React + Vite + Capacitor + SQLite).
-Decisões de stack: `doc/adr/0001-stack-e-estrutura.md`. Organização das pastas: `doc/adr/0005-organizacao-das-pastas.md`. Protótipo visual: `prumo.html` (110 KB, ~30 mil tokens): **não abra, nem em parte, a menos que o dono peça.** Se pedir, leia só o trecho da tela em questão. A regra vale só para este arquivo local, não para o artefato publicado.
+Decisões de stack: `doc/adr/0001-stack-e-estrutura.md`. Organização das pastas: `doc/adr/0005-organizacao-das-pastas.md`; `shared/` e `infra/`: `doc/adr/0006-shared-por-tipo-e-classes-na-infra.md`. Protótipo visual: `prumo.html` (110 KB, ~30 mil tokens): **não abra, nem em parte, a menos que o dono peça.** Se pedir, leia só o trecho da tela em questão. A regra vale só para este arquivo local, não para o artefato publicado.
 Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pura, testes).
 
 ## Padrão de desenvolvimento
@@ -19,7 +19,8 @@ Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pur
 - **Peça no molde: não consulte.** Siga o código existente e o resumo abaixo.
 - **Peça fora do molde, dúvida de onde algo fica, ou revisão final (§10.2 do núcleo): consulte só a seção
   necessária** (tabela "tarefa → seções" da entrada). Seção já lida na sessão não se lê de novo.
-- **Onde cada peça fica:** `doc/adr/0005-organizacao-das-pastas.md` (vale no lugar da árvore do §11.3).
+- **Onde cada peça fica:** `doc/adr/0005-organizacao-das-pastas.md` (vale no lugar da árvore do §11.3) e,
+  para `shared/` e `infra/`, o `doc/adr/0006-shared-por-tipo-e-classes-na-infra.md`.
 - **Peça** = arquivo ou pasta com papel próprio (página, hook, classe de `domain/`, preparação de `views/`,
   componente, repositório, adaptador de `infra/`, migração). **No molde** = existe no projeto uma peça do
   mesmo tipo que dá para abrir e copiar (outra página como `pages/tasks/`, outra classe como `Task`, outro
@@ -32,7 +33,7 @@ Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pur
 
 ### Resumo do dia a dia
 
-Resumo; se divergir de `doc/standards/`, vale a cópia, **menos no que o ADR 0005 mudou**. Entre parênteses,
+Resumo; se divergir de `doc/standards/`, vale a cópia, **menos no que os ADRs 0005 e 0006 mudaram**. Entre parênteses,
 a seção do porquê.
 
 - Em `pages/<tela>/`: `*-page.tsx` só desenha; `hooks/use-<tela>-page.ts` controla a tela (`useXPage`,
@@ -47,8 +48,11 @@ a seção do porquê.
 - Classe imutável para conceito com identidade e regra (converte com `fromRecord` e `toRecord`). Cálculo e
   exibição também em classes, uma por conceito (ADR 0003). Os recortes de uma lista devolvem outra lista e se
   encadeiam.
-- Preparação de tela usada por mais de uma tela vai para `shared/<área>/`. Componente continua nascendo na
-  tela: a segunda copia, a terceira compartilha. Página nunca importa de outra página (§6.3).
+- Preparação de tela usada por mais de uma tela vai para `shared/views/`. Componente continua nascendo na
+  tela: a segunda copia, a terceira compartilha, em `shared/components/`. Página nunca importa de outra
+  página (§6.3).
+- `shared/` se divide em `components/`, `views/` (sem React), `hooks/` e `queries/`, e não guarda regra.
+  A moldura do app fica em `src/app/`. Na `infra/` (`database/`, `chat/`), o que tem comportamento é classe.
 - Sem `index.ts` em `domain/` e `views/`. Tipo mora ao lado de quem o produz, com `import type` (§6.8, §6.9).
 - Estado da tela é uma união `loading | error | ready`. Consultas são hooks do TanStack Query; as
   chaves ficam em `repositories/<assunto>.ts` (§6.6).
