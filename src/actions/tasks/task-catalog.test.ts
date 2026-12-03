@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createFixedClock } from "../../infra/clock";
+import { FixedClock } from "../../infra/fixed-clock";
 import { createFakeTasksRepository } from "../../repositories/tasks";
 import { createFakeTransactionsRepository } from "../../repositories/transactions";
 import { TaskActions } from "./task-actions";
@@ -12,7 +12,7 @@ describe("catálogo de tarefas", () => {
     const actions = new TaskActions({
       tasks: createFakeTasksRepository(),
       transactions: createFakeTransactionsRepository(),
-      clock: createFixedClock("2026-11-13"),
+      clock: new FixedClock("2026-11-13"),
     });
 
     expect(taskCatalog.filter((entry) => !actions.has(entry.name))).toEqual([]);

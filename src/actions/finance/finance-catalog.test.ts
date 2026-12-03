@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createFixedClock } from "../../infra/clock";
+import { FixedClock } from "../../infra/fixed-clock";
 import { createFakeTransactionsRepository } from "../../repositories/transactions";
 import { FinanceActions } from "./finance-actions";
 import { financeCatalog } from "./finance-catalog";
@@ -8,7 +8,7 @@ describe("catálogo de finanças", () => {
   it("só oferece actions que o grupo sabe executar", () => {
     const actions = new FinanceActions({
       transactions: createFakeTransactionsRepository(),
-      clock: createFixedClock("2026-11-13"),
+      clock: new FixedClock("2026-11-13"),
     });
 
     expect(financeCatalog.filter((entry) => !actions.has(entry.name))).toEqual([]);

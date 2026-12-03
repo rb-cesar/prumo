@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { chooseChatEngine } from "./chat-engine";
+import { ChatEngineChoice } from "./chat-engine";
 
-describe("chooseChatEngine", () => {
+describe("ChatEngineChoice", () => {
   it("usa o modelo só quando a APK de teste pede e há um aparelho", () => {
-    expect(chooseChatEngine({ requestedEngine: "modelo", platform: "android" })).toBe(
+    expect(new ChatEngineChoice({ requestedEngine: "modelo", platform: "android" }).engine).toBe(
       "trained-model",
     );
   });
 
   it("usa o modelo do llama-server só quando o navegador do PC pede", () => {
-    expect(chooseChatEngine({ requestedEngine: "servidor", platform: "web" })).toBe(
+    expect(new ChatEngineChoice({ requestedEngine: "servidor", platform: "web" }).engine).toBe(
       "trained-model",
     );
   });
@@ -21,6 +21,6 @@ describe("chooseChatEngine", () => {
     { requestedEngine: "modelo", platform: "web" },
     { requestedEngine: "servidor", platform: "android" },
   ])("nos outros casos ficam as regras: %o", (situation) => {
-    expect(chooseChatEngine(situation)).toBe("rules");
+    expect(new ChatEngineChoice(situation).engine).toBe("rules");
   });
 });

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Transaction } from "../domain/finance/transaction";
 import { Goal } from "../domain/goals/goal";
-import { createFixedClock } from "../infra/clock";
-import { createTestDatabase } from "../infra/database/test-database";
+import { TestDatabase } from "../infra/database/test-database";
+import { FixedClock } from "../infra/fixed-clock";
 import {
   createFakeGoalsRepository,
   createSqliteGoalsRepository,
@@ -10,7 +10,7 @@ import {
 } from "./goals";
 import { createSqliteTransactionsRepository } from "./transactions";
 
-const clock = createFixedClock("2026-11-13");
+const clock = new FixedClock("2026-11-13");
 
 const trip = Goal.create(
   {
@@ -28,7 +28,10 @@ const reserve = Goal.create(
 );
 
 const adapters: Array<[string, () => Promise<GoalsRepository>]> = [
-  ["SQLite em memória", async () => createSqliteGoalsRepository(await createTestDatabase(), clock)],
+  [
+    "SQLite em memória",
+    async () => createSqliteGoalsRepository(await TestDatabase.create(), clock),
+  ],
   ["fake", async () => createFakeGoalsRepository()],
 ];
 
@@ -66,7 +69,7 @@ describe.each(adapters)("GoalsRepository (%s)", (_name, createAdapter) => {
 
 describe("GoalsRepository: aporte e meta excluída (SQLite)", () => {
   it("o aporte continua no financeiro depois de a meta ser excluída", async () => {
-    const database = await createTestDatabase();
+    const database = await TestDatabase.create();
     const goals = createSqliteGoalsRepository(database, clock);
     const transactions = createSqliteTransactionsRepository(database, clock);
     await goals.saveGoal(trip);

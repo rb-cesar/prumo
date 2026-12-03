@@ -8,15 +8,16 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createAppActions } from "./actions/app-actions";
 import { App } from "./app/app";
-import { chooseChatEngine, DEVICE_MODEL_PATH } from "./infra/chat/chat-engine";
-import { createLlamaEngine, loadLlamaFromPlugin } from "./infra/chat/llama-engine";
-import { createLlamaServerEngine } from "./infra/chat/llama-server-engine";
-import { createModelPlanDrafter } from "./infra/chat/model-plan-drafter";
+import { ChatEngineChoice, DEVICE_MODEL_PATH } from "./infra/chat/chat-engine";
+import { LlamaEngine, loadLlamaFromPlugin } from "./infra/chat/llama-engine";
+import { LlamaServerEngine } from "./infra/chat/llama-server-engine";
+import { ModelPlanDrafter } from "./infra/chat/model-plan-drafter";
 import type { PlanDrafter } from "./infra/chat/plan-drafter";
-import { createRulesPlanDrafter } from "./infra/chat/rules-plan-drafter";
-import { systemClock } from "./infra/clock";
+import { RulesPlanDrafter } from "./infra/chat/rules-plan-drafter";
+import { bundledMigrations } from "./infra/database/bundled-migrations";
 import { openDeviceDatabase } from "./infra/database/device-database";
-import { bundledMigrations, runMigrations } from "./infra/database/sqlite";
+import { MigrationRunner } from "./infra/database/migration-runner";
+import { SystemClock } from "./infra/system-clock";
 import { createSqliteChatRequestsRepository } from "./repositories/chat-requests";
 import { createSqliteCyclesRepository } from "./repositories/cycles";
 import { createSqliteGoalsRepository } from "./repositories/goals";
@@ -31,21 +32,25 @@ import { ServicesProvider } from "./shared/services";
  */
 function createChatPlanDrafter(): PlanDrafter {
   const platform = Capacitor.getPlatform();
-  const engine = chooseChatEngine({ requestedEngine: import.meta.env.VITE_CHAT_ENGINE, platform });
-  if (engine === "rules") return createRulesPlanDrafter();
+  const engine = new ChatEngineChoice({
+    requestedEngine: import.meta.env.VITE_CHAT_ENGINE,
+    platform,
+  }).engine;
+  if (engine === "rules") return new RulesPlanDrafter();
   const modelEngine =
     platform === "android"
-      ? createLlamaEngine({ modelPath: DEVICE_MODEL_PATH, loadModel: loadLlamaFromPlugin })
-      : createLlamaServerEngine({ baseUrl: import.meta.env.VITE_LLAMA_SERVER_URL });
-  return createModelPlanDrafter(modelEngine);
+      ? new LlamaEngine({ modelPath: DEVICE_MODEL_PATH, loadModel: loadLlamaFromPlugin })
+      : new LlamaServerEngine({ baseUrl: import.meta.env.VITE_LLAMA_SERVER_URL });
+  return new ModelPlanDrafter(modelEngine);
 }
 
 /** Único lugar que liga o mundo real: abre o banco, roda as migrações e entrega os serviços às telas. */
 async function start(rootElement: HTMLElement): Promise<void> {
+  const systemClock = new SystemClock();
   const root = createRoot(rootElement);
   try {
     const database = await openDeviceDatabase();
-    await runMigrations(database, bundledMigrations);
+    await new MigrationRunner(database).run(bundledMigrations);
     const transactions = createSqliteTransactionsRepository(database, systemClock);
     const tasks = createSqliteTasksRepository(database, systemClock);
     const services = {

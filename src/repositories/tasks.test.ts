@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Cycle } from "../domain/tasks/cycle";
 import { Task } from "../domain/tasks/task";
-import { createFixedClock } from "../infra/clock";
-import { createTestDatabase } from "../infra/database/test-database";
+import { TestDatabase } from "../infra/database/test-database";
+import { FixedClock } from "../infra/fixed-clock";
 import {
   createFakeTasksRepository,
   createSqliteTasksRepository,
@@ -10,7 +10,7 @@ import {
 } from "./tasks";
 
 const today = "2026-11-13";
-const clock = createFixedClock(today);
+const clock = new FixedClock(today);
 const currentCycle = Cycle.containing(today);
 
 const payElectricityBill = Task.create({
@@ -24,7 +24,10 @@ const payElectricityBill = Task.create({
 });
 
 const adapters: Array<[string, () => Promise<TasksRepository>]> = [
-  ["SQLite em memória", async () => createSqliteTasksRepository(await createTestDatabase(), clock)],
+  [
+    "SQLite em memória",
+    async () => createSqliteTasksRepository(await TestDatabase.create(), clock),
+  ],
   ["fake", async () => createFakeTasksRepository()],
 ];
 
@@ -70,7 +73,7 @@ describe.each(adapters)("TasksRepository (%s)", (_name, createAdapter) => {
 
 describe("TasksRepository (SQLite em memória): o que só o banco faz", () => {
   it("marca a exclusão em vez de apagar a linha", async () => {
-    const database = await createTestDatabase();
+    const database = await TestDatabase.create();
     const tasksRepository = createSqliteTasksRepository(database, clock);
     await tasksRepository.save(payElectricityBill);
 
@@ -83,7 +86,7 @@ describe("TasksRepository (SQLite em memória): o que só o banco faz", () => {
   });
 
   it("registra quando a tarefa foi gravada", async () => {
-    const database = await createTestDatabase();
+    const database = await TestDatabase.create();
     const tasksRepository = createSqliteTasksRepository(database, clock);
 
     await tasksRepository.save(payElectricityBill);
@@ -93,7 +96,7 @@ describe("TasksRepository (SQLite em memória): o que só o banco faz", () => {
   });
 
   it("lê uma linha antiga, de antes do horário existir, como tarefa sem horário", async () => {
-    const database = await createTestDatabase();
+    const database = await TestDatabase.create();
     await database.run(
       `INSERT INTO tasks (id, title, stage, priority, due_date, updated_at)
        VALUES ('old', 'Pagar a internet', 'todo', 'medium', '2026-11-14', 'agora')`,
@@ -106,7 +109,7 @@ describe("TasksRepository (SQLite em memória): o que só o banco faz", () => {
   });
 
   it("recusa uma linha com horário e sem prazo", async () => {
-    const database = await createTestDatabase();
+    const database = await TestDatabase.create();
     await database.run(
       `INSERT INTO tasks (id, title, stage, priority, due_time, updated_at)
        VALUES ('bad-time', 'Ligar para a mãe', 'todo', 'medium', '20:30', 'agora')`,
@@ -117,7 +120,7 @@ describe("TasksRepository (SQLite em memória): o que só o banco faz", () => {
   });
 
   it("recusa, em voz alta, uma linha que quebra a regra", async () => {
-    const database = await createTestDatabase();
+    const database = await TestDatabase.create();
     await database.run(
       `INSERT INTO tasks (id, title, stage, priority, updated_at) VALUES ('bad', '   ', 'todo', 'medium', 'agora')`,
     );

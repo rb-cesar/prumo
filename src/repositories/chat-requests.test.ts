@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { ChatRequest, ChatReview } from "../domain/chat/chat-request";
-import { createFixedClock } from "../infra/clock";
-import { createTestDatabase } from "../infra/database/test-database";
+import { TestDatabase } from "../infra/database/test-database";
+import { FixedClock } from "../infra/fixed-clock";
 import {
   type ChatRequestsRepository,
   createFakeChatRequestsRepository,
   createSqliteChatRequestsRepository,
 } from "./chat-requests";
 
-const clock = createFixedClock("2026-11-30");
+const clock = new FixedClock("2026-11-30");
 
 const sent: ChatRequest = {
   id: "request-1",
@@ -47,7 +47,7 @@ const review: ChatReview = {
 const adapters: Array<[string, () => Promise<ChatRequestsRepository>]> = [
   [
     "SQLite em memória",
-    async () => createSqliteChatRequestsRepository(await createTestDatabase(), clock),
+    async () => createSqliteChatRequestsRepository(await TestDatabase.create(), clock),
   ],
   ["fake", async () => createFakeChatRequestsRepository()],
 ];

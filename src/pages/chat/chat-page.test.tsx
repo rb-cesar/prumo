@@ -4,9 +4,10 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppActions } from "../../actions/app-actions";
 import { Envelope } from "../../domain/finance/envelope";
-import { createFakePlanDrafter, type PlanDrafter } from "../../infra/chat/plan-drafter";
-import { createRulesPlanDrafter } from "../../infra/chat/rules-plan-drafter";
-import { createFixedClock } from "../../infra/clock";
+import { FakePlanDrafter } from "../../infra/chat/fake-plan-drafter";
+import type { PlanDrafter } from "../../infra/chat/plan-drafter";
+import { RulesPlanDrafter } from "../../infra/chat/rules-plan-drafter";
+import { FixedClock } from "../../infra/fixed-clock";
 import {
   type ChatRequestsRepository,
   createFakeChatRequestsRepository,
@@ -44,10 +45,10 @@ function renderChat(
     chatRequests: options.chatRequests ?? createFakeChatRequestsRepository(),
     cycles: createFakeCyclesRepository(),
     goals: createFakeGoalsRepository(),
-    planDrafter: options.planDrafter ?? createRulesPlanDrafter(),
+    planDrafter: options.planDrafter ?? new RulesPlanDrafter(),
     tasks: options.tasks ?? createFakeTasksRepository(),
     transactions,
-    clock: createFixedClock(today),
+    clock: new FixedClock(today),
     generateId: () => {
       nextId += 1;
       return `id-${nextId}`;
@@ -251,7 +252,7 @@ describe("ChatPage: tarefas", () => {
       amountInCents: null,
       direction: null,
     };
-    renderChat({ tasks, planDrafter: createFakePlanDrafter({ items: [item] }) });
+    renderChat({ tasks, planDrafter: new FakePlanDrafter({ items: [item] }) });
 
     await send("levar o carro na oficina na segunda às 14");
 
@@ -270,7 +271,7 @@ describe("ChatPage: tarefas", () => {
       amountInCents: null,
       direction: null,
     };
-    renderChat({ tasks, planDrafter: createFakePlanDrafter({ items: [item] }) });
+    renderChat({ tasks, planDrafter: new FakePlanDrafter({ items: [item] }) });
 
     await send("joguei LOL ontem");
 
@@ -351,7 +352,7 @@ describe("ChatPage", () => {
   });
 
   it("uma resposta fora do formato não vira cartão, e o texto fica na caixa", async () => {
-    renderChat({ planDrafter: createFakePlanDrafter({ items: [{ action: "apagarTudo" }] }) });
+    renderChat({ planDrafter: new FakePlanDrafter({ items: [{ action: "apagarTudo" }] }) });
 
     await send("paguei 45 no mercado");
 
@@ -362,7 +363,7 @@ describe("ChatPage", () => {
   });
 
   it("manda ao motor só a frase, o dia e os nomes dos envelopes (BR-C08)", async () => {
-    const planDrafter = createFakePlanDrafter();
+    const planDrafter = new FakePlanDrafter();
     renderChat({ planDrafter });
 
     await send("paguei 45 no mercado");
@@ -481,7 +482,7 @@ describe("ChatPage", () => {
     it("se a resposta vier fora do formato, guarda o que veio", async () => {
       const chatRequests = createFakeChatRequestsRepository();
       const response = { items: [{ action: "apagarTudo" }] };
-      renderChat({ chatRequests, planDrafter: createFakePlanDrafter(response) });
+      renderChat({ chatRequests, planDrafter: new FakePlanDrafter(response) });
 
       await send("paguei 45 no mercado");
       await screen.findByRole("alert");
@@ -523,7 +524,10 @@ describe("ChatPage", () => {
     });
 
     it("com o modelo treinado, avisa antes e diz quanto a resposta demorou", async () => {
-      renderChat({ planDrafter: { ...createRulesPlanDrafter(), engine: "trained-model" } });
+      const rules = new RulesPlanDrafter();
+      renderChat({
+        planDrafter: { engine: "trained-model", draftPlan: (request) => rules.draftPlan(request) },
+      });
       expect(await screen.findByText("IA em teste: modelo treinado")).not.toBeNull();
 
       await send("paguei 45 no mercado");

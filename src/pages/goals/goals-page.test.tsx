@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppActions } from "../../actions/app-actions";
 import { Goal } from "../../domain/goals/goal";
-import { createFakePlanDrafter } from "../../infra/chat/plan-drafter";
-import { createFixedClock } from "../../infra/clock";
+import { FakePlanDrafter } from "../../infra/chat/fake-plan-drafter";
+import { FixedClock } from "../../infra/fixed-clock";
 import { createFakeChatRequestsRepository } from "../../repositories/chat-requests";
 import { createFakeCyclesRepository } from "../../repositories/cycles";
 import { createFakeGoalsRepository } from "../../repositories/goals";
@@ -37,10 +37,10 @@ function renderPage(seedGoals: Goal[] = []) {
     cycles: createFakeCyclesRepository(),
     goals: createFakeGoalsRepository(seedGoals),
     chatRequests: createFakeChatRequestsRepository(),
-    planDrafter: createFakePlanDrafter(),
+    planDrafter: new FakePlanDrafter(),
     tasks: createFakeTasksRepository(),
     transactions,
-    clock: createFixedClock(today),
+    clock: new FixedClock(today),
     generateId: () => "new-id",
   };
   const services = { ...fakes, actions: createAppActions(fakes) };

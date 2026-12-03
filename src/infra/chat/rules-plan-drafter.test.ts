@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parsePlanDraft } from "./plan-drafter";
-import { createRulesPlanDrafter } from "./rules-plan-drafter";
+import { RulesPlanDrafter } from "./rules-plan-drafter";
 
 const envelopeNames = [
   "Moradia",
@@ -17,7 +17,7 @@ const envelopeNames = [
  * centavos | sentido"; o que ele não sabe fazer, como "?: trecho".
  */
 async function understand(phrase: string): Promise<string[]> {
-  const response = await createRulesPlanDrafter().draftPlan({
+  const response = await new RulesPlanDrafter().draftPlan({
     phrase,
     today: "2026-11-13",
     envelopeNames,

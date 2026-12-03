@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { createAppActions } from "../../../actions/app-actions";
 import { Cycle } from "../../../domain/tasks/cycle";
 import { Task } from "../../../domain/tasks/task";
-import { createFixedClock } from "../../../infra/clock";
+import { FixedClock } from "../../../infra/fixed-clock";
 import { createFakeCyclesRepository } from "../../../repositories/cycles";
 import { createFakeTasksRepository, type TasksRepository } from "../../../repositories/tasks";
 import { createFakeTransactionsRepository } from "../../../repositories/transactions";
@@ -23,7 +23,7 @@ function createWrapper() {
 function createDeps(tasks: TasksRepository): TasksPageDeps {
   let nextId = 1;
   const transactions = createFakeTransactionsRepository();
-  const clock = createFixedClock(today);
+  const clock = new FixedClock(today);
   return {
     actions: createAppActions({ transactions, tasks, clock }),
     cycles: createFakeCyclesRepository(),

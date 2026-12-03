@@ -4,7 +4,7 @@ import {
   userMessage,
 } from "../../../doc/experiments/ia-local/gastos/treino/calendario.mjs";
 import { describeFullDate } from "../../shared/day-labels";
-import { buildModelPrompt } from "./model-plan-drafter";
+import { ModelPrompt } from "./model-prompt";
 
 /** Os dados de treino saem de um gerador à parte: o texto da data precisa ser o mesmo que o app manda. */
 describe("o texto do treino e o do app", () => {
@@ -17,7 +17,7 @@ describe("o texto do treino e o do app", () => {
   });
 
   it("a mensagem da pessoa do treino é a que o app põe no pedido ao modelo", () => {
-    const prompt = buildModelPrompt("ligar pro banco amanhã", "2026-12-02");
+    const prompt = new ModelPrompt("ligar pro banco amanhã", "2026-12-02").toText();
 
     expect(prompt).toContain(
       `<|im_start|>user\n${userMessage("2026-12-02", "ligar pro banco amanhã")}<|im_end|>`,

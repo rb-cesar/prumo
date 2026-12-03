@@ -8,7 +8,7 @@ import { Transaction } from "../../../domain/finance/transaction";
 import { Goal } from "../../../domain/goals/goal";
 import { Cycle } from "../../../domain/tasks/cycle";
 import { Task } from "../../../domain/tasks/task";
-import { createFixedClock } from "../../../infra/clock";
+import { FixedClock } from "../../../infra/fixed-clock";
 import { createFakeCyclesRepository } from "../../../repositories/cycles";
 import { createFakeGoalsRepository } from "../../../repositories/goals";
 import { createFakeTasksRepository, type TasksRepository } from "../../../repositories/tasks";
@@ -40,7 +40,7 @@ function renderPageHook(
   goals: Goal[] = [],
   cycles = createFakeCyclesRepository(),
 ) {
-  const clock = createFixedClock(today);
+  const clock = new FixedClock(today);
   const deps: TodayPageDeps = {
     actions: createAppActions({ tasks, transactions, clock }),
     cycles,

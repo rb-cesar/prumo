@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Envelope } from "../../domain/finance/envelope";
-import { createFixedClock } from "../../infra/clock";
+import { FixedClock } from "../../infra/fixed-clock";
 import {
   createFakeTransactionsRepository,
   type TransactionsRepository,
@@ -27,7 +27,7 @@ function setUp(
     envelopes: [groceries],
   }),
 ) {
-  const actions = new FinanceActions({ transactions, clock: createFixedClock(today) });
+  const actions = new FinanceActions({ transactions, clock: new FixedClock(today) });
   return { actions, transactions };
 }
 

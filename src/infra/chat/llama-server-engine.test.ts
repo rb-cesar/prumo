@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createLlamaServerEngine } from "./llama-server-engine";
+import { LlamaServerEngine } from "./llama-server-engine";
 
 const request = { prompt: "texto do treino", answerSchema: { type: "object" } };
 
@@ -12,11 +12,11 @@ function answerWith(status: number, body: unknown) {
   return { calls, fetchFn };
 }
 
-describe("createLlamaServerEngine", () => {
+describe("LlamaServerEngine", () => {
   it("devolve o texto que o servidor escreveu", async () => {
     const { fetchFn } = answerWith(200, { content: '{"items":[]}' });
 
-    const text = await createLlamaServerEngine({ fetchFn }).complete(request);
+    const text = await new LlamaServerEngine({ fetchFn }).complete(request);
 
     expect(text).toBe('{"items":[]}');
   });
@@ -24,7 +24,7 @@ describe("createLlamaServerEngine", () => {
   it("manda o mesmo pedido do plugin: o texto, o formato travado e a resposta sem sorteio", async () => {
     const { calls, fetchFn } = answerWith(200, { content: "{}" });
 
-    await createLlamaServerEngine({ baseUrl: "http://127.0.0.1:9000", fetchFn }).complete(request);
+    await new LlamaServerEngine({ baseUrl: "http://127.0.0.1:9000", fetchFn }).complete(request);
 
     expect(calls).toEqual([
       {
@@ -45,7 +45,7 @@ describe("createLlamaServerEngine", () => {
   it("usa o endereço padrão do llama-server", async () => {
     const { calls, fetchFn } = answerWith(200, { content: "{}" });
 
-    await createLlamaServerEngine({ fetchFn }).complete(request);
+    await new LlamaServerEngine({ fetchFn }).complete(request);
 
     expect(calls[0]?.url).toBe("http://127.0.0.1:8080/completion");
   });
@@ -53,7 +53,7 @@ describe("createLlamaServerEngine", () => {
   it("uma resposta de erro do servidor vira erro", async () => {
     const { fetchFn } = answerWith(500, { error: "falhou" });
 
-    await expect(createLlamaServerEngine({ fetchFn }).complete(request)).rejects.toThrow(
+    await expect(new LlamaServerEngine({ fetchFn }).complete(request)).rejects.toThrow(
       "O llama-server respondeu 500.",
     );
   });
@@ -61,7 +61,7 @@ describe("createLlamaServerEngine", () => {
   it("uma resposta sem texto vira erro", async () => {
     const { fetchFn } = answerWith(200, { outra: "coisa" });
 
-    await expect(createLlamaServerEngine({ fetchFn }).complete(request)).rejects.toThrow(
+    await expect(new LlamaServerEngine({ fetchFn }).complete(request)).rejects.toThrow(
       "não devolveu texto",
     );
   });
@@ -71,7 +71,7 @@ describe("createLlamaServerEngine", () => {
       throw new TypeError("Failed to fetch");
     };
 
-    await expect(createLlamaServerEngine({ fetchFn }).complete(request)).rejects.toThrow(
+    await expect(new LlamaServerEngine({ fetchFn }).complete(request)).rejects.toThrow(
       "Failed to fetch",
     );
   });

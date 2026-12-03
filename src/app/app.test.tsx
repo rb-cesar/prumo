@@ -2,8 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppActions } from "../actions/app-actions";
-import { createFakePlanDrafter } from "../infra/chat/plan-drafter";
-import { createFixedClock } from "../infra/clock";
+import { FakePlanDrafter } from "../infra/chat/fake-plan-drafter";
+import { FixedClock } from "../infra/fixed-clock";
 import { createFakeChatRequestsRepository } from "../repositories/chat-requests";
 import { createFakeCyclesRepository } from "../repositories/cycles";
 import { createFakeGoalsRepository } from "../repositories/goals";
@@ -20,10 +20,10 @@ describe("App", () => {
       cycles: createFakeCyclesRepository(),
       goals: createFakeGoalsRepository(),
       chatRequests: createFakeChatRequestsRepository(),
-      planDrafter: createFakePlanDrafter(),
+      planDrafter: new FakePlanDrafter(),
       tasks: createFakeTasksRepository(),
       transactions: createFakeTransactionsRepository(),
-      clock: createFixedClock("2026-11-13"),
+      clock: new FixedClock("2026-11-13"),
       generateId: () => "id-1",
     };
     const services = { ...fakes, actions: createAppActions(fakes) };

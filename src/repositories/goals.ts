@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Goal } from "../domain/goals/goal";
 import type { Clock } from "../infra/clock";
-import type { SqlDatabase } from "../infra/database/sqlite";
+import type { SqlDatabase } from "../infra/database/sql-database";
 
 /** O que as telas enxergam das metas guardadas. O guardado não está aqui: sai dos aportes (lançamentos). */
 export type GoalsRepository = {

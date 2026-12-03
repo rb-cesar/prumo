@@ -3,7 +3,7 @@
  * Experimento (doc/experiments/ia-local/gastos/plugin.md): só entra na APK de teste.
  */
 
-import type { LanguageModelEngine } from "./model-plan-drafter";
+import type { LanguageModelEngine, ModelCompletionRequest } from "./model-plan-drafter";
 
 export type LoadedLlama = {
   completion(options: {
@@ -35,41 +35,40 @@ export const loadLlamaFromPlugin: LlamaLoader = async (options) => {
   return LlamaContext.from(options);
 };
 
-export function createLlamaEngine({
-  modelPath,
-  loadModel,
-}: {
-  modelPath: string;
-  loadModel: LlamaLoader;
-}): LanguageModelEngine {
-  let loading: Promise<LoadedLlama> | null = null;
+export class LlamaEngine implements LanguageModelEngine {
+  private readonly modelPath: string;
+  private readonly loadModel: LlamaLoader;
+  private loading: Promise<LoadedLlama> | null = null;
+
+  constructor({ modelPath, loadModel }: { modelPath: string; loadModel: LlamaLoader }) {
+    this.modelPath = modelPath;
+    this.loadModel = loadModel;
+  }
+
+  async complete({ prompt, answerSchema }: ModelCompletionRequest): Promise<string> {
+    const llama = await this.loadedModel();
+    const result = await llama.completion({
+      prompt,
+      json_schema: JSON.stringify(answerSchema),
+      temperature: 0,
+      top_k: 1,
+      n_predict: LONGEST_ANSWER_TOKENS,
+      stop: ["<|im_end|>"],
+    });
+    return result.text;
+  }
 
   /** Um carregamento só; se falhar, o próximo pedido tenta de novo. */
-  function loadedModel(): Promise<LoadedLlama> {
-    loading ??= loadModel({
-      model: modelPath,
+  private loadedModel(): Promise<LoadedLlama> {
+    this.loading ??= this.loadModel({
+      model: this.modelPath,
       n_ctx: CONTEXT_TOKENS,
       n_threads: THREADS,
       use_mmap: true,
     }).catch((error: unknown) => {
-      loading = null;
+      this.loading = null;
       throw error;
     });
-    return loading;
+    return this.loading;
   }
-
-  return {
-    async complete({ prompt, answerSchema }) {
-      const llama = await loadedModel();
-      const result = await llama.completion({
-        prompt,
-        json_schema: JSON.stringify(answerSchema),
-        temperature: 0,
-        top_k: 1,
-        n_predict: LONGEST_ANSWER_TOKENS,
-        stop: ["<|im_end|>"],
-      });
-      return result.text;
-    },
-  };
 }
