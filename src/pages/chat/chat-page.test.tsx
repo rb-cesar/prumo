@@ -4,9 +4,9 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppActions } from "../../actions/app-actions";
 import { Envelope } from "../../domain/finance/envelope";
+import { createFakePlanDrafter, type PlanDrafter } from "../../infra/chat/plan-drafter";
+import { createRulesPlanDrafter } from "../../infra/chat/rules-plan-drafter";
 import { createFixedClock } from "../../infra/clock";
-import { createFakePlanDrafter, type PlanDrafter } from "../../infra/plan-drafter";
-import { createRulesPlanDrafter } from "../../infra/rules-plan-drafter";
 import {
   type ChatRequestsRepository,
   createFakeChatRequestsRepository,

@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useContext } from "react";
 import type { AppActions } from "../actions/app-actions";
+import type { PlanDrafter } from "../infra/chat/plan-drafter";
 import type { Clock } from "../infra/clock";
-import type { PlanDrafter } from "../infra/plan-drafter";
 import type { ChatRequestsRepository } from "../repositories/chat-requests";
 import type { CyclesRepository } from "../repositories/cycles";
 import type { GoalsRepository } from "../repositories/goals";

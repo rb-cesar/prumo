@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CycleReview } from "../domain/tasks/cycle-review";
 import type { Clock } from "../infra/clock";
-import type { SqlDatabase } from "../infra/sqlite";
+import type { SqlDatabase } from "../infra/database/sqlite";
 
 /** Quantas tarefas um ciclo tinha quando acabou; `null` se não se sabe (ciclos anteriores à fatia 6). */
 export type CycleClosing = { cycleStart: string; plannedCount: number | null };

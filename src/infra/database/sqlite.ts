@@ -9,7 +9,7 @@ export type SqlDatabase = {
 
 export type Migration = { name: string; sql: string };
 
-const migrationFiles = import.meta.glob<string>("../../migrations/*.sql", {
+const migrationFiles = import.meta.glob<string>("../../../migrations/*.sql", {
   query: "?raw",
   import: "default",
   eager: true,

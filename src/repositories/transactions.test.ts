@@ -3,7 +3,7 @@ import { Envelope } from "../domain/finance/envelope";
 import { Transaction } from "../domain/finance/transaction";
 import { Task } from "../domain/tasks/task";
 import { createFixedClock } from "../infra/clock";
-import { createTestDatabase } from "../infra/test-database";
+import { createTestDatabase } from "../infra/database/test-database";
 import { createSqliteTasksRepository } from "./tasks";
 import {
   createFakeTransactionsRepository,

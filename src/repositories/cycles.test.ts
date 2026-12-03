@@ -3,8 +3,8 @@ import { Cycle } from "../domain/tasks/cycle";
 import { CycleReview } from "../domain/tasks/cycle-review";
 import { Task } from "../domain/tasks/task";
 import { createFixedClock } from "../infra/clock";
-import { bundledMigrations, runMigrations } from "../infra/sqlite";
-import { createTestDatabase } from "../infra/test-database";
+import { bundledMigrations, runMigrations } from "../infra/database/sqlite";
+import { createTestDatabase } from "../infra/database/test-database";
 import {
   type CyclesRepository,
   createFakeCyclesRepository,

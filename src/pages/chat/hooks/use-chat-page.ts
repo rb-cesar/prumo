@@ -19,13 +19,13 @@ import {
   TaskPlan,
 } from "../../../domain/chat/task-plan";
 import { Money } from "../../../domain/finance/money";
-import type { Clock } from "../../../infra/clock";
 import {
   type PlanDraft,
   type PlanDrafter,
   type PlanDrafterEngine,
   parsePlanDraft,
-} from "../../../infra/plan-drafter";
+} from "../../../infra/chat/plan-drafter";
+import type { Clock } from "../../../infra/clock";
 import type { ChatRequestsRepository } from "../../../repositories/chat-requests";
 import { tasksKeys } from "../../../repositories/tasks";
 import { type TransactionsRepository, transactionsKeys } from "../../../repositories/transactions";

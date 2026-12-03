@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Envelope } from "../domain/finance/envelope";
 import { Transaction } from "../domain/finance/transaction";
 import type { Clock } from "../infra/clock";
-import type { SqlDatabase } from "../infra/sqlite";
+import type { SqlDatabase } from "../infra/database/sqlite";
 
 /** O que as telas enxergam do dinheiro guardado. A tela não sabe se por trás há SQL ou memória. */
 export type TransactionsRepository = {
