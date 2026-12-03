@@ -1,0 +1,345 @@
+{
+  "conjunto": "prova",
+  "rotulo": "chat-1",
+  "frases": 151,
+  "formatoTravado": false,
+  "vereditos": {
+    "certa": 137,
+    "incompleta": 0,
+    "errada": 14
+  },
+  "problemas": {
+    "ação errada (createExpense → createTask)": 1,
+    "dias": 10,
+    "hora": 1,
+    "ação errada (createTask → createExpense)": 1,
+    "item a mais": 1
+  },
+  "certasPorGrupo": {
+    "gasto": "10/11",
+    "tarefa com dia": "32/36",
+    "tarefa com hora": "15/16",
+    "tarefa sem prazo": "15/15",
+    "pagar e receber": "11/15",
+    "já feita": "18/18",
+    "não cria": "18/18",
+    "vários": "12/13",
+    "fala solta": "6/9"
+  },
+  "acertosPorCampo": {
+    "createExpense.ação": "21/22",
+    "createExpense.valor": "21/21",
+    "createExpense.envelope": "21/21",
+    "createTask.ação": "121/123",
+    "createTask.dias": "111/121",
+    "createTask.hora": "120/121",
+    "createTask.valor": "121/121",
+    "createTask.sentido": "121/121",
+    "createTask.feita": "121/121",
+    "unsupported.ação": "19/19"
+  },
+  "falhas": [
+    {
+      "grupo": "gasto",
+      "hoje": "2026-12-02",
+      "frase": "o netflix veio 55,90",
+      "verdict": "errada",
+      "problems": ["ação errada (createExpense → createTask)"],
+      "resposta": [
+        {
+          "sourceText": "o netflix veio 55,90",
+          "action": "createTask",
+          "description": "Receber o netflix",
+          "amount": 55.9,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": "income",
+          "done": true
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-02",
+      "frase": "renovar a carteira de motorista dia 5",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "renovar a carteira de motorista dia 5",
+          "action": "createTask",
+          "description": "Renovar a carteira de motorista",
+          "amount": null,
+          "envelopeName": null,
+          "days": 2,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-31",
+      "frase": "pagar o IPTU dia 10",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "pagar o IPTU dia 10",
+          "action": "createTask",
+          "description": "Pagar o IPTU",
+          "amount": null,
+          "envelopeName": null,
+          "days": 19,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-02-27",
+      "frase": "reunião dia 10",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "reunião dia 10",
+          "action": "createTask",
+          "description": "Reunião",
+          "amount": null,
+          "envelopeName": null,
+          "days": 14,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2028-12-29",
+      "frase": "renovar o seguro dia 10",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "renovar o seguro dia 10",
+          "action": "createTask",
+          "description": "Renovar o seguro",
+          "amount": null,
+          "envelopeName": null,
+          "days": 11,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2026-12-02",
+      "frase": "academia às 6 da manhã amanhã",
+      "verdict": "errada",
+      "problems": ["hora"],
+      "resposta": [
+        {
+          "sourceText": "academia às 6 da manhã amanhã",
+          "action": "createTask",
+          "description": "Academia",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "14:00",
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2026-12-02",
+      "frase": "pagar 450 de aluguel dia 5",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "pagar 450 de aluguel dia 5",
+          "action": "createTask",
+          "description": "Pagar o aluguel",
+          "amount": 450,
+          "envelopeName": null,
+          "days": 2,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2026-12-31",
+      "frase": "pagar 230 de condomínio dia 5",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "pagar 230 de condomínio dia 5",
+          "action": "createTask",
+          "description": "Pagar o condomínio",
+          "amount": 230,
+          "envelopeName": null,
+          "days": 14,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2027-02-27",
+      "frase": "receber o salário de 4500 dia 5",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "receber o salário de 4500 dia 5",
+          "action": "createTask",
+          "description": "Receber o salário",
+          "amount": 4500,
+          "envelopeName": null,
+          "days": 19,
+          "time": null,
+          "direction": "income",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2028-12-29",
+      "frase": "receber a restituição de 950 dia 10",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "receber a restituição de 950 dia 10",
+          "action": "createTask",
+          "description": "Receber a restituição",
+          "amount": 950,
+          "envelopeName": null,
+          "days": 11,
+          "time": null,
+          "direction": "income",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2027-06-15",
+      "frase": "pago 200 de internet dia 20 e 90 de luz dia 25",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "pago 200 de internet dia 20",
+          "action": "createExpense",
+          "description": "Internet",
+          "amount": 200,
+          "envelopeName": "Moradia",
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        },
+        {
+          "sourceText": "90 de luz dia 25",
+          "action": "createExpense",
+          "description": "Luz",
+          "amount": 90,
+          "envelopeName": "Moradia",
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "amnh tenho dentista as 10",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "amnh tenho dentista as 10",
+          "action": "createTask",
+          "description": "Dentista",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": "10:00",
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "to devendo mil e duzentos pro cartão, pagar dia 10",
+      "verdict": "errada",
+      "problems": ["item a mais"],
+      "resposta": [
+        {
+          "sourceText": "to devendo mil e duzentos pro cartão",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        },
+        {
+          "sourceText": "pagar dia 10",
+          "action": "createTask",
+          "description": "Pagar",
+          "amount": null,
+          "envelopeName": null,
+          "days": 8,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "dps de amanha fazer exame de sangue",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "dps de amanha fazer exame de sangue",
+          "action": "createTask",
+          "description": "Fazer exame de sangue",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    }
+  ]
+}

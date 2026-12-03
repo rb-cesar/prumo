@@ -4,17 +4,23 @@ Uso, com o Python do ambiente de treino:
   python treinar.py --modelo D:/ia/prumo-treino/modelo --dados D:/ia/prumo-treino/dados \
       --saida D:/ia/prumo-treino/saida/gastos-1
   --passos 10   só um ensaio, para medir velocidade e memória
+  --continuar PASTA   parte das peças já treinadas (de uma volta anterior) em vez de peças novas
 """
 
 import argparse
 import json
 import math
+import os
 import random
 import time
 from pathlib import Path
 
+# Antes de carregar o torch: blocos de memória que crescem em vez de ficarem presos a um tamanho.
+# Sem isso, exemplos de tamanhos diferentes enchem a placa e o Windows passa a usar a RAM (muito mais lento).
+os.environ.setdefault("PYTORCH_ALLOC_CONF", "expandable_segments:True")
+
 import torch
-from peft import LoraConfig, get_peft_model
+from peft import LoraConfig, PeftModel, get_peft_model
 
 from comum import END_OF_ANSWER, TEXT_LAYERS, load_model, load_tokenizer, prompt_ids
 
@@ -32,6 +38,7 @@ def parse_arguments():
     parser.add_argument("--passos", type=int, default=0)
     parser.add_argument("--taxa", type=float, default=2e-4)
     parser.add_argument("--semente", type=int, default=1)
+    parser.add_argument("--continuar", default="", help="pasta com peças já treinadas")
     return parser.parse_args()
 
 
@@ -101,7 +108,10 @@ def main():
     # Gasta menos memória: recalcula as contas de cada camada em vez de guardá-las.
     base_model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     base_model.enable_input_require_grads()
-    model = get_peft_model(base_model, lora)
+    if arguments.continuar:
+        model = PeftModel.from_pretrained(base_model, arguments.continuar, is_trainable=True)
+    else:
+        model = get_peft_model(base_model, lora)
     model.print_trainable_parameters()
     model.train()
 
@@ -132,6 +142,7 @@ def main():
             optimizer.step()
             schedule.step()
             optimizer.zero_grad()
+            torch.cuda.empty_cache()
             step += 1
             if step % 25 == 0 or step == total_steps or (arguments.passos and step % 2 == 0):
                 elapsed = time.time() - started_at

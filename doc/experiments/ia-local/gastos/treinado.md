@@ -183,3 +183,52 @@ node doc/experiments/ia-local/gastos/avaliar.mjs modelo --curto --respostas=D:/i
 
 O arranjo sem treino com exemplos usa os pedidos exportados sem `--curto`. Uma rodada nova deve usar **outra
 pasta de saída**, para não sobrescrever a anterior.
+
+# Treino do `prumo-chat` (2026-12-02 a 03): gasto e tarefa
+
+## Montagem
+
+- **Dados:** 8.000 frases de treino e 300 de validação, geradas por programa, com a data de hoje no pedido.
+- **Treino:** LoRA como no primeiro, 2 voltas, 2.000 ajustes de 8 frases, taxa 2e-4.
+- **Duração:** **13h19** (798,8 min), e não as cerca de 2h30 a 3h30 previstas. O passo foi de 6,5 s para cerca
+  de 24 s: a placa encheu e o Windows passou a usar a RAM (cerca de 15 GB), medido nos contadores do Windows.
+- **Erro na validação:** 0,0046 depois da 1ª volta e 0,0015 depois da 2ª.
+- Peças em `D:/ia/prumo-treino/saida/chat-1`; a cópia da 1ª volta em `chat-1-volta1`.
+
+## Prova
+
+Certas por conjunto. As três primeiras linhas rodaram no `transformers`, sem formato travado; a última, no
+`llama-server` do PC, com o arquivo convertido e o formato travado.
+
+| Arranjo | Prova (151) | Frases do dono (19) | Gasto antigo (65) |
+|---|---|---|---|
+| Sem treino | 24 | 2 | 18 |
+| Treinado, 1ª volta | 131 | 18 | 56 |
+| Treinado, 2ª volta | 137 | 18 | 57 |
+| **2ª volta, `Q8_0`, formato travado** | **137** | **18** | **57** |
+
+O modelo anterior (`prumo-gastos-1`, só gasto, instruções antigas) fez 54 nas 65.
+
+Por campo, na 2ª volta: nas tarefas, ação 121/123, **dias 111/121**, hora 120/121, valor, sentido e já feita
+121/121; no gasto, ação 21/22, valor e envelope 21/21; no que não cria, 19/19.
+
+## Erros que restam
+
+- **"dia N" é o principal:** 8 dos 10 erros de dias na prova são conta de dia do mês ("pagar o IPTU dia 10",
+  "reunião dia 10", "aluguel dia 5"). Os outros 2 são escrita abreviada ("amnh", "dps de amanha").
+- **Gasto lido como tarefa:** "marmita 22", "o netflix veio 55,90", "renovou o app de música, 21,90".
+- **O contrário:** "pago 200 de internet dia 20 e 90 de luz dia 25" virou dois gastos já feitos.
+- **Envelope:** pipoca e açaí continuam em Mercado.
+
+## Arquivos
+
+`D:/ia/prumo-treino/gguf/prumo-chat-sem-mtp-Q8_0.gguf` (medido no PC) e `prumo-chat-celular-Q8_0.gguf`
+(o do celular, 320 tensores). A conversão deu os mesmos três avisos numéricos do primeiro treino, e o placar
+não mudou.
+
+## Limites
+
+- A prova e o gerador têm o mesmo autor, e o vocabulário do gerador foi inspirado nas 19 frases do dono: os
+  números **não dizem** o acerto com palavras ou jeitos novos.
+- O conjunto do dono é pequeno.
+- **O `prumo-chat` não rodou no celular**, e o app ainda procura o arquivo do modelo anterior.
