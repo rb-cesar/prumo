@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Task } from "../../domain/tasks/task";
-import { createFixedClock } from "../../infra/clock";
+import { FixedClock } from "../../infra/fixed-clock";
 import { createFakeTasksRepository, type TasksRepository } from "../../repositories/tasks";
 import { createFakeTransactionsRepository } from "../../repositories/transactions";
 import { type CreateTask, TaskActions, taskActionNames } from "./task-actions";
@@ -20,7 +20,7 @@ const payElectricity: CreateTask["parameters"] = {
 /** A action de verdade, com as tarefas em memória e o dia fixo. */
 function setUp(tasks: TasksRepository = createFakeTasksRepository()) {
   const transactions = createFakeTransactionsRepository();
-  const actions = new TaskActions({ tasks, transactions, clock: createFixedClock(today) });
+  const actions = new TaskActions({ tasks, transactions, clock: new FixedClock(today) });
   const savedRecords = async () => (await tasks.list()).map((task) => task.toRecord());
   const savedTransactions = async () =>
     (await transactions.listTransactions()).map((transaction) => transaction.toRecord());

@@ -94,8 +94,8 @@ async function askServer(one, schema) {
 
 const recorded = answersFile ? JSON.parse(readFileSync(answersFile, "utf8")) : null;
 if (!recorded && !serverUrl) throw new Error("Diga --servidor, --exportar ou --respostas.");
-const { answerSchemaFor } = (await runnerImport("/src/infra/chat/model-plan-drafter.ts")).module;
-const schema = answerSchemaFor(ENVELOPES);
+const { AnswerFormat } = (await runnerImport("/src/infra/chat/answer-format.ts")).module;
+const schema = new AnswerFormat(ENVELOPES).toSchema();
 
 /** Os itens que o modelo escreveu, ou null se a resposta não dá para ler. */
 function readItems(text) {

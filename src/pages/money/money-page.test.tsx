@@ -5,8 +5,8 @@ import { createAppActions } from "../../actions/app-actions";
 import { Envelope } from "../../domain/finance/envelope";
 import { Transaction } from "../../domain/finance/transaction";
 import { Task } from "../../domain/tasks/task";
-import { createFakePlanDrafter } from "../../infra/chat/plan-drafter";
-import { createFixedClock } from "../../infra/clock";
+import { FakePlanDrafter } from "../../infra/chat/fake-plan-drafter";
+import { FixedClock } from "../../infra/fixed-clock";
 import { createFakeChatRequestsRepository } from "../../repositories/chat-requests";
 import { createFakeCyclesRepository } from "../../repositories/cycles";
 import { createFakeGoalsRepository } from "../../repositories/goals";
@@ -34,10 +34,10 @@ function renderPage(
     cycles: createFakeCyclesRepository(),
     goals: createFakeGoalsRepository(),
     chatRequests: createFakeChatRequestsRepository(),
-    planDrafter: createFakePlanDrafter(),
+    planDrafter: new FakePlanDrafter(),
     tasks: createFakeTasksRepository(tasks),
     transactions,
-    clock: createFixedClock(today),
+    clock: new FixedClock(today),
     generateId: () => "new-id",
   };
   const services = { ...fakes, actions: createAppActions(fakes) };

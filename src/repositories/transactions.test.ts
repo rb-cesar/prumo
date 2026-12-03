@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { Envelope } from "../domain/finance/envelope";
 import { Transaction } from "../domain/finance/transaction";
 import { Task } from "../domain/tasks/task";
-import { createFixedClock } from "../infra/clock";
-import { createTestDatabase } from "../infra/database/test-database";
+import { TestDatabase } from "../infra/database/test-database";
+import { FixedClock } from "../infra/fixed-clock";
 import { createSqliteTasksRepository } from "./tasks";
 import {
   createFakeTransactionsRepository,
@@ -11,7 +11,7 @@ import {
   type TransactionsRepository,
 } from "./transactions";
 
-const clock = createFixedClock("2026-11-13");
+const clock = new FixedClock("2026-11-13");
 
 const groceries = Envelope.fromRecord({
   id: "groceries",
@@ -41,7 +41,7 @@ const adapters: Array<[string, () => Promise<TransactionsRepository>]> = [
   [
     "SQLite em memória",
     async () => {
-      const database = await createTestDatabase();
+      const database = await TestDatabase.create();
       return createSqliteTransactionsRepository(database, clock);
     },
   ],
@@ -144,7 +144,7 @@ describe("TransactionsRepository: lançamento que veio de uma tarefa", () => {
   });
 
   it("SQLite: guarda o vínculo e remove só os lançamentos da tarefa", async () => {
-    const database = await createTestDatabase();
+    const database = await TestDatabase.create();
     await createSqliteTasksRepository(database, clock).save(payElectricity);
     const repository = createSqliteTransactionsRepository(database, clock);
     await repository.saveTransaction(electricityBill);
@@ -161,7 +161,7 @@ describe("TransactionsRepository: lançamento que veio de uma tarefa", () => {
 
 describe("TransactionsRepository (SQLite em memória): o que só o banco faz", () => {
   it("já traz os envelopes do app, na ordem, com Moradia fixo", async () => {
-    const repository = createSqliteTransactionsRepository(await createTestDatabase(), clock);
+    const repository = createSqliteTransactionsRepository(await TestDatabase.create(), clock);
 
     const envelopes = await repository.listEnvelopes();
 
@@ -180,7 +180,7 @@ describe("TransactionsRepository (SQLite em memória): o que só o banco faz", (
   });
 
   it("marca a exclusão em vez de apagar a linha", async () => {
-    const database = await createTestDatabase();
+    const database = await TestDatabase.create();
     const repository = createSqliteTransactionsRepository(database, clock);
     await repository.saveTransaction(buyGroceries);
 
@@ -193,7 +193,7 @@ describe("TransactionsRepository (SQLite em memória): o que só o banco faz", (
   });
 
   it("registra quando o lançamento foi gravado", async () => {
-    const database = await createTestDatabase();
+    const database = await TestDatabase.create();
     const repository = createSqliteTransactionsRepository(database, clock);
 
     await repository.saveTransaction(buyGroceries);
@@ -205,7 +205,7 @@ describe("TransactionsRepository (SQLite em memória): o que só o banco faz", (
   });
 
   it("recusa, em voz alta, uma linha que quebra a regra", async () => {
-    const database = await createTestDatabase();
+    const database = await TestDatabase.create();
     await database.run(
       `INSERT INTO transactions (id, kind, amount_in_cents, date, description, envelope_id, updated_at)
        VALUES ('bad', 'income', 100, '2026-11-13', '   ', NULL, 'agora')`,
@@ -216,7 +216,7 @@ describe("TransactionsRepository (SQLite em memória): o que só o banco faz", (
   });
 
   it("o banco recusa gasto sem envelope", async () => {
-    const database = await createTestDatabase();
+    const database = await TestDatabase.create();
 
     const insertExpenseWithoutEnvelope = database.run(
       `INSERT INTO transactions (id, kind, amount_in_cents, date, description, envelope_id, updated_at)
@@ -229,7 +229,7 @@ describe("TransactionsRepository (SQLite em memória): o que só o banco faz", (
 
 describe("TransactionsRepository no SQLite: gravar vários", () => {
   it("se um falhar, nenhum é gravado", async () => {
-    const database = await createTestDatabase();
+    const database = await TestDatabase.create();
     await database.runScript(
       "CREATE TRIGGER refuse_second BEFORE INSERT ON transactions WHEN NEW.id = 'tx-2' " +
         "BEGIN SELECT RAISE(ABORT, 'recusado'); END",

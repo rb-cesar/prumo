@@ -18,7 +18,7 @@ src/
   infra/
     database/           o banco do aparelho, o do navegador, o dos testes e as migrações
     chat/               o contrato do motor do chat e os motores
-    clock.ts
+    clock.ts, system-clock.ts, fixed-clock.ts
 ```
 
 | Pergunta | Onde fica |
@@ -34,7 +34,8 @@ src/
 - **O lint barra React em `shared/views/`**, como em `domain/` e nas `views/` das telas.
 - **Na `infra/`, o que tem comportamento é classe**, uma por conceito e um arquivo por classe. Os contratos
   (`Clock`, `SqlDatabase`, `PlanDrafter`, `LanguageModelEngine`) continuam sendo tipos, que dizem o que a
-  classe precisa ter.
+  classe precisa ter. Continua função ou constante o que não guarda estado e só escolhe ou confere
+  (`openDeviceDatabase`, `parsePlanDraft`, `formatLocalDate`, `bundledMigrations`).
 - **Os repositórios não mudam:** seguem o formato do ADR 0005.
 
 ## Consequências

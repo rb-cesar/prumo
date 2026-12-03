@@ -59,16 +59,3 @@ export function parsePlanDraft(response: unknown): PlanDraft | null {
   const parsed = planDraftSchema.safeParse(response);
   return parsed.success ? parsed.data : null;
 }
-
-/** Para os testes: devolve sempre a mesma resposta (inclusive uma ruim) e guarda o que recebeu. */
-export function createFakePlanDrafter(response: unknown = { items: [] }) {
-  const requests: PlanDraftRequest[] = [];
-  return {
-    engine: "rules" as const,
-    requests,
-    async draftPlan(request: PlanDraftRequest): Promise<unknown> {
-      requests.push(request);
-      return response;
-    },
-  };
-}

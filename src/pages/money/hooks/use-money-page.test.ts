@@ -6,7 +6,7 @@ import { createAppActions } from "../../../actions/app-actions";
 import { Envelope } from "../../../domain/finance/envelope";
 import { Transaction } from "../../../domain/finance/transaction";
 import { Task } from "../../../domain/tasks/task";
-import { createFixedClock } from "../../../infra/clock";
+import { FixedClock } from "../../../infra/fixed-clock";
 import { createFakeTasksRepository, type TasksRepository } from "../../../repositories/tasks";
 import {
   createFakeTransactionsRepository,
@@ -41,7 +41,7 @@ function renderPageHook(
   tasks: TasksRepository = createFakeTasksRepository(),
 ) {
   let nextId = 1;
-  const clock = createFixedClock(today);
+  const clock = new FixedClock(today);
   const deps: MoneyPageDeps = {
     actions: createAppActions({ transactions, tasks, clock }),
     tasks,

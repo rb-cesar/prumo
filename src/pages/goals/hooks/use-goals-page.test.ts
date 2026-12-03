@@ -4,7 +4,7 @@ import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { Ledger } from "../../../domain/finance/ledger";
 import { Goal } from "../../../domain/goals/goal";
-import { createFixedClock } from "../../../infra/clock";
+import { FixedClock } from "../../../infra/fixed-clock";
 import { createFakeGoalsRepository, type GoalsRepository } from "../../../repositories/goals";
 import {
   createFakeTransactionsRepository,
@@ -42,7 +42,7 @@ function renderPageHook(
   const deps: GoalsPageDeps = {
     goals,
     transactions,
-    clock: createFixedClock(today),
+    clock: new FixedClock(today),
     generateId: () => "new-id",
   };
   return renderHook(() => useGoalsPage(deps), { wrapper: createWrapper() });

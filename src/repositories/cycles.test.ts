@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { Cycle } from "../domain/tasks/cycle";
 import { CycleReview } from "../domain/tasks/cycle-review";
 import { Task } from "../domain/tasks/task";
-import { createFixedClock } from "../infra/clock";
-import { bundledMigrations, runMigrations } from "../infra/database/sqlite";
-import { createTestDatabase } from "../infra/database/test-database";
+import { bundledMigrations } from "../infra/database/bundled-migrations";
+import { MigrationRunner } from "../infra/database/migration-runner";
+import { TestDatabase } from "../infra/database/test-database";
+import { FixedClock } from "../infra/fixed-clock";
 import {
   type CyclesRepository,
   createFakeCyclesRepository,
@@ -12,7 +13,7 @@ import {
 } from "./cycles";
 import { createSqliteTasksRepository } from "./tasks";
 
-const clock = createFixedClock("2026-11-25");
+const clock = new FixedClock("2026-11-25");
 
 const review = CycleReview.create({
   cycleStart: "2026-11-15",
@@ -25,7 +26,7 @@ const review = CycleReview.create({
 const adapters: Array<[string, () => Promise<CyclesRepository>]> = [
   [
     "SQLite em memória",
-    async () => createSqliteCyclesRepository(await createTestDatabase(), clock),
+    async () => createSqliteCyclesRepository(await TestDatabase.create(), clock),
   ],
   ["fake", async () => createFakeCyclesRepository()],
 ];
@@ -65,9 +66,8 @@ describe.each(adapters)("CyclesRepository (%s)", (_name, createAdapter) => {
 
 describe("migração 0005 (SQLite)", () => {
   it("marca como desconhecido o ciclo que já tinha acabado e deixa o de hoje de fora", async () => {
-    const database = await createTestDatabase([]);
-    await runMigrations(
-      database,
+    const database = await TestDatabase.create([]);
+    await new MigrationRunner(database).run(
       bundledMigrations.filter((migration) => !migration.name.startsWith("0005")),
     );
     const tasks = createSqliteTasksRepository(database, clock);
@@ -77,7 +77,7 @@ describe("migração 0005 (SQLite)", () => {
       Task.create({ id: "now", title: "De agora", cycle: Cycle.containing(todayOnDevice()) }),
     );
 
-    await runMigrations(database, bundledMigrations);
+    await new MigrationRunner(database).run(bundledMigrations);
 
     const closings = await createSqliteCyclesRepository(database, clock).listClosings();
     expect(closings).toEqual([{ cycleStart: lastWeek.start, plannedCount: null }]);

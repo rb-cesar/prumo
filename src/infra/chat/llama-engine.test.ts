@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createLlamaEngine, type LoadedLlama } from "./llama-engine";
+import { LlamaEngine, type LoadedLlama } from "./llama-engine";
 
 type CompletionOptions = Parameters<LoadedLlama["completion"]>[0];
 
@@ -28,10 +28,10 @@ function createFakeLoader(options: { failures?: number } = {}) {
 
 const request = { prompt: "texto", answerSchema: { type: "object" } };
 
-describe("createLlamaEngine", () => {
+describe("LlamaEngine", () => {
   it("só carrega o modelo no primeiro pedido, e uma vez só", async () => {
     const loader = createFakeLoader();
-    const engine = createLlamaEngine({ modelPath: "/modelo.gguf", loadModel: loader.loadModel });
+    const engine = new LlamaEngine({ modelPath: "/modelo.gguf", loadModel: loader.loadModel });
     expect(loader.loadedPaths).toEqual([]);
 
     await Promise.all([engine.complete(request), engine.complete(request)]);
@@ -42,7 +42,7 @@ describe("createLlamaEngine", () => {
 
   it("responde sem sorteio, com o formato travado e parando no fim da resposta", async () => {
     const loader = createFakeLoader();
-    const engine = createLlamaEngine({ modelPath: "/modelo.gguf", loadModel: loader.loadModel });
+    const engine = new LlamaEngine({ modelPath: "/modelo.gguf", loadModel: loader.loadModel });
 
     expect(await engine.complete(request)).toBe('{"items":[]}');
     expect(loader.completions[0]).toMatchObject({
@@ -56,7 +56,7 @@ describe("createLlamaEngine", () => {
 
   it("se o carregamento falhar, o pedido seguinte tenta de novo", async () => {
     const loader = createFakeLoader({ failures: 1 });
-    const engine = createLlamaEngine({ modelPath: "/modelo.gguf", loadModel: loader.loadModel });
+    const engine = new LlamaEngine({ modelPath: "/modelo.gguf", loadModel: loader.loadModel });
 
     await expect(engine.complete(request)).rejects.toThrow("Failed to load model");
 

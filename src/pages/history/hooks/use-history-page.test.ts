@@ -7,7 +7,7 @@ import { Transaction } from "../../../domain/finance/transaction";
 import { Cycle } from "../../../domain/tasks/cycle";
 import { CycleReview } from "../../../domain/tasks/cycle-review";
 import { Task } from "../../../domain/tasks/task";
-import { createFixedClock } from "../../../infra/clock";
+import { FixedClock } from "../../../infra/fixed-clock";
 import { createFakeCyclesRepository } from "../../../repositories/cycles";
 import { createFakeTasksRepository, type TasksRepository } from "../../../repositories/tasks";
 import { createFakeTransactionsRepository } from "../../../repositories/transactions";
@@ -43,7 +43,7 @@ function renderPageHook({
     cycles,
     tasks,
     transactions: createFakeTransactionsRepository({ envelopes: [groceries], transactions }),
-    clock: createFixedClock(today),
+    clock: new FixedClock(today),
   };
   return renderHook(() => useHistoryPage(deps), { wrapper: createWrapper() });
 }

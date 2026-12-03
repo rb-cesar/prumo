@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { ChatRequest, ChatReview } from "../domain/chat/chat-request";
 import type { Clock } from "../infra/clock";
-import type { SqlDatabase } from "../infra/database/sqlite";
+import type { SqlDatabase } from "../infra/database/sql-database";
 
 /** O que o app enxerga do histórico do chat. As telas só gravam: ainda não há tela que o mostre. */
 export type ChatRequestsRepository = {

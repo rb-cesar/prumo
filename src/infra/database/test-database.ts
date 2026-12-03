@@ -1,24 +1,29 @@
 import { DatabaseSync } from "node:sqlite";
-import { bundledMigrations, type Migration, runMigrations, type SqlDatabase } from "./sqlite";
+import { bundledMigrations } from "./bundled-migrations";
+import { type Migration, MigrationRunner } from "./migration-runner";
+import type { SqlDatabase, SqlValue } from "./sql-database";
 
 /** SQLite real, em memória, com as mesmas migrações do app. Só para testes. */
-export async function createTestDatabase(
-  migrations: Migration[] = bundledMigrations,
-): Promise<SqlDatabase> {
-  const memoryDatabase = new DatabaseSync(":memory:");
+export class TestDatabase implements SqlDatabase {
+  private readonly memory = new DatabaseSync(":memory:");
 
-  const testDatabase: SqlDatabase = {
-    async runScript(sql) {
-      memoryDatabase.exec(sql);
-    },
-    async run(sql, parameters = []) {
-      memoryDatabase.prepare(sql).run(...parameters);
-    },
-    async queryAll<Row>(sql: string, parameters = []) {
-      return memoryDatabase.prepare(sql).all(...parameters) as Row[];
-    },
-  };
+  private constructor() {}
 
-  await runMigrations(testDatabase, migrations);
-  return testDatabase;
+  static async create(migrations: Migration[] = bundledMigrations): Promise<TestDatabase> {
+    const database = new TestDatabase();
+    await new MigrationRunner(database).run(migrations);
+    return database;
+  }
+
+  async runScript(sql: string): Promise<void> {
+    this.memory.exec(sql);
+  }
+
+  async run(sql: string, parameters: SqlValue[] = []): Promise<void> {
+    this.memory.prepare(sql).run(...parameters);
+  }
+
+  async queryAll<Row>(sql: string, parameters: SqlValue[] = []): Promise<Row[]> {
+    return this.memory.prepare(sql).all(...parameters) as Row[];
+  }
 }
