@@ -1,8 +1,8 @@
 import { Money } from "../../../domain/finance/money";
 import { Agenda } from "../../../domain/tasks/agenda";
 import type { MoneyDirection, Task, TaskStage } from "../../../domain/tasks/task";
-import { TaskChips, type TaskChipView } from "../../../shared/tasks/task-chips";
-import { TaskDue } from "../../../shared/tasks/task-due";
+import { TaskChips, type TaskChipView } from "../../../shared/views/task-chips";
+import { TaskDue } from "../../../shared/views/task-due";
 
 export type ChipView = TaskChipView;
 

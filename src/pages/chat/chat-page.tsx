@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { PlanDrafterEngine } from "../../infra/plan-drafter";
-import { Icon } from "../../shared/icon";
+import { Icon } from "../../shared/components/icon";
 import { useServices } from "../../shared/services";
 import { ChatHeader } from "./components/chat-header";
 import { Composer } from "./components/composer";

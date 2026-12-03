@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createAppActions } from "./actions/app-actions";
-import { App } from "./app";
+import { App } from "./app/app";
 import { chooseChatEngine, DEVICE_MODEL_PATH } from "./infra/chat-engine";
 import { systemClock } from "./infra/clock";
 import { openDeviceDatabase } from "./infra/device-database";

@@ -29,8 +29,8 @@ import {
 import type { ChatRequestsRepository } from "../../../repositories/chat-requests";
 import { tasksKeys } from "../../../repositories/tasks";
 import { type TransactionsRepository, transactionsKeys } from "../../../repositories/transactions";
-import { financeSnapshotQuery } from "../../../shared/finance/finance-snapshot";
 import type { IdGenerator } from "../../../shared/ids";
+import { financeSnapshotQuery } from "../../../shared/queries/finance-snapshot";
 import { ExpenseCards, type ExpenseCardView } from "../views/expense-cards";
 import { TaskCards, type TaskCardView } from "../views/task-cards";
 

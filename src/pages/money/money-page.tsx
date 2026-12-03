@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Icon } from "../../shared/icon";
+import { CompleteTaskSheet } from "../../shared/components/complete-task-sheet";
+import { Icon } from "../../shared/components/icon";
 import { useServices } from "../../shared/services";
-import { CompleteTaskSheet } from "../../shared/tasks/complete-task-sheet";
 import { AddTransactionSheet } from "./components/add-transaction-sheet";
 import { EnvelopeRow } from "./components/envelope-row";
 import { OpeningBalanceSheet } from "./components/opening-balance-sheet";

@@ -3,7 +3,7 @@ import { Money } from "../../../domain/finance/money";
 import { Cycle } from "../../../domain/tasks/cycle";
 import type { MoneyDirection, TaskPriority } from "../../../domain/tasks/task";
 import type { TaskScope } from "../../../domain/tasks/task-list";
-import { TaskDue } from "../../../shared/tasks/task-due";
+import { TaskDue } from "../../../shared/views/task-due";
 import { BacklogNote } from "./backlog-note";
 
 export type TaskCardView = {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BottomSheet } from "../../../shared/bottom-sheet";
+import { BottomSheet } from "../../../shared/components/bottom-sheet";
 import type { CreateTaskResult, NewTaskForm } from "../hooks/use-tasks-page";
 import { Segmented } from "./segmented";
 

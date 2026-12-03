@@ -13,11 +13,11 @@ import type { Clock } from "../../../infra/clock";
 import { type TasksRepository, tasksKeys } from "../../../repositories/tasks";
 import { type TransactionsRepository, transactionsKeys } from "../../../repositories/transactions";
 import { describeMonth, monthName } from "../../../shared/day-labels";
-import { financeSnapshotQuery } from "../../../shared/finance/finance-snapshot";
-import type { TransactionRowView } from "../../../shared/finance/transaction-row";
+import { useCompleteTask } from "../../../shared/hooks/use-complete-task";
 import type { IdGenerator } from "../../../shared/ids";
 import { monthOf } from "../../../shared/iso-date";
-import { useCompleteTask } from "../../../shared/tasks/use-complete-task";
+import { financeSnapshotQuery } from "../../../shared/queries/finance-snapshot";
+import type { TransactionRowView } from "../../../shared/views/transaction-row";
 import {
   type EnvelopeRowView,
   LedgerDisplay,

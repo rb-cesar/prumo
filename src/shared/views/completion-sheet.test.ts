@@ -4,7 +4,7 @@ import { Ledger } from "../../domain/finance/ledger";
 import { Transaction } from "../../domain/finance/transaction";
 import { type NewTaskInput, Task } from "../../domain/tasks/task";
 import { TaskCompletion } from "../../domain/tasks/task-completion";
-import { CompletionSheet } from "./completion-preview";
+import { CompletionSheet } from "./completion-sheet";
 
 const today = "2026-11-13";
 

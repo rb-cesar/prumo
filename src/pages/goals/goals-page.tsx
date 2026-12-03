@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Icon } from "../../shared/icon";
+import { Icon } from "../../shared/components/icon";
 import { useServices } from "../../shared/services";
 import { GoalCard } from "./components/goal-card";
 import { HorizonTabs } from "./components/horizon-tabs";

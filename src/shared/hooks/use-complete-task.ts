@@ -6,8 +6,8 @@ import { type CompletionContext, TaskCompletion } from "../../domain/tasks/task-
 import type { Clock } from "../../infra/clock";
 import { type TasksRepository, tasksKeys } from "../../repositories/tasks";
 import { type TransactionsRepository, transactionsKeys } from "../../repositories/transactions";
-import { type FinanceSnapshot, financeSnapshotQuery } from "../finance/finance-snapshot";
 import type { IdGenerator } from "../ids";
+import { type FinanceSnapshot, financeSnapshotQuery } from "../queries/finance-snapshot";
 
 export type CompleteTaskDeps = {
   tasks: TasksRepository;

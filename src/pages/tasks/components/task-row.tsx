@@ -1,4 +1,4 @@
-import { Icon } from "../../../shared/icon";
+import { Icon } from "../../../shared/components/icon";
 import type { TaskRowView } from "../views/task-display";
 
 type TaskRowProps = {

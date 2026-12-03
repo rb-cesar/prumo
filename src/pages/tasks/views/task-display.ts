@@ -1,7 +1,7 @@
 import { Money } from "../../../domain/finance/money";
 import type { MoneyDirection, Task, TaskStage } from "../../../domain/tasks/task";
-import { TaskChips } from "../../../shared/tasks/task-chips";
-import { TaskDue } from "../../../shared/tasks/task-due";
+import { TaskChips } from "../../../shared/views/task-chips";
+import { TaskDue } from "../../../shared/views/task-due";
 
 export type ChipView = { text: string; tone: "neg" | "near" | "pos" | "steel" | null };
 
