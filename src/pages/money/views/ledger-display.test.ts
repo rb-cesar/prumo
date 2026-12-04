@@ -1,25 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { Envelope } from "../../../domain/finance/envelope";
-import { Ledger } from "../../../domain/finance/ledger";
-import { Transaction } from "../../../domain/finance/transaction";
+import { envelopeSchema } from "../../../schemas/envelope.schema";
+import { newTransactionSchema, type Transaction } from "../../../schemas/transaction.schema";
 import { LedgerDisplay } from "./ledger-display";
 
 const today = "2026-11-13";
 const month = "2026-11";
 
-const housing = Envelope.fromRecord({
+const housing = envelopeSchema.parse({
   id: "housing",
   name: "Moradia",
   budgetInCents: 220000,
   isFixed: true,
 });
-const groceries = Envelope.fromRecord({
+const groceries = envelopeSchema.parse({
   id: "groceries",
   name: "Mercado",
   budgetInCents: 110000,
   isFixed: false,
 });
-const leisure = Envelope.fromRecord({
+const leisure = envelopeSchema.parse({
   id: "leisure",
   name: "Lazer",
   budgetInCents: 40000,
@@ -28,7 +27,7 @@ const leisure = Envelope.fromRecord({
 const envelopes = [housing, groceries, leisure];
 
 function expense(id: string, envelopeId: string, amountInCents: number, date = today) {
-  return Transaction.create({
+  return newTransactionSchema.parse({
     id,
     kind: "expense",
     amountInCents,
@@ -38,20 +37,17 @@ function expense(id: string, envelopeId: string, amountInCents: number, date = t
   });
 }
 function income(id: string, amountInCents: number, date = today) {
-  return Transaction.create({ id, kind: "income", amountInCents, date, description: id });
+  return newTransactionSchema.parse({ id, kind: "income", amountInCents, date, description: id });
 }
 function saving(id: string, amountInCents: number, date = today) {
-  return Transaction.create({ id, kind: "saving", amountInCents, date, description: id });
+  return newTransactionSchema.parse({ id, kind: "saving", amountInCents, date, description: id });
 }
 
-const displayOf = (ledger: Ledger) => new LedgerDisplay(ledger);
+const displayOf = (transactions: Transaction[]) => new LedgerDisplay(transactions);
 
 describe("LedgerDisplay: linha do envelope (BR-F04)", () => {
   it("mostra quanto resta e a barra proporcional", () => {
-    const view = displayOf(new Ledger([expense("a", "groceries", 55000)])).toEnvelopeRowView(
-      groceries,
-      month,
-    );
+    const view = displayOf([expense("a", "groceries", 55000)]).toEnvelopeRowView(groceries, month);
 
     expect(view).toMatchObject({
       spentText: "R$ 550",
@@ -63,42 +59,33 @@ describe("LedgerDisplay: linha do envelope (BR-F04)", () => {
   });
 
   it("avisa quando está perto do limite", () => {
-    const view = displayOf(new Ledger([expense("a", "groceries", 95000)])).toEnvelopeRowView(
-      groceries,
-      month,
-    );
+    const view = displayOf([expense("a", "groceries", 95000)]).toEnvelopeRowView(groceries, month);
 
     expect(view.statusChip).toEqual({ text: "Restam R$ 150,00", tone: "near" });
   });
 
   it("mostra o excesso, positivo, quando estoura, com a barra cheia", () => {
-    const view = displayOf(new Ledger([expense("a", "groceries", 113500)])).toEnvelopeRowView(
-      groceries,
-      month,
-    );
+    const view = displayOf([expense("a", "groceries", 113500)]).toEnvelopeRowView(groceries, month);
 
     expect(view.statusChip).toEqual({ text: "Estourou R$ 35,00", tone: "neg" });
     expect(view.fillRatio).toBe(1);
   });
 
   it("gastar exatamente o valor deixa R$ 0,00 sem estouro", () => {
-    const view = displayOf(new Ledger([expense("a", "groceries", 110000)])).toEnvelopeRowView(
-      groceries,
-      month,
-    );
+    const view = displayOf([expense("a", "groceries", 110000)]).toEnvelopeRowView(groceries, month);
 
     expect(view.statusChip).toEqual({ text: "Restam R$ 0,00", tone: "near" });
   });
 });
 
 describe("LedgerDisplay: resumo do mês (BR-F05)", () => {
-  const ledger = new Ledger([
+  const ledger = [
     income("salary", 620000, "2026-11-05"),
     expense("rent", "housing", 165000, "2026-11-05"),
     saving("reserve", 60000, "2026-11-06"),
     income("old-pay", 500000, "2026-10-05"),
     expense("old-rent", "housing", 165000, "2026-10-05"),
-  ]);
+  ];
 
   it("resume só o mês pedido, em reais inteiros", () => {
     expect(displayOf(ledger).toMonthSummaryView(0, month)).toMatchObject({
@@ -109,19 +96,17 @@ describe("LedgerDisplay: resumo do mês (BR-F05)", () => {
   });
 
   it("mostra o saldo com centavos no resumo", () => {
-    expect(displayOf(new Ledger([])).toMonthSummaryView(420000, month).accountBalanceText).toBe(
-      "R$ 4.200,00",
-    );
+    expect(displayOf([]).toMonthSummaryView(420000, month).accountBalanceText).toBe("R$ 4.200,00");
   });
 });
 
 describe("LedgerDisplay: lista de lançamentos (BR-F09)", () => {
-  const ledger = new Ledger([
+  const ledger = [
     expense("old", "groceries", 1000, "2026-11-10"),
     income("pay", 50000, "2026-11-12"),
     expense("a", "leisure", 2000, "2026-11-12"),
     saving("goal", 30000, "2026-11-13"),
-  ]);
+  ];
 
   it("agrupa por dia, do mais novo para o mais antigo, com nome do dia", () => {
     const groups = displayOf(ledger).groupedByDay(envelopes, today, null);

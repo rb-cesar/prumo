@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { Envelope } from "../../domain/finance/envelope";
-import { Ledger } from "../../domain/finance/ledger";
-import { Transaction } from "../../domain/finance/transaction";
 import { type NewTaskInput, Task } from "../../domain/tasks/task";
 import { TaskCompletion } from "../../domain/tasks/task-completion";
+import { envelopeSchema } from "../../schemas/envelope.schema";
+import { newTransactionSchema } from "../../schemas/transaction.schema";
 import { CompletionSheet } from "./completion-sheet";
 
 const today = "2026-11-13";
 
-const groceries = Envelope.fromRecord({
+const groceries = envelopeSchema.parse({
   id: "groceries",
   name: "Mercado",
   budgetInCents: 110000,
@@ -30,7 +29,7 @@ function completionOf(task: Task): TaskCompletion {
 }
 
 describe("CompletionSheet.toPreview", () => {
-  const spentBefore = Transaction.create({
+  const spentBefore = newTransactionSchema.parse({
     id: "tx-old",
     kind: "expense",
     amountInCents: 90000,
@@ -40,7 +39,7 @@ describe("CompletionSheet.toPreview", () => {
   });
   const context = {
     envelopes: [groceries],
-    ledger: new Ledger([spentBefore]),
+    transactions: [spentBefore],
     openingBalanceInCents: 420000,
   };
 

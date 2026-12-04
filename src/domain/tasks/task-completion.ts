@@ -1,8 +1,11 @@
 import { monthOf } from "../../helpers/iso-date";
-import type { Envelope } from "../finance/envelope";
-import type { Ledger } from "../finance/ledger";
-import { Transaction } from "../finance/transaction";
+import { parseWith } from "../../schemas/_schema.base";
+import type { Envelope } from "../../schemas/envelope.schema";
+import { newTransactionSchema, type Transaction } from "../../schemas/transaction.schema";
+import { LedgerService } from "../../services/ledger.service";
 import type { Task, TaskMoney } from "./task";
+
+const ledgerService = new LedgerService();
 
 /** O efeito que o lançamento teria, para a pessoa ver antes de decidir. */
 export type CompletionEffect =
@@ -12,7 +15,7 @@ export type CompletionEffect =
 /** Onde estão as contas do financeiro, para calcular o efeito de lançar. */
 export type CompletionContext = {
   envelopes: readonly Envelope[];
-  ledger: Ledger;
+  transactions: readonly Transaction[];
   openingBalanceInCents: number;
 };
 
@@ -53,7 +56,7 @@ export class TaskCompletion {
 
   /** BR-F03: o lançamento tem a data de hoje e a descrição é o título da tarefa. */
   toTransaction(input: { id: string; today: string; envelopeId: string | null }): Transaction {
-    return Transaction.create({
+    return parseWith(newTransactionSchema, {
       id: input.id,
       kind: this.money.direction,
       amountInCents: this.money.amountInCents,
@@ -75,7 +78,10 @@ export class TaskCompletion {
   ): CompletionEffect | null {
     const { amountInCents } = this.money;
     if (this.isIncome) {
-      const balanceNowInCents = context.ledger.accountBalanceInCents(context.openingBalanceInCents);
+      const balanceNowInCents = ledgerService.accountBalanceInCents(
+        context.transactions,
+        context.openingBalanceInCents,
+      );
       return {
         kind: "income",
         balanceNowInCents,
@@ -88,7 +94,8 @@ export class TaskCompletion {
     );
     if (envelope === undefined) return null;
     const spentAfterInCents =
-      context.ledger.spentInEnvelope(envelope.id, monthOf(today)) + amountInCents;
+      ledgerService.spentInEnvelope(context.transactions, envelope.id, monthOf(today)) +
+      amountInCents;
     return { kind: "expense", envelope, spentAfterInCents };
   }
 }

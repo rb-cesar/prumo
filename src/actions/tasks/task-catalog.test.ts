@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { FixedClock } from "../../infra/fixed-clock";
+import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
 import { createFakeTasksRepository } from "../../repositories/tasks";
-import { createFakeTransactionsRepository } from "../../repositories/transactions";
+import { InMemoryTransactionRepository } from "../../repositories/transaction.repository";
+import { TransactionService } from "../../services/transaction.service";
 import { TaskActions } from "./task-actions";
 import { taskCatalog } from "./task-catalog";
 
@@ -9,10 +11,16 @@ const createTaskEntry = taskCatalog[0];
 
 describe("catálogo de tarefas", () => {
   it("só oferece actions que o grupo sabe executar", () => {
+    const clock = new FixedClock("2026-11-13");
+    const transactionService = new TransactionService(
+      new InMemoryTransactionRepository(),
+      new InMemoryEnvelopeRepository(),
+      clock,
+    );
     const actions = new TaskActions({
       tasks: createFakeTasksRepository(),
-      transactions: createFakeTransactionsRepository(),
-      clock: new FixedClock("2026-11-13"),
+      transactionService,
+      clock,
     });
 
     expect(taskCatalog.filter((entry) => !actions.has(entry.name))).toEqual([]);

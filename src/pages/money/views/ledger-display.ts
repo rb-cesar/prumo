@@ -1,9 +1,9 @@
-import type { Envelope, EnvelopeStatus } from "../../../domain/finance/envelope";
-import type { Ledger } from "../../../domain/finance/ledger";
-import type { TransactionKind } from "../../../domain/finance/transaction";
 import { describeDay } from "../../../helpers/day-labels";
 import { Money } from "../../../helpers/money";
-import { TransactionRow, type TransactionRowView } from "../../../shared/views/transaction-row";
+import type { Envelope } from "../../../schemas/envelope.schema";
+import type { Transaction, TransactionKind } from "../../../schemas/transaction.schema";
+import { type EnvelopeStatus, LedgerService } from "../../../services/ledger.service";
+import { TransactionRow, type TransactionRowView } from "../../_shared/views/transaction-row";
 
 export type ChipView = { text: string; tone: "neg" | "near" | null };
 
@@ -28,34 +28,37 @@ export type MonthSummaryView = {
   accountBalanceText: string;
 };
 
-/** O que a tela de finanças mostra dos lançamentos. As contas são do `Ledger`. */
+/** O que a tela de finanças mostra dos lançamentos. As contas são do `LedgerService`. */
 export class LedgerDisplay {
-  private readonly ledger: Ledger;
+  private readonly ledgerService = new LedgerService();
+  private readonly transactions: readonly Transaction[];
 
-  constructor(ledger: Ledger) {
-    this.ledger = ledger;
+  constructor(transactions: readonly Transaction[]) {
+    this.transactions = transactions;
   }
 
   /** BR-F05: o que entrou, saiu e foi guardado no mês, e o saldo em conta. */
   toMonthSummaryView(openingBalanceInCents: number, month: string): MonthSummaryView {
-    const monthLedger = this.ledger.inMonth(month);
+    const ofTheMonth = this.ledgerService.inMonth(this.transactions, month);
     const whole = (kind: TransactionKind) =>
-      Money.ofCents(monthLedger.ofKind(kind).totalInCents()).formatWhole();
+      Money.ofCents(
+        this.ledgerService.totalInCents(this.ledgerService.ofKind(ofTheMonth, kind)),
+      ).formatWhole();
     return {
       incomeText: whole("income"),
       expenseText: whole("expense"),
       savedText: whole("saving"),
       accountBalanceText: Money.ofCents(
-        this.ledger.accountBalanceInCents(openingBalanceInCents),
+        this.ledgerService.accountBalanceInCents(this.transactions, openingBalanceInCents),
       ).format(),
     };
   }
 
   /** BR-F04: a linha de um envelope, com o gasto do mês, a barra e a situação. */
   toEnvelopeRowView(envelope: Envelope, month: string): EnvelopeRowView {
-    const spentInCents = this.ledger.spentInEnvelope(envelope.id, month);
-    const status = envelope.statusAfterSpending(spentInCents);
-    const remainingInCents = envelope.remainingAfterSpending(spentInCents);
+    const spentInCents = this.ledgerService.spentInEnvelope(this.transactions, envelope.id, month);
+    const status = this.ledgerService.envelopeStatus(envelope, spentInCents);
+    const remainingInCents = this.ledgerService.remainingInEnvelope(envelope, spentInCents);
     const statusChip: ChipView =
       status === "over-budget"
         ? { text: `Estourou ${Money.ofCents(-remainingInCents).format()}`, tone: "neg" }
@@ -81,9 +84,10 @@ export class LedgerDisplay {
     today: string,
     envelopeFilterId: string | null,
   ): TransactionDayGroup[] {
-    const shown = (
-      envelopeFilterId === null ? this.ledger : this.ledger.ofEnvelope(envelopeFilterId)
-    ).toArray();
+    const shown =
+      envelopeFilterId === null
+        ? this.transactions
+        : this.ledgerService.ofEnvelope(this.transactions, envelopeFilterId);
     const newestFirst = [...shown].sort((first, second) => second.date.localeCompare(first.date));
 
     const groups: Array<TransactionDayGroup & { date: string }> = [];

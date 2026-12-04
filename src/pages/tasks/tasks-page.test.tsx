@@ -3,24 +3,29 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppActions } from "../../actions/app-actions";
 import { ServicesProvider } from "../../controllers/_controller.context";
-import { Envelope } from "../../domain/finance/envelope";
 import { Cycle } from "../../domain/tasks/cycle";
 import { Task } from "../../domain/tasks/task";
 import { FakePlanDrafter } from "../../infra/chat-engines/fake-plan-drafter";
 import { FixedClock } from "../../infra/fixed-clock";
 import { createFakeChatRequestsRepository } from "../../repositories/chat-requests";
 import { createFakeCyclesRepository } from "../../repositories/cycles";
+import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
 import { InMemoryGoalRepository } from "../../repositories/goal.repository";
+import { InMemoryOpeningBalanceRepository } from "../../repositories/opening-balance.repository";
 import { createFakeTasksRepository } from "../../repositories/tasks";
-import { createFakeTransactionsRepository } from "../../repositories/transactions";
+import { InMemoryTransactionRepository } from "../../repositories/transaction.repository";
+import { envelopeSchema } from "../../schemas/envelope.schema";
+import { EnvelopeService } from "../../services/envelope.service";
 import { GoalService } from "../../services/goal.service";
+import { OpeningBalanceService } from "../../services/opening-balance.service";
+import { TransactionService } from "../../services/transaction.service";
 import { TasksPage } from "./tasks-page";
 
 afterEach(cleanup);
 
 const today = "2026-11-13";
 
-const groceries = Envelope.fromRecord({
+const groceries = envelopeSchema.parse({
   id: "groceries",
   name: "Mercado",
   budgetInCents: 110000,
@@ -29,21 +34,26 @@ const groceries = Envelope.fromRecord({
 
 function renderPage(seed: Task[] = []) {
   const tasks = createFakeTasksRepository(seed);
-  const transactions = createFakeTransactionsRepository({ envelopes: [groceries] });
+  const clock = new FixedClock(today);
+  const envelopeRepository = new InMemoryEnvelopeRepository([groceries]);
+  const transactions = new InMemoryTransactionRepository();
+  const openingBalance = new InMemoryOpeningBalanceRepository();
+  const transactionService = new TransactionService(transactions, envelopeRepository, clock);
+  const finance = {
+    transactionService,
+    envelopeService: new EnvelopeService(envelopeRepository),
+    openingBalanceService: new OpeningBalanceService(openingBalance),
+  };
   const fakes = {
     cycles: createFakeCyclesRepository(),
     chatRequests: createFakeChatRequestsRepository(),
     planDrafter: new FakePlanDrafter(),
     tasks,
-    transactions,
-    clock: new FixedClock(today),
+    ...finance,
+    clock,
     generateId: () => "new-id",
   };
-  const goalService = new GoalService(
-    new InMemoryGoalRepository(),
-    fakes.transactions,
-    fakes.clock,
-  );
+  const goalService = new GoalService(new InMemoryGoalRepository(), transactionService, clock);
   const services = { ...fakes, actions: createAppActions(fakes), goalService };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -104,8 +114,8 @@ describe("TasksPage", () => {
     await waitFor(() =>
       expect(screen.getByRole("tab", { name: /Feito/ }).textContent).toContain("1"),
     );
-    const [transaction] = await transactions.listTransactions();
-    expect(transaction?.toRecord()).toMatchObject({
+    const [transaction] = await transactions.list();
+    expect(transaction).toMatchObject({
       kind: "expense",
       amountInCents: 18420,
       envelopeId: "groceries",
@@ -125,7 +135,7 @@ describe("TasksPage", () => {
     await waitFor(() =>
       expect(screen.getByRole("tab", { name: /Feito/ }).textContent).toContain("1"),
     );
-    expect(await transactions.listTransactions()).toEqual([]);
+    expect(await transactions.list()).toEqual([]);
   });
 
   it("deixa escolher o envelope quando a tarefa a pagar ainda não tem um", async () => {
@@ -136,9 +146,7 @@ describe("TasksPage", () => {
     fireEvent.change(sheet.getByLabelText("Envelope"), { target: { value: "groceries" } });
     fireEvent.click(sheet.getByRole("button", { name: "Lançar e concluir" }));
 
-    await waitFor(async () =>
-      expect((await transactions.listTransactions())[0]?.envelopeId).toBe("groceries"),
-    );
+    await waitFor(async () => expect((await transactions.list())[0]?.envelopeId).toBe("groceries"));
   });
 
   it("fechar a pergunta não conclui nem lança", async () => {
@@ -149,7 +157,7 @@ describe("TasksPage", () => {
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("tab", { name: /A fazer/ }).textContent).toContain("1");
-    expect(await transactions.listTransactions()).toEqual([]);
+    expect(await transactions.list()).toEqual([]);
   });
 
   it("a pergunta de concluir abre por cima da folha de detalhes", async () => {
@@ -176,7 +184,7 @@ describe("TasksPage", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Reabrir: Fazer a feira" }));
 
-    await waitFor(async () => expect(await transactions.listTransactions()).toEqual([]));
+    await waitFor(async () => expect(await transactions.list()).toEqual([]));
     await waitFor(() =>
       expect(screen.getByRole("tab", { name: /A fazer/ }).textContent).toContain("1"),
     );

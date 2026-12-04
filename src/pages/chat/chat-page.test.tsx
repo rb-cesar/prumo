@@ -4,7 +4,6 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppActions } from "../../actions/app-actions";
 import { ServicesProvider } from "../../controllers/_controller.context";
-import { Envelope } from "../../domain/finance/envelope";
 import { FakePlanDrafter } from "../../infra/chat-engines/fake-plan-drafter";
 import type { PlanDrafter } from "../../infra/chat-engines/plan-drafter";
 import { RulesPlanDrafter } from "../../infra/chat-engines/rules-plan-drafter";
@@ -14,51 +13,62 @@ import {
   createFakeChatRequestsRepository,
 } from "../../repositories/chat-requests";
 import { createFakeCyclesRepository } from "../../repositories/cycles";
+import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
 import { InMemoryGoalRepository } from "../../repositories/goal.repository";
+import { InMemoryOpeningBalanceRepository } from "../../repositories/opening-balance.repository";
 import { createFakeTasksRepository, type TasksRepository } from "../../repositories/tasks";
 import {
-  createFakeTransactionsRepository,
-  type TransactionsRepository,
-} from "../../repositories/transactions";
+  InMemoryTransactionRepository,
+  type TransactionRepository,
+} from "../../repositories/transaction.repository";
+import { envelopeSchema } from "../../schemas/envelope.schema";
+import { EnvelopeService } from "../../services/envelope.service";
 import { GoalService } from "../../services/goal.service";
+import { OpeningBalanceService } from "../../services/opening-balance.service";
+import { TransactionService } from "../../services/transaction.service";
 import { ChatPage } from "./chat-page";
 
 afterEach(cleanup);
 
 const today = "2026-11-13";
 const envelopes = [
-  Envelope.fromRecord({ id: "groceries", name: "Mercado", budgetInCents: 110000, isFixed: false }),
-  Envelope.fromRecord({ id: "leisure", name: "Lazer", budgetInCents: 40000, isFixed: false }),
+  envelopeSchema.parse({ id: "groceries", name: "Mercado", budgetInCents: 110000, isFixed: false }),
+  envelopeSchema.parse({ id: "leisure", name: "Lazer", budgetInCents: 40000, isFixed: false }),
 ];
 
 function renderChat(
   options: {
     planDrafter?: PlanDrafter;
-    transactions?: TransactionsRepository;
+    transactions?: TransactionRepository;
     tasks?: TasksRepository;
     chatRequests?: ChatRequestsRepository;
     openedFrom?: string;
   } = {},
 ) {
-  const transactions = options.transactions ?? createFakeTransactionsRepository({ envelopes });
+  const transactions = options.transactions ?? new InMemoryTransactionRepository();
+  const clock = new FixedClock(today);
+  const envelopeRepository = new InMemoryEnvelopeRepository(envelopes);
+  const openingBalance = new InMemoryOpeningBalanceRepository();
+  const transactionService = new TransactionService(transactions, envelopeRepository, clock);
+  const finance = {
+    transactionService,
+    envelopeService: new EnvelopeService(envelopeRepository),
+    openingBalanceService: new OpeningBalanceService(openingBalance),
+  };
   let nextId = 0;
   const fakes = {
     chatRequests: options.chatRequests ?? createFakeChatRequestsRepository(),
     cycles: createFakeCyclesRepository(),
     planDrafter: options.planDrafter ?? new RulesPlanDrafter(),
     tasks: options.tasks ?? createFakeTasksRepository(),
-    transactions,
-    clock: new FixedClock(today),
+    ...finance,
+    clock,
     generateId: () => {
       nextId += 1;
       return `id-${nextId}`;
     },
   };
-  const goalService = new GoalService(
-    new InMemoryGoalRepository(),
-    fakes.transactions,
-    fakes.clock,
-  );
+  const goalService = new GoalService(new InMemoryGoalRepository(), transactionService, clock);
   const services = { ...fakes, actions: createAppActions(fakes), goalService };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const history = options.openedFrom === undefined ? ["/chat"] : [options.openedFrom, "/chat"];
@@ -85,8 +95,7 @@ async function send(phrase: string) {
   fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
 }
 
-const storedExpenses = async (transactions: TransactionsRepository) =>
-  (await transactions.listTransactions()).map((transaction) => transaction.toRecord());
+const storedExpenses = (transactions: TransactionRepository) => transactions.list();
 
 const storedTasks = async (tasks: TasksRepository) =>
   (await tasks.list()).map((task) => task.toRecord());
@@ -380,11 +389,9 @@ describe("ChatPage", () => {
   });
 
   it("se a gravação falhar, avisa e mantém o plano", async () => {
-    const transactions: TransactionsRepository = {
-      ...createFakeTransactionsRepository({ envelopes }),
-      saveTransactions: async () => {
-        throw new Error("banco indisponível");
-      },
+    const transactions = new InMemoryTransactionRepository();
+    transactions.saveAll = async () => {
+      throw new Error("banco indisponível");
     };
     renderChat({ transactions });
     await send("paguei 45 no mercado");

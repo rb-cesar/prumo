@@ -1,4 +1,3 @@
-import { WeeklyPlan, type WeeklySpendingTone } from "../../../domain/finance/weekly-plan";
 import {
   type CycleResult,
   CycleResults,
@@ -7,6 +6,7 @@ import {
 import type { CycleReview } from "../../../domain/tasks/cycle-review";
 import { describeDay } from "../../../helpers/day-labels";
 import { Money } from "../../../helpers/money";
+import { WeeklyPlanService, type WeeklySpendingTone } from "../../../services/weekly-plan.service";
 import type { InsightView } from "./insight";
 
 export type CycleRowView = {
@@ -41,6 +41,7 @@ export type CycleHistoryInput = CycleResultsInput & { reviews: readonly CycleRev
 export class CycleHistory {
   private readonly input: CycleHistoryInput;
   private readonly results: CycleResults;
+  private readonly weeklyPlanService = new WeeklyPlanService();
 
   constructor(input: CycleHistoryInput) {
     this.input = input;
@@ -89,12 +90,12 @@ export class CycleHistory {
 
   /** "Plano do dia a dia: R$ 665 por semana, fora moradia." */
   get weeklyPlanText(): string {
-    const plan = new WeeklyPlan(this.input.envelopes, this.input.today);
+    const plan = this.weeklyPlanService.of(this.input.envelopes, this.input.today);
     return `Plano do dia a dia: ${Money.ofCents(plan.perWeekInCents).formatWhole()} por semana, fora moradia.`;
   }
 
   private rowViewOf(result: CycleResult): CycleRowView {
-    const plan = new WeeklyPlan(this.input.envelopes, result.cycle.start);
+    const plan = this.weeklyPlanService.of(this.input.envelopes, result.cycle.start);
     const doneRatio = result.plannedCount === 0 ? 0 : result.doneCount / result.plannedCount;
     return {
       cycleStart: result.cycle.start,
@@ -104,8 +105,8 @@ export class CycleHistory {
       doneRatio,
       isAllDone: result.plannedCount > 0 && result.doneCount === result.plannedCount,
       spentText: Money.ofCents(result.spentInCents).formatWhole(),
-      spentRatio: plan.fillRatioFor(result.spentInCents),
-      spentTone: plan.toneFor(result.spentInCents),
+      spentRatio: this.weeklyPlanService.fillRatioFor(plan, result.spentInCents),
+      spentTone: this.weeklyPlanService.toneFor(plan, result.spentInCents),
     };
   }
 }

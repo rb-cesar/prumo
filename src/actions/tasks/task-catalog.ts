@@ -1,4 +1,4 @@
-import type { ActionCatalog } from "../action-catalog";
+import type { Catalog } from "../../schemas/_catalog.base";
 import type { TaskActionMap } from "./task-actions";
 
 /**
@@ -6,7 +6,7 @@ import type { TaskActionMap } from "./task-actions";
  * app já tem. No prazo, a IA só diz quantos dias a partir de hoje e a hora, em números; quem
  * calcula a data e decide o lugar é o app (`DueMoment`).
  */
-export const taskCatalog: ActionCatalog<keyof TaskActionMap> = [
+export const taskCatalog: Catalog<keyof TaskActionMap> = [
   {
     name: "createTask",
     description:

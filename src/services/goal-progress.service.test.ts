@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Transaction } from "../domain/finance/transaction";
 import type { Goal } from "../schemas/goal.schema";
+import { newTransactionSchema, type Transaction } from "../schemas/transaction.schema";
 import { GoalProgressService } from "./goal-progress.service";
 
 const today = "2026-11-13";
@@ -18,7 +18,7 @@ function goalDueIn(daysFromToday: number, overrides: Partial<Goal> = {}): Goal {
 }
 
 function contribution(amountInCents: number, goalId: string | null = "trip") {
-  return Transaction.create({
+  return newTransactionSchema.parse({
     id: `tx-${amountInCents}-${goalId}`,
     kind: "saving",
     amountInCents,
@@ -46,7 +46,7 @@ describe("GoalProgressService: guardado (BR-M02)", () => {
   });
 
   it("não conta gasto nem entrada, mesmo que apontem para a meta", () => {
-    const income = Transaction.create({
+    const income = newTransactionSchema.parse({
       id: "tx-in",
       kind: "income",
       amountInCents: 90000,

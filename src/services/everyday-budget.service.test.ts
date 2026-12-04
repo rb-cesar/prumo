@@ -1,33 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { Envelope } from "./envelope";
-import { EverydayBudget } from "./everyday-budget";
-import { Ledger } from "./ledger";
-import { Transaction } from "./transaction";
+import type { Envelope } from "../schemas/envelope.schema";
+import { newTransactionSchema, type Transaction } from "../schemas/transaction.schema";
+import { EverydayBudgetService } from "./everyday-budget.service";
 
 const today = "2026-11-13";
+const service = new EverydayBudgetService();
 
-const housing = Envelope.fromRecord({
-  id: "housing",
-  name: "Moradia",
-  budgetInCents: 220000,
-  isFixed: true,
-});
-const groceries = Envelope.fromRecord({
+const housing: Envelope = { id: "housing", name: "Moradia", budgetInCents: 220000, isFixed: true };
+const groceries: Envelope = {
   id: "groceries",
   name: "Mercado",
   budgetInCents: 110000,
   isFixed: false,
-});
-const leisure = Envelope.fromRecord({
-  id: "leisure",
-  name: "Lazer",
-  budgetInCents: 40000,
-  isFixed: false,
-});
+};
+const leisure: Envelope = { id: "leisure", name: "Lazer", budgetInCents: 40000, isFixed: false };
 const envelopes = [housing, groceries, leisure];
 
 function expense(id: string, envelopeId: string, amountInCents: number, date = today) {
-  return Transaction.create({
+  return newTransactionSchema.parse({
     id,
     kind: "expense",
     amountInCents,
@@ -42,10 +32,10 @@ function budgetOf(
   givenEnvelopes: Envelope[] = envelopes,
   onDay = today,
 ) {
-  return new EverydayBudget(givenEnvelopes, new Ledger(transactions), onDay);
+  return service.of(givenEnvelopes, transactions, onDay);
 }
 
-describe("EverydayBudget: pode gastar hoje (BR-F06 a BR-F08)", () => {
+describe("EverydayBudgetService: pode gastar hoje (BR-F06 a BR-F08)", () => {
   it("divide o restante do dia a dia pelos dias que faltam, contando hoje", () => {
     const budget = budgetOf([expense("a", "groceries", 10000)]);
 
@@ -60,13 +50,13 @@ describe("EverydayBudget: pode gastar hoje (BR-F06 a BR-F08)", () => {
   });
 
   it("arredonda para baixo, em centavos", () => {
-    const only = [Envelope.fromRecord({ ...groceries.toRecord(), budgetInCents: 10000 })];
+    const only = [{ ...groceries, budgetInCents: 10000 }];
 
     expect(budgetOf([], only, "2026-11-28").allowancePerDayInCents).toBe(3333);
   });
 
   it("dá zero quando sobra menos de um centavo por dia", () => {
-    const only = [Envelope.fromRecord({ ...groceries.toRecord(), budgetInCents: 1 })];
+    const only = [{ ...groceries, budgetInCents: 1 }];
 
     expect(budgetOf([], only, "2026-11-26").allowancePerDayInCents).toBe(0);
   });
@@ -133,18 +123,20 @@ describe("EverydayBudget: pode gastar hoje (BR-F06 a BR-F08)", () => {
   });
 });
 
-describe("EverydayBudget.paceOn: o ritmo do gasto contra o do mês", () => {
+describe("EverydayBudgetService.paceOn: o ritmo do gasto contra o do mês", () => {
   it("está na frente quando gastou uma parte maior do que a parte do mês que já passou", () => {
-    const pace = budgetOf([expense("a", "groceries", 90000)]).paceOn(today);
+    const pace = service.paceOn(budgetOf([expense("a", "groceries", 90000)]), today);
 
     expect(pace).toEqual({ spentRatio: 0.6, monthElapsedRatio: 13 / 30, isAhead: true });
   });
 
   it("não está na frente quando gastou menos", () => {
-    expect(budgetOf([expense("a", "groceries", 15000)]).paceOn(today).isAhead).toBe(false);
+    const budget = budgetOf([expense("a", "groceries", 15000)]);
+
+    expect(service.paceOn(budget, today).isAhead).toBe(false);
   });
 
   it("sem orçamento do dia a dia, a parte gasta é zero", () => {
-    expect(budgetOf([], [housing]).paceOn(today).spentRatio).toBe(0);
+    expect(service.paceOn(budgetOf([], [housing]), today).spentRatio).toBe(0);
   });
 });

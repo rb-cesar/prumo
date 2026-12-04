@@ -1,5 +1,5 @@
-import type { Transaction } from "../../../domain/finance/transaction";
 import type { Goal } from "../../../schemas/goal.schema";
+import type { Transaction } from "../../../schemas/transaction.schema";
 import { GoalListService } from "../../../services/goal-list.service";
 import type { GoalProgress } from "../../../services/goal-progress.service";
 import { GoalProgressDisplay } from "../../_shared/views/goal-progress-display";

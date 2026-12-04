@@ -3,31 +3,64 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { createAppActions } from "../../../actions/app-actions";
-import { Envelope } from "../../../domain/finance/envelope";
-import { Transaction } from "../../../domain/finance/transaction";
 import { Cycle } from "../../../domain/tasks/cycle";
 import { Task } from "../../../domain/tasks/task";
 import { FixedClock } from "../../../infra/fixed-clock";
 import { createFakeCyclesRepository } from "../../../repositories/cycles";
+import {
+  type EnvelopeRepository,
+  InMemoryEnvelopeRepository,
+} from "../../../repositories/envelope.repository";
 import { InMemoryGoalRepository } from "../../../repositories/goal.repository";
+import {
+  InMemoryOpeningBalanceRepository,
+  type OpeningBalanceRepository,
+} from "../../../repositories/opening-balance.repository";
 import { createFakeTasksRepository, type TasksRepository } from "../../../repositories/tasks";
 import {
-  createFakeTransactionsRepository,
-  type TransactionsRepository,
-} from "../../../repositories/transactions";
+  InMemoryTransactionRepository,
+  type TransactionRepository,
+} from "../../../repositories/transaction.repository";
+import { envelopeSchema } from "../../../schemas/envelope.schema";
 import type { Goal } from "../../../schemas/goal.schema";
+import { newTransactionSchema, type Transaction } from "../../../schemas/transaction.schema";
+import { EnvelopeService } from "../../../services/envelope.service";
 import { GoalService } from "../../../services/goal.service";
+import { OpeningBalanceService } from "../../../services/opening-balance.service";
+import { TransactionService } from "../../../services/transaction.service";
 import { type TodayPageDeps, useTodayPage } from "./use-today-page";
 
 const today = "2026-11-13";
 const currentCycle = Cycle.containing(today);
 
-const groceries = Envelope.fromRecord({
+const groceries = envelopeSchema.parse({
   id: "groceries",
   name: "Mercado",
   budgetInCents: 110000,
   isFixed: false,
 });
+
+/** Onde o teste olha o que foi gravado. */
+type FinanceRepositories = {
+  transactions: TransactionRepository;
+  envelopes: EnvelopeRepository;
+  openingBalance: OpeningBalanceRepository;
+};
+
+type FinanceSeed = { transactions?: Transaction[]; openingBalanceInCents?: number };
+
+function financeServices(repositories: FinanceRepositories, clock: FixedClock) {
+  const transactionService = new TransactionService(
+    repositories.transactions,
+    repositories.envelopes,
+    clock,
+  );
+  return {
+    transactionService,
+    envelopeService: new EnvelopeService(repositories.envelopes),
+    openingBalanceService: new OpeningBalanceService(repositories.openingBalance),
+  };
+}
 
 function createWrapper() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -37,25 +70,34 @@ function createWrapper() {
 
 function renderPageHook(
   tasks: TasksRepository,
-  transactions: TransactionsRepository = fakeFinance(),
+  repositories: FinanceRepositories = fakeFinance(),
   goals: Goal[] = [],
   cycles = createFakeCyclesRepository(),
 ) {
   const clock = new FixedClock(today);
+  const finance = financeServices(repositories, clock);
   const deps: TodayPageDeps = {
-    actions: createAppActions({ tasks, transactions, clock }),
+    ...finance,
+    actions: createAppActions({ ...finance, tasks, clock }),
     cycles,
-    goalService: new GoalService(new InMemoryGoalRepository(goals), transactions, clock),
+    goalService: new GoalService(
+      new InMemoryGoalRepository(goals),
+      finance.transactionService,
+      clock,
+    ),
     tasks,
-    transactions,
     clock,
     generateId: () => "new-id",
   };
   return renderHook(() => useTodayPage(deps), { wrapper: createWrapper() });
 }
 
-function fakeFinance(seed: Parameters<typeof createFakeTransactionsRepository>[0] = {}) {
-  return createFakeTransactionsRepository({ envelopes: [groceries], ...seed });
+function fakeFinance(seed: FinanceSeed = {}) {
+  return {
+    transactions: new InMemoryTransactionRepository(seed.transactions),
+    envelopes: new InMemoryEnvelopeRepository([groceries]),
+    openingBalance: new InMemoryOpeningBalanceRepository(seed.openingBalanceInCents),
+  };
 }
 
 function createFailingTasksRepository(): TasksRepository {
@@ -65,7 +107,7 @@ function createFailingTasksRepository(): TasksRepository {
   return { list: fail, save: fail, remove: fail };
 }
 
-const buyGroceries = Transaction.create({
+const buyGroceries = newTransactionSchema.parse({
   id: "tx-1",
   kind: "expense",
   amountInCents: 10000,
@@ -73,7 +115,7 @@ const buyGroceries = Transaction.create({
   description: "Mercado",
   envelopeId: "groceries",
 });
-const saveForTrip = Transaction.create({
+const saveForTrip = newTransactionSchema.parse({
   id: "tx-2",
   kind: "saving",
   amountInCents: 60000,
@@ -149,7 +191,7 @@ describe("useTodayPage: o que mostra", () => {
     };
     const finance = fakeFinance({
       transactions: [
-        Transaction.create({
+        newTransactionSchema.parse({
           id: "tx-9",
           kind: "saving",
           amountInCents: 40000,

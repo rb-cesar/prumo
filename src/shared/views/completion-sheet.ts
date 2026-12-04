@@ -1,6 +1,6 @@
-import type { EnvelopeStatus } from "../../domain/finance/envelope";
 import type { CompletionContext, TaskCompletion } from "../../domain/tasks/task-completion";
 import { Money } from "../../helpers/money";
+import { type EnvelopeStatus, LedgerService } from "../../services/ledger.service";
 
 /** O que a folha "Concluir e lançar?" mostra do efeito do lançamento, antes de a pessoa decidir. */
 export type CompletionPreview =
@@ -47,7 +47,7 @@ export class CompletionSheet {
       envelopeName: envelope.name,
       afterText: `${Money.ofCents(spentAfterInCents).formatWhole()} de ${Money.ofCents(envelope.budgetInCents).formatWhole()}`,
       fillRatio: Math.min(1, spentAfterInCents / envelope.budgetInCents),
-      status: envelope.statusAfterSpending(spentAfterInCents),
+      status: new LedgerService().envelopeStatus(envelope, spentAfterInCents),
     };
   }
 }

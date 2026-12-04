@@ -3,23 +3,28 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppActions } from "../../actions/app-actions";
 import { ServicesProvider } from "../../controllers/_controller.context";
-import { Envelope } from "../../domain/finance/envelope";
-import { Transaction } from "../../domain/finance/transaction";
 import { Task } from "../../domain/tasks/task";
 import { FakePlanDrafter } from "../../infra/chat-engines/fake-plan-drafter";
 import { FixedClock } from "../../infra/fixed-clock";
 import { createFakeChatRequestsRepository } from "../../repositories/chat-requests";
 import { createFakeCyclesRepository } from "../../repositories/cycles";
+import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
 import { InMemoryGoalRepository } from "../../repositories/goal.repository";
+import { InMemoryOpeningBalanceRepository } from "../../repositories/opening-balance.repository";
 import { createFakeTasksRepository } from "../../repositories/tasks";
-import { createFakeTransactionsRepository } from "../../repositories/transactions";
+import { InMemoryTransactionRepository } from "../../repositories/transaction.repository";
+import { envelopeSchema } from "../../schemas/envelope.schema";
+import { newTransactionSchema, type Transaction } from "../../schemas/transaction.schema";
+import { EnvelopeService } from "../../services/envelope.service";
 import { GoalService } from "../../services/goal.service";
+import { OpeningBalanceService } from "../../services/opening-balance.service";
+import { TransactionService } from "../../services/transaction.service";
 import { MoneyPage } from "./money-page";
 
 afterEach(cleanup);
 
 const today = "2026-11-13";
-const groceries = Envelope.fromRecord({
+const groceries = envelopeSchema.parse({
   id: "groceries",
   name: "Mercado",
   budgetInCents: 110000,
@@ -29,22 +34,27 @@ const groceries = Envelope.fromRecord({
 function renderPage(
   seed: { transactions?: Transaction[]; openingBalanceInCents?: number; tasks?: Task[] } = {},
 ) {
-  const { tasks = [], ...financeSeed } = seed;
-  const transactions = createFakeTransactionsRepository({ envelopes: [groceries], ...financeSeed });
+  const { tasks = [] } = seed;
+  const clock = new FixedClock(today);
+  const envelopeRepository = new InMemoryEnvelopeRepository([groceries]);
+  const transactions = new InMemoryTransactionRepository(seed.transactions);
+  const openingBalance = new InMemoryOpeningBalanceRepository(seed.openingBalanceInCents);
+  const transactionService = new TransactionService(transactions, envelopeRepository, clock);
+  const finance = {
+    transactionService,
+    envelopeService: new EnvelopeService(envelopeRepository),
+    openingBalanceService: new OpeningBalanceService(openingBalance),
+  };
   const fakes = {
     cycles: createFakeCyclesRepository(),
     chatRequests: createFakeChatRequestsRepository(),
     planDrafter: new FakePlanDrafter(),
     tasks: createFakeTasksRepository(tasks),
-    transactions,
-    clock: new FixedClock(today),
+    ...finance,
+    clock,
     generateId: () => "new-id",
   };
-  const goalService = new GoalService(
-    new InMemoryGoalRepository(),
-    fakes.transactions,
-    fakes.clock,
-  );
+  const goalService = new GoalService(new InMemoryGoalRepository(), transactionService, clock);
   const services = { ...fakes, actions: createAppActions(fakes), goalService };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -54,10 +64,10 @@ function renderPage(
       </ServicesProvider>
     </QueryClientProvider>,
   );
-  return transactions;
+  return openingBalance;
 }
 
-const buyGroceries = Transaction.create({
+const buyGroceries = newTransactionSchema.parse({
   id: "tx-1",
   kind: "expense",
   amountInCents: 14160,
@@ -116,7 +126,7 @@ describe("MoneyPage", () => {
     fireEvent.change(sheet.getByLabelText("Saldo hoje"), { target: { value: "4200" } });
     fireEvent.click(sheet.getByRole("button", { name: "Salvar" }));
 
-    await waitFor(async () => expect(await data.getOpeningBalanceInCents()).toBe(420000));
+    await waitFor(async () => expect(await data.get()).toBe(420000));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByText("R$ 4.200,00")).not.toBeNull();
   });

@@ -34,7 +34,7 @@ describe("TaskStageChange", () => {
       envelopeId: null,
     });
 
-    expect(transaction?.toRecord()).toMatchObject({
+    expect(transaction).toMatchObject({
       id: "t1",
       amountInCents: 9000,
       date: today,

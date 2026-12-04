@@ -1,8 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { AppActions } from "../../../actions/app-actions";
-import type { CreateExpenses } from "../../../actions/finance/finance-actions";
 import type { CreateTasks } from "../../../actions/tasks/task-actions";
+import {
+  type FinanceServices,
+  useCreateExpensesController,
+  useFinanceSnapshotController,
+} from "../../../controllers/transaction.controller";
 import type { PlanContext } from "../../../domain/chat/card-alerts";
 import type { ChatReview } from "../../../domain/chat/chat-request";
 import {
@@ -29,15 +33,12 @@ import {
 import type { Clock } from "../../../infra/clock";
 import type { ChatRequestsRepository } from "../../../repositories/chat-requests";
 import { tasksKeys } from "../../../repositories/tasks";
-import { type TransactionsRepository, transactionsKeys } from "../../../repositories/transactions";
-import { financeSnapshotQuery } from "../../../shared/queries/finance-snapshot";
 import { ExpenseCards, type ExpenseCardView } from "../views/expense-cards";
 import { TaskCards, type TaskCardView } from "../views/task-cards";
 
-export type ChatPageDeps = {
+export type ChatPageDeps = FinanceServices & {
   actions: AppActions;
   chatRequests: ChatRequestsRepository;
-  transactions: TransactionsRepository;
   planDrafter: PlanDrafter;
   clock: Clock;
   generateId: IdGenerator;
@@ -172,15 +173,18 @@ async function keepInHistory(write: () => Promise<void>): Promise<void> {
 export function useChatPage({
   actions: appActions,
   chatRequests,
-  transactions: transactionsRepository,
+  transactionService,
+  envelopeService,
+  openingBalanceService,
   planDrafter,
   clock,
   generateId,
 }: ChatPageDeps) {
+  const financeServices = { transactionService, envelopeService, openingBalanceService };
   const queryClient = useQueryClient();
   const [conversation, setConversation] = useState<Conversation>(emptyConversation);
   const [lastReplySeconds, setLastReplySeconds] = useState<number | null>(null);
-  const financeQuery = useQuery(financeSnapshotQuery(transactionsRepository));
+  const financeQuery = useFinanceSnapshotController(financeServices);
   const today = clock.today();
 
   const context: PlanContext | null =
@@ -221,12 +225,7 @@ export function useChatPage({
       return { requestId, draft };
     },
   });
-  const saveExpenses = useMutation({
-    mutationFn: (parameters: CreateExpenses["parameters"]) =>
-      appActions.finance.run("createExpenses", parameters),
-    onSuccess: (result) =>
-      result.ok ? queryClient.invalidateQueries({ queryKey: transactionsKeys.all }) : undefined,
-  });
+  const saveExpenses = useCreateExpensesController(transactionService);
 
   const saveTasks = useMutation({
     mutationFn: (parameters: CreateTasks["parameters"]) =>
@@ -374,8 +373,8 @@ export function useChatPage({
         if (expenses.length + tasks.length === 0 || isSaving) return;
         try {
           if (expenses.length > 0) {
-            const result = await saveExpenses.mutateAsync({ expenses });
-            if (!result.ok) return showNotice("not-saved");
+            const outcome = await saveExpenses.mutateAsync(expenses);
+            if (!outcome.ok) return showNotice("not-saved");
           }
           if (tasks.length > 0) {
             const result = await saveTasks.mutateAsync({ tasks });

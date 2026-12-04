@@ -1,7 +1,7 @@
 import { monthOf } from "../../helpers/iso-date";
-import type { Envelope } from "../finance/envelope";
-import { Ledger } from "../finance/ledger";
-import type { Transaction } from "../finance/transaction";
+import type { Envelope } from "../../schemas/envelope.schema";
+import type { Transaction, TransactionKind } from "../../schemas/transaction.schema";
+import { LedgerService } from "../../services/ledger.service";
 
 /** BR-H01: os últimos 6 meses com movimento. */
 const MONTHS_SHOWN = 6;
@@ -40,13 +40,14 @@ function nextMonth(month: string): string {
 
 /** Os meses derivados dos lançamentos, e o que se tira deles (doc/business-rules/history.md, BR-H01 e BR-H02). Imutável. */
 export class MonthResults {
-  private readonly ledger: Ledger;
+  private readonly ledgerService = new LedgerService();
+  private readonly transactions: readonly Transaction[];
   private readonly envelopes: readonly Envelope[];
   private readonly today: string;
   private readonly firstMonthWithMovement: string | null;
 
   constructor(transactions: readonly Transaction[], envelopes: readonly Envelope[], today: string) {
-    this.ledger = new Ledger(transactions);
+    this.transactions = transactions;
     this.envelopes = envelopes;
     this.today = today;
     this.firstMonthWithMovement =
@@ -87,7 +88,9 @@ export class MonthResults {
     let mostOverBudget: OverrunEnvelope | null = null;
     for (const envelope of this.envelopes.filter((candidate) => !candidate.isFixed)) {
       const monthsOver = results.filter(
-        ({ month }) => this.ledger.spentInEnvelope(envelope.id, month) > envelope.budgetInCents,
+        ({ month }) =>
+          this.ledgerService.spentInEnvelope(this.transactions, envelope.id, month) >
+          envelope.budgetInCents,
       ).length;
       const beatsCurrentWorst = monthsOver > (mostOverBudget?.monthsOver ?? 0);
       if (monthsOver >= MIN_MONTHS_OVER_BUDGET_TO_POINT_OUT && beatsCurrentWorst) {
@@ -98,13 +101,15 @@ export class MonthResults {
   }
 
   private resultOf(month: string, currentMonth: string): MonthResult {
-    const monthLedger = this.ledger.inMonth(month);
+    const ofTheMonth = this.ledgerService.inMonth(this.transactions, month);
+    const totalOf = (kind: TransactionKind) =>
+      this.ledgerService.totalInCents(this.ledgerService.ofKind(ofTheMonth, kind));
     return {
       month,
       isPartial: month === currentMonth,
-      incomeInCents: monthLedger.ofKind("income").totalInCents(),
-      expenseInCents: monthLedger.ofKind("expense").totalInCents(),
-      savedInCents: monthLedger.ofKind("saving").totalInCents(),
+      incomeInCents: totalOf("income"),
+      expenseInCents: totalOf("expense"),
+      savedInCents: totalOf("saving"),
     };
   }
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Transaction } from "../../../domain/finance/transaction";
 import type { Goal } from "../../../schemas/goal.schema";
+import { newTransactionSchema } from "../../../schemas/transaction.schema";
 import { FocusGoal } from "./focus-goal";
 
 const today = "2026-11-13";
@@ -47,7 +47,7 @@ describe("FocusGoal (BR-M08)", () => {
   });
 
   it("mostra o progresso com os aportes e o prazo", () => {
-    const contribution = Transaction.create({
+    const contribution = newTransactionSchema.parse({
       id: "tx-1",
       kind: "saving",
       amountInCents: 25000,

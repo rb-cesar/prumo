@@ -1,7 +1,9 @@
 import { monthOf } from "../../helpers/iso-date";
-import type { Envelope } from "../finance/envelope";
-import { Ledger } from "../finance/ledger";
-import type { Transaction } from "../finance/transaction";
+import type { Envelope } from "../../schemas/envelope.schema";
+import type { Transaction } from "../../schemas/transaction.schema";
+import { LedgerService } from "../../services/ledger.service";
+
+const ledgerService = new LedgerService();
 
 /** O que as contas precisam saber do que já está gravado. */
 export type PlanContext = {
@@ -85,7 +87,8 @@ export class CardAlerts {
     const { envelope } = this;
     if (amountInCents === null || envelope === undefined) return null;
 
-    const alreadySpent = new Ledger(this.context.transactions).spentInEnvelope(
+    const alreadySpent = ledgerService.spentInEnvelope(
+      this.context.transactions,
       envelope.id,
       monthOf(this.context.today),
     );
@@ -103,7 +106,7 @@ export class CardAlerts {
     const { envelope } = this;
     const totalInCents = this.envelopeTotalAfterInCents;
     if (envelope === undefined || totalInCents === null) return null;
-    if (envelope.statusAfterSpending(totalInCents) !== "over-budget") return null;
+    if (ledgerService.envelopeStatus(envelope, totalInCents) !== "over-budget") return null;
     return {
       kind: "over-budget",
       envelopeName: envelope.name,
@@ -116,7 +119,7 @@ export class CardAlerts {
     const { openingBalanceInCents, transactions } = this.context;
     if (openingBalanceInCents === null) return null;
     const balanceInCents =
-      new Ledger(transactions).accountBalanceInCents(openingBalanceInCents) -
+      ledgerService.accountBalanceInCents(transactions, openingBalanceInCents) -
       this.totalOf(this.markedBefore) -
       amountInCents;
     return balanceInCents < 0 ? { kind: "negative-balance", balanceInCents } : null;

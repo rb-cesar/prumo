@@ -1,5 +1,8 @@
-import type { EverydayBudget } from "../../../domain/finance/everyday-budget";
 import { Money } from "../../../helpers/money";
+import {
+  type EverydayBudget,
+  EverydayBudgetService,
+} from "../../../services/everyday-budget.service";
 
 export type AllowanceHeroView = {
   allowanceText: string;
@@ -25,7 +28,7 @@ export class AllowanceHero {
 
   toView(today: string): AllowanceHeroView {
     const { budget } = this;
-    const pace = budget.paceOn(today);
+    const pace = new EverydayBudgetService().paceOn(budget, today);
     const spentText = `${toWholePercent(pace.spentRatio)}%`;
     const elapsedText = `${toWholePercent(pace.monthElapsedRatio)}%`;
     const daysText = `${budget.daysLeftInMonth} ${budget.daysLeftInMonth === 1 ? "dia" : "dias"}`;

@@ -3,16 +3,16 @@
  */
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { FinanceRuleViolationReason } from "../domain/finance/finance-rule-violation";
 import { handleError } from "../helpers/handle-error";
-import { transactionsKeys } from "../repositories/transactions";
 import type { GoalRefusal, NewGoalInput } from "../schemas/goal.schema";
+import type { TransactionRefusal } from "../schemas/transaction.schema";
 import type { Contribution, GoalService } from "../services/goal.service";
+import { transactionKeys } from "./transaction.controller";
 
 export const goalKeys = { all: ["goals"] as const };
 
 /** O aporte também pode ser recusado pelas regras do lançamento. */
-export type ContributionRefusal = GoalRefusal | FinanceRuleViolationReason;
+export type ContributionRefusal = GoalRefusal | TransactionRefusal;
 
 export function useGoalListController(goalService: GoalService) {
   return useQuery({ queryKey: goalKeys.all, queryFn: () => goalService.list() });
@@ -35,7 +35,7 @@ export function useContributeToGoalController(goalService: GoalService) {
     mutationFn: (contribution: Contribution) =>
       handleError<void, ContributionRefusal>(() => goalService.contribute(contribution)),
     onSuccess: async (outcome) => {
-      if (outcome.ok) await queryClient.invalidateQueries({ queryKey: transactionsKeys.all });
+      if (outcome.ok) await queryClient.invalidateQueries({ queryKey: transactionKeys.all });
     },
   });
 }

@@ -6,18 +6,22 @@ import type { Clock } from "../infra/clock";
 import type { ChatRequestsRepository } from "../repositories/chat-requests";
 import type { CyclesRepository } from "../repositories/cycles";
 import type { TasksRepository } from "../repositories/tasks";
-import type { TransactionsRepository } from "../repositories/transactions";
+import type { EnvelopeService } from "../services/envelope.service";
 import type { GoalService } from "../services/goal.service";
+import type { OpeningBalanceService } from "../services/opening-balance.service";
+import type { TransactionService } from "../services/transaction.service";
 
 /** O mundo real, criado uma vez no `main.tsx`. Os testes entregam um fake no mesmo ponto. */
 export type Services = {
   actions: AppActions;
   chatRequests: ChatRequestsRepository;
   cycles: CyclesRepository;
+  envelopeService: EnvelopeService;
   goalService: GoalService;
+  openingBalanceService: OpeningBalanceService;
   planDrafter: PlanDrafter;
   tasks: TasksRepository;
-  transactions: TransactionsRepository;
+  transactionService: TransactionService;
   clock: Clock;
   generateId: IdGenerator;
 };

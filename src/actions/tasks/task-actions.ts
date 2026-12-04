@@ -1,8 +1,3 @@
-import {
-  FinanceRuleViolation,
-  type FinanceRuleViolationReason,
-} from "../../domain/finance/finance-rule-violation";
-import type { Transaction } from "../../domain/finance/transaction";
 import { Cycle } from "../../domain/tasks/cycle";
 import { Task, type TaskMoney, type TaskPriority, type TaskStage } from "../../domain/tasks/task";
 import {
@@ -10,9 +5,11 @@ import {
   type TaskRuleViolationReason,
 } from "../../domain/tasks/task-rule-violation";
 import { TaskStageChange } from "../../domain/tasks/task-stage-change";
+import { ValidationError } from "../../helpers/application-error";
 import type { Clock } from "../../infra/clock";
 import type { TasksRepository } from "../../repositories/tasks";
-import type { TransactionsRepository } from "../../repositories/transactions";
+import type { Transaction, TransactionRefusal } from "../../schemas/transaction.schema";
+import type { TransactionService } from "../../services/transaction.service";
 import { ActionGroup, type ActionHandler } from "../action-group";
 
 export type CreateTask = {
@@ -52,7 +49,7 @@ export type ChangeTaskStage = {
     posting: { transactionId: string; envelopeId: string | null } | null;
   };
   output: { taskId: string };
-  reason: TaskRuleViolationReason | FinanceRuleViolationReason | "task-not-found";
+  reason: TaskRuleViolationReason | TransactionRefusal | "task-not-found";
 };
 
 export type TaskActionMap = {
@@ -71,7 +68,7 @@ export const taskActionNames = Object.keys(everyTaskAction) as (keyof TaskAction
 
 export type TaskActionDeps = {
   tasks: TasksRepository;
-  transactions: TransactionsRepository;
+  transactionService: TransactionService;
   clock: Clock;
 };
 
@@ -110,7 +107,7 @@ export class TaskActions extends ActionGroup<TaskActionMap> {
     stage,
     posting,
   }: ChangeTaskStage["parameters"]): ReturnType<ActionHandler<ChangeTaskStage>> {
-    const { tasks, transactions, clock } = this.deps;
+    const { tasks, transactionService, clock } = this.deps;
     const task = (await tasks.list()).find((candidate) => candidate.id === taskId);
     if (task === undefined) return { ok: false, reason: "task-not-found" };
 
@@ -125,15 +122,17 @@ export class TaskActions extends ActionGroup<TaskActionMap> {
         posted = change.postedTransaction({ id, today, envelopeId });
       }
     } catch (error) {
-      if (error instanceof TaskRuleViolation || error instanceof FinanceRuleViolation) {
-        return { ok: false, reason: error.reason };
+      if (error instanceof TaskRuleViolation) return { ok: false, reason: error.reason };
+      // O lançamento é conferido pelo schema, que recusa com um dos motivos dele.
+      if (error instanceof ValidationError) {
+        return { ok: false, reason: error.reason as TransactionRefusal };
       }
       throw error;
     }
 
     await tasks.save(moved);
-    if (change.removesPostedTransaction) await transactions.removeTransactionsOfTask(taskId);
-    if (posted !== null) await transactions.saveTransaction(posted);
+    if (change.removesPostedTransaction) await transactionService.removeOfTask(taskId);
+    if (posted !== null) await transactionService.record(posted);
     return { ok: true, output: { taskId } };
   }
 
