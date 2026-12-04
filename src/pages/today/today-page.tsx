@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { useServices } from "../../controllers/_controller.context";
+import { useServicesController } from "../../controllers/_controller.context";
 import { CompleteTaskSheet } from "../_shared/components/complete-task-sheet";
 import { FocusTaskRow } from "./components/focus-task-row";
 import { ReviewSheet } from "./components/review-sheet";
 import { useTodayPage } from "./hooks/use-today-page";
 
 export function TodayPage() {
-  const page = useTodayPage(useServices());
+  const page = useTodayPage(useServicesController());
   const [isReviewSheetOpen, setIsReviewSheetOpen] = useState(false);
   const { state } = page;
 

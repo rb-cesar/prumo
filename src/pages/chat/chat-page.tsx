@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useServices } from "../../controllers/_controller.context";
+import { useServicesController } from "../../controllers/_controller.context";
 import type { PlanDrafterEngine } from "../../schemas/chat-request.schema";
 import { Icon } from "../_shared/components/icon";
 import { ChatHeader } from "./components/chat-header";
@@ -42,7 +42,7 @@ function useFollowNewContent(cardCount: number, notice: ChatNotice | null) {
 }
 
 export function ChatPage() {
-  const { state, actions } = useChatPage(useServices());
+  const { state, actions } = useChatPage(useServicesController());
   const navigate = useNavigate();
   const location = useLocation();
 

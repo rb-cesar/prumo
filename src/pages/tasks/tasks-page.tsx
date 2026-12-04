@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useServices } from "../../controllers/_controller.context";
+import { useServicesController } from "../../controllers/_controller.context";
 import type { TaskScope } from "../../schemas/task.schema";
 import type { TaskFilter } from "../../services/task-list.service";
 import { CompleteTaskSheet } from "../_shared/components/complete-task-sheet";
@@ -27,7 +27,7 @@ const FILTER_OPTIONS: Array<{ value: TaskFilter; label: string }> = [
 ];
 
 export function TasksPage() {
-  const page = useTasksPage(useServices());
+  const page = useTasksPage(useServicesController());
   const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
   const { state, actions, controls } = page;
   const cycleLabel = state.status === "ready" ? state.cycleLabel : "";

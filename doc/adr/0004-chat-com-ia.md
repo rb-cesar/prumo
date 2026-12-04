@@ -1,7 +1,7 @@
 # 0004 — Chat com IA: actions, eventos e motor trocável
 
 - **Data:** 2026-11-26
-- **Status:** proposta (o requisito de actions e eventos foi decidido pelo dono do produto; o desenho detalhado ainda é proposta)
+- **Status:** proposta (o requisito de actions e eventos foi decidido pelo dono do produto; o desenho detalhado ainda é proposta). As actions como peça própria foram substituídas pelo ADR 0007: cada pedido é um método de um service
 - **Referências:** `doc/business-rules/chat.md`; ADR 0001; ADR 0003; `doc/standards/PADRAO-NUCLEO.md` §5 (tabela dos níveis); `doc/standards/PADRAO-FRONTEND.md` §6.7 e §11.3
 
 ## Contexto

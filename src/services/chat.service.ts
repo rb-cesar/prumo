@@ -124,7 +124,7 @@ export class ChatService extends ServiceBase {
         }),
       );
 
-    const startedAt = performance.now();
+    const startedAt = this.clock.now().getTime();
     let response: unknown;
     try {
       response = await this.planDrafter.draftPlan({ phrase, today, envelopeNames });
@@ -132,7 +132,7 @@ export class ChatService extends ServiceBase {
       await remember(null, error instanceof Error ? error.message : String(error));
       throw error;
     }
-    const seconds = (performance.now() - startedAt) / 1000;
+    const seconds = (this.clock.now().getTime() - startedAt) / 1000;
     const draft = parsePlanDraft(response);
     await remember(response, draft === null ? "resposta fora do formato" : null);
     if (draft === null) return { reply: null, seconds };

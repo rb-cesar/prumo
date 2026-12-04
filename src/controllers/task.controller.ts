@@ -59,12 +59,6 @@ export function useCreateTaskController(taskService: TaskService) {
   );
 }
 
-export function useCreateTasksController(taskService: TaskService) {
-  return useTaskWriteController<readonly TaskRequest[], TaskRefusal>((requests) =>
-    taskService.createTasks(requests),
-  );
-}
-
 export function usePullTaskController(taskService: TaskService) {
   return useTaskWriteController<string, TaskRefusal>((taskId) => taskService.pullToCycle(taskId));
 }
