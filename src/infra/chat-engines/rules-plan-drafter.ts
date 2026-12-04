@@ -4,9 +4,10 @@
  * Na dúvida, não adivinha: deixa o campo vazio ou responde que não sabe.
  */
 
+import type { PlanDraft } from "../../schemas/plan-draft.schema";
 import { PhraseSplitter } from "./phrase-splitter";
 import { PieceDraft } from "./piece-draft";
-import type { PlanDraft, PlanDrafter, PlanDraftRequest } from "./plan-drafter";
+import type { PlanDrafter, PlanDraftRequest } from "./plan-drafter";
 
 export class RulesPlanDrafter implements PlanDrafter {
   readonly engine = "rules";

@@ -19,7 +19,7 @@ import { bundledMigrations } from "./infra/database/bundled-migrations";
 import { openDeviceDatabase } from "./infra/database/device-database";
 import { MigrationRunner } from "./infra/database/migration-runner";
 import { SystemClock } from "./infra/system-clock";
-import { createSqliteChatRequestsRepository } from "./repositories/chat-requests";
+import { SqliteChatRequestRepository } from "./repositories/chat-request.repository";
 import { SqliteCycleClosingRepository } from "./repositories/cycle-closing.repository";
 import { SqliteCycleReviewRepository } from "./repositories/cycle-review.repository";
 import { SqliteEnvelopeRepository } from "./repositories/envelope.repository";
@@ -27,6 +27,7 @@ import { SqliteGoalRepository } from "./repositories/goal.repository";
 import { SqliteOpeningBalanceRepository } from "./repositories/opening-balance.repository";
 import { SqliteTaskRepository } from "./repositories/task.repository";
 import { SqliteTransactionRepository } from "./repositories/transaction.repository";
+import { ChatService } from "./services/chat.service";
 import { CycleReviewService } from "./services/cycle-review.service";
 import { CycleSettlementService } from "./services/cycle-settlement.service";
 import { EnvelopeService } from "./services/envelope.service";
@@ -70,7 +71,14 @@ async function start(rootElement: HTMLElement): Promise<void> {
     const taskRepository = new SqliteTaskRepository(database, systemClock);
     const taskService = new TaskService(taskRepository, systemClock);
     const services = {
-      chatRequests: createSqliteChatRequestsRepository(database, systemClock),
+      chatService: new ChatService(
+        new SqliteChatRequestRepository(database, systemClock),
+        createChatPlanDrafter(),
+        transactionService,
+        taskService,
+        systemClock,
+        generateId,
+      ),
       cycleReviewService: new CycleReviewService(
         new SqliteCycleReviewRepository(database, systemClock),
         systemClock,
@@ -90,7 +98,6 @@ async function start(rootElement: HTMLElement): Promise<void> {
       openingBalanceService: new OpeningBalanceService(
         new SqliteOpeningBalanceRepository(database, systemClock),
       ),
-      planDrafter: createChatPlanDrafter(),
       taskService,
       taskStageChangeService: new TaskStageChangeService(
         taskRepository,

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import experimentInstructions from "../../../doc/experiments/ia-local/gastos/instrucoes.txt?raw";
+import { parsePlanDraft } from "../../schemas/plan-draft.schema";
 import {
   type LanguageModelEngine,
   type ModelCompletionRequest,
   ModelPlanDrafter,
 } from "./model-plan-drafter";
 import { ModelPrompt } from "./model-prompt";
-import { parsePlanDraft } from "./plan-drafter";
 import appInstructions from "./trained-model-instructions.txt?raw";
 
 const envelopeNames = ["Mercado", "Lazer"];

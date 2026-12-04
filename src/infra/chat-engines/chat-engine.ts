@@ -1,6 +1,6 @@
 /** Qual motor o chat usa nesta versão do app. Por padrão, as regras. */
 
-import type { PlanDrafterEngine } from "./plan-drafter";
+import type { PlanDrafterEngine } from "../../schemas/chat-request.schema";
 
 /**
  * Onde o arquivo do modelo precisa estar no aparelho. Provisório, só para o teste: ele é copiado à

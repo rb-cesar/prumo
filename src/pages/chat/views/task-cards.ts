@@ -1,11 +1,13 @@
-import type { EvaluatedTaskCard, TaskCardProblem, TaskPlan } from "../../../domain/chat/task-plan";
 import { Money } from "../../../helpers/money";
 import type { MoneyDirection, TaskPriority, TaskScope } from "../../../schemas/task.schema";
+import type { TaskCardProblem, TaskPlan } from "../../../schemas/task-plan.schema";
 import { CycleService } from "../../../services/cycle.service";
+import { type EvaluatedTaskCard, TaskPlanService } from "../../../services/task-plan.service";
 import { TaskDue } from "../../_shared/views/task-due";
 import { BacklogNote } from "./backlog-note";
 
 const cycleService = new CycleService();
+const taskPlanService = new TaskPlanService(cycleService);
 
 export type TaskCardView = {
   id: string;
@@ -64,7 +66,9 @@ export class TaskCards {
   }
 
   toViews(today: string): TaskCardView[] {
-    return this.plan.evaluatedCards(today).map((card) => this.toCardView(card, today));
+    return taskPlanService
+      .evaluatedCards(this.plan, today)
+      .map((card) => this.toCardView(card, today));
   }
 
   private toCardView(card: EvaluatedTaskCard, today: string): TaskCardView {

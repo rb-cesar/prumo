@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import type { ExpenseCardChange } from "../../../domain/chat/expense-plan";
+import type { ExpenseCardChange } from "../../../schemas/expense-plan.schema";
 import { Icon } from "../../_shared/components/icon";
 import type { ExpenseCardView } from "../views/expense-cards";
 

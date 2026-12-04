@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ServicesProvider } from "../../controllers/_controller.context";
 import { FakePlanDrafter } from "../../infra/chat-engines/fake-plan-drafter";
 import { FixedClock } from "../../infra/fixed-clock";
-import { createFakeChatRequestsRepository } from "../../repositories/chat-requests";
+import { InMemoryChatRequestRepository } from "../../repositories/chat-request.repository";
 import { InMemoryCycleClosingRepository } from "../../repositories/cycle-closing.repository";
 import { InMemoryCycleReviewRepository } from "../../repositories/cycle-review.repository";
 import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
@@ -16,6 +16,7 @@ import { newCycleReviewSchema } from "../../schemas/cycle-review.schema";
 import { envelopeSchema } from "../../schemas/envelope.schema";
 import type { Task } from "../../schemas/task.schema";
 import { newTransactionSchema, type Transaction } from "../../schemas/transaction.schema";
+import { ChatService } from "../../services/chat.service";
 import { CycleService } from "../../services/cycle.service";
 import { CycleReviewService } from "../../services/cycle-review.service";
 import { CycleSettlementService } from "../../services/cycle-settlement.service";
@@ -55,8 +56,14 @@ function renderPage({
   const taskRepository = new InMemoryTaskRepository(tasks);
   const taskService = new TaskService(taskRepository, clock);
   const fakes = {
-    chatRequests: createFakeChatRequestsRepository(),
-    planDrafter: new FakePlanDrafter(),
+    chatService: new ChatService(
+      new InMemoryChatRequestRepository(),
+      new FakePlanDrafter(),
+      transactionService,
+      taskService,
+      clock,
+      () => "id-1",
+    ),
     cycleReviewService: new CycleReviewService(reviews, clock),
     cycleSettlementService: new CycleSettlementService(
       taskRepository,
