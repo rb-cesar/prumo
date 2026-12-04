@@ -33,7 +33,6 @@ const expenseCardSchema = z.object({
   wasUnmarkedByNewAlert: z.boolean(),
 });
 
-export type AttentionKind = z.output<typeof attentionKindSchema>;
 /** Um gasto como veio do motor, já com o id que o lançamento vai ter. */
 export type DraftedExpense = z.output<typeof draftedExpenseSchema>;
 export type ExpenseCard = Readonly<z.output<typeof expenseCardSchema>>;

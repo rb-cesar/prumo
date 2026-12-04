@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { Icon } from "../pages/_shared/components/icon";
+import { Icon } from "./icon";
 
 /** De cima para baixo, na ordem em que aparecem. */
 const MORE_ITEMS = [

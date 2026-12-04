@@ -1,7 +1,7 @@
 # 0006 — `shared/` por tipo e classes na `infra/`
 
 - **Data:** 2026-12-03
-- **Status:** aceita. Substitui, no ADR 0005, o desenho de `shared/` e de `infra/`.
+- **Status:** substituída pelo ADR 0007; continua valendo, citada nele, a regra de classes na `infra/`.
 - **Referências:** ADR 0003; ADR 0005; `doc/standards/PADRAO-FRONTEND.md` §6.3 e §12.3
 
 ## Decisão

@@ -1,4 +1,4 @@
-import { useServices } from "../../controllers/_controller.context";
+import { useServicesController } from "../../controllers/_controller.context";
 import { CyclesView } from "./components/cycles-view";
 import { MonthsView } from "./components/months-view";
 import { TimelineView } from "./components/timeline-view";
@@ -6,7 +6,7 @@ import { ViewTabs } from "./components/view-tabs";
 import { useHistoryPage } from "./hooks/use-history-page";
 
 export function HistoryPage() {
-  const { state, controls } = useHistoryPage(useServices());
+  const { state, controls } = useHistoryPage(useServicesController());
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[480px] flex-col">

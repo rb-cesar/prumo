@@ -77,12 +77,6 @@ export function useCreateExpenseController(transactionService: TransactionServic
   );
 }
 
-export function useCreateExpensesController(transactionService: TransactionService) {
-  return useFinanceWriteController<readonly ExpenseRequest[], TransactionRefusal>((requests) =>
-    transactionService.createExpenses(requests),
-  );
-}
-
 export function useCreateIncomeController(transactionService: TransactionService) {
   return useFinanceWriteController<IncomeRequest, TransactionRefusal>((request) =>
     transactionService.createIncome(request),

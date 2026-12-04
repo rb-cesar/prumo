@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useServices } from "../../controllers/_controller.context";
+import { useServicesController } from "../../controllers/_controller.context";
 import { Icon } from "../_shared/components/icon";
 import { GoalCard } from "./components/goal-card";
 import { HorizonTabs } from "./components/horizon-tabs";
@@ -12,7 +12,7 @@ const HINT_BY_HORIZON = {
 } as const;
 
 export function GoalsPage() {
-  const page = useGoalsPage(useServices());
+  const page = useGoalsPage(useServicesController());
   const [expandedGoalId, setExpandedGoalId] = useState<string | null>(null);
   const [isNewGoalSheetOpen, setIsNewGoalSheetOpen] = useState(false);
   const { state, actions, controls } = page;

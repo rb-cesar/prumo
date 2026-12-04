@@ -39,7 +39,7 @@ Capturas do app no Android, com dados de exemplo.
 
 | Onde | O que é |
 |---|---|
-| `src/` | o código; a árvore esperada está em `doc/standards/PADRAO-FRONTEND.md` §11.3 |
+| `src/` | o código, em camadas; a árvore está em `doc/adr/0007-arquitetura-em-camadas.md` |
 | `doc/adr/` | decisões de stack e estrutura (o `0001` é o ponto de partida) |
 | `doc/standards/` | o padrão de desenvolvimento; o guia está em `doc/standards/README.md` |
 | `doc/business-rules/` | regras de negócio, do dono do produto |

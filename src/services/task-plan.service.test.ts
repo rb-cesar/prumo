@@ -293,7 +293,7 @@ describe("TaskPlanService: os valores", () => {
 });
 
 describe("TaskPlanService: o que vai para a gravação", () => {
-  it("só os marcados, já no formato da action", () => {
+  it("só os marcados, já no formato que o service grava", () => {
     const born = planOf(
       drafted({ days: 1, time: "09:00", amountInCents: 12000, direction: "expense" }),
       drafted({ id: "task-2", sourceText: "não vou gravar" }),

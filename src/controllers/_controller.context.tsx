@@ -38,8 +38,8 @@ export function ServicesProvider({
   return <ServicesContext.Provider value={services}>{children}</ServicesContext.Provider>;
 }
 
-export function useServices(): Services {
+export function useServicesController(): Services {
   const services = useContext(ServicesContext);
-  if (services === null) throw new Error("useServices fora do ServicesProvider.");
+  if (services === null) throw new Error("useServicesController fora do ServicesProvider.");
   return services;
 }

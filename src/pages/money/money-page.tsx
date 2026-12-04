@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useServices } from "../../controllers/_controller.context";
+import { useServicesController } from "../../controllers/_controller.context";
 import { CompleteTaskSheet } from "../_shared/components/complete-task-sheet";
 import { Icon } from "../_shared/components/icon";
 import { AddTransactionSheet } from "./components/add-transaction-sheet";
@@ -17,7 +17,7 @@ type OpenSheet =
   | null;
 
 export function MoneyPage() {
-  const page = useMoneyPage(useServices());
+  const page = useMoneyPage(useServicesController());
   const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
   const [hasDismissedBalancePrompt, setHasDismissedBalancePrompt] = useState(false);
   const { state, actions, controls } = page;
