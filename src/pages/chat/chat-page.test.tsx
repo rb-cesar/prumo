@@ -14,12 +14,13 @@ import {
   createFakeChatRequestsRepository,
 } from "../../repositories/chat-requests";
 import { createFakeCyclesRepository } from "../../repositories/cycles";
-import { createFakeGoalsRepository } from "../../repositories/goals";
+import { InMemoryGoalRepository } from "../../repositories/goal.repository";
 import { createFakeTasksRepository, type TasksRepository } from "../../repositories/tasks";
 import {
   createFakeTransactionsRepository,
   type TransactionsRepository,
 } from "../../repositories/transactions";
+import { GoalService } from "../../services/goal.service";
 import { ChatPage } from "./chat-page";
 
 afterEach(cleanup);
@@ -44,7 +45,6 @@ function renderChat(
   const fakes = {
     chatRequests: options.chatRequests ?? createFakeChatRequestsRepository(),
     cycles: createFakeCyclesRepository(),
-    goals: createFakeGoalsRepository(),
     planDrafter: options.planDrafter ?? new RulesPlanDrafter(),
     tasks: options.tasks ?? createFakeTasksRepository(),
     transactions,
@@ -54,7 +54,12 @@ function renderChat(
       return `id-${nextId}`;
     },
   };
-  const services = { ...fakes, actions: createAppActions(fakes) };
+  const goalService = new GoalService(
+    new InMemoryGoalRepository(),
+    fakes.transactions,
+    fakes.clock,
+  );
+  const services = { ...fakes, actions: createAppActions(fakes), goalService };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const history = options.openedFrom === undefined ? ["/chat"] : [options.openedFrom, "/chat"];
   render(

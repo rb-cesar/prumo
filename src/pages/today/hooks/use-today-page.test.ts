@@ -5,17 +5,18 @@ import { describe, expect, it } from "vitest";
 import { createAppActions } from "../../../actions/app-actions";
 import { Envelope } from "../../../domain/finance/envelope";
 import { Transaction } from "../../../domain/finance/transaction";
-import { Goal } from "../../../domain/goals/goal";
 import { Cycle } from "../../../domain/tasks/cycle";
 import { Task } from "../../../domain/tasks/task";
 import { FixedClock } from "../../../infra/fixed-clock";
 import { createFakeCyclesRepository } from "../../../repositories/cycles";
-import { createFakeGoalsRepository } from "../../../repositories/goals";
+import { InMemoryGoalRepository } from "../../../repositories/goal.repository";
 import { createFakeTasksRepository, type TasksRepository } from "../../../repositories/tasks";
 import {
   createFakeTransactionsRepository,
   type TransactionsRepository,
 } from "../../../repositories/transactions";
+import type { Goal } from "../../../schemas/goal.schema";
+import { GoalService } from "../../../services/goal.service";
 import { type TodayPageDeps, useTodayPage } from "./use-today-page";
 
 const today = "2026-11-13";
@@ -44,7 +45,7 @@ function renderPageHook(
   const deps: TodayPageDeps = {
     actions: createAppActions({ tasks, transactions, clock }),
     cycles,
-    goals: createFakeGoalsRepository(goals),
+    goalService: new GoalService(new InMemoryGoalRepository(goals), transactions, clock),
     tasks,
     transactions,
     clock,
@@ -139,13 +140,13 @@ describe("useTodayPage: o que mostra", () => {
   });
 
   it("mostra a meta em foco com o aporte que já foi feito", async () => {
-    const trip = Goal.fromRecord({
+    const trip: Goal = {
       id: "trip",
       title: "Viagem",
       targetInCents: 100000,
       initialSavedInCents: 0,
       dueDate: "2026-12-13",
-    });
+    };
     const finance = fakeFinance({
       transactions: [
         Transaction.create({

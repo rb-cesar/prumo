@@ -1,24 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { Transaction } from "../../domain/finance/transaction";
-import { Goal } from "../../domain/goals/goal";
-import { GoalProgress } from "../../domain/goals/goal-progress";
+import { Transaction } from "../../../domain/finance/transaction";
+import type { Goal } from "../../../schemas/goal.schema";
+import { GoalProgressService } from "../../../services/goal-progress.service";
 import { GoalProgressDisplay } from "./goal-progress-display";
 
 const today = "2026-11-13";
 
-function goalDueIn(
-  daysFromToday: number,
-  overrides: Partial<Parameters<typeof Goal.create>[0]> = {},
-) {
+function goalDueIn(daysFromToday: number, overrides: Partial<Goal> = {}): Goal {
   const due = new Date(Date.UTC(2026, 10, 13 + daysFromToday)).toISOString().slice(0, 10);
-  return Goal.fromRecord({
+  return {
     id: "trip",
     title: "Viagem",
     targetInCents: 500000,
     initialSavedInCents: 0,
     dueDate: due,
     ...overrides,
-  });
+  };
 }
 
 function contribution(amountInCents: number, goalId: string | null = "trip") {
@@ -33,7 +30,7 @@ function contribution(amountInCents: number, goalId: string | null = "trip") {
 }
 
 const displayOf = (goal: Goal, transactions: Transaction[] = []) =>
-  new GoalProgressDisplay(new GoalProgress(goal, transactions));
+  new GoalProgressDisplay(new GoalProgressService().of(goal, transactions));
 
 describe("GoalProgressDisplay: guardado", () => {
   it("mostra quanto foi guardado do alvo", () => {

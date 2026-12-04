@@ -5,16 +5,16 @@ import type { PlanDrafter } from "../infra/chat-engines/plan-drafter";
 import type { Clock } from "../infra/clock";
 import type { ChatRequestsRepository } from "../repositories/chat-requests";
 import type { CyclesRepository } from "../repositories/cycles";
-import type { GoalsRepository } from "../repositories/goals";
 import type { TasksRepository } from "../repositories/tasks";
 import type { TransactionsRepository } from "../repositories/transactions";
+import type { GoalService } from "../services/goal.service";
 
 /** O mundo real, criado uma vez no `main.tsx`. Os testes entregam um fake no mesmo ponto. */
 export type Services = {
   actions: AppActions;
   chatRequests: ChatRequestsRepository;
   cycles: CyclesRepository;
-  goals: GoalsRepository;
+  goalService: GoalService;
   planDrafter: PlanDrafter;
   tasks: TasksRepository;
   transactions: TransactionsRepository;

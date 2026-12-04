@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { Transaction } from "../../../domain/finance/transaction";
-import { Goal } from "../../../domain/goals/goal";
+import type { Goal } from "../../../schemas/goal.schema";
 import { FocusGoal } from "./focus-goal";
 
 const today = "2026-11-13";
 
-function goal(id: string, dueDate: string, initialSavedInCents = 0) {
-  return Goal.fromRecord({
+function goal(id: string, dueDate: string, initialSavedInCents = 0): Goal {
+  return {
     id,
     title: `Meta ${id}`,
     targetInCents: 100000,
     initialSavedInCents,
     dueDate,
-  });
+  };
 }
 
 describe("FocusGoal (BR-M08)", () => {

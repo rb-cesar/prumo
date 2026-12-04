@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { Transaction } from "../../../domain/finance/transaction";
-import { Goal } from "../../../domain/goals/goal";
+import type { Goal } from "../../../schemas/goal.schema";
 import { GoalBoard } from "./goal-board";
 
 const today = "2026-11-13";
 
-function goalDueIn(id: string, daysFromToday: number, targetInCents = 500000) {
+function goalDueIn(id: string, daysFromToday: number, targetInCents = 500000): Goal {
   const due = new Date(Date.UTC(2026, 10, 13 + daysFromToday)).toISOString().slice(0, 10);
-  return Goal.fromRecord({
+  return {
     id,
     title: `Meta ${id}`,
     targetInCents,
     initialSavedInCents: 0,
     dueDate: due,
-  });
+  };
 }
 
 function contribution(goalId: string, amountInCents: number) {

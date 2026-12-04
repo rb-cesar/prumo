@@ -3,39 +3,39 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppActions } from "../../actions/app-actions";
 import { ServicesProvider } from "../../controllers/_controller.context";
-import { Goal } from "../../domain/goals/goal";
 import { FakePlanDrafter } from "../../infra/chat-engines/fake-plan-drafter";
 import { FixedClock } from "../../infra/fixed-clock";
 import { createFakeChatRequestsRepository } from "../../repositories/chat-requests";
 import { createFakeCyclesRepository } from "../../repositories/cycles";
-import { createFakeGoalsRepository } from "../../repositories/goals";
+import { InMemoryGoalRepository } from "../../repositories/goal.repository";
 import { createFakeTasksRepository } from "../../repositories/tasks";
 import { createFakeTransactionsRepository } from "../../repositories/transactions";
+import type { Goal } from "../../schemas/goal.schema";
+import { GoalService } from "../../services/goal.service";
 import { GoalsPage } from "./goals-page";
 
 afterEach(cleanup);
 
 const today = "2026-11-13";
-const dentist = Goal.fromRecord({
+const dentist: Goal = {
   id: "dentist",
   title: "Dentista",
   targetInCents: 80000,
   initialSavedInCents: 0,
   dueDate: "2026-12-13",
-});
-const trip = Goal.fromRecord({
+};
+const trip: Goal = {
   id: "trip",
   title: "Viagem de julho",
   targetInCents: 500000,
   initialSavedInCents: 180000,
   dueDate: "2027-06-30",
-});
+};
 
 function renderPage(seedGoals: Goal[] = []) {
   const transactions = createFakeTransactionsRepository();
   const fakes = {
     cycles: createFakeCyclesRepository(),
-    goals: createFakeGoalsRepository(seedGoals),
     chatRequests: createFakeChatRequestsRepository(),
     planDrafter: new FakePlanDrafter(),
     tasks: createFakeTasksRepository(),
@@ -43,7 +43,12 @@ function renderPage(seedGoals: Goal[] = []) {
     clock: new FixedClock(today),
     generateId: () => "new-id",
   };
-  const services = { ...fakes, actions: createAppActions(fakes) };
+  const goalService = new GoalService(
+    new InMemoryGoalRepository(seedGoals),
+    fakes.transactions,
+    fakes.clock,
+  );
+  const services = { ...fakes, actions: createAppActions(fakes), goalService };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
@@ -144,7 +149,7 @@ describe("GoalsPage", () => {
   });
 
   it("marca como concluída a meta que chegou ao alvo", async () => {
-    renderPage([Goal.fromRecord({ ...dentist.toRecord(), initialSavedInCents: 80000 })]);
+    renderPage([{ ...dentist, initialSavedInCents: 80000 }]);
 
     expect(await screen.findByText("Concluída")).not.toBeNull();
     expect(screen.getByText("100%")).not.toBeNull();
