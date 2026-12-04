@@ -1,11 +1,22 @@
 /** As tarefas que a pessoa confere no chat antes de gravar. Mesmos campos do formulário "Nova tarefa". */
 
+import { ValidationError } from "../../helpers/application-error";
 import { Money } from "../../helpers/money";
-import { Cycle } from "../tasks/cycle";
-import { DueMoment } from "../tasks/due-moment";
-import { type MoneyDirection, Task, type TaskMoney, type TaskPriority } from "../tasks/task";
-import type { TaskScope } from "../tasks/task-list";
-import { TaskRuleViolation, type TaskRuleViolationReason } from "../tasks/task-rule-violation";
+import { parseWith } from "../../schemas/_schema.base";
+import {
+  type MoneyDirection,
+  newTaskSchema,
+  type Task,
+  type TaskMoney,
+  type TaskPriority,
+  type TaskRefusal,
+  type TaskScope,
+} from "../../schemas/task.schema";
+import { CycleService } from "../../services/cycle.service";
+import { DueMomentService } from "../../services/due-moment.service";
+
+const cycleService = new CycleService();
+const dueMomentService = new DueMomentService(cycleService);
 
 /** Uma tarefa como veio do motor, já com o id que ela vai ter. */
 export type DraftedTask = {
@@ -25,7 +36,7 @@ export type DraftedTask = {
 };
 
 /** O que impede o cartão de ser marcado: uma regra de tarefa, ou um valor que não é número. */
-export type TaskCardProblem = TaskRuleViolationReason | "amount-not-a-number";
+export type TaskCardProblem = TaskRefusal | "amount-not-a-number";
 
 type TaskCard = {
   id: string;
@@ -55,7 +66,7 @@ export type EvaluatedTaskCard = TaskCard & {
   task: Task | null;
 };
 
-/** O que vai para a action quando a pessoa confirma. */
+/** O que vai para o service quando a pessoa confirma. */
 export type ConfirmedTask = {
   id: string;
   title: string;
@@ -71,7 +82,7 @@ function amountTextOf(amountInCents: number | null): string {
   return amountInCents === null ? "" : (amountInCents / 100).toFixed(2).replace(".", ",");
 }
 
-/** Confere o cartão com as mesmas regras do formulário: quem diz o que vale é a `Task`. */
+/** Confere o cartão com as mesmas regras do formulário: quem diz o que vale é o schema da tarefa. */
 function evaluate(card: TaskCard, today: string): EvaluatedTaskCard {
   const wantsMoney = card.amountText.trim() !== "";
   const amountInCents = wantsMoney ? (Money.parse(card.amountText)?.cents ?? 0) : null;
@@ -79,22 +90,26 @@ function evaluate(card: TaskCard, today: string): EvaluatedTaskCard {
     return { ...card, problem: "amount-not-a-number", task: null };
   }
   try {
-    const created = Task.create({
+    const task = parseWith(newTaskSchema, {
       id: card.id,
       title: card.title,
       priority: card.priority,
       dueDate: card.dueDate === "" ? null : card.dueDate,
       dueTime: card.dueTime === "" ? null : card.dueTime,
-      cycle: card.placement === "cycle" || card.isDone ? Cycle.containing(today) : null,
+      cycleStart:
+        card.placement === "cycle" || card.isDone ? cycleService.containing(today).start : null,
+      stage: card.isDone ? "done" : "todo",
+      doneDate: card.isDone ? today : null,
       money:
         amountInCents === null
           ? null
           : { amountInCents, direction: card.direction, envelopeId: null },
     });
-    const task = card.isDone ? created.moveToStage("done", today) : created;
     return { ...card, problem: null, task };
   } catch (error) {
-    if (error instanceof TaskRuleViolation) return { ...card, problem: error.reason, task: null };
+    if (error instanceof ValidationError) {
+      return { ...card, problem: error.reason as TaskRefusal, task: null };
+    }
     throw error;
   }
 }
@@ -125,7 +140,7 @@ export class TaskPlan {
    */
   add(drafted: readonly DraftedTask[], today: string): TaskPlan {
     const newCards = drafted.map((task): TaskCard => {
-      const moment = new DueMoment({ days: task.days, time: task.time }, today);
+      const moment = dueMomentService.of({ days: task.days, time: task.time }, today);
       const card: TaskCard = {
         id: task.id,
         sourceText: task.sourceText.trim(),

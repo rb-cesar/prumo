@@ -1,21 +1,25 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { createAppActions } from "../../actions/app-actions";
 import { ServicesProvider } from "../../controllers/_controller.context";
 import { FakePlanDrafter } from "../../infra/chat-engines/fake-plan-drafter";
 import { FixedClock } from "../../infra/fixed-clock";
 import { createFakeChatRequestsRepository } from "../../repositories/chat-requests";
-import { createFakeCyclesRepository } from "../../repositories/cycles";
+import { InMemoryCycleClosingRepository } from "../../repositories/cycle-closing.repository";
+import { InMemoryCycleReviewRepository } from "../../repositories/cycle-review.repository";
 import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
 import { InMemoryGoalRepository } from "../../repositories/goal.repository";
 import { InMemoryOpeningBalanceRepository } from "../../repositories/opening-balance.repository";
-import { createFakeTasksRepository } from "../../repositories/tasks";
+import { InMemoryTaskRepository } from "../../repositories/task.repository";
 import { InMemoryTransactionRepository } from "../../repositories/transaction.repository";
 import type { Goal } from "../../schemas/goal.schema";
+import { CycleReviewService } from "../../services/cycle-review.service";
+import { CycleSettlementService } from "../../services/cycle-settlement.service";
 import { EnvelopeService } from "../../services/envelope.service";
 import { GoalService } from "../../services/goal.service";
 import { OpeningBalanceService } from "../../services/opening-balance.service";
+import { TaskService } from "../../services/task.service";
+import { TaskStageChangeService } from "../../services/task-stage-change.service";
 import { TransactionService } from "../../services/transaction.service";
 import { GoalsPage } from "./goals-page";
 
@@ -48,11 +52,20 @@ function renderPage(seedGoals: Goal[] = []) {
     envelopeService: new EnvelopeService(envelopeRepository),
     openingBalanceService: new OpeningBalanceService(openingBalance),
   };
+  const taskRepository = new InMemoryTaskRepository();
+  const taskService = new TaskService(taskRepository, clock);
   const fakes = {
-    cycles: createFakeCyclesRepository(),
     chatRequests: createFakeChatRequestsRepository(),
     planDrafter: new FakePlanDrafter(),
-    tasks: createFakeTasksRepository(),
+    cycleReviewService: new CycleReviewService(new InMemoryCycleReviewRepository(), clock),
+    cycleSettlementService: new CycleSettlementService(
+      taskRepository,
+      new InMemoryCycleClosingRepository(),
+      taskService,
+      clock,
+    ),
+    taskService,
+    taskStageChangeService: new TaskStageChangeService(taskRepository, transactionService, clock),
     ...finance,
     clock,
     generateId: () => "new-id",
@@ -62,7 +75,7 @@ function renderPage(seedGoals: Goal[] = []) {
     transactionService,
     clock,
   );
-  const services = { ...fakes, actions: createAppActions(fakes), goalService };
+  const services = { ...fakes, goalService };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>

@@ -1,9 +1,12 @@
 import type { Envelope } from "../../schemas/envelope.schema";
+import type { Task } from "../../schemas/task.schema";
 import type { Transaction } from "../../schemas/transaction.schema";
+import { type Cycle, CycleService } from "../../services/cycle.service";
+import { CycleTallyService } from "../../services/cycle-tally.service";
 import { WeeklyPlanService } from "../../services/weekly-plan.service";
-import { Cycle } from "../tasks/cycle";
-import { CycleTally } from "../tasks/cycle-tally";
-import type { Task } from "../tasks/task";
+
+const cycleService = new CycleService();
+const cycleTallyService = new CycleTallyService();
 
 /** BR-H04: sem pelo menos 3 ciclos fechados, não há o que concluir deles. */
 const MIN_CLOSED_CYCLES_FOR_SUMMARY = 3;
@@ -50,7 +53,7 @@ export class CycleResults {
 
   constructor(input: CycleResultsInput) {
     this.input = input;
-    this.currentCycle = Cycle.containing(input.today);
+    this.currentCycle = cycleService.containing(input.today);
   }
 
   /** O ciclo de hoje primeiro, depois os fechados do mais novo para o mais antigo. */
@@ -64,9 +67,13 @@ export class CycleResults {
       )
       .sort((first, second) => second.cycleStart.localeCompare(first.cycleStart))
       .map((closing) =>
-        this.resultOf(Cycle.startingOn(closing.cycleStart), false, closing.plannedCount ?? 0),
+        this.resultOf(
+          cycleService.startingOn(closing.cycleStart),
+          false,
+          closing.plannedCount ?? 0,
+        ),
       );
-    const currentPlanned = new CycleTally(this.input.tasks, this.currentCycle).plannedCount;
+    const currentPlanned = cycleTallyService.of(this.input.tasks, this.currentCycle).plannedCount;
     return [this.resultOf(this.currentCycle, true, currentPlanned), ...closed];
   }
 
@@ -104,7 +111,7 @@ export class CycleResults {
       cycle,
       isCurrent,
       plannedCount,
-      doneCount: new CycleTally(this.input.tasks, cycle).doneCount,
+      doneCount: cycleTallyService.of(this.input.tasks, cycle).doneCount,
       spentInCents: this.weeklyPlanService.spentIn(plan, this.input.transactions, cycle),
     };
   }

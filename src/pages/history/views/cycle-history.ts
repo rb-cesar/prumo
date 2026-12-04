@@ -3,11 +3,14 @@ import {
   CycleResults,
   type CycleResultsInput,
 } from "../../../domain/history/cycle-results";
-import type { CycleReview } from "../../../domain/tasks/cycle-review";
 import { describeDay } from "../../../helpers/day-labels";
 import { Money } from "../../../helpers/money";
+import type { CycleReview } from "../../../schemas/cycle-review.schema";
+import { CycleService } from "../../../services/cycle.service";
 import { WeeklyPlanService, type WeeklySpendingTone } from "../../../services/weekly-plan.service";
 import type { InsightView } from "./insight";
+
+const cycleService = new CycleService();
 
 export type CycleRowView = {
   /** O domingo que começa o ciclo. */
@@ -78,10 +81,10 @@ export class CycleHistory {
   /** As revisões salvas, da mais nova para a mais antiga. */
   toReviewViews(): ReviewView[] {
     return [...this.input.reviews]
-      .sort((first, second) => second.cycle.start.localeCompare(first.cycle.start))
+      .sort((first, second) => second.cycleStart.localeCompare(first.cycleStart))
       .map((review) => ({
-        cycleStart: review.cycle.start,
-        title: `Revisão do ciclo ${review.cycle.label} · ${describeDay(review.savedOn, this.input.today).toLowerCase()}`,
+        cycleStart: review.cycleStart,
+        title: `Revisão do ciclo ${cycleService.startingOn(review.cycleStart).label} · ${describeDay(review.savedOn, this.input.today).toLowerCase()}`,
         worked: review.worked,
         hindered: review.hindered,
         changeNext: review.changeNext,

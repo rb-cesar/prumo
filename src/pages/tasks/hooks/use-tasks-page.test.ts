@@ -2,22 +2,24 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
-import { createAppActions } from "../../../actions/app-actions";
-import { Cycle } from "../../../domain/tasks/cycle";
-import { Task } from "../../../domain/tasks/task";
 import { FixedClock } from "../../../infra/fixed-clock";
-import { createFakeCyclesRepository } from "../../../repositories/cycles";
+import { InMemoryCycleClosingRepository } from "../../../repositories/cycle-closing.repository";
 import { InMemoryEnvelopeRepository } from "../../../repositories/envelope.repository";
 import { InMemoryOpeningBalanceRepository } from "../../../repositories/opening-balance.repository";
-import { createFakeTasksRepository, type TasksRepository } from "../../../repositories/tasks";
+import { InMemoryTaskRepository, type TaskRepository } from "../../../repositories/task.repository";
 import { InMemoryTransactionRepository } from "../../../repositories/transaction.repository";
+import { newTaskSchema } from "../../../schemas/task.schema";
+import { CycleService } from "../../../services/cycle.service";
+import { CycleSettlementService } from "../../../services/cycle-settlement.service";
 import { EnvelopeService } from "../../../services/envelope.service";
 import { OpeningBalanceService } from "../../../services/opening-balance.service";
+import { TaskService } from "../../../services/task.service";
+import { TaskStageChangeService } from "../../../services/task-stage-change.service";
 import { TransactionService } from "../../../services/transaction.service";
 import { type TasksPageDeps, useTasksPage } from "./use-tasks-page";
 
 const today = "2026-11-13";
-const currentCycle = Cycle.containing(today);
+const currentCycle = new CycleService().containing(today);
 
 function createWrapper() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -25,7 +27,7 @@ function createWrapper() {
     createElement(QueryClientProvider, { client: queryClient }, children);
 }
 
-function createDeps(tasks: TasksRepository): TasksPageDeps {
+function createDeps(tasks: TaskRepository): TasksPageDeps {
   let nextId = 1;
   const clock = new FixedClock(today);
   const envelopeRepository = new InMemoryEnvelopeRepository();
@@ -34,10 +36,16 @@ function createDeps(tasks: TasksRepository): TasksPageDeps {
     envelopeRepository,
     clock,
   );
+  const taskService = new TaskService(tasks, clock);
   return {
-    actions: createAppActions({ transactionService, tasks, clock }),
-    cycles: createFakeCyclesRepository(),
-    tasks,
+    cycleSettlementService: new CycleSettlementService(
+      tasks,
+      new InMemoryCycleClosingRepository(),
+      taskService,
+      clock,
+    ),
+    taskService,
+    taskStageChangeService: new TaskStageChangeService(tasks, transactionService, clock),
     transactionService,
     envelopeService: new EnvelopeService(envelopeRepository),
     openingBalanceService: new OpeningBalanceService(new InMemoryOpeningBalanceRepository()),
@@ -46,11 +54,11 @@ function createDeps(tasks: TasksRepository): TasksPageDeps {
   };
 }
 
-function renderPageHook(tasks: TasksRepository) {
+function renderPageHook(tasks: TaskRepository) {
   return renderHook(() => useTasksPage(createDeps(tasks)), { wrapper: createWrapper() });
 }
 
-function createFailingTasksRepository(): TasksRepository {
+function createFailingTasksRepository(): TaskRepository {
   const fail = async () => {
     throw new Error("banco indisponível");
   };
@@ -69,8 +77,8 @@ const emptyForm = {
 
 describe("useTasksPage", () => {
   it("começa carregando e depois mostra as tarefas do ciclo", async () => {
-    const tasks = createFakeTasksRepository([
-      Task.create({ id: "a", title: "Pagar conta de luz", cycle: currentCycle }),
+    const tasks = new InMemoryTaskRepository([
+      newTaskSchema.parse({ id: "a", title: "Pagar conta de luz", cycleStart: currentCycle.start }),
     ]);
 
     const { result } = renderPageHook(tasks);
@@ -91,30 +99,32 @@ describe("useTasksPage", () => {
   });
 
   it("mostra a lista vazia, sem erro, quando não há tarefas", async () => {
-    const { result } = renderPageHook(createFakeTasksRepository());
+    const { result } = renderPageHook(new InMemoryTaskRepository());
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.state).toMatchObject({ rows: [], counts: { cycle: 0, backlog: 0 } });
   });
 
   it("devolve ao backlog, na carga, o que sobrou de um ciclo que acabou", async () => {
-    const lastWeek = Cycle.containing("2026-11-03");
-    const leftover = Task.create({ id: "old", title: "Sobrou", cycle: lastWeek }).moveToStage(
-      "doing",
-      "2026-11-03",
-    );
-    const tasks = createFakeTasksRepository([leftover]);
+    const lastWeek = new CycleService().containing("2026-11-03");
+    const leftover = newTaskSchema.parse({
+      id: "old",
+      title: "Sobrou",
+      cycleStart: lastWeek.start,
+      stage: "doing",
+    });
+    const tasks = new InMemoryTaskRepository([leftover]);
 
     const { result } = renderPageHook(tasks);
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.state).toMatchObject({ counts: { cycle: 0, backlog: 1 } });
-    expect((await tasks.list())[0]?.isInBacklog).toBe(true);
+    expect((await tasks.list())[0]?.cycleStart).toBeNull();
   });
 
   it("conclui a tarefa ao tocar no círculo", async () => {
-    const tasks = createFakeTasksRepository([
-      Task.create({ id: "a", title: "Pagar", cycle: currentCycle }),
+    const tasks = new InMemoryTaskRepository([
+      newTaskSchema.parse({ id: "a", title: "Pagar", cycleStart: currentCycle.start }),
     ]);
     const { result } = renderPageHook(tasks);
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
@@ -127,7 +137,7 @@ describe("useTasksPage", () => {
   });
 
   it("puxa uma tarefa do backlog para o ciclo", async () => {
-    const tasks = createFakeTasksRepository([Task.create({ id: "a", title: "Pagar" })]);
+    const tasks = new InMemoryTaskRepository([newTaskSchema.parse({ id: "a", title: "Pagar" })]);
     const { result } = renderPageHook(tasks);
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
@@ -139,7 +149,7 @@ describe("useTasksPage", () => {
   });
 
   it("cria uma tarefa no ciclo com valor a pagar", async () => {
-    const tasks = createFakeTasksRepository();
+    const tasks = new InMemoryTaskRepository();
     const { result } = renderPageHook(tasks);
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
@@ -153,7 +163,7 @@ describe("useTasksPage", () => {
   });
 
   it("recusa criar sem título e avisa o motivo", async () => {
-    const { result } = renderPageHook(createFakeTasksRepository());
+    const { result } = renderPageHook(new InMemoryTaskRepository());
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
     let outcome: unknown;
@@ -165,7 +175,7 @@ describe("useTasksPage", () => {
   });
 
   it("recusa criar com um valor que não é número", async () => {
-    const { result } = renderPageHook(createFakeTasksRepository());
+    const { result } = renderPageHook(new InMemoryTaskRepository());
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
     let outcome: unknown;
@@ -177,7 +187,7 @@ describe("useTasksPage", () => {
   });
 
   it("cria uma tarefa com prazo e horário", async () => {
-    const tasks = createFakeTasksRepository();
+    const tasks = new InMemoryTaskRepository();
     const { result } = renderPageHook(tasks);
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
@@ -191,14 +201,14 @@ describe("useTasksPage", () => {
     });
 
     expect(outcome).toEqual({ ok: true });
-    expect((await tasks.list())[0]?.toRecord()).toMatchObject({
+    expect((await tasks.list())[0]).toMatchObject({
       dueDate: "2026-11-14",
       dueTime: "20:30",
     });
   });
 
   it("recusa horário sem prazo e avisa o motivo", async () => {
-    const tasks = createFakeTasksRepository();
+    const tasks = new InMemoryTaskRepository();
     const { result } = renderPageHook(tasks);
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
@@ -212,7 +222,7 @@ describe("useTasksPage", () => {
   });
 
   it("recusa valor zero do mesmo jeito que um texto sem número", async () => {
-    const { result } = renderPageHook(createFakeTasksRepository());
+    const { result } = renderPageHook(new InMemoryTaskRepository());
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
     let outcome: unknown;

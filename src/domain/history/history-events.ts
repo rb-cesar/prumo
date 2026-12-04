@@ -1,5 +1,5 @@
+import type { Task } from "../../schemas/task.schema";
 import type { Transaction } from "../../schemas/transaction.schema";
-import type { Task } from "../tasks/task";
 
 export type HistoryEvent =
   | { source: "transaction"; date: string; transaction: Transaction }

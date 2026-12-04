@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { Cycle } from "../../../domain/tasks/cycle";
-import { CycleReview } from "../../../domain/tasks/cycle-review";
-import { Task } from "../../../domain/tasks/task";
+import { newCycleReviewSchema } from "../../../schemas/cycle-review.schema";
 import { envelopeSchema } from "../../../schemas/envelope.schema";
+import { newTaskSchema, type Task } from "../../../schemas/task.schema";
 import { newTransactionSchema } from "../../../schemas/transaction.schema";
+import { type Cycle, CycleService } from "../../../services/cycle.service";
 import { CycleHistory, type CycleHistoryInput } from "./cycle-history";
 
 const today = "2026-11-25";
-const currentCycle = Cycle.containing(today);
+const currentCycle = new CycleService().containing(today);
 
 // Plano semanal: (1.100 + 400) ÷ 30 × 7 = R$ 350.
 const envelopes = [
@@ -18,10 +18,14 @@ const envelopes = [
 
 let nextId = 0;
 function tasksOf(cycle: Cycle, doneCount: number, plannedCount: number): Task[] {
-  return Array.from({ length: plannedCount }, (_, index) => {
-    const task = Task.create({ id: `task-${nextId++}`, title: "Tarefa", cycle });
-    return index < doneCount ? task.moveToStage("done", cycle.start) : task;
-  });
+  return Array.from({ length: plannedCount }, (_, index) =>
+    newTaskSchema.parse({
+      id: `task-${nextId++}`,
+      title: "Tarefa",
+      cycleStart: cycle.start,
+      ...(index < doneCount ? { stage: "done", doneDate: cycle.start } : {}),
+    }),
+  );
 }
 function spendInCycle(cycle: Cycle, reais: number, envelopeId = "groceries") {
   return newTransactionSchema.parse({
@@ -46,7 +50,7 @@ function historyOf(overrides: Partial<CycleHistoryInput> = {}) {
   });
 }
 
-const weekOf = (daysBack: number) => Cycle.containing(`2026-11-${25 - daysBack}`);
+const weekOf = (daysBack: number) => new CycleService().containing(`2026-11-${25 - daysBack}`);
 const week1 = weekOf(14);
 const week2 = weekOf(7);
 
@@ -217,14 +221,14 @@ describe("CycleHistory: insights (BR-H04)", () => {
 
 describe("CycleHistory: revisões (BR-H06)", () => {
   it("lista da mais nova para a mais antiga, com o dia em que foram salvas", () => {
-    const older = CycleReview.create({
+    const older = newCycleReviewSchema.parse({
       cycleStart: week2.start,
       worked: "Planejei",
       hindered: "",
       changeNext: "",
       savedOn: "2026-11-21",
     });
-    const newer = CycleReview.create({
+    const newer = newCycleReviewSchema.parse({
       cycleStart: currentCycle.start,
       worked: "",
       hindered: "Contas no último dia",

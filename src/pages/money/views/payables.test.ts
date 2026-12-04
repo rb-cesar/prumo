@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Task } from "../../../domain/tasks/task";
+import { newTaskSchema, type Task } from "../../../schemas/task.schema";
 import { Payables } from "./payables";
 
 const today = "2026-11-13";
@@ -11,7 +11,7 @@ function payableTask(
   amountInCents: number,
   dueDate?: string,
 ) {
-  return Task.create({
+  return newTaskSchema.parse({
     id,
     title,
     ...(dueDate === undefined ? {} : { dueDate }),
@@ -24,8 +24,12 @@ describe("Payables (BR-F10)", () => {
     const noDate = payableTask("no-date", "Sem data", "expense", 1000);
     const soon = payableTask("soon", "Luz", "expense", 18740, "2026-11-15");
     const receivable = payableTask("receive", "Freela", "income", 80000, "2026-11-14");
-    const withoutMoney = Task.create({ id: "plain", title: "Ligar" });
-    const finished = payableTask("done", "Paga", "expense", 500).toggleDone(today);
+    const withoutMoney = newTaskSchema.parse({ id: "plain", title: "Ligar" });
+    const finished: Task = {
+      ...payableTask("done", "Paga", "expense", 500),
+      stage: "done",
+      doneDate: today,
+    };
 
     const rows = new Payables([noDate, soon, receivable, withoutMoney, finished]).toRowViews(today);
 
@@ -37,7 +41,7 @@ describe("Payables (BR-F10)", () => {
   });
 
   it("mostra o horário junto do dia", () => {
-    const withTime = Task.create({
+    const withTime = newTaskSchema.parse({
       id: "luz",
       title: "Luz",
       dueDate: "2026-11-15",
@@ -55,8 +59,8 @@ describe("Payables (BR-F10)", () => {
   });
 
   it("fica vazia quando não há tarefa com valor", () => {
-    expect(new Payables([Task.create({ id: "plain", title: "Ligar" })]).toRowViews(today)).toEqual(
-      [],
-    );
+    expect(
+      new Payables([newTaskSchema.parse({ id: "plain", title: "Ligar" })]).toRowViews(today),
+    ).toEqual([]);
   });
 });

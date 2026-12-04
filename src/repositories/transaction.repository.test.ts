@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { Task } from "../domain/tasks/task";
 import { TestDatabase } from "../infra/database/test-database";
 import { FixedClock } from "../infra/fixed-clock";
+import { newTaskSchema } from "../schemas/task.schema";
 import { newTransactionSchema } from "../schemas/transaction.schema";
-import { createSqliteTasksRepository } from "./tasks";
+import { SqliteTaskRepository } from "./task.repository";
 import {
   InMemoryTransactionRepository,
   SqliteTransactionRepository,
@@ -89,7 +89,7 @@ describe.each(adapters)("TransactionRepository (%s)", (_name, createAdapter) => 
   });
 });
 
-const payElectricity = Task.create({ id: "task-1", title: "Pagar a luz" });
+const payElectricity = newTaskSchema.parse({ id: "task-1", title: "Pagar a luz" });
 const electricityBill = newTransactionSchema.parse({
   id: "tx-3",
   kind: "expense",
@@ -111,7 +111,7 @@ describe("TransactionRepository: lançamento que veio de uma tarefa", () => {
 
   it("SQLite: guarda o vínculo e remove só os lançamentos da tarefa", async () => {
     const database = await TestDatabase.create();
-    await createSqliteTasksRepository(database, clock).save(payElectricity);
+    await new SqliteTaskRepository(database, clock).save(payElectricity);
     const repository = new SqliteTransactionRepository(database, clock);
     await repository.save(electricityBill);
     await repository.save(buyGroceries);

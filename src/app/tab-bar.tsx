@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { Icon } from "../shared/components/icon";
+import { Icon } from "../pages/_shared/components/icon";
 import { MoreMenu } from "./more-menu";
 
 const TABS = [

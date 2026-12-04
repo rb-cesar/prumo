@@ -1,26 +1,39 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import type { AppActions } from "../../../actions/app-actions";
-import type { CreateTask } from "../../../actions/tasks/task-actions";
+import {
+  useCreateTaskController,
+  useMoveTaskToBacklogController,
+  usePullTaskController,
+  useRemoveTaskController,
+  useSettledTasksController,
+} from "../../../controllers/task.controller";
+import { useTaskStageChangeController } from "../../../controllers/task-stage-change.controller";
 import type { FinanceServices } from "../../../controllers/transaction.controller";
-import { Cycle } from "../../../domain/tasks/cycle";
-import type { MoneyDirection, Task, TaskPriority, TaskStage } from "../../../domain/tasks/task";
-import { type TaskFilter, TaskList, type TaskScope } from "../../../domain/tasks/task-list";
-import type { TaskRuleViolationReason } from "../../../domain/tasks/task-rule-violation";
 import type { IdGenerator } from "../../../helpers/ids";
 import { Money } from "../../../helpers/money";
 import type { Clock } from "../../../infra/clock";
-import type { CyclesRepository } from "../../../repositories/cycles";
-import { type TasksRepository, tasksKeys } from "../../../repositories/tasks";
-import { useCompleteTask } from "../../../shared/hooks/use-complete-task";
-import { loadSettledTasks } from "../../../shared/queries/settle-ended-cycles";
+import type {
+  MoneyDirection,
+  Task,
+  TaskPriority,
+  TaskRefusal,
+  TaskScope,
+  TaskStage,
+} from "../../../schemas/task.schema";
+import { CycleService } from "../../../services/cycle.service";
+import type { CycleSettlementService } from "../../../services/cycle-settlement.service";
+import type { TaskService } from "../../../services/task.service";
+import { type TaskFilter, TaskListService } from "../../../services/task-list.service";
+import type { TaskStageChangeService } from "../../../services/task-stage-change.service";
 import type { TaskRowView } from "../views/task-display";
 import { TaskRows } from "../views/task-rows";
 
+const cycleService = new CycleService();
+const taskListService = new TaskListService();
+
 export type TasksPageDeps = FinanceServices & {
-  actions: AppActions;
-  cycles: CyclesRepository;
-  tasks: TasksRepository;
+  cycleSettlementService: CycleSettlementService;
+  taskService: TaskService;
+  taskStageChangeService: TaskStageChangeService;
   clock: Clock;
   generateId: IdGenerator;
 };
@@ -52,21 +65,20 @@ export type NewTaskForm = {
 
 export type CreateTaskResult =
   | { ok: true }
-  | { ok: false; reason: TaskRuleViolationReason | "amount-not-a-number" };
+  | { ok: false; reason: TaskRefusal | "amount-not-a-number" };
 
 export function useTasksPage({
-  actions: appActions,
-  cycles: cyclesRepository,
-  tasks: tasksRepository,
+  cycleSettlementService,
+  taskService,
+  taskStageChangeService,
   transactionService,
   envelopeService,
   openingBalanceService,
   clock,
   generateId,
 }: TasksPageDeps) {
-  const queryClient = useQueryClient();
-  const completeTask = useCompleteTask({
-    actions: appActions,
+  const stageChange = useTaskStageChangeController({
+    taskStageChangeService,
     transactionService,
     envelopeService,
     openingBalanceService,
@@ -77,52 +89,30 @@ export function useTasksPage({
   const [filter, setFilter] = useState<TaskFilter>("all");
 
   const today = clock.today();
-  const currentCycle = Cycle.containing(today);
+  const currentCycle = cycleService.containing(today);
 
-  const tasksQuery = useQuery({
-    queryKey: tasksKeys.all,
-    queryFn: () =>
-      loadSettledTasks(
-        { tasks: tasksRepository, cycles: cyclesRepository },
-        Cycle.containing(clock.today()),
-      ),
-  });
-
-  const createTask = useMutation({
-    mutationFn: (parameters: CreateTask["parameters"]) =>
-      appActions.tasks.run("createTask", parameters),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: tasksKeys.all }),
-  });
-  const saveTask = useMutation({
-    mutationFn: (task: Task) => tasksRepository.save(task),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: tasksKeys.all }),
-  });
-  const removeTask = useMutation({
-    mutationFn: (taskId: string) => tasksRepository.remove(taskId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: tasksKeys.all }),
-  });
+  const tasksQuery = useSettledTasksController(cycleSettlementService);
+  const createTask = useCreateTaskController(taskService);
+  const pullTask = usePullTaskController(taskService);
+  const moveTaskToBacklog = useMoveTaskToBacklogController(taskService);
+  const removeTask = useRemoveTaskController(taskService);
 
   const allTasks = tasksQuery.data ?? [];
   const taskById = (taskId: string): Task | undefined =>
     allTasks.find((task) => task.id === taskId);
 
-  function changeTask(taskId: string, change: (task: Task) => Task): void {
-    const task = taskById(taskId);
-    if (task !== undefined) saveTask.mutate(change(task));
-  }
-
   function changeStage(taskId: string, wantedStage: (task: Task) => TaskStage): void {
     const task = taskById(taskId);
-    if (task !== undefined) void completeTask.changeStage(task, wantedStage(task));
+    if (task !== undefined) void stageChange.changeStage(task, wantedStage(task));
   }
 
   const state: TasksScreenState = (() => {
     if (tasksQuery.isPending) return { status: "loading" } as const;
     if (tasksQuery.isError) return { status: "error", reason: "data-unavailable" } as const;
 
-    const inCycle = new TaskList(allTasks).inCycle(currentCycle);
-    const inBacklog = new TaskList(allTasks).inBacklog();
-    const shownTasks = scope === "cycle" ? inCycle.inStage(stage) : inBacklog;
+    const inCycle = taskListService.inCycle(allTasks, currentCycle);
+    const inBacklog = taskListService.inBacklog(allTasks);
+    const shownTasks = scope === "cycle" ? taskListService.inStage(inCycle, stage) : inBacklog;
 
     return {
       status: "ready",
@@ -131,13 +121,15 @@ export function useTasksPage({
       stage,
       filter,
       counts: {
-        cycle: inCycle.count,
-        backlog: inBacklog.count,
-        todo: inCycle.inStage("todo").count,
-        doing: inCycle.inStage("doing").count,
-        done: inCycle.inStage("done").count,
+        cycle: inCycle.length,
+        backlog: inBacklog.length,
+        todo: taskListService.inStage(inCycle, "todo").length,
+        doing: taskListService.inStage(inCycle, "doing").length,
+        done: taskListService.inStage(inCycle, "done").length,
       },
-      rows: new TaskRows(shownTasks.matching(filter).inListOrder()).toViews(today),
+      rows: new TaskRows(
+        taskListService.inListOrder(taskListService.matching(shownTasks, filter)),
+      ).toViews(today),
     } as const;
   })();
 
@@ -147,17 +139,17 @@ export function useTasksPage({
     taskById,
     /** A pergunta "lançar no financeiro?" quando se conclui uma tarefa com valor. */
     completion: {
-      pending: completeTask.pending,
-      choose: completeTask.confirm,
-      cancel: completeTask.cancel,
+      pending: stageChange.pending,
+      choose: stageChange.confirm,
+      cancel: stageChange.cancel,
     },
     controls: { setScope, setStage, setFilter },
     actions: {
       toggleDone: (taskId: string) =>
-        changeStage(taskId, (task) => (task.stage === "done" ? "todo" : "done")),
+        changeStage(taskId, (task) => taskStageChangeService.toggledStage(task)),
       moveToStage: (taskId: string, wanted: TaskStage) => changeStage(taskId, () => wanted),
-      pullToCycle: (taskId: string) => changeTask(taskId, (task) => task.pullToCycle(currentCycle)),
-      moveToBacklog: (taskId: string) => changeTask(taskId, (task) => task.moveToBacklog()),
+      pullToCycle: (taskId: string) => pullTask.mutate(taskId),
+      moveToBacklog: (taskId: string) => moveTaskToBacklog.mutate(taskId),
       remove: (taskId: string) => removeTask.mutate(taskId),
       async create(form: NewTaskForm): Promise<CreateTaskResult> {
         const wantsMoney = form.amountText.trim() !== "";
@@ -167,7 +159,7 @@ export function useTasksPage({
         if (wantsMoney && amountInCents === null)
           return { ok: false, reason: "amount-not-a-number" };
 
-        const result = await createTask.mutateAsync({
+        const outcome = await createTask.mutateAsync({
           id: generateId(),
           title: form.title,
           priority: form.priority,
@@ -179,7 +171,7 @@ export function useTasksPage({
               ? null
               : { amountInCents, direction: form.direction, envelopeId: null },
         });
-        return result.ok ? { ok: true } : { ok: false, reason: result.reason };
+        return outcome.ok ? { ok: true } : { ok: false, reason: outcome.reason };
       },
     },
   };

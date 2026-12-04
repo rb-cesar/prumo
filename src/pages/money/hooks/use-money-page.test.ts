@@ -2,8 +2,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
-import { createAppActions } from "../../../actions/app-actions";
-import { Task } from "../../../domain/tasks/task";
 import { FixedClock } from "../../../infra/fixed-clock";
 import {
   type EnvelopeRepository,
@@ -13,15 +11,18 @@ import {
   InMemoryOpeningBalanceRepository,
   type OpeningBalanceRepository,
 } from "../../../repositories/opening-balance.repository";
-import { createFakeTasksRepository, type TasksRepository } from "../../../repositories/tasks";
+import { InMemoryTaskRepository, type TaskRepository } from "../../../repositories/task.repository";
 import {
   InMemoryTransactionRepository,
   type TransactionRepository,
 } from "../../../repositories/transaction.repository";
 import { envelopeSchema } from "../../../schemas/envelope.schema";
+import { newTaskSchema } from "../../../schemas/task.schema";
 import { newTransactionSchema, type Transaction } from "../../../schemas/transaction.schema";
 import { EnvelopeService } from "../../../services/envelope.service";
 import { OpeningBalanceService } from "../../../services/opening-balance.service";
+import { TaskService } from "../../../services/task.service";
+import { TaskStageChangeService } from "../../../services/task-stage-change.service";
 import { TransactionService } from "../../../services/transaction.service";
 import { type MoneyPageDeps, useMoneyPage } from "./use-money-page";
 
@@ -70,15 +71,15 @@ function createWrapper() {
 
 function renderPageHook(
   repositories: FinanceRepositories,
-  tasks: TasksRepository = createFakeTasksRepository(),
+  tasks: TaskRepository = new InMemoryTaskRepository(),
 ) {
   let nextId = 1;
   const clock = new FixedClock(today);
   const finance = financeServices(repositories, clock);
   const deps: MoneyPageDeps = {
     ...finance,
-    actions: createAppActions({ ...finance, tasks, clock }),
-    tasks,
+    taskService: new TaskService(tasks, clock),
+    taskStageChangeService: new TaskStageChangeService(tasks, finance.transactionService, clock),
     clock,
     generateId: () => `new-${nextId++}`,
   };
@@ -141,14 +142,14 @@ describe("useMoneyPage: os quatro estados", () => {
   });
 
   it("mostra lançamentos, totais, saldo e tarefas a pagar", async () => {
-    const payInternet = Task.create({
+    const payInternet = newTaskSchema.parse({
       id: "bill",
       title: "Pagar a internet",
       money: { amountInCents: 11990, direction: "expense", envelopeId: null },
     });
     const { result } = renderPageHook(
       fakeRepositories({ transactions: [buyGroceries], openingBalanceInCents: 420000 }),
-      createFakeTasksRepository([payInternet]),
+      new InMemoryTaskRepository([payInternet]),
     );
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));

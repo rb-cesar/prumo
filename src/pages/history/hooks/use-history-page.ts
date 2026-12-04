@@ -1,14 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useCycleHistoryController } from "../../../controllers/cycle.controller";
 import {
   type FinanceServices,
   useFinanceSnapshotController,
 } from "../../../controllers/transaction.controller";
-import { Cycle } from "../../../domain/tasks/cycle";
 import type { Clock } from "../../../infra/clock";
-import type { CyclesRepository } from "../../../repositories/cycles";
-import { type TasksRepository, tasksKeys } from "../../../repositories/tasks";
-import { loadSettledTasks } from "../../../shared/queries/settle-ended-cycles";
+import type { CycleReviewService } from "../../../services/cycle-review.service";
+import type { CycleSettlementService } from "../../../services/cycle-settlement.service";
 import { CycleHistory, type CycleRowView, type ReviewView } from "../views/cycle-history";
 import type { InsightView } from "../views/insight";
 import { MonthlyHistory, type MonthRowView } from "../views/monthly-history";
@@ -18,8 +16,8 @@ import { Timeline, type TimelineDayGroup } from "../views/timeline";
 const TIMELINE_PAGE_SIZE = 30;
 
 export type HistoryPageDeps = FinanceServices & {
-  cycles: CyclesRepository;
-  tasks: TasksRepository;
+  cycleReviewService: CycleReviewService;
+  cycleSettlementService: CycleSettlementService;
   clock: Clock;
 };
 
@@ -42,8 +40,8 @@ export type HistoryScreenState =
     };
 
 export function useHistoryPage({
-  cycles: cyclesRepository,
-  tasks: tasksRepository,
+  cycleReviewService,
+  cycleSettlementService,
   transactionService,
   envelopeService,
   openingBalanceService,
@@ -55,22 +53,7 @@ export function useHistoryPage({
   const today = clock.today();
 
   const financeQuery = useFinanceSnapshotController(financeServices);
-  // As tarefas vêm já acertadas (BR-T08), e só depois se leem os fechamentos (BR-H08), que a
-  // própria leitura anota.
-  const cyclesQuery = useQuery({
-    queryKey: tasksKeys.forHistory,
-    queryFn: async () => {
-      const tasks = await loadSettledTasks(
-        { tasks: tasksRepository, cycles: cyclesRepository },
-        Cycle.containing(clock.today()),
-      );
-      const [closings, reviews] = await Promise.all([
-        cyclesRepository.listClosings(),
-        cyclesRepository.listReviews(),
-      ]);
-      return { tasks, closings, reviews };
-    },
-  });
+  const cyclesQuery = useCycleHistoryController({ cycleSettlementService, cycleReviewService });
 
   const state: HistoryScreenState = (() => {
     if (financeQuery.isPending || cyclesQuery.isPending) return { status: "loading" } as const;

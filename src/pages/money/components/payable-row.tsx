@@ -1,4 +1,4 @@
-import { Icon } from "../../../shared/components/icon";
+import { Icon } from "../../_shared/components/icon";
 import type { PayableRowView } from "../views/payables";
 
 type PayableRowProps = { row: PayableRowView; onComplete: (taskId: string) => void };

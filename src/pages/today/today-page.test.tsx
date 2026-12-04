@@ -1,24 +1,28 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { createAppActions } from "../../actions/app-actions";
 import { ServicesProvider } from "../../controllers/_controller.context";
-import { Cycle } from "../../domain/tasks/cycle";
-import { Task } from "../../domain/tasks/task";
 import { FakePlanDrafter } from "../../infra/chat-engines/fake-plan-drafter";
 import { FixedClock } from "../../infra/fixed-clock";
 import { createFakeChatRequestsRepository } from "../../repositories/chat-requests";
-import { createFakeCyclesRepository } from "../../repositories/cycles";
+import { InMemoryCycleClosingRepository } from "../../repositories/cycle-closing.repository";
+import { InMemoryCycleReviewRepository } from "../../repositories/cycle-review.repository";
 import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
 import { InMemoryGoalRepository } from "../../repositories/goal.repository";
 import { InMemoryOpeningBalanceRepository } from "../../repositories/opening-balance.repository";
-import { createFakeTasksRepository } from "../../repositories/tasks";
+import { InMemoryTaskRepository } from "../../repositories/task.repository";
 import { InMemoryTransactionRepository } from "../../repositories/transaction.repository";
 import { envelopeSchema } from "../../schemas/envelope.schema";
+import { newTaskSchema, type Task } from "../../schemas/task.schema";
 import { newTransactionSchema } from "../../schemas/transaction.schema";
+import { CycleService } from "../../services/cycle.service";
+import { CycleReviewService } from "../../services/cycle-review.service";
+import { CycleSettlementService } from "../../services/cycle-settlement.service";
 import { EnvelopeService } from "../../services/envelope.service";
 import { GoalService } from "../../services/goal.service";
 import { OpeningBalanceService } from "../../services/opening-balance.service";
+import { TaskService } from "../../services/task.service";
+import { TaskStageChangeService } from "../../services/task-stage-change.service";
 import { TransactionService } from "../../services/transaction.service";
 import { TodayPage } from "./today-page";
 
@@ -32,17 +36,17 @@ const groceries = envelopeSchema.parse({
   isFixed: false,
 });
 
-function renderPage(tasks: Task[] = [], cycles = createFakeCyclesRepository()) {
-  return renderPageWith({ tasks, cycles });
+function renderPage(tasks: Task[] = [], reviews = new InMemoryCycleReviewRepository()) {
+  return renderPageWith({ tasks, reviews });
 }
 
 function renderPageWith({
   tasks = [],
-  cycles = createFakeCyclesRepository(),
+  reviews = new InMemoryCycleReviewRepository(),
   transactions = new InMemoryTransactionRepository(),
 }: {
   tasks?: Task[];
-  cycles?: ReturnType<typeof createFakeCyclesRepository>;
+  reviews?: InMemoryCycleReviewRepository;
   transactions?: InMemoryTransactionRepository;
 }) {
   const clock = new FixedClock(today);
@@ -54,17 +58,26 @@ function renderPageWith({
     envelopeService: new EnvelopeService(envelopeRepository),
     openingBalanceService: new OpeningBalanceService(openingBalance),
   };
+  const taskRepository = new InMemoryTaskRepository(tasks);
+  const taskService = new TaskService(taskRepository, clock);
   const fakes = {
-    cycles,
     chatRequests: createFakeChatRequestsRepository(),
     planDrafter: new FakePlanDrafter(),
-    tasks: createFakeTasksRepository(tasks),
+    cycleReviewService: new CycleReviewService(reviews, clock),
+    cycleSettlementService: new CycleSettlementService(
+      taskRepository,
+      new InMemoryCycleClosingRepository(),
+      taskService,
+      clock,
+    ),
+    taskService,
+    taskStageChangeService: new TaskStageChangeService(taskRepository, transactionService, clock),
     ...finance,
     clock,
     generateId: () => "new-id",
   };
   const goalService = new GoalService(new InMemoryGoalRepository(), transactionService, clock);
-  const services = { ...fakes, actions: createAppActions(fakes), goalService };
+  const services = { ...fakes, goalService };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
@@ -77,11 +90,11 @@ function renderPageWith({
 }
 
 function taskDueToday(money: Task["money"] = null) {
-  return Task.create({
+  return newTaskSchema.parse({
     id: "luz",
     title: "Pagar conta de luz",
     dueDate: today,
-    cycle: Cycle.containing(today),
+    cycleStart: new CycleService().containing(today).start,
     money,
   });
 }
@@ -122,7 +135,7 @@ describe("TodayPage", () => {
 
   it("mostra o que vence nos próximos dias, com o valor", async () => {
     renderPage([
-      Task.create({
+      newTaskSchema.parse({
         id: "salary",
         title: "Receber o freela",
         dueDate: "2026-11-15",
@@ -152,8 +165,8 @@ describe("TodayPage", () => {
   });
 
   it("revisa o ciclo: pede pelo menos uma resposta, salva e troca o botão pelo aviso", async () => {
-    const cycles = createFakeCyclesRepository();
-    renderPage([], cycles);
+    const reviews = new InMemoryCycleReviewRepository();
+    renderPage([], reviews);
     fireEvent.click(await screen.findByRole("button", { name: "Fazer a revisão do ciclo" }));
     const sheet = await screen.findByRole("dialog", { name: "Revisão do ciclo 8 a 14 nov" });
 
@@ -169,8 +182,8 @@ describe("TodayPage", () => {
 
     expect(await screen.findByText("Revisão do ciclo salva.")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Fazer a revisão do ciclo" })).toBeNull();
-    const [review] = await cycles.listReviews();
-    expect(review?.toRecord()).toEqual({
+    const [review] = await reviews.list();
+    expect(review).toEqual({
       cycleStart: "2026-11-08",
       worked: "Planejei na segunda",
       hindered: "—",
