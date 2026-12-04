@@ -1,0 +1,90 @@
+{
+  "arranjo": "modelo",
+  "modelo": "qwen3.5:0.8b",
+  "conjunto": "prova",
+  "frases": 8,
+  "vereditos": {
+    "certa": 5,
+    "incompleta": 0,
+    "errada": 3
+  },
+  "problemas": {
+    "envelope errado": 3
+  },
+  "certasPorGrupo": {
+    "simples": "1/2",
+    "fala solta": "1/2",
+    "vários": "0/1",
+    "falta informação": "1/1",
+    "números difíceis": "1/1",
+    "não é gasto": "1/1"
+  },
+  "segundosPorFraseNoPc": null,
+  "maiorPedidoEmTokens": 765,
+  "pedido": "com exemplos",
+  "reaproveitaLeitura": false,
+  "tempos": {
+    "segundosPorFraseMediana": 5.72,
+    "segundosPorFrasePior": 6.98,
+    "segundosLendoOPedidoMediana": 4.47,
+    "segundosEscrevendoMediana": 1.23,
+    "tokensLidosMediana": 757,
+    "tokensReaproveitadosMediana": 0,
+    "tokensLidosPorSegundo": 173,
+    "tokensEscritosPorSegundo": 35
+  },
+  "falhas": [
+    {
+      "grupo": "simples",
+      "frase": "paguei 52 no sacolão",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei 52 no sacolão",
+          "description": "Sacolão",
+          "amountInCents": 5200,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "ó acabei de passar na padaria e deixei 17 reais lá",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "deixei 17 reais na padaria",
+          "description": "Padaria",
+          "amountInCents": 1700,
+          "envelopeName": "Restaurantes"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "paguei o dentista 250 e depois gastei 19 num açaí",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei o dentista 250",
+          "description": "Dentista",
+          "amountInCents": 25000,
+          "envelopeName": "Assinaturas"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "gastei 19 num açaí",
+          "description": "Açaí",
+          "amountInCents": 1900,
+          "envelopeName": "Lazer"
+        }
+      ]
+    }
+  ]
+}

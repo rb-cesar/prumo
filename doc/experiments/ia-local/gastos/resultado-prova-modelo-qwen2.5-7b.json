@@ -1,0 +1,101 @@
+{
+  "arranjo": "modelo",
+  "modelo": "qwen2.5:7b",
+  "conjunto": "prova",
+  "frases": 65,
+  "vereditos": {
+    "certa": 60,
+    "incompleta": 0,
+    "errada": 5
+  },
+  "problemas": {
+    "cartão faltando": 2,
+    "envelope errado": 3
+  },
+  "certasPorGrupo": {
+    "simples": "16/16",
+    "fala solta": "7/10",
+    "vários": "8/9",
+    "falta informação": "7/7",
+    "números difíceis": "8/9",
+    "não é gasto": "12/12",
+    "misturado": "2/2"
+  },
+  "segundosPorFraseNoPc": 0.92,
+  "maiorPedidoEmTokens": 797,
+  "falhas": [
+    {
+      "grupo": "fala solta",
+      "frase": "anota aí pra mim 29 de corrida de aplicativo",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "tive que desembolsar 320 pro encanador",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "tive que desembolsar 320 pro encanador",
+          "description": "Encanador",
+          "amountInCents": 32000,
+          "envelopeName": "Assinaturas"
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "morri em 54 no japonês",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "vários",
+      "frase": "hoje foi 8 de pão 24 de uber e 60 no barbeiro",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "hoje foi 8 de pão",
+          "description": "Pão",
+          "amountInCents": 800,
+          "envelopeName": "Mercado"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "24 de uber",
+          "description": "Uber",
+          "amountInCents": 2400,
+          "envelopeName": "Transporte"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "60 no barbeiro",
+          "description": "Barbeiro",
+          "amountInCents": 6000,
+          "envelopeName": "Lazer"
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "dei dois mil no conserto do carro",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "dei dois mil no conserto do carro",
+          "description": "Conserto do carro",
+          "amountInCents": 200000,
+          "envelopeName": "Assinaturas"
+        }
+      ]
+    }
+  ]
+}

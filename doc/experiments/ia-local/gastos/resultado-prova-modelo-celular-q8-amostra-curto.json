@@ -1,0 +1,97 @@
+{
+  "arranjo": "modelo",
+  "modelo": "qwen3.5:0.8b",
+  "conjunto": "prova",
+  "frases": 8,
+  "vereditos": {
+    "certa": 3,
+    "incompleta": 0,
+    "errada": 5
+  },
+  "problemas": {
+    "envelope errado": 2,
+    "cartão faltando": 3
+  },
+  "certasPorGrupo": {
+    "simples": "1/2",
+    "fala solta": "0/2",
+    "vários": "0/1",
+    "falta informação": "0/1",
+    "números difíceis": "1/1",
+    "não é gasto": "1/1"
+  },
+  "segundosPorFraseNoPc": null,
+  "maiorPedidoEmTokens": 361,
+  "pedido": "curto",
+  "reaproveitaLeitura": false,
+  "tempos": {
+    "segundosPorFraseMediana": 4.13,
+    "segundosPorFrasePior": 6.11,
+    "segundosLendoOPedidoMediana": 1.83,
+    "segundosEscrevendoMediana": 2.29,
+    "tokensLidosMediana": 353,
+    "tokensReaproveitadosMediana": 0,
+    "tokensLidosPorSegundo": 196,
+    "tokensEscritosPorSegundo": 34
+  },
+  "falhas": [
+    {
+      "grupo": "simples",
+      "frase": "paguei 52 no sacolão",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei 52 no sacolão",
+          "description": "Salário",
+          "amountInCents": 5200,
+          "envelopeName": "Moradia"
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "ó acabei de passar na padaria e deixei 17 reais lá",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "deixei setenta no lava-rápido",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "vários",
+      "frase": "paguei o dentista 250 e depois gastei 19 num açaí",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei o dentista 250",
+          "description": "Salário de médico",
+          "amountInCents": 25000,
+          "envelopeName": "Saúde"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "gastei 19 num açaí",
+          "description": "Alimentação",
+          "amountInCents": 1900,
+          "envelopeName": "Mercado"
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "saquei e gastei 100 numas coisas",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    }
+  ]
+}

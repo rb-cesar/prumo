@@ -1,7 +1,7 @@
 # Prumo
 
-App mobile único de pendências e finanças pessoais, 100% local (React + Vite + Capacitor + SQLite).
-Decisões de stack e estrutura: `doc/adr/0001-stack-e-estrutura.md`. Protótipo visual: `prumo.html` (110 KB, ~30 mil tokens): **não abra, nem em parte, a menos que o dono peça.** Se pedir, leia só o trecho da tela em questão. A regra vale só para este arquivo local, não para o artefato publicado.
+App mobile único de tarefas e finanças pessoais, 100% local (React + Vite + Capacitor + SQLite).
+Decisões de stack: `doc/adr/0001-stack-e-estrutura.md`. Arquitetura em camadas e pastas: `doc/adr/0007-arquitetura-em-camadas.md`. Protótipo visual: `prumo.html` (110 KB, ~30 mil tokens): **não abra, nem em parte, a menos que o dono peça.** Se pedir, leia só o trecho da tela em questão. A regra vale só para este arquivo local, não para o artefato publicado.
 Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pura, testes).
 
 ## Padrão de desenvolvimento
@@ -10,7 +10,8 @@ Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pur
   `PADRAO-NUCLEO.md` e `PADRAO-FRONTEND.md`. **Não leia `C:\Dev` nem `D:\Dev`.**
 - Não há `PADRAO-BACKEND.md` (não há servidor). Citações a §3.1–§3.5 e §4 apontam para ele: ignore, o texto
   local basta.
-- Divergir da cópia é decisão registrada num ADR em `doc/adr/`.
+- Divergir da cópia é decisão registrada num ADR em `doc/adr/`. O ADR registra a decisão; **não precisa
+  justificar por que ela difere do padrão**.
 - A fatia 0 (fundação) foi aprovada em 2026-11-15. O andamento está nas issues e nos milestones do GitHub (`rb-cesar/prumo`).
 
 ### Quando consultar
@@ -18,34 +19,43 @@ Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pur
 - **Peça no molde: não consulte.** Siga o código existente e o resumo abaixo.
 - **Peça fora do molde, dúvida de onde algo fica, ou revisão final (§10.2 do núcleo): consulte só a seção
   necessária** (tabela "tarefa → seções" da entrada). Seção já lida na sessão não se lê de novo.
-- **Onde cada peça fica:** a árvore exata do Prumo está em `PADRAO-FRONTEND.md` §11.3.
-- **Peça** = arquivo ou pasta com papel próprio (página, `model.ts`, `domain`, classe, componente, hook
-  compartilhado, adaptador de `data/` ou `infra/`, migração). **No molde** = existe no projeto uma peça do
-  mesmo tipo que dá para abrir e copiar (outra página como `pages/tasks/`, outra classe como `Task`, outro
-  adaptador como `data/tasks.ts`, um campo novo, um teste no formato dos vizinhos).
-- **Fora do molde** = o primeiro de um tipo (primeiro `domain/` em pasta, primeiro hook em `shared/`,
-  primeiro adaptador de `infra/`, primeira migração, componente que vira pasta, tipo que o resumo não
-  cobre) ou uma peça que precisa fugir do formato (arquivo de regra acima de ~300 linhas).
+- **Onde cada peça fica:** `doc/adr/0007-arquitetura-em-camadas.md` (vale no lugar da árvore do §11.3).
+- **Peça** = arquivo ou pasta com papel próprio (página, hook, schema, service, controller, repository,
+  preparação de `views/`, componente, adaptador de `infra/`, migração). **No molde** = existe no projeto uma
+  peça do mesmo tipo que dá para abrir e copiar (outra página como `pages/tasks/`, outro service como
+  `services/task.service.ts`, outro repository como `repositories/task.repository.ts`, um campo novo, um teste
+  no formato dos vizinhos).
+- **Fora do molde** = o primeiro de um tipo (primeiro adaptador de `infra/`, primeira migração, componente que
+  vira pasta, tipo que o resumo não cobre) ou uma peça que precisa fugir do formato (arquivo de regra acima
+  de ~300 linhas).
 - **Antes de existir uma tela de exemplo** (fatia 1 pronta), tudo é fora do molde: o padrão é a referência.
 - **Na dúvida, trate como fora do molde** e leia só a seção daquela peça.
 
 ### Resumo do dia a dia
 
-Resumo; se divergir de `doc/standards/`, vale a cópia. Entre parênteses, a seção do porquê.
+Resumo; se divergir de `doc/standards/`, vale a cópia, **menos no que o ADR 0007 mudou**. Entre parênteses,
+a seção do porquê.
 
-- Layout e regra em arquivos diferentes, lado a lado: `*-page.tsx` só desenha; `model.ts` é o hook da
-  tela; `domain.ts` (ou `domain/`) guarda a regra pura; `components/` é da tela (§6.1).
-- A tela recebe dados por uma interface de `data/`; nunca há SQL na tela (§6.7).
-- Domínio: classe imutável para conceito com identidade e regra (converte com `fromRecord` e `toRecord`).
-  Cálculo e exibição das telas também em classes, uma por conceito, em `pages/<tela>/domain/` com
-  `index.ts` como porta única (ADR 0003). Os recortes de uma lista devolvem outra lista e se encadeiam.
-  Conceito que o banco usa mora em `shared/<área>/domain/`.
-- Regra nasce na tela; a segunda tela copia; sobe para `shared/` na terceira. Peça criada para várias
-  telas desde o começo nasce em `shared/`. Página nunca importa de outra página (§6.3).
-- Sem `index.ts` geral: só dentro de componente ou domínio que virou pasta e precise de porta única.
-  Tipo mora ao lado de quem o produz, com `import type` (§6.8, §6.9).
-- Estado da tela é uma união `loading | error | ready`. Consultas são hooks do TanStack Query; as
-  chaves ficam em `data/<recurso>.ts` (§6.6).
+- **Camadas:** ler e gravar segue tela → `use-<tela>-page` → controller → service → repository →
+  `infra/database/`. A tela pode pedir **contas** direto ao service. O lint barra o caminho contrário.
+- Em `pages/<tela>/`: `*-page.tsx` só desenha; `hooks/use-<tela>-page.ts` cuida do estado da tela (`useXPage`,
+  `XPageDeps`); `components/` é da tela; `views/` prepara o que aparece, em TypeScript **sem React**.
+- **Regras de negócio em `services/`** (`<responsabilidade>.service.ts`): classes sem estado, que herdam de
+  `ServiceBase` e recebem as dependências pelo construtor. **Só os services gravam**; as `views/` podem usar os
+  que só calculam.
+- **Dados em `schemas/`** (Zod): o formato, o que se confere olhando só o registro e a linha do banco. O
+  registro é dado simples; o comportamento fica no service.
+- **`controllers/`** são grupos de hooks do TanStack Query: **todo hook termina em `Controller`**, as chaves das
+  consultas ficam neles, e `handleError` transforma o pedido recusado em `{ ok: false, reason }`.
+- **`repositories/`** (`<dado>.repository.ts`): o tipo `XRepository` e as classes `SqliteXRepository` e
+  `InMemoryXRepository`; nunca há SQL fora deles (§6.7).
+- Sem subpastas em `controllers/`, `services/`, `repositories/` e `schemas/`; o nome do arquivo diz a camada.
+- Cálculo e exibição em classes, uma por conceito. Peça usada por mais de uma tela vai para
+  `pages/_shared/components/` ou `pages/_shared/views/`; página nunca importa de outra página (§6.3).
+- `helpers/` não conhece camada nenhuma. Na `infra/` (`database/`, `chat-engines/`), o que tem comportamento é
+  classe. O que a IA pode pedir está nos `<assunto>-catalog.schema.ts` (`doc/design/pedidos.md`).
+- Sem `index.ts`. Tipo mora ao lado de quem o produz, com `import type` (§6.8, §6.9).
+- Estado da tela é uma união `loading | error | ready` (§6.6).
 - Dinheiro em centavos (`amountInCents`), datas `AAAA-MM-DD`, ids gerados no aparelho, `updatedAt` e
   `deletedAt` em todo registro (§12.4).
 

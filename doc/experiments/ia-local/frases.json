@@ -1,0 +1,662 @@
+{
+  "leiaMe": "Frases do experimento. 'ajuste' serve para acertar as instruções; 'prova' só é usada para medir. Datas ficam como a pessoa disse: quem calcula o dia é o app. Valor não dito é null.",
+  "ajuste": [
+    {
+      "frase": "gastei 32 reais na farmácia",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 32,
+          "envelope": "Saúde"
+        }
+      ]
+    },
+    {
+      "frase": "preciso pagar o condomínio de 350 dia 8",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": 350,
+          "direcao": "pagar",
+          "quando": "dia 8"
+        }
+      ]
+    },
+    {
+      "frase": "entrou 1200 de um serviço que fiz",
+      "acoes": [
+        {
+          "tipo": "entrada",
+          "valor": 1200
+        }
+      ]
+    },
+    {
+      "frase": "guarda 150 na viagem",
+      "acoes": [
+        {
+          "tipo": "aporte",
+          "valor": 150,
+          "meta": "Viagem de julho"
+        }
+      ]
+    },
+    {
+      "frase": "me coloca uma pendência pra ligar pro banco na quinta",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": null,
+          "quando": "quinta"
+        }
+      ]
+    },
+    {
+      "frase": "quero juntar 2000 pra um celular novo até março",
+      "acoes": [
+        {
+          "tipo": "meta",
+          "valor": 2000,
+          "quando": "março"
+        }
+      ]
+    },
+    {
+      "frase": "paguei 18,90 no uber e tenho que renovar o seguro amanhã",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 18.9,
+          "envelope": "Transporte"
+        },
+        {
+          "tipo": "pendencia",
+          "valor": null,
+          "quando": "amanhã"
+        }
+      ]
+    },
+    {
+      "frase": "o João vai me pagar 90 no sábado",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": 90,
+          "direcao": "receber",
+          "quando": "sábado"
+        }
+      ]
+    },
+    {
+      "frase": "fui no cinema ontem",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": null,
+          "envelope": "Lazer"
+        }
+      ]
+    },
+    {
+      "frase": "bota 80 na reserva",
+      "acoes": [
+        {
+          "tipo": "aporte",
+          "valor": 80,
+          "meta": "Reserva de emergência"
+        }
+      ]
+    }
+  ],
+  "prova": [
+    {
+      "frase": "paguei 45 no mercado",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 45,
+          "envelope": "Mercado"
+        }
+      ]
+    },
+    {
+      "frase": "almocei fora, deu 38,50",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 38.5,
+          "envelope": "Restaurantes"
+        }
+      ]
+    },
+    {
+      "frase": "coloquei 180 de gasolina no carro",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 180,
+          "envelope": "Transporte"
+        }
+      ]
+    },
+    {
+      "frase": "comprei remédio por 62,30",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 62.3,
+          "envelope": "Saúde"
+        }
+      ]
+    },
+    {
+      "frase": "assinei um streaming de 55,90",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 55.9,
+          "envelope": "Assinaturas"
+        }
+      ]
+    },
+    {
+      "frase": "paguei o aluguel, 1650",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 1650,
+          "envelope": "Moradia"
+        }
+      ]
+    },
+    {
+      "frase": "fui num show e gastei 220",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 220,
+          "envelope": "Lazer"
+        }
+      ]
+    },
+    {
+      "frase": "recebi meu salário de 6200",
+      "acoes": [
+        {
+          "tipo": "entrada",
+          "valor": 6200
+        }
+      ]
+    },
+    {
+      "frase": "caiu 800 de um freela na conta",
+      "acoes": [
+        {
+          "tipo": "entrada",
+          "valor": 800
+        }
+      ]
+    },
+    {
+      "frase": "me vendi uma bicicleta velha por 450",
+      "acoes": [
+        {
+          "tipo": "entrada",
+          "valor": 450
+        }
+      ]
+    },
+    {
+      "frase": "preciso pagar a luz de 187 na sexta",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": 187,
+          "direcao": "pagar",
+          "quando": "sexta"
+        }
+      ]
+    },
+    {
+      "frase": "a internet vence dia 29, são 119,90",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": 119.9,
+          "direcao": "pagar",
+          "quando": "dia 29"
+        }
+      ]
+    },
+    {
+      "frase": "tenho que marcar dentista semana que vem",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": null,
+          "quando": "semana que vem"
+        }
+      ]
+    },
+    {
+      "frase": "lembrar de enviar os documentos pro contador amanhã",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": null,
+          "quando": "amanhã"
+        }
+      ]
+    },
+    {
+      "frase": "vou receber 600 do cliente na segunda",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": 600,
+          "direcao": "receber",
+          "quando": "segunda"
+        }
+      ]
+    },
+    {
+      "frase": "preciso cancelar a academia",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": null,
+          "quando": null
+        }
+      ]
+    },
+    {
+      "frase": "cria uma tarefa pra revisar o orçamento até domingo",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": null,
+          "quando": "domingo"
+        }
+      ]
+    },
+    {
+      "frase": "tem o IPTU de 210 pra pagar dia 30",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": 210,
+          "direcao": "pagar",
+          "quando": "dia 30"
+        }
+      ]
+    },
+    {
+      "frase": "quero juntar 5000 pra viajar até junho",
+      "acoes": [
+        {
+          "tipo": "meta",
+          "valor": 5000,
+          "quando": "junho"
+        }
+      ]
+    },
+    {
+      "frase": "cria uma meta de 4000 pra um notebook até fevereiro",
+      "acoes": [
+        {
+          "tipo": "meta",
+          "valor": 4000,
+          "quando": "fevereiro"
+        }
+      ]
+    },
+    {
+      "frase": "guardei 200 na viagem de julho",
+      "acoes": [
+        {
+          "tipo": "aporte",
+          "valor": 200,
+          "meta": "Viagem de julho"
+        }
+      ]
+    },
+    {
+      "frase": "separa 400 pro notebook",
+      "acoes": [
+        {
+          "tipo": "aporte",
+          "valor": 400,
+          "meta": "Notebook novo"
+        }
+      ]
+    },
+    {
+      "frase": "põe 600 na reserva de emergência",
+      "acoes": [
+        {
+          "tipo": "aporte",
+          "valor": 600,
+          "meta": "Reserva de emergência"
+        }
+      ]
+    },
+    {
+      "frase": "gastei 23,90 na padaria e 14,50 num café",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 23.9,
+          "envelope": "Mercado"
+        },
+        {
+          "tipo": "gasto",
+          "valor": 14.5,
+          "envelope": "Restaurantes"
+        }
+      ]
+    },
+    {
+      "frase": "paguei 45 no mercado e preciso pagar a luz de 187 sexta",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 45,
+          "envelope": "Mercado"
+        },
+        {
+          "tipo": "pendencia",
+          "valor": 187,
+          "direcao": "pagar",
+          "quando": "sexta"
+        }
+      ]
+    },
+    {
+      "frase": "recebi 800 do freela e já guardei 300 na viagem",
+      "acoes": [
+        {
+          "tipo": "entrada",
+          "valor": 800
+        },
+        {
+          "tipo": "aporte",
+          "valor": 300,
+          "meta": "Viagem de julho"
+        }
+      ]
+    },
+    {
+      "frase": "uber de 27, delivery de 92 e tenho que buscar a encomenda amanhã",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 27,
+          "envelope": "Transporte"
+        },
+        {
+          "tipo": "gasto",
+          "valor": 92,
+          "envelope": "Restaurantes"
+        },
+        {
+          "tipo": "pendencia",
+          "valor": null,
+          "quando": "amanhã"
+        }
+      ]
+    },
+    {
+      "frase": "preciso pagar o cartão na quarta",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": null,
+          "quando": "quarta"
+        }
+      ]
+    },
+    {
+      "frase": "gastei no mercado hoje",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": null,
+          "envelope": "Mercado"
+        }
+      ]
+    },
+    {
+      "frase": "gastei mil e duzentos no conserto do carro",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 1200,
+          "envelope": "Transporte"
+        }
+      ]
+    }
+  ],
+  "prova2": [
+    {
+      "frase": "deu 96 a pizza com a galera",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 96,
+          "envelope": "Restaurantes"
+        }
+      ]
+    },
+    {
+      "frase": "abasteci 150",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 150,
+          "envelope": "Transporte"
+        }
+      ]
+    },
+    {
+      "frase": "fiz a feira, 184,20",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 184.2,
+          "envelope": "Mercado"
+        }
+      ]
+    },
+    {
+      "frase": "paguei 12,90 do armazenamento na nuvem",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 12.9,
+          "envelope": "Assinaturas"
+        }
+      ]
+    },
+    {
+      "frase": "consulta no médico custou 250",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 250,
+          "envelope": "Saúde"
+        }
+      ]
+    },
+    {
+      "frase": "pinguei 350 de condomínio",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 350,
+          "envelope": "Moradia"
+        }
+      ]
+    },
+    {
+      "frase": "peguei um ônibus, 4,40",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 4.4,
+          "envelope": "Transporte"
+        }
+      ]
+    },
+    {
+      "frase": "entrou 150 de reembolso",
+      "acoes": [
+        {
+          "tipo": "entrada",
+          "valor": 150
+        }
+      ]
+    },
+    {
+      "frase": "meu pai me mandou 500",
+      "acoes": [
+        {
+          "tipo": "entrada",
+          "valor": 500
+        }
+      ]
+    },
+    {
+      "frase": "tenho que pagar a fatura de 900 dia 5",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": 900,
+          "quando": "dia 5",
+          "direcao": "pagar"
+        }
+      ]
+    },
+    {
+      "frase": "sábado preciso levar o carro na oficina",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": null,
+          "quando": "sábado"
+        }
+      ]
+    },
+    {
+      "frase": "a Maria me deve 75, vai pagar na terça",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": 75,
+          "quando": "terça",
+          "direcao": "receber"
+        }
+      ]
+    },
+    {
+      "frase": "renovar o passaporte",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": null,
+          "quando": null
+        }
+      ]
+    },
+    {
+      "frase": "amanhã vence o boleto de 210",
+      "acoes": [
+        {
+          "tipo": "pendencia",
+          "valor": 210,
+          "quando": "amanhã",
+          "direcao": "pagar"
+        }
+      ]
+    },
+    {
+      "frase": "quero juntar 1500 pra um curso até dezembro",
+      "acoes": [
+        {
+          "tipo": "meta",
+          "valor": 1500,
+          "quando": "dezembro"
+        }
+      ]
+    },
+    {
+      "frase": "manda 250 pra reserva",
+      "acoes": [
+        {
+          "tipo": "aporte",
+          "valor": 250,
+          "meta": "Reserva de emergência"
+        }
+      ]
+    },
+    {
+      "frase": "guardei 100 no curso de inglês",
+      "acoes": [
+        {
+          "tipo": "aporte",
+          "valor": 100,
+          "meta": "Curso de inglês"
+        }
+      ]
+    },
+    {
+      "frase": "comprei pão por 8 e marquei de pagar o dentista de 120 na quinta",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 8,
+          "envelope": "Mercado"
+        },
+        {
+          "tipo": "pendencia",
+          "valor": 120,
+          "quando": "quinta",
+          "direcao": "pagar"
+        }
+      ]
+    },
+    {
+      "frase": "caiu o salário, 6200, e separei 600 pra reserva",
+      "acoes": [
+        {
+          "tipo": "entrada",
+          "valor": 6200
+        },
+        {
+          "tipo": "aporte",
+          "valor": 600,
+          "meta": "Reserva de emergência"
+        }
+      ]
+    },
+    {
+      "frase": "gastei 40 no cinema, 25 de uber e preciso ligar pro contador segunda",
+      "acoes": [
+        {
+          "tipo": "gasto",
+          "valor": 40,
+          "envelope": "Lazer"
+        },
+        {
+          "tipo": "gasto",
+          "valor": 25,
+          "envelope": "Transporte"
+        },
+        {
+          "tipo": "pendencia",
+          "valor": null,
+          "quando": "segunda"
+        }
+      ]
+    }
+  ]
+}

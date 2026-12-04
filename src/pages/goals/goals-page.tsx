@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Icon } from "../../shared/icon";
-import { useServices } from "../../shared/services";
+import { useServicesController } from "../../controllers/_controller.context";
+import { Icon } from "../_shared/components/icon";
 import { GoalCard } from "./components/goal-card";
 import { HorizonTabs } from "./components/horizon-tabs";
 import { NewGoalSheet } from "./components/new-goal-sheet";
-import { useGoalsModel } from "./model";
+import { useGoalsPage } from "./hooks/use-goals-page";
 
 const HINT_BY_HORIZON = {
   short: "Até 3 meses. Guarde um pouco por semana.",
@@ -12,10 +12,10 @@ const HINT_BY_HORIZON = {
 } as const;
 
 export function GoalsPage() {
-  const model = useGoalsModel(useServices());
+  const page = useGoalsPage(useServicesController());
   const [expandedGoalId, setExpandedGoalId] = useState<string | null>(null);
   const [isNewGoalSheetOpen, setIsNewGoalSheetOpen] = useState(false);
-  const { state, actions, controls } = model;
+  const { state, actions, controls } = page;
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[480px] flex-col">

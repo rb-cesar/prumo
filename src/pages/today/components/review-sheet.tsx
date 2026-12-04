@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { BottomSheet } from "../../../shared/bottom-sheet";
-import type { ReviewForm, SaveReviewResult } from "../model";
+import { BottomSheet } from "../../_shared/components/bottom-sheet";
+import type { ReviewForm, SaveReviewResult } from "../hooks/use-today-page";
 
 type ReviewSheetProps = {
   /** "22 a 28 nov". */
@@ -21,7 +21,7 @@ const QUESTIONS: Array<{ field: keyof ReviewForm; label: string; placeholder: st
   {
     field: "changeNext",
     label: "O que muda no próximo ciclo?",
-    placeholder: "Ex.: Planejar no máximo 7 pendências",
+    placeholder: "Ex.: Planejar no máximo 7 tarefas",
   },
 ];
 
@@ -39,7 +39,7 @@ export function ReviewSheet({ cycleLabel, summary, onSave, onClose }: ReviewShee
     <BottomSheet title={`Revisão do ciclo ${cycleLabel}`} onClose={onClose}>
       <div className="preview-box">
         <div className="goal-line">
-          <span>Pendências concluídas</span>
+          <span>Tarefas concluídas</span>
           <strong>{summary.doneText}</strong>
         </div>
         <div className="goal-line">

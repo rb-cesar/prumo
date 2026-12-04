@@ -1,0 +1,7 @@
+# Versões usadas no primeiro treino (2026-11-30), Python 3.11 no Windows.
+# O torch com CUDA vem do índice do PyTorch: https://download.pytorch.org/whl/cu128
+torch==2.9.1+cu128
+transformers==5.24.1
+peft==0.22.0
+datasets==5.2.0
+accelerate==1.16.0

@@ -452,12 +452,15 @@ prumo/
    │  ├─ money/                       money-page.tsx · model.ts · domain/ (EverydayBudget, Payables) · components/   F2
    │  ├─ today/                       today-page.tsx · model.ts · domain/ (EverydayBudget, TodayAgenda, CycleProgress) · components/   F4
    │  ├─ goals/                       goals-page.tsx · model.ts · domain/ (GoalBoard, RequiredPace) · components/   F5
-   │  └─ history/                     history-page.tsx · model.ts · domain/ (MonthlyHistory, CycleHistory, Timeline) · components/   F6
+   │  ├─ history/                     history-page.tsx · model.ts · domain/ (MonthlyHistory, CycleHistory, Timeline) · components/   F6
+   │  └─ chat/                        chat-page.tsx · model.ts · domain/ (ExpensePlan, avisos, conferência da frase) · components/   ADR 0004
    │
    ├─ shared/                         regra ou utilitário de duas ou mais telas, sem ser visual
    │  ├─ services.tsx                 createServices · ServicesProvider · useServices                     F1
    │  ├─ iso-date.ts · day-labels.ts · ids.ts   datas AAAA-MM-DD, nome de dia e de mês, geração de ids   F1
    │  ├─ icon.tsx · tab-bar.tsx       ícones e barra de abas                                              F2
+   │  ├─ more-menu.tsx                o Mais da barra, que estica com Histórico e Metas                   ADR 0004
+   │  ├─ actions/                     actions do app (ADR 0004, doc/design/actions.md): create-actions.ts · app-actions.ts · um arquivo por grupo
    │  ├─ tasks/
    │  │  ├─ domain/                   pasta: dois conceitos, uma classe por arquivo                       F1
    │  │  │  ├─ task.ts · task.test.ts       classe Task
@@ -489,6 +492,8 @@ prumo/
       ├─ sqlite.ts                    abre o banco e roda as migrações                                    F1
       ├─ test-database.ts             SQLite em memória com as mesmas migrações                           F1
       ├─ clock.ts                     relógio injetável                                                   F1
+      ├─ plan-drafter.ts              contrato do motor do chat, o schema da resposta e o fake            ADR 0004
+      ├─ rules-plan-drafter.ts        motor provisório do chat, por regras de texto                       ADR 0004
       ├─ reminders.ts                 notificação local atrás da interface Reminders                      F7
       └─ backup-file.ts               exportar e importar arquivo                                         F8
 ```

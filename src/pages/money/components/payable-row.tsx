@@ -1,9 +1,9 @@
-import { Icon } from "../../../shared/icon";
-import type { PayableRowView } from "../domain";
+import { Icon } from "../../_shared/components/icon";
+import type { PayableRowView } from "../views/payables";
 
 type PayableRowProps = { row: PayableRowView; onComplete: (taskId: string) => void };
 
-/** Pendência aberta com valor. Tocar no círculo conclui e pergunta se lança no financeiro. */
+/** Tarefa aberta com valor. Tocar no círculo conclui e pergunta se lança no financeiro. */
 export function PayableRow({ row, onComplete }: PayableRowProps) {
   return (
     <div className="task-row">

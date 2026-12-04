@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Mais que estica, com o adicionar solto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#EDF2F8}a:hover{color:#EDF2F8}
+@media (prefers-reduced-motion: reduce){*{transition:none !important}}
+</style>
+</helmet>
+<div style="width: 390px; height: 823px; position: relative; overflow: hidden; background: #0B1320; font-family: Inter, system-ui, sans-serif">
+  <img src="/_blob/f561b6105b90ab0473dd7845066c1c17" alt="Tela Finanças do Prumo, com o botão de adicionar como é hoje" style="display: block; width: 390px">
+  <div aria-hidden="true" style="position: absolute; left: 232px; top: 626px; width: 142px; height: 70px; background: #131E30; opacity: {{ openOpacity }}; transition: opacity 0.2s ease; pointer-events: none">
+    <div style="position: absolute; right: 15px; top: 4px; white-space: nowrap; font-size: 13.5px; line-height: 17px; color: #B4C1D3">R$ 167 de R$ 300</div>
+    <div style="position: absolute; left: 0; right: 15px; top: 30px; height: 8px; border-radius: 0 4px 4px 0; background: #1C2B43"></div>
+  </div>
+  <!-- A imagem é um print do app antigo: o Chat entra por cima de onde estava Metas. -->
+  <a href="ChatVazio.dc.html" style="position: absolute; left: 232px; top: 723px; width: 69px; height: 42px; background: #131E30; color: #8FA2BA; text-decoration: none; font-size: 11px; line-height: 13px; font-weight: 500; display: flex; flex-direction: column; align-items: center; gap: 3px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5a2.5 2.5 0 0 1-2.5 2.5H9l-5 4V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5z"/><path d="M8.5 9h7M8.5 12.5h4.5"/></svg>Chat</a>
+  <button type="button" aria-label="Fechar o Mais" onClick="{{ close }}" style="position: absolute; left: 0; top: 0; width: 390px; height: 710px; border: 0; padding: 0; background: rgba(2, 5, 11, 0.62); opacity: {{ openOpacity }}; pointer-events: {{ openEvents }}; transition: opacity 0.25s ease"></button>
+
+  <div style="position: absolute; right: 20px; bottom: 51px; width: 64px; height: {{ capsuleHeight }}; box-sizing: border-box; overflow: hidden; border-radius: 32px; background: {{ capsuleFill }}; border: 1px solid {{ capsuleBorder }}; box-shadow: {{ capsuleShadow }}; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; color: #EDF2F8; transition: height 0.38s cubic-bezier(0.22, 1.2, 0.36, 1), background-color 0.25s ease, border-color 0.25s ease">
+    <button type="button" tabindex="{{ itemTab }}" style="flex: none; height: 64px; padding: 0; border: 0; background: transparent; color: #EDF2F8; font: inherit; font-size: 11px; font-weight: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; opacity: {{ openOpacity }}; transform: {{ itemShift }}; pointer-events: {{ openEvents }}; transition: opacity 0.22s ease 0.14s, transform 0.3s ease 0.1s"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.8v4.7h4.7"/><path d="M12 7.5V12l3 2"/></svg>Histórico</button>
+    <button type="button" tabindex="{{ itemTab }}" style="flex: none; height: 64px; padding: 0; border: 0; background: transparent; color: #EDF2F8; font: inherit; font-size: 11px; font-weight: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; opacity: {{ openOpacity }}; transform: {{ itemShift }}; pointer-events: {{ openEvents }}; transition: opacity 0.22s ease 0.07s, transform 0.3s ease 0.04s"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8"/></svg>Metas</button>
+    <button type="button" onClick="{{ toggle }}" aria-label="Mais opções" aria-expanded="{{ open }}" style="flex: none; height: 60px; padding: 0; border: 0; background: transparent; color: {{ moreColor }}; font: inherit; font-size: 11px; font-weight: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="transform: {{ dotsTurn }}; transition: transform 0.3s ease"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+      Mais
+    </button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":823}}'>
+class Component extends DCLogic {
+state = { open: false };
+componentDidMount() { this.timer = setTimeout(() => this.setState({ open: true }), 700); }
+componentWillUnmount() { clearTimeout(this.timer); }
+renderVals() {
+const open = this.state.open;
+return {
+open,
+toggle: () => this.setState({ open: !open }),
+close: () => this.setState({ open: false }),
+openOpacity: open ? 1 : 0,
+openEvents: open ? 'auto' : 'none',
+itemTab: open ? 0 : -1,
+itemShift: open ? 'translateY(0)' : 'translateY(18px)',
+capsuleHeight: open ? '192px' : '62px',
+capsuleFill: open ? '#1C2B43' : '#131E30',
+capsuleBorder: open ? '#2F4468' : '#131E30',
+capsuleShadow: open ? '0 10px 24px rgba(0, 0, 0, 0.45)' : 'none',
+dotsTurn: open ? 'rotate(90deg)' : 'rotate(0deg)',
+moreColor: open ? '#EDF2F8' : '#8FA2BA'
+};
+}
+}
+</script>
+</body>
+</html>

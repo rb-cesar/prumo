@@ -1,22 +1,36 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { createFakeCyclesData } from "../../data/cycles";
-import { createFakeGoalsData } from "../../data/goals";
-import { createFakeTasksData } from "../../data/tasks";
-import { createFakeTransactionsData } from "../../data/transactions";
-import { createFixedClock } from "../../infra/clock";
-import { Envelope } from "../../shared/finance/domain/envelope";
-import { ServicesProvider } from "../../shared/services";
-import { Cycle } from "../../shared/tasks/domain/cycle";
-import { Task } from "../../shared/tasks/domain/task";
+import { ServicesProvider } from "../../controllers/_controller.context";
+import { FakePlanDrafter } from "../../infra/chat-engines/fake-plan-drafter";
+import { FixedClock } from "../../infra/fixed-clock";
+import { InMemoryChatRequestRepository } from "../../repositories/chat-request.repository";
+import { InMemoryCycleClosingRepository } from "../../repositories/cycle-closing.repository";
+import { InMemoryCycleReviewRepository } from "../../repositories/cycle-review.repository";
+import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
+import { InMemoryGoalRepository } from "../../repositories/goal.repository";
+import { InMemoryOpeningBalanceRepository } from "../../repositories/opening-balance.repository";
+import { InMemoryTaskRepository } from "../../repositories/task.repository";
+import { InMemoryTransactionRepository } from "../../repositories/transaction.repository";
+import { envelopeSchema } from "../../schemas/envelope.schema";
+import { newTaskSchema, type Task } from "../../schemas/task.schema";
+import { ChatService } from "../../services/chat.service";
+import { CycleService } from "../../services/cycle.service";
+import { CycleReviewService } from "../../services/cycle-review.service";
+import { CycleSettlementService } from "../../services/cycle-settlement.service";
+import { EnvelopeService } from "../../services/envelope.service";
+import { GoalService } from "../../services/goal.service";
+import { OpeningBalanceService } from "../../services/opening-balance.service";
+import { TaskService } from "../../services/task.service";
+import { TaskStageChangeService } from "../../services/task-stage-change.service";
+import { TransactionService } from "../../services/transaction.service";
 import { TasksPage } from "./tasks-page";
 
 afterEach(cleanup);
 
 const today = "2026-11-13";
 
-const groceries = Envelope.fromRecord({
+const groceries = envelopeSchema.parse({
   id: "groceries",
   name: "Mercado",
   budgetInCents: 110000,
@@ -24,16 +38,42 @@ const groceries = Envelope.fromRecord({
 });
 
 function renderPage(seed: Task[] = []) {
-  const tasks = createFakeTasksData(seed);
-  const transactions = createFakeTransactionsData({ envelopes: [groceries] });
-  const services = {
-    cycles: createFakeCyclesData(),
-    goals: createFakeGoalsData(),
-    tasks,
-    transactions,
-    clock: createFixedClock(today),
+  const tasks = new InMemoryTaskRepository(seed);
+  const clock = new FixedClock(today);
+  const envelopeRepository = new InMemoryEnvelopeRepository([groceries]);
+  const transactions = new InMemoryTransactionRepository();
+  const openingBalance = new InMemoryOpeningBalanceRepository();
+  const transactionService = new TransactionService(transactions, envelopeRepository, clock);
+  const finance = {
+    transactionService,
+    envelopeService: new EnvelopeService(envelopeRepository),
+    openingBalanceService: new OpeningBalanceService(openingBalance),
+  };
+  const taskService = new TaskService(tasks, clock);
+  const fakes = {
+    chatService: new ChatService(
+      new InMemoryChatRequestRepository(),
+      new FakePlanDrafter(),
+      transactionService,
+      taskService,
+      clock,
+      () => "id-1",
+    ),
+    cycleReviewService: new CycleReviewService(new InMemoryCycleReviewRepository(), clock),
+    cycleSettlementService: new CycleSettlementService(
+      tasks,
+      new InMemoryCycleClosingRepository(),
+      taskService,
+      clock,
+    ),
+    taskService,
+    taskStageChangeService: new TaskStageChangeService(tasks, transactionService, clock),
+    ...finance,
+    clock,
     generateId: () => "new-id",
   };
+  const goalService = new GoalService(new InMemoryGoalRepository(), transactionService, clock);
+  const services = { ...fakes, goalService };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
@@ -46,18 +86,22 @@ function renderPage(seed: Task[] = []) {
 }
 
 function paidTask(envelopeId: string | null) {
-  return Task.create({
+  return newTaskSchema.parse({
     id: "feira",
     title: "Fazer a feira",
-    cycle: Cycle.containing(today),
+    cycleStart: new CycleService().containing(today).start,
     money: { amountInCents: 18420, direction: "expense", envelopeId },
   });
 }
 
 describe("TasksPage", () => {
-  it("mostra as pendências do ciclo e o intervalo do ciclo", async () => {
+  it("mostra as tarefas do ciclo e o intervalo do ciclo", async () => {
     renderPage([
-      Task.create({ id: "a", title: "Pagar conta de luz", cycle: Cycle.containing(today) }),
+      newTaskSchema.parse({
+        id: "a",
+        title: "Pagar conta de luz",
+        cycleStart: new CycleService().containing(today).start,
+      }),
     ]);
 
     expect(await screen.findByText("Pagar conta de luz")).not.toBeNull();
@@ -70,9 +114,13 @@ describe("TasksPage", () => {
     expect(await screen.findByText("Nada a fazer neste filtro")).not.toBeNull();
   });
 
-  it("conclui uma pendência ao tocar no círculo", async () => {
+  it("conclui uma tarefa ao tocar no círculo", async () => {
     renderPage([
-      Task.create({ id: "a", title: "Pagar conta de luz", cycle: Cycle.containing(today) }),
+      newTaskSchema.parse({
+        id: "a",
+        title: "Pagar conta de luz",
+        cycleStart: new CycleService().containing(today).start,
+      }),
     ]);
 
     fireEvent.click(await screen.findByRole("button", { name: "Concluir: Pagar conta de luz" }));
@@ -82,7 +130,7 @@ describe("TasksPage", () => {
     );
   });
 
-  it("concluir uma pendência com valor pergunta e, se lançar, cria o gasto no envelope", async () => {
+  it("concluir uma tarefa com valor pergunta e, se lançar, cria o gasto no envelope", async () => {
     const { transactions } = renderPage([paidTask("groceries")]);
 
     fireEvent.click(await screen.findByRole("button", { name: "Concluir: Fazer a feira" }));
@@ -93,8 +141,8 @@ describe("TasksPage", () => {
     await waitFor(() =>
       expect(screen.getByRole("tab", { name: /Feito/ }).textContent).toContain("1"),
     );
-    const [transaction] = await transactions.listTransactions();
-    expect(transaction?.toRecord()).toMatchObject({
+    const [transaction] = await transactions.list();
+    expect(transaction).toMatchObject({
       kind: "expense",
       amountInCents: 18420,
       envelopeId: "groceries",
@@ -114,10 +162,10 @@ describe("TasksPage", () => {
     await waitFor(() =>
       expect(screen.getByRole("tab", { name: /Feito/ }).textContent).toContain("1"),
     );
-    expect(await transactions.listTransactions()).toEqual([]);
+    expect(await transactions.list()).toEqual([]);
   });
 
-  it("deixa escolher o envelope quando a pendência a pagar ainda não tem um", async () => {
+  it("deixa escolher o envelope quando a tarefa a pagar ainda não tem um", async () => {
     const { transactions } = renderPage([paidTask(null)]);
 
     fireEvent.click(await screen.findByRole("button", { name: "Concluir: Fazer a feira" }));
@@ -125,9 +173,7 @@ describe("TasksPage", () => {
     fireEvent.change(sheet.getByLabelText("Envelope"), { target: { value: "groceries" } });
     fireEvent.click(sheet.getByRole("button", { name: "Lançar e concluir" }));
 
-    await waitFor(async () =>
-      expect((await transactions.listTransactions())[0]?.envelopeId).toBe("groceries"),
-    );
+    await waitFor(async () => expect((await transactions.list())[0]?.envelopeId).toBe("groceries"));
   });
 
   it("fechar a pergunta não conclui nem lança", async () => {
@@ -138,7 +184,7 @@ describe("TasksPage", () => {
 
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("tab", { name: /A fazer/ }).textContent).toContain("1");
-    expect(await transactions.listTransactions()).toEqual([]);
+    expect(await transactions.list()).toEqual([]);
   });
 
   it("a pergunta de concluir abre por cima da folha de detalhes", async () => {
@@ -155,7 +201,7 @@ describe("TasksPage", () => {
     });
   });
 
-  it("reabrir a pendência remove o lançamento que ela gerou", async () => {
+  it("reabrir a tarefa remove o lançamento que ela gerou", async () => {
     const { transactions } = renderPage([paidTask("groceries")]);
     fireEvent.click(await screen.findByRole("button", { name: "Concluir: Fazer a feira" }));
     fireEvent.click(
@@ -165,13 +211,13 @@ describe("TasksPage", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Reabrir: Fazer a feira" }));
 
-    await waitFor(async () => expect(await transactions.listTransactions()).toEqual([]));
+    await waitFor(async () => expect(await transactions.list()).toEqual([]));
     await waitFor(() =>
       expect(screen.getByRole("tab", { name: /A fazer/ }).textContent).toContain("1"),
     );
   });
 
-  it("cria uma pendência pela folha Adicionar", async () => {
+  it("cria uma tarefa pela folha Adicionar", async () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Adicionar" }));
 
@@ -183,6 +229,43 @@ describe("TasksPage", () => {
     expect(await screen.findByText("Pagar a internet")).not.toBeNull();
   });
 
+  it("o horário só pode ser preenchido depois de escolher o prazo", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Adicionar" }));
+    const time = screen.getByLabelText("Horário (opcional)") as HTMLInputElement;
+    expect(time.disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Prazo"), { target: { value: today } });
+
+    expect(time.disabled).toBe(false);
+  });
+
+  it("apagar o prazo apaga o horário", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Adicionar" }));
+    const time = screen.getByLabelText("Horário (opcional)") as HTMLInputElement;
+    fireEvent.change(screen.getByLabelText("Prazo"), { target: { value: today } });
+    fireEvent.change(time, { target: { value: "20:30" } });
+
+    fireEvent.change(screen.getByLabelText("Prazo"), { target: { value: "" } });
+
+    expect([time.value, time.disabled]).toEqual(["", true]);
+  });
+
+  it("cria uma tarefa com prazo e horário", async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole("button", { name: "Adicionar" }));
+    fireEvent.change(screen.getByLabelText("O que precisa ser feito?"), {
+      target: { value: "Ligar para a dentista" },
+    });
+    fireEvent.change(screen.getByLabelText("Prazo"), { target: { value: today } });
+    fireEvent.change(screen.getByLabelText("Horário (opcional)"), { target: { value: "20:30" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(await screen.findByText("Hoje · 20:30")).not.toBeNull();
+  });
+
   it("avisa quando o título está vazio", async () => {
     renderPage();
     fireEvent.click(await screen.findByRole("button", { name: "Adicionar" }));
@@ -192,8 +275,8 @@ describe("TasksPage", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("Escreva o que precisa ser feito.");
   });
 
-  it("puxa uma pendência do backlog para o ciclo", async () => {
-    renderPage([Task.create({ id: "a", title: "Renovar o passaporte" })]);
+  it("puxa uma tarefa do backlog para o ciclo", async () => {
+    renderPage([newTaskSchema.parse({ id: "a", title: "Renovar o passaporte" })]);
     fireEvent.click(await screen.findByRole("tab", { name: /Backlog/ }));
 
     fireEvent.click(await screen.findByRole("button", { name: "Puxar" }));
@@ -205,7 +288,11 @@ describe("TasksPage", () => {
 
   it("muda a etapa pela folha de detalhes", async () => {
     renderPage([
-      Task.create({ id: "a", title: "Revisar o orçamento", cycle: Cycle.containing(today) }),
+      newTaskSchema.parse({
+        id: "a",
+        title: "Revisar o orçamento",
+        cycleStart: new CycleService().containing(today).start,
+      }),
     ]);
     fireEvent.click(await screen.findByText("Revisar o orçamento"));
 

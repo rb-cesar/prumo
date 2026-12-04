@@ -4,10 +4,16 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@cantoo/capacitor-llama>node-llama-cpp': '-'
+
 importers:
 
   .:
     dependencies:
+      '@cantoo/capacitor-llama':
+        specifier: 0.1.6
+        version: 0.1.6(@capacitor/core@8.6.2)
       '@capacitor-community/sqlite':
         specifier: ^8.1.1
         version: 8.1.1(@capacitor/core@8.6.2)
@@ -170,6 +176,11 @@ packages:
     engines: {node: '>=14.21.3'}
     cpu: [x64]
     os: [win32]
+
+  '@cantoo/capacitor-llama@0.1.6':
+    resolution: {integrity: sha512-IgHHx0RSCqx/AE5RQPlrp0itAf9GFvpizzN6tplYWcr67zIvFYaAk1rLt/tPyui66ZFK322XKbE+FKXTwHl/Fg==}
+    peerDependencies:
+      '@capacitor/core': '>=6.0.0'
 
   '@capacitor-community/sqlite@8.1.1':
     resolution: {integrity: sha512-wsqscMOMveDeIvB9WHLm38jkUV2317LmuWvvbhvmOB1REdr8GH6weFZpAiKmLimbpP2CQ2eVs8nmRcrTqbd9ng==}
@@ -649,6 +660,9 @@ packages:
 
   '@vitest/spy@5.1.0':
     resolution: {integrity: sha512-2DPO5OMHWKrBngC+fCmTQqemNF0gidRhp3lxbBmRhW+M1XJrfgPpqNqWVevXtn2f2ufD5ZaR1B6B641aAlcX5A==}
+
+  '@wllama/wllama@2.2.1':
+    resolution: {integrity: sha512-Qm8tDLedKdptRt0oOrGlp+fDAOau5Waguw7dyZTuB0EqcffZXtiOvTSit3WBm9b+3uRFq9D+d0XfzFQSvhe9EQ==}
 
   '@xmldom/xmldom@0.9.12':
     resolution: {integrity: sha512-5AXjrcMClTryPe9LgZrygpB1lj7s0S9E0+W+AHaVKAVyHanafK86iPSvG5xHVSp/jC+VH1UXu0TAEmY279xH7A==}
@@ -1752,6 +1766,11 @@ snapshots:
   '@biomejs/cli-win32-x64@2.6.8':
     optional: true
 
+  '@cantoo/capacitor-llama@0.1.6(@capacitor/core@8.6.2)':
+    dependencies:
+      '@capacitor/core': 8.6.2
+      '@wllama/wllama': 2.2.1
+
   '@capacitor-community/sqlite@8.1.1(@capacitor/core@8.6.2)':
     dependencies:
       '@capacitor/core': 8.6.2
@@ -2162,6 +2181,8 @@ snapshots:
       vite: 8.3.8(@types/node@26.6.6)(jiti@1.21.7)
 
   '@vitest/spy@5.1.0': {}
+
+  '@wllama/wllama@2.2.1': {}
 
   '@xmldom/xmldom@0.9.12': {}
 

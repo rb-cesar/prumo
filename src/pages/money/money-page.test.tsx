@@ -1,21 +1,35 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { createFakeCyclesData } from "../../data/cycles";
-import { createFakeGoalsData } from "../../data/goals";
-import { createFakeTasksData } from "../../data/tasks";
-import { createFakeTransactionsData } from "../../data/transactions";
-import { createFixedClock } from "../../infra/clock";
-import { Envelope } from "../../shared/finance/domain/envelope";
-import { Transaction } from "../../shared/finance/domain/transaction";
-import { ServicesProvider } from "../../shared/services";
-import { Task } from "../../shared/tasks/domain/task";
+import { ServicesProvider } from "../../controllers/_controller.context";
+import { FakePlanDrafter } from "../../infra/chat-engines/fake-plan-drafter";
+import { FixedClock } from "../../infra/fixed-clock";
+import { InMemoryChatRequestRepository } from "../../repositories/chat-request.repository";
+import { InMemoryCycleClosingRepository } from "../../repositories/cycle-closing.repository";
+import { InMemoryCycleReviewRepository } from "../../repositories/cycle-review.repository";
+import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
+import { InMemoryGoalRepository } from "../../repositories/goal.repository";
+import { InMemoryOpeningBalanceRepository } from "../../repositories/opening-balance.repository";
+import { InMemoryTaskRepository } from "../../repositories/task.repository";
+import { InMemoryTransactionRepository } from "../../repositories/transaction.repository";
+import { envelopeSchema } from "../../schemas/envelope.schema";
+import { newTaskSchema, type Task } from "../../schemas/task.schema";
+import { newTransactionSchema, type Transaction } from "../../schemas/transaction.schema";
+import { ChatService } from "../../services/chat.service";
+import { CycleReviewService } from "../../services/cycle-review.service";
+import { CycleSettlementService } from "../../services/cycle-settlement.service";
+import { EnvelopeService } from "../../services/envelope.service";
+import { GoalService } from "../../services/goal.service";
+import { OpeningBalanceService } from "../../services/opening-balance.service";
+import { TaskService } from "../../services/task.service";
+import { TaskStageChangeService } from "../../services/task-stage-change.service";
+import { TransactionService } from "../../services/transaction.service";
 import { MoneyPage } from "./money-page";
 
 afterEach(cleanup);
 
 const today = "2026-11-13";
-const groceries = Envelope.fromRecord({
+const groceries = envelopeSchema.parse({
   id: "groceries",
   name: "Mercado",
   budgetInCents: 110000,
@@ -25,16 +39,43 @@ const groceries = Envelope.fromRecord({
 function renderPage(
   seed: { transactions?: Transaction[]; openingBalanceInCents?: number; tasks?: Task[] } = {},
 ) {
-  const { tasks = [], ...financeSeed } = seed;
-  const transactions = createFakeTransactionsData({ envelopes: [groceries], ...financeSeed });
-  const services = {
-    cycles: createFakeCyclesData(),
-    goals: createFakeGoalsData(),
-    tasks: createFakeTasksData(tasks),
-    transactions,
-    clock: createFixedClock(today),
+  const { tasks = [] } = seed;
+  const clock = new FixedClock(today);
+  const envelopeRepository = new InMemoryEnvelopeRepository([groceries]);
+  const transactions = new InMemoryTransactionRepository(seed.transactions);
+  const openingBalance = new InMemoryOpeningBalanceRepository(seed.openingBalanceInCents);
+  const transactionService = new TransactionService(transactions, envelopeRepository, clock);
+  const finance = {
+    transactionService,
+    envelopeService: new EnvelopeService(envelopeRepository),
+    openingBalanceService: new OpeningBalanceService(openingBalance),
+  };
+  const taskRepository = new InMemoryTaskRepository(tasks);
+  const taskService = new TaskService(taskRepository, clock);
+  const fakes = {
+    chatService: new ChatService(
+      new InMemoryChatRequestRepository(),
+      new FakePlanDrafter(),
+      transactionService,
+      taskService,
+      clock,
+      () => "id-1",
+    ),
+    cycleReviewService: new CycleReviewService(new InMemoryCycleReviewRepository(), clock),
+    cycleSettlementService: new CycleSettlementService(
+      taskRepository,
+      new InMemoryCycleClosingRepository(),
+      taskService,
+      clock,
+    ),
+    taskService,
+    taskStageChangeService: new TaskStageChangeService(taskRepository, transactionService, clock),
+    ...finance,
+    clock,
     generateId: () => "new-id",
   };
+  const goalService = new GoalService(new InMemoryGoalRepository(), transactionService, clock);
+  const services = { ...fakes, goalService };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
@@ -43,10 +84,10 @@ function renderPage(
       </ServicesProvider>
     </QueryClientProvider>,
   );
-  return transactions;
+  return openingBalance;
 }
 
-const buyGroceries = Transaction.create({
+const buyGroceries = newTransactionSchema.parse({
   id: "tx-1",
   kind: "expense",
   amountInCents: 14160,
@@ -55,14 +96,14 @@ const buyGroceries = Transaction.create({
   envelopeId: "groceries",
 });
 
-describe("MoneyPage: concluir uma pendência a pagar", () => {
-  const electricityBill = Task.create({
+describe("MoneyPage: concluir uma tarefa a pagar", () => {
+  const electricityBill = newTaskSchema.parse({
     id: "luz",
     title: "Pagar conta de luz",
     money: { amountInCents: 18740, direction: "expense", envelopeId: "groceries" },
   });
 
-  it("lança o gasto, tira a pendência de 'a pagar' e marca o lançamento como de uma pendência", async () => {
+  it("lança o gasto, tira a tarefa de 'a pagar' e marca o lançamento como de uma tarefa", async () => {
     renderPage({ openingBalanceInCents: 0, tasks: [electricityBill] });
 
     fireEvent.click(await screen.findByRole("button", { name: "Concluir: Pagar conta de luz" }));
@@ -70,7 +111,7 @@ describe("MoneyPage: concluir uma pendência a pagar", () => {
       within(await screen.findByRole("dialog")).getByRole("button", { name: "Lançar e concluir" }),
     );
 
-    expect(await screen.findByText("de uma pendência")).not.toBeNull();
+    expect(await screen.findByText("de uma tarefa")).not.toBeNull();
     expect(screen.getByText("Nada a pagar ou receber")).not.toBeNull();
     expect(screen.getByText("− R$ 187,40")).not.toBeNull();
   });
@@ -105,7 +146,7 @@ describe("MoneyPage", () => {
     fireEvent.change(sheet.getByLabelText("Saldo hoje"), { target: { value: "4200" } });
     fireEvent.click(sheet.getByRole("button", { name: "Salvar" }));
 
-    await waitFor(async () => expect(await data.getOpeningBalanceInCents()).toBe(420000));
+    await waitFor(async () => expect(await data.get()).toBe(420000));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(screen.getByText("R$ 4.200,00")).not.toBeNull();
   });

@@ -1,0 +1,30 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-26T20:00:00Z" },
+  "title": "Prumo · Chat com IA",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 390, "h": 823, "title": "1 · O botão Mais (o + continua solto)", "is_interactive": true },
+    "ChatVazio.dc.html": { "x": 0, "y": 1200, "w": 390, "h": 844, "title": "2.1 · Chat vazio" },
+    "Plano.dc.html": { "x": 470, "y": 1200, "w": 390, "h": 844, "title": "2.2 · O plano (toque para testar)", "is_interactive": true },
+    "Alertas.dc.html": { "x": 940, "y": 1200, "w": 390, "h": 844, "title": "2.3 · Cartões com aviso" },
+    "NaoEntendi.dc.html": { "x": 1410, "y": 1200, "w": 390, "h": 844, "title": "2.4 · Quando não entende" },
+    "Gravado.dc.html": { "x": 1880, "y": 1200, "w": 390, "h": 844, "title": "2.5 · Depois de confirmar" },
+    "Encadeados.dc.html": { "x": 0, "y": 2200, "w": 390, "h": 844, "title": "3 · Só mais para a frente: metas, aportes e pendências" }
+  },
+  "order": ["Main.dc.html","ChatVazio.dc.html", "Plano.dc.html", "Alertas.dc.html", "NaoEntendi.dc.html", "Gravado.dc.html", "Encadeados.dc.html"],
+  "notes": {
+    "etapa1": { "x": 0, "y": -240, "text": "1. O botão Mais", "kind": "title1", "maxW": 860 },
+    "depois": { "x": 0, "y": 960, "text": "2. O chat na primeira versão: só gastos", "kind": "title1", "maxW": 2270 }
+  },
+  "designSystems": [
+    {
+      "title": "Prumo",
+      "namespace": "prumo",
+      "artifact": "https://claude.ai/artifact/DRkanft9CUZp9hh2Hxcrct",
+      "version": "1795722070-bc11",
+      "copiedAt": "2026-11-26T20:00:00Z"
+    }
+  ]
+}

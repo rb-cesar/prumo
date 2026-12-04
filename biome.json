@@ -3,7 +3,14 @@
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!android", "!dist", "!pnpm-lock.yaml", "!**/*.md"]
+    "includes": [
+      "**",
+      "!android",
+      "!dist",
+      "!pnpm-lock.yaml",
+      "!**/*.md",
+      "!doc/design/chat-canvas"
+    ]
   },
   "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
   "linter": { "enabled": true, "rules": { "preset": "recommended" } },
@@ -22,7 +29,7 @@
       }
     },
     {
-      "includes": ["src/**/domain.ts", "src/**/domain/**"],
+      "includes": ["src/pages/*/views/**"],
       "linter": {
         "rules": {
           "style": {
@@ -30,11 +37,128 @@
               "level": "error",
               "options": {
                 "paths": {
-                  "react": "domain é regra pura: não importa React (R1, §3.6)",
-                  "react-dom": "domain é regra pura: não importa React (R1, §3.6)",
-                  "react-router-dom": "domain é regra pura: não importa a interface (R1, §3.6)",
-                  "@tanstack/react-query": "domain é regra pura: consultas ficam no model.ts (R1, §6.6)"
+                  "react": "esta camada é código puro: não importa React (R1, §3.6)",
+                  "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
+                  "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
+                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/services/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": "esta camada é código puro: não importa React (R1, §3.6)",
+                  "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
+                  "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
+                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
+                },
+                "patterns": [
+                  {
+                    "group": ["**/controllers/**", "**/pages/**", "**/routes/**"],
+                    "message": "service não conhece controllers nem telas"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/repositories/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": "esta camada é código puro: não importa React (R1, §3.6)",
+                  "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
+                  "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
+                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
+                },
+                "patterns": [
+                  {
+                    "group": ["**/services/**", "**/controllers/**", "**/pages/**", "**/routes/**"],
+                    "message": "repository não conhece services, controllers nem telas"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/schemas/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": "esta camada é código puro: não importa React (R1, §3.6)",
+                  "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
+                  "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
+                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "**/services/**",
+                      "**/repositories/**",
+                      "**/controllers/**",
+                      "**/pages/**",
+                      "**/routes/**"
+                    ],
+                    "message": "schema só usa helpers"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/helpers/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": "esta camada é código puro: não importa React (R1, §3.6)",
+                  "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
+                  "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
+                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "**/schemas/**",
+                      "**/services/**",
+                      "**/repositories/**",
+                      "**/controllers/**",
+                      "**/pages/**",
+                      "**/routes/**"
+                    ],
+                    "message": "helper não conhece as camadas do app"
+                  }
+                ]
               }
             }
           }

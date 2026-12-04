@@ -1,0 +1,12 @@
+{
+  "modelo": "qwen3.5:0.8b + regras",
+  "conjunto": "ajuste",
+  "frasesCertas": "10/10",
+  "errosPorCampo": {},
+  "valoresInventados": 0,
+  "segundosPorFrase": 0.34,
+  "tokensDeSaidaPorSegundo": 212,
+  "tokensDeSaidaPorFrase": 56,
+  "tokensDeEntrada": 991,
+  "falhas": []
+}

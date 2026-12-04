@@ -1,0 +1,49 @@
+{
+  "modelo": "sem-ia",
+  "conjunto": "ajuste",
+  "frasesCertas": "9/10",
+  "errosPorCampo": {
+    "valor": 2,
+    "envelope": 1,
+    "tipo": 1,
+    "quando": 1,
+    "acao-sobrando": 1
+  },
+  "valoresInventados": 1,
+  "segundosPorFrase": 0,
+  "tokensDeSaidaPorSegundo": null,
+  "tokensDeSaidaPorFrase": 0,
+  "tokensDeEntrada": 0,
+  "falhas": [
+    {
+      "frase": "paguei 18,90 no uber e tenho que renovar o seguro amanhã",
+      "erros": ["valor", "envelope", "tipo", "quando", "acao-sobrando"],
+      "resposta": [
+        {
+          "tipo": "gasto",
+          "valor": 18,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        },
+        {
+          "tipo": "gasto",
+          "valor": 90,
+          "envelope": "Transporte",
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        },
+        {
+          "tipo": "pendencia",
+          "valor": null,
+          "envelope": null,
+          "direcao": null,
+          "quando": "amanha",
+          "meta": null
+        }
+      ]
+    }
+  ]
+}

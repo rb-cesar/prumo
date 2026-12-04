@@ -1,4 +1,4 @@
-import type { GoalHorizon } from "../domain";
+import type { GoalHorizon } from "../../../schemas/goal.schema";
 
 const HORIZONS: Array<{ value: GoalHorizon; label: string }> = [
   { value: "short", label: "Curto prazo" },

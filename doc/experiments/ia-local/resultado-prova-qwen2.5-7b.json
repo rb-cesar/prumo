@@ -1,0 +1,61 @@
+{
+  "modelo": "qwen2.5:7b",
+  "conjunto": "prova",
+  "frasesCertas": "27/30",
+  "errosPorCampo": {
+    "envelope": 2,
+    "direcao": 1
+  },
+  "valoresInventados": 0,
+  "segundosPorFrase": 1.08,
+  "tokensDeSaidaPorSegundo": 57,
+  "tokensDeSaidaPorFrase": 59,
+  "tokensDeEntrada": 1044,
+  "falhas": [
+    {
+      "frase": "almocei fora, deu 38,50",
+      "erros": ["envelope"],
+      "resposta": [
+        {
+          "trecho": "almocei fora, deu 38,50",
+          "tipo": "gasto",
+          "valor": 38.5,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "a internet vence dia 29, são 119,90",
+      "erros": ["direcao"],
+      "resposta": [
+        {
+          "trecho": "a internet vence dia 29, são 119,90",
+          "tipo": "pendencia",
+          "valor": 119.9,
+          "envelope": null,
+          "direcao": null,
+          "quando": "dia 29",
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "gastei mil e duzentos no conserto do carro",
+      "erros": ["envelope"],
+      "resposta": [
+        {
+          "trecho": "gastei mil e duzentos no conserto do carro",
+          "tipo": "gasto",
+          "valor": 1200,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    }
+  ]
+}

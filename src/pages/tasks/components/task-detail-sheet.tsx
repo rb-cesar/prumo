@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { BottomSheet } from "../../../shared/bottom-sheet";
-import type { TaskStage } from "../../../shared/tasks/domain/task";
-import type { TaskDetailView } from "../domain";
+import type { TaskStage } from "../../../schemas/task.schema";
+import { BottomSheet } from "../../_shared/components/bottom-sheet";
+import type { TaskDetailView } from "../views/task-display";
 import { Segmented } from "./segmented";
 
 type TaskDetailSheetProps = {
@@ -88,7 +88,7 @@ export function TaskDetailSheet({
           type="button"
           onClick={() => setIsConfirmingRemoval(true)}
         >
-          Excluir pendência
+          Excluir tarefa
         </button>
       )}
     </BottomSheet>

@@ -1,0 +1,83 @@
+{
+  "arranjo": "modelo",
+  "modelo": "qwen3.5:0.8b",
+  "conjunto": "prova",
+  "frases": 8,
+  "vereditos": {
+    "certa": 5,
+    "incompleta": 0,
+    "errada": 3
+  },
+  "problemas": {
+    "cartão faltando": 1,
+    "envelope errado": 2
+  },
+  "certasPorGrupo": {
+    "simples": "1/2",
+    "fala solta": "1/2",
+    "vários": "0/1",
+    "falta informação": "1/1",
+    "números difíceis": "1/1",
+    "não é gasto": "1/1"
+  },
+  "segundosPorFraseNoPc": null,
+  "maiorPedidoEmTokens": 765,
+  "pedido": "com exemplos",
+  "reaproveitaLeitura": false,
+  "tempos": {
+    "segundosPorFraseMediana": 5.07,
+    "segundosPorFrasePior": 6.34,
+    "segundosLendoOPedidoMediana": 3.66,
+    "segundosEscrevendoMediana": 1.37,
+    "tokensLidosMediana": 757,
+    "tokensReaproveitadosMediana": 0,
+    "tokensLidosPorSegundo": 209,
+    "tokensEscritosPorSegundo": 32
+  },
+  "falhas": [
+    {
+      "grupo": "simples",
+      "frase": "exame de sangue 160",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "ó acabei de passar na padaria e deixei 17 reais lá",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "ó acabei de passar na padaria e deixei 17 reais lá",
+          "description": "Padaria",
+          "amountInCents": 1700,
+          "envelopeName": "Restaurantes"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "paguei o dentista 250 e depois gastei 19 num açaí",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei o dentista 250",
+          "description": "Dentista",
+          "amountInCents": 25000,
+          "envelopeName": "Saúde"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "gastei 19 num açaí",
+          "description": "Açaí",
+          "amountInCents": 1900,
+          "envelopeName": "Mercado"
+        }
+      ]
+    }
+  ]
+}

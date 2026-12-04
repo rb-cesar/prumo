@@ -1,14 +1,14 @@
 import { useState } from "react";
-import { Icon } from "../../shared/icon";
-import { useServices } from "../../shared/services";
-import { CompleteTaskSheet } from "../../shared/tasks/complete-task-sheet";
+import { useServicesController } from "../../controllers/_controller.context";
+import { CompleteTaskSheet } from "../_shared/components/complete-task-sheet";
+import { Icon } from "../_shared/components/icon";
 import { AddTransactionSheet } from "./components/add-transaction-sheet";
 import { EnvelopeRow } from "./components/envelope-row";
 import { OpeningBalanceSheet } from "./components/opening-balance-sheet";
 import { PayableRow } from "./components/payable-row";
 import { TransactionDetailSheet } from "./components/transaction-detail-sheet";
 import { TransactionRow } from "./components/transaction-row";
-import { useMoneyModel } from "./model";
+import { useMoneyPage } from "./hooks/use-money-page";
 
 type OpenSheet =
   | { kind: "add" }
@@ -17,10 +17,10 @@ type OpenSheet =
   | null;
 
 export function MoneyPage() {
-  const model = useMoneyModel(useServices());
+  const page = useMoneyPage(useServicesController());
   const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
   const [hasDismissedBalancePrompt, setHasDismissedBalancePrompt] = useState(false);
-  const { state, actions, controls } = model;
+  const { state, actions, controls } = page;
 
   const mustAskOpeningBalance =
     state.status === "ready" &&
@@ -29,7 +29,7 @@ export function MoneyPage() {
     openSheet === null;
   const isOpeningBalanceSheetOpen = openSheet?.kind === "opening-balance" || mustAskOpeningBalance;
   const detailRow =
-    openSheet?.kind === "detail" ? model.findTransactionRow(openSheet.transactionId) : undefined;
+    openSheet?.kind === "detail" ? page.findTransactionRow(openSheet.transactionId) : undefined;
 
   function closeSheet() {
     setOpenSheet(null);
@@ -114,7 +114,7 @@ export function MoneyPage() {
                 <div className="card">
                   <div className="empty">
                     <strong>Nada a pagar ou receber</strong>
-                    Pendências com valor aparecem aqui.
+                    Tarefas com valor aparecem aqui.
                   </div>
                 </div>
               ) : (
@@ -182,7 +182,7 @@ export function MoneyPage() {
 
       {openSheet?.kind === "add" ? (
         <AddTransactionSheet
-          envelopeOptions={model.envelopeOptions}
+          envelopeOptions={page.envelopeOptions}
           onCreate={actions.addTransaction}
           onClose={closeSheet}
         />
@@ -196,12 +196,12 @@ export function MoneyPage() {
         />
       ) : null}
 
-      {model.completion.pending === null ? null : (
+      {page.completion.pending === null ? null : (
         <CompleteTaskSheet
-          pending={model.completion.pending}
-          today={model.today}
-          onChoose={model.completion.choose}
-          onCancel={model.completion.cancel}
+          pending={page.completion.pending}
+          today={page.today}
+          onChoose={page.completion.choose}
+          onCancel={page.completion.cancel}
         />
       )}
 

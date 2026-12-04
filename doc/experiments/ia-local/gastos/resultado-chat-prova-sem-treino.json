@@ -1,0 +1,2797 @@
+{
+  "conjunto": "prova",
+  "rotulo": "sem-treino",
+  "frases": 151,
+  "formatoTravado": false,
+  "vereditos": {
+    "certa": 24,
+    "incompleta": 0,
+    "errada": 127
+  },
+  "problemas": {
+    "ação errada (createExpense → unsupported)": 7,
+    "envelope": 5,
+    "valor": 1,
+    "ação errada (createTask → unsupported)": 60,
+    "hora": 17,
+    "sentido": 23,
+    "dias": 17,
+    "feita": 5,
+    "item a mais": 6,
+    "ação errada (createTask → createExpense)": 14,
+    "ação errada (unsupported → createTask)": 1
+  },
+  "certasPorGrupo": {
+    "gasto": "3/11",
+    "tarefa com dia": "0/36",
+    "tarefa com hora": "1/16",
+    "tarefa sem prazo": "1/15",
+    "pagar e receber": "0/15",
+    "já feita": "2/18",
+    "não cria": "16/18",
+    "vários": "0/13",
+    "fala solta": "1/9"
+  },
+  "acertosPorCampo": {
+    "createExpense.ação": "14/22",
+    "createExpense.valor": "13/14",
+    "createExpense.envelope": "9/14",
+    "createTask.ação": "43/119",
+    "createTask.dias": "26/43",
+    "createTask.hora": "23/43",
+    "createTask.valor": "43/43",
+    "createTask.sentido": "18/43",
+    "createTask.feita": "37/43",
+    "unsupported.ação": "17/18"
+  },
+  "falhas": [
+    {
+      "grupo": "gasto",
+      "hoje": "2026-12-02",
+      "frase": "uber de 18,50 pra ir ao trabalho",
+      "verdict": "errada",
+      "problems": ["ação errada (createExpense → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "uber de 18,50 pra ir ao trabalho",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "gasto",
+      "hoje": "2026-12-02",
+      "frase": "almocei e deu 32 reais",
+      "verdict": "errada",
+      "problems": ["envelope"],
+      "resposta": [
+        {
+          "sourceText": "almocei e deu 32 reais",
+          "action": "createExpense",
+          "description": "Almoço",
+          "amount": 32,
+          "envelopeName": "Almoço",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "gasto",
+      "hoje": "2026-12-02",
+      "frase": "o netflix veio 55,90",
+      "verdict": "errada",
+      "problems": ["ação errada (createExpense → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "o netflix veio 55,90",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "gasto",
+      "hoje": "2026-12-02",
+      "frase": "troquei o pneu da moto, 350",
+      "verdict": "errada",
+      "problems": ["ação errada (createExpense → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "troquei o pneu da moto, 350",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "gasto",
+      "hoje": "2026-12-02",
+      "frase": "dei 15 de gorjeta",
+      "verdict": "errada",
+      "problems": ["ação errada (createExpense → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "dei 15 de gorjeta",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "gasto",
+      "hoje": "2026-12-02",
+      "frase": "ração do gato 64 reais",
+      "verdict": "errada",
+      "problems": ["ação errada (createExpense → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "ração do gato 64 reais",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "gasto",
+      "hoje": "2026-12-02",
+      "frase": "fui ao cinema, 38 o ingresso",
+      "verdict": "errada",
+      "problems": ["ação errada (createExpense → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "fui ao cinema",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "gasto",
+      "hoje": "2026-12-02",
+      "frase": "paguei o aluguel",
+      "verdict": "errada",
+      "problems": ["valor"],
+      "resposta": [
+        {
+          "sourceText": "paguei o aluguel",
+          "action": "createExpense",
+          "description": "Aluguel",
+          "amount": 1200,
+          "envelopeName": "Moradia",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-02",
+      "frase": "reunião sexta",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "reunião sexta",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-02",
+      "frase": "dentista dia 20",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "dentista dia 20",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-02",
+      "frase": "ligar pro João amanhã",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "ligar pro João amanhã",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-02",
+      "frase": "entregar o relatório depois de amanhã",
+      "verdict": "errada",
+      "problems": ["hora", "sentido"],
+      "resposta": [
+        {
+          "sourceText": "entregar o relatório depois de amanhã",
+          "action": "createTask",
+          "description": "Entregar relatório",
+          "amount": null,
+          "envelopeName": null,
+          "days": 2,
+          "time": "14:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-02",
+      "frase": "buscar a encomenda daqui a 10 dias",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "buscar a encomenda daqui a 10 dias",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-02",
+      "frase": "consulta com a Ana segunda",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "consulta com a Ana segunda",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-02",
+      "frase": "renovar a carteira de motorista dia 5",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "renovar a carteira de motorista dia 5",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-02",
+      "frase": "comprar o presente de natal até dia 24",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "comprar o presente de natal até dia 24",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-02",
+      "frase": "faxina no sábado",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "faxina no sábado",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-31",
+      "frase": "arrumar a mala amanhã",
+      "verdict": "errada",
+      "problems": ["hora"],
+      "resposta": [
+        {
+          "sourceText": "arrumar a mala amanhã",
+          "action": "createTask",
+          "description": "arrumar a mala",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "09:00",
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-31",
+      "frase": "pagar o IPTU dia 10",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "pagar o IPTU dia 10",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-31",
+      "frase": "médico segunda",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "médico segunda",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-31",
+      "frase": "ligar pro banco depois de amanhã",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "ligar pro banco depois de amanhã",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-02-27",
+      "frase": "devolver o livro amanhã",
+      "verdict": "errada",
+      "problems": ["hora", "sentido"],
+      "resposta": [
+        {
+          "sourceText": "devolver o livro amanhã",
+          "action": "createTask",
+          "description": "devolver livro",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "20:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-02-27",
+      "frase": "dentista depois de amanhã",
+      "verdict": "errada",
+      "problems": ["dias", "hora", "sentido", "feita"],
+      "resposta": [
+        {
+          "sourceText": "dentista depois de amanhã",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "18:00",
+          "direction": "expense",
+          "done": true
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-02-27",
+      "frase": "reunião dia 10",
+      "verdict": "errada",
+      "problems": ["dias", "hora"],
+      "resposta": [
+        {
+          "sourceText": "reunião dia 10",
+          "action": "createTask",
+          "description": "reunião às 18 horas",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": "18:00",
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-02-27",
+      "frase": "viagem sexta",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "viagem sexta",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2028-02-28",
+      "frase": "entregar o trabalho amanhã",
+      "verdict": "errada",
+      "problems": ["hora", "sentido"],
+      "resposta": [
+        {
+          "sourceText": "entregar o trabalho amanhã",
+          "action": "createTask",
+          "description": "Entregar trabalho",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "09:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2028-02-28",
+      "frase": "marcar a vacina depois de amanhã",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "marcar a vacina depois de amanhã",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2028-02-28",
+      "frase": "aniversário da Bia dia 29",
+      "verdict": "errada",
+      "problems": ["item a mais"],
+      "resposta": [
+        {
+          "sourceText": "Hoje é segunda-feira, 28 de fevereiro de 2028.",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        },
+        {
+          "sourceText": "aniversário da Bia dia 29",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2028-02-28",
+      "frase": "treino sexta",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "treino sexta",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-06-15",
+      "frase": "festa junina sábado",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "festa junina sábado",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-06-15",
+      "frase": "pagar a escola dia 20",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "pagar a escola dia 20",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-06-15",
+      "frase": "reunião quinta",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "reunião quinta",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-06-15",
+      "frase": "voltar ao médico daqui a duas semanas",
+      "verdict": "errada",
+      "problems": ["dias", "hora", "sentido"],
+      "resposta": [
+        {
+          "sourceText": "voltar ao médico daqui a duas semanas",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 2,
+          "time": "18:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-06-15",
+      "frase": "dia 30 fechar o mês",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "dia 30 fechar o mês",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-10-08",
+      "frase": "churrasco domingo",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "churrasco domingo",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-10-08",
+      "frase": "dia 12 ir ao parque",
+      "verdict": "errada",
+      "problems": ["item a mais"],
+      "resposta": [
+        {
+          "sourceText": "Hoje é sexta-feira, 8 de outubro de 2027.",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        },
+        {
+          "sourceText": "dia 12 ir ao parque",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-10-08",
+      "frase": "prova segunda",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "prova segunda",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2028-12-29",
+      "frase": "preparar a ceia amanhã",
+      "verdict": "errada",
+      "problems": ["hora", "sentido"],
+      "resposta": [
+        {
+          "sourceText": "preparar a ceia amanhã",
+          "action": "createTask",
+          "description": "Preparar a ceia",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "06:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2028-12-29",
+      "frase": "fogos dia 31",
+      "verdict": "errada",
+      "problems": ["item a mais"],
+      "resposta": [
+        {
+          "sourceText": "Hoje é sexta-feira, 29 de dezembro de 2028.",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        },
+        {
+          "sourceText": "fogos dia 31",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2028-12-29",
+      "frase": "primeira reunião do ano segunda",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "primeira reunião do ano segunda",
+          "action": "createTask",
+          "description": "primeira reunião do ano",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2028-12-29",
+      "frase": "renovar o seguro dia 10",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "renovar o seguro dia 10",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-20",
+      "frase": "comprar o peru quarta",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "comprar o peru quarta",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-20",
+      "frase": "dia 25 almoço na casa da vovó",
+      "verdict": "errada",
+      "problems": ["item a mais"],
+      "resposta": [
+        {
+          "sourceText": "Hoje é domingo, 20 de dezembro de 2026.",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        },
+        {
+          "sourceText": "dia 25 almoço na casa da vovó",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": 2,
+          "time": null,
+          "direction": null,
+          "done": null
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-20",
+      "frase": "amanhã médico",
+      "verdict": "errada",
+      "problems": ["hora", "sentido"],
+      "resposta": [
+        {
+          "sourceText": "amanhã médico",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "18:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2026-12-02",
+      "frase": "amanhã às 9h dentista",
+      "verdict": "errada",
+      "problems": ["sentido"],
+      "resposta": [
+        {
+          "sourceText": "amanhã às 9h dentista",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "09:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2026-12-02",
+      "frase": "sexta 14:30 consulta",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "sexta 14:30 consulta",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2026-12-02",
+      "frase": "ligar pro contador às 3 da tarde",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "ligar pro contador às 3 da tarde",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2026-12-02",
+      "frase": "jantar com a Marina sábado 8 da noite",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "jantar com a Marina sábado 8 da noite",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2026-12-02",
+      "frase": "academia às 6 da manhã amanhã",
+      "verdict": "errada",
+      "problems": ["sentido"],
+      "resposta": [
+        {
+          "sourceText": "academia às 6 da manhã amanhã",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "06:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2026-12-02",
+      "frase": "buscar o filho na escola às 11h45",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "buscar o filho na escola às 11h45",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2026-12-02",
+      "frase": "reunião com cliente dia 9 às 10h",
+      "verdict": "errada",
+      "problems": ["dias", "sentido"],
+      "resposta": [
+        {
+          "sourceText": "reunião com cliente dia 9 às 10h",
+          "action": "createTask",
+          "description": "reunião com cliente",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": "10:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2026-12-02",
+      "frase": "às 21h terminar o relatório",
+      "verdict": "errada",
+      "problems": ["sentido"],
+      "resposta": [
+        {
+          "sourceText": "às 21h terminar o relatório",
+          "action": "createTask",
+          "description": "Terminar relatório",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": "21:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2026-12-31",
+      "frase": "amanhã às 7h corrida",
+      "verdict": "errada",
+      "problems": ["sentido"],
+      "resposta": [
+        {
+          "sourceText": "amanhã às 7h corrida",
+          "action": "createTask",
+          "description": "Corrida",
+          "amount": null,
+          "envelopeName": "Transporte",
+          "days": 1,
+          "time": "07:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2027-02-27",
+      "frase": "segunda às 8h30 reunião de equipe",
+      "verdict": "errada",
+      "problems": ["dias", "sentido"],
+      "resposta": [
+        {
+          "sourceText": "segunda às 8h30 reunião de equipe",
+          "action": "createTask",
+          "description": "Reunião de equipe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": "08:30",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2028-02-28",
+      "frase": "amanhã meio-dia almoço com o chefe",
+      "verdict": "errada",
+      "problems": ["sentido"],
+      "resposta": [
+        {
+          "sourceText": "amanhã meio-dia almoço com o chefe",
+          "action": "createTask",
+          "description": "Almoço com o chefe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "12:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2027-06-15",
+      "frase": "hoje às 20h30 jogo do Brasil",
+      "verdict": "errada",
+      "problems": ["sentido"],
+      "resposta": [
+        {
+          "sourceText": "hoje às 20h30 jogo do Brasil",
+          "action": "createTask",
+          "description": "Jogar videogame",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": "20:30",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2027-10-08",
+      "frase": "daqui a 3 dias às 16h entrevista",
+      "verdict": "errada",
+      "problems": ["sentido"],
+      "resposta": [
+        {
+          "sourceText": "daqui a 3 dias às 16h entrevista",
+          "action": "createTask",
+          "description": "Entrevista",
+          "amount": null,
+          "envelopeName": null,
+          "days": 3,
+          "time": "16:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2028-12-29",
+      "frase": "amanhã 5 e meia da tarde barbeiro",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "amanhã 5 e meia da tarde barbeiro",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2026-12-20",
+      "frase": "hoje às 19h culto",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "hoje às 19h culto",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa sem prazo",
+      "hoje": "2026-12-02",
+      "frase": "tenho reunião",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "tenho reunião",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa sem prazo",
+      "hoje": "2026-12-02",
+      "frase": "consulta da Ana",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "consulta da Ana",
+          "action": "unsupported"
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa sem prazo",
+      "hoje": "2026-12-02",
+      "frase": "dentista",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "dentista",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa sem prazo",
+      "hoje": "2026-12-02",
+      "frase": "lavar o carro",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "lavar o carro",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa sem prazo",
+      "hoje": "2026-12-02",
+      "frase": "preciso comprar leite",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "preciso comprar leite",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa sem prazo",
+      "hoje": "2026-12-02",
+      "frase": "lembrar de ligar pro síndico",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "lembrar de ligar pro síndico",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa sem prazo",
+      "hoje": "2026-12-02",
+      "frase": "revisar o contrato",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "revisar o contrato",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa sem prazo",
+      "hoje": "2026-12-02",
+      "frase": "estudar para a prova",
+      "verdict": "errada",
+      "problems": ["dias", "hora", "sentido"],
+      "resposta": [
+        {
+          "sourceText": "estudar para a prova",
+          "action": "createTask",
+          "description": "estudar para a prova",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "14:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa sem prazo",
+      "hoje": "2026-12-02",
+      "frase": "pagar o condomínio",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "pagar o condomínio",
+          "action": "createExpense",
+          "description": "Pagamento de condomínio",
+          "amount": 0,
+          "envelopeName": "Moradia",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa sem prazo",
+      "hoje": "2026-12-02",
+      "frase": "trocar a lâmpada da sala",
+      "verdict": "errada",
+      "problems": ["dias", "hora", "sentido"],
+      "resposta": [
+        {
+          "sourceText": "trocar a lâmpada da sala",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "18:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa sem prazo",
+      "hoje": "2026-12-02",
+      "frase": "ver aquele filme que a Ana indicou",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "ver aquele filme que a Ana indicou",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa sem prazo",
+      "hoje": "2026-12-02",
+      "frase": "marcar o oftalmologista",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "marcar o oftalmologista",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa sem prazo",
+      "hoje": "2026-12-02",
+      "frase": "tenho que renovar o passaporte",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "tenho que renovar o passaporte",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa sem prazo",
+      "hoje": "2026-12-02",
+      "frase": "regar as plantas",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "regar as plantas",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2026-12-02",
+      "frase": "pagar 450 de aluguel dia 5",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "pagar 450 de aluguel dia 5",
+          "action": "createExpense",
+          "description": "Aluguel",
+          "amount": 450,
+          "envelopeName": "Moradia",
+          "days": 5,
+          "time": "17:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2026-12-02",
+      "frase": "receber 1200 do cliente sexta",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "receber 1200 do cliente sexta",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2026-12-02",
+      "frase": "o boleto de 89,90 vence amanhã",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "o boleto de 89,90 vence amanhã",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2026-12-02",
+      "frase": "cobrar 300 do Pedro",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "cobrar 300 do Pedro",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2026-12-02",
+      "frase": "pagar a fatura do cartão, 2.150 reais, dia 10",
+      "verdict": "errada",
+      "problems": ["item a mais"],
+      "resposta": [
+        {
+          "sourceText": "pagar a fatura do cartão",
+          "action": "createExpense",
+          "description": "Pagamento de fatura",
+          "amount": 2150,
+          "envelopeName": "Cartão",
+          "days": 10,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "2.150 reais",
+          "action": "unsupported",
+          "description": "Valor",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2026-12-02",
+      "frase": "devo 80 pro Lucas, pagar sábado",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "devo 80 pro Lucas, pagar sábado",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2026-12-31",
+      "frase": "pagar 230 de condomínio dia 5",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "pagar 230 de condomínio dia 5",
+          "action": "createExpense",
+          "description": "Pagamento de condomínio",
+          "amount": 230,
+          "envelopeName": "Condomínios",
+          "days": 5,
+          "time": "17:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2027-02-27",
+      "frase": "receber o salário de 4500 dia 5",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "receber o salário de 4500 dia 5",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2028-02-28",
+      "frase": "transferir 600 pra mãe amanhã",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "transferir 600 pra mãe amanhã",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2027-06-15",
+      "frase": "vence hoje o seguro de 310",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "vence hoje o seguro de 310",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2027-06-15",
+      "frase": "cliente vai me pagar 1.800 na quinta",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "cliente vai me pagar 1.800 na quinta",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2027-10-08",
+      "frase": "pagar IPVA 1.240 dia 15",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "pagar IPVA 1.240 dia 15",
+          "action": "createExpense",
+          "description": "Pagamento de IPVA",
+          "amount": 1240,
+          "envelopeName": "Mercado",
+          "days": 15,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2028-12-29",
+      "frase": "receber a restituição de 950 dia 10",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "receber a restituição de 950 dia 10",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2026-12-20",
+      "frase": "pagar o dj 700 amanhã",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "pagar o dj 700 amanhã",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2026-12-02",
+      "frase": "tenho que pagar 35 reais da multa",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "tenho que pagar 35 reais da multa",
+          "action": "createExpense",
+          "description": "Multa",
+          "amount": 35,
+          "envelopeName": "Transporte",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2026-12-02",
+      "frase": "joguei futebol ontem",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "joguei futebol ontem",
+          "action": "createTask",
+          "description": "Jogar futebol",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": null,
+          "direction": null,
+          "done": true
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2026-12-02",
+      "frase": "já liguei pro banco",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "já liguei pro banco",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2026-12-02",
+      "frase": "fui à academia hoje às 7h",
+      "verdict": "errada",
+      "problems": ["hora", "sentido", "feita"],
+      "resposta": [
+        {
+          "sourceText": "fui à academia hoje às 7h",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": "19:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2026-12-02",
+      "frase": "recebi 500 de salário",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "recebi 500 de salário",
+          "action": "createExpense",
+          "description": "Salário recebido",
+          "amount": 500,
+          "envelopeName": "Assinaturas",
+          "days": 0,
+          "time": null,
+          "direction": "income",
+          "done": true
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2026-12-02",
+      "frase": "vendi a bicicleta por 200",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "vendi a bicicleta por 200",
+          "action": "createExpense",
+          "description": "Compra de bicicleta",
+          "amount": 200,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2026-12-02",
+      "frase": "o cliente me pagou 1.500 ontem",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "o cliente me pagou 1.500 ontem",
+          "action": "createExpense",
+          "description": "Pagamento de 1.500 reais",
+          "amount": 1500,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2026-12-02",
+      "frase": "assisti ao filme anteontem",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "assisti ao filme ontem",
+          "action": "createTask",
+          "description": "assistir ao filme",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": null,
+          "direction": null,
+          "done": true
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2026-12-02",
+      "frase": "li 30 páginas hoje",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "li 30 páginas hoje",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2027-02-27",
+      "frase": "limpei a casa ontem",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "limpei a casa ontem",
+          "action": "createTask",
+          "description": "Limpar a casa",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": null,
+          "direction": null,
+          "done": true
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2027-06-15",
+      "frase": "corri 5 km ontem",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "corri 5 km ontem",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2027-10-08",
+      "frase": "vendi o notebook por 2.300",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "vendi o notebook por 2.300",
+          "action": "createExpense",
+          "description": "Compra de notebook",
+          "amount": 2300,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2028-12-29",
+      "frase": "recebi o pix de 150 ontem",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "recebi o pix de 150 ontem",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2026-12-02",
+      "frase": "cozinhei o jantar hoje",
+      "verdict": "errada",
+      "problems": ["feita"],
+      "resposta": [
+        {
+          "sourceText": "cozinhei o jantar hoje",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2026-12-02",
+      "frase": "ontem ajudei a Rita na mudança",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "ontem ajudei a Rita na mudança",
+          "action": "createTask",
+          "description": "ajudei a Rita na mudança",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": null,
+          "direction": null,
+          "done": true
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2026-12-31",
+      "frase": "ontem terminei o curso",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "ontem terminei o curso",
+          "action": "createTask",
+          "description": "Terminar curso",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": null,
+          "direction": null,
+          "done": true
+        }
+      ]
+    },
+    {
+      "grupo": "já feita",
+      "hoje": "2026-12-02",
+      "frase": "mandei o email pro chefe",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "mandei o email pro chefe",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "não cria",
+      "hoje": "2026-12-02",
+      "frase": "marca como feita a tarefa de lavar o carro",
+      "verdict": "errada",
+      "problems": ["ação errada (unsupported → createTask)"],
+      "resposta": [
+        {
+          "sourceText": "marca como feita a tarefa de lavar o carro",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "não cria",
+      "hoje": "2026-12-02",
+      "frase": "na verdade foi 70",
+      "verdict": "errada",
+      "problems": ["item a mais"],
+      "resposta": [
+        {
+          "sourceText": "Hoje é quarta-feira, 2 de dezembro de 2026.",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        },
+        {
+          "sourceText": "na verdade foi 70",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-12-02",
+      "frase": "gastei 25 no almoço e preciso ligar pro dentista amanhã",
+      "verdict": "errada",
+      "problems": ["envelope", "hora", "sentido"],
+      "resposta": [
+        {
+          "sourceText": "gastei 25 no almoço",
+          "action": "createExpense",
+          "description": "Almoço",
+          "amount": 25,
+          "envelopeName": "Almoço",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "preciso ligar pro dentista amanhã",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": "Saúde",
+          "days": 1,
+          "time": "09:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-12-02",
+      "frase": "paguei 90 de luz e amanhã tenho reunião às 10h",
+      "verdict": "errada",
+      "problems": ["sentido"],
+      "resposta": [
+        {
+          "sourceText": "paguei 90 de luz",
+          "action": "createExpense",
+          "description": "Luz",
+          "amount": 90,
+          "envelopeName": "Moradia",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "amanhã tenho reunião às 10h",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "10:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-12-02",
+      "frase": "comprei pão por 12 reais, depois vou ao banco sexta",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "comprei pão por 12 reais",
+          "action": "createExpense",
+          "description": "Gasto com pão",
+          "amount": 12,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "vou ao banco sexta",
+          "action": "unsupported",
+          "description": "Pergunta",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-12-02",
+      "frase": "ontem joguei bola, hoje gastei 40 na farmácia",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "ontem joguei bola",
+          "action": "createTask",
+          "description": "Jogar bola",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": null,
+          "direction": null,
+          "done": true
+        },
+        {
+          "sourceText": "hoje gastei 40 na farmácia",
+          "action": "createExpense",
+          "description": "Farmácia",
+          "amount": 40,
+          "envelopeName": "Saúde",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-12-02",
+      "frase": "recebi 300 do Paulo e preciso pagar a internet dia 8",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "recebi 300 do Paulo",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        },
+        {
+          "sourceText": "preciso pagar a internet dia 8",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-12-02",
+      "frase": "uber 22 e almoço 35",
+      "verdict": "errada",
+      "problems": ["ação errada (createExpense → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "uber 22",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        },
+        {
+          "sourceText": "almoço 35",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-12-02",
+      "frase": "amanhã dentista, sexta médico e sábado churrasco",
+      "verdict": "errada",
+      "problems": ["hora", "sentido"],
+      "resposta": [
+        {
+          "sourceText": "amanhã dentista",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "09:00",
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "sexta médico",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 2,
+          "time": "14:00",
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "sábado churrasco",
+          "action": "createTask",
+          "description": "Ligar para minha mãe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 3,
+          "time": "19:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2027-02-27",
+      "frase": "gastei 60 no posto e amanhã levo o carro na revisão",
+      "verdict": "errada",
+      "problems": ["hora", "sentido"],
+      "resposta": [
+        {
+          "sourceText": "gastei 60 no posto",
+          "action": "createExpense",
+          "description": "Gasto no posto",
+          "amount": 60,
+          "envelopeName": "Transporte",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "amanhã levo o carro na revisão",
+          "action": "createTask",
+          "description": "Levar carro na revisão",
+          "amount": null,
+          "envelopeName": "Transporte",
+          "days": 1,
+          "time": "18:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2028-02-28",
+      "frase": "amanhã aniversário da vó e depois de amanhã reunião",
+      "verdict": "errada",
+      "problems": ["hora", "feita", "dias"],
+      "resposta": [
+        {
+          "sourceText": "amanhã aniversário da vó",
+          "action": "createTask",
+          "description": "Aniversário da vó",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "00:00",
+          "direction": null,
+          "done": true
+        },
+        {
+          "sourceText": "reunião",
+          "action": "createTask",
+          "description": "Reunião",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "00:00",
+          "direction": null,
+          "done": true
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2027-06-15",
+      "frase": "pago 200 de internet dia 20 e 90 de luz dia 25",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "pago 200 de internet dia 20",
+          "action": "createExpense",
+          "description": "Internet",
+          "amount": 200,
+          "envelopeName": "Internet",
+          "days": 20,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "pago 90 de luz dia 25",
+          "action": "createExpense",
+          "description": "Luz",
+          "amount": 90,
+          "envelopeName": "Luz",
+          "days": 25,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2027-10-08",
+      "frase": "vendi o fogão por 400 e vou comprar um novo sábado",
+      "verdict": "errada",
+      "problems": [
+        "ação errada (createTask → createExpense)",
+        "ação errada (createTask → unsupported)"
+      ],
+      "resposta": [
+        {
+          "sourceText": "vendi o fogão por 400",
+          "action": "createExpense",
+          "description": "Compra de fogão",
+          "amount": 400,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "vou comprar um novo sábado",
+          "action": "unsupported",
+          "description": "Pedido para apagar"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2028-12-29",
+      "frase": "fui ao mercado hoje, 150 reais, e amanhã levo o lixo",
+      "verdict": "errada",
+      "problems": ["envelope", "ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "fui ao mercado hoje",
+          "action": "createExpense",
+          "description": "Mercado",
+          "amount": 150,
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "levo o lixo",
+          "action": "createExpense",
+          "description": "Transporte",
+          "amount": 0,
+          "days": 1,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-12-02",
+      "frase": "desculpa, quanto eu tenho? e lembra de pagar o aluguel dia 5",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "desculpa, quanto eu tenho?",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        },
+        {
+          "sourceText": "lembrar de pagar o aluguel dia 5",
+          "action": "createExpense",
+          "description": "Aluguel",
+          "amount": 0,
+          "envelopeName": "Moradia",
+          "days": 5,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "amnh tenho dentista as 10",
+      "verdict": "errada",
+      "problems": ["dias", "hora", "feita"],
+      "resposta": [
+        {
+          "sourceText": "amnh tenho dentista as 10",
+          "action": "createTask",
+          "description": "Tenho dentista",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": null,
+          "direction": null,
+          "done": true
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "hj preciso ligar pra minha vó as sete da noite",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "preciso ligar pra minha vó as sete da noite",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "paguei 20 pila no lanche",
+      "verdict": "errada",
+      "problems": ["envelope"],
+      "resposta": [
+        {
+          "sourceText": "paguei 20 pila no lanche",
+          "action": "createExpense",
+          "description": "Lanche",
+          "amount": 20,
+          "envelopeName": "Lanches",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "pagar a luz ate sexta",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "pagar a luz ate sexta",
+          "action": "createExpense",
+          "description": "Luz",
+          "amount": 100,
+          "envelopeName": "Transporte",
+          "days": 4,
+          "time": "18:00",
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "reuniao seg 9h",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "reuniao seg 9h",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "comprei um tenis por duzentos e oitenta",
+      "verdict": "errada",
+      "problems": ["envelope"],
+      "resposta": [
+        {
+          "sourceText": "comprei um tenis por duzentos e oitenta",
+          "action": "createExpense",
+          "description": "Compra de tênis",
+          "amount": 280,
+          "envelopeName": "Mercado",
+          "days": 0,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "to devendo mil e duzentos pro cartão, pagar dia 10",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "to devendo mil e duzentos pro cartão, pagar dia 10",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "dps de amanha fazer exame de sangue",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "dps de amanha fazer exame de sangue",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    }
+  ]
+}

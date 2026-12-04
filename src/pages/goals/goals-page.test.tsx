@@ -1,43 +1,88 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { createFakeCyclesData } from "../../data/cycles";
-import { createFakeGoalsData } from "../../data/goals";
-import { createFakeTasksData } from "../../data/tasks";
-import { createFakeTransactionsData } from "../../data/transactions";
-import { createFixedClock } from "../../infra/clock";
-import { Goal } from "../../shared/goals/domain/goal";
-import { ServicesProvider } from "../../shared/services";
+import { ServicesProvider } from "../../controllers/_controller.context";
+import { FakePlanDrafter } from "../../infra/chat-engines/fake-plan-drafter";
+import { FixedClock } from "../../infra/fixed-clock";
+import { InMemoryChatRequestRepository } from "../../repositories/chat-request.repository";
+import { InMemoryCycleClosingRepository } from "../../repositories/cycle-closing.repository";
+import { InMemoryCycleReviewRepository } from "../../repositories/cycle-review.repository";
+import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
+import { InMemoryGoalRepository } from "../../repositories/goal.repository";
+import { InMemoryOpeningBalanceRepository } from "../../repositories/opening-balance.repository";
+import { InMemoryTaskRepository } from "../../repositories/task.repository";
+import { InMemoryTransactionRepository } from "../../repositories/transaction.repository";
+import type { Goal } from "../../schemas/goal.schema";
+import { ChatService } from "../../services/chat.service";
+import { CycleReviewService } from "../../services/cycle-review.service";
+import { CycleSettlementService } from "../../services/cycle-settlement.service";
+import { EnvelopeService } from "../../services/envelope.service";
+import { GoalService } from "../../services/goal.service";
+import { OpeningBalanceService } from "../../services/opening-balance.service";
+import { TaskService } from "../../services/task.service";
+import { TaskStageChangeService } from "../../services/task-stage-change.service";
+import { TransactionService } from "../../services/transaction.service";
 import { GoalsPage } from "./goals-page";
 
 afterEach(cleanup);
 
 const today = "2026-11-13";
-const dentist = Goal.fromRecord({
+const dentist: Goal = {
   id: "dentist",
   title: "Dentista",
   targetInCents: 80000,
   initialSavedInCents: 0,
   dueDate: "2026-12-13",
-});
-const trip = Goal.fromRecord({
+};
+const trip: Goal = {
   id: "trip",
   title: "Viagem de julho",
   targetInCents: 500000,
   initialSavedInCents: 180000,
   dueDate: "2027-06-30",
-});
+};
 
 function renderPage(seedGoals: Goal[] = []) {
-  const transactions = createFakeTransactionsData();
-  const services = {
-    cycles: createFakeCyclesData(),
-    goals: createFakeGoalsData(seedGoals),
-    tasks: createFakeTasksData(),
-    transactions,
-    clock: createFixedClock(today),
+  const clock = new FixedClock(today);
+  const envelopeRepository = new InMemoryEnvelopeRepository();
+  const transactions = new InMemoryTransactionRepository();
+  const openingBalance = new InMemoryOpeningBalanceRepository();
+  const transactionService = new TransactionService(transactions, envelopeRepository, clock);
+  const finance = {
+    transactionService,
+    envelopeService: new EnvelopeService(envelopeRepository),
+    openingBalanceService: new OpeningBalanceService(openingBalance),
+  };
+  const taskRepository = new InMemoryTaskRepository();
+  const taskService = new TaskService(taskRepository, clock);
+  const fakes = {
+    chatService: new ChatService(
+      new InMemoryChatRequestRepository(),
+      new FakePlanDrafter(),
+      transactionService,
+      taskService,
+      clock,
+      () => "id-1",
+    ),
+    cycleReviewService: new CycleReviewService(new InMemoryCycleReviewRepository(), clock),
+    cycleSettlementService: new CycleSettlementService(
+      taskRepository,
+      new InMemoryCycleClosingRepository(),
+      taskService,
+      clock,
+    ),
+    taskService,
+    taskStageChangeService: new TaskStageChangeService(taskRepository, transactionService, clock),
+    ...finance,
+    clock,
     generateId: () => "new-id",
   };
+  const goalService = new GoalService(
+    new InMemoryGoalRepository(seedGoals),
+    transactionService,
+    clock,
+  );
+  const services = { ...fakes, goalService };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
@@ -121,8 +166,8 @@ describe("GoalsPage", () => {
 
     expect(await screen.findByText("R$ 100,00 de R$ 800,00")).not.toBeNull();
     expect(screen.getByText("13%")).not.toBeNull();
-    const [contribution] = await transactions.listTransactions();
-    expect(contribution?.toRecord()).toMatchObject({ kind: "saving", amountInCents: 10000 });
+    const [contribution] = await transactions.list();
+    expect(contribution).toMatchObject({ kind: "saving", amountInCents: 10000 });
   });
 
   it("recusa um aporte que não é um valor", async () => {
@@ -138,7 +183,7 @@ describe("GoalsPage", () => {
   });
 
   it("marca como concluída a meta que chegou ao alvo", async () => {
-    renderPage([Goal.fromRecord({ ...dentist.toRecord(), initialSavedInCents: 80000 })]);
+    renderPage([{ ...dentist, initialSavedInCents: 80000 }]);
 
     expect(await screen.findByText("Concluída")).not.toBeNull();
     expect(screen.getByText("100%")).not.toBeNull();
