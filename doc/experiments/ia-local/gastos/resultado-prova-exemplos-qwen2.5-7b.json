@@ -1,0 +1,207 @@
+{
+  "arranjo": "exemplos",
+  "modelo": "qwen2.5:7b",
+  "conjunto": "prova",
+  "frases": 65,
+  "vereditos": {
+    "certa": 54,
+    "incompleta": 0,
+    "errada": 11
+  },
+  "problemas": {
+    "envelope errado": 6,
+    "cartão faltando": 3,
+    "cartão a mais": 2
+  },
+  "certasPorGrupo": {
+    "simples": "15/16",
+    "fala solta": "9/10",
+    "vários": "5/9",
+    "falta informação": "5/7",
+    "números difíceis": "8/9",
+    "não é gasto": "10/12",
+    "misturado": "2/2"
+  },
+  "segundosPorFraseNoPc": 1.38,
+  "maiorPedidoEmTokens": 908,
+  "falhas": [
+    {
+      "grupo": "simples",
+      "frase": "marmita 22",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "marmita 22",
+          "description": "Marmita",
+          "amountInCents": 2200,
+          "envelopeName": "Mercado"
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "frase": "tive que desembolsar 320 pro encanador",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "tive que desembolsar 320 pro encanador",
+          "description": "Encanador",
+          "amountInCents": 32000,
+          "envelopeName": "Assinaturas"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "paguei a luz 142 e a internet 99,90",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei a luz 142 e a internet 99,90",
+          "description": "Luz e Internet",
+          "amountInCents": 24190,
+          "envelopeName": "Moradia"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "cinema deu 48 e a pipoca mais 26",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "cinema deu 48 e a pipoca mais 26",
+          "description": "Cinema",
+          "amountInCents": 4800,
+          "envelopeName": "Lazer"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "hoje foi 8 de pão 24 de uber e 60 no barbeiro",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "8 de pão",
+          "description": "Pão",
+          "amountInCents": 800,
+          "envelopeName": "Mercado"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "24 de uber",
+          "description": "Uber",
+          "amountInCents": 2400,
+          "envelopeName": "Transporte"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "60 no barbeiro",
+          "description": "Barbeiro",
+          "amountInCents": 6000,
+          "envelopeName": "Lazer"
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "frase": "paguei o dentista 250 e depois gastei 19 num açaí",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei o dentista 250",
+          "description": "Dentista",
+          "amountInCents": 25000,
+          "envelopeName": "Saúde"
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "gastei 19 num açaí",
+          "description": "Açaí",
+          "amountInCents": 1900,
+          "envelopeName": "Lazer"
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "fui na farmácia agora",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "falta informação",
+      "frase": "gastei um dinheiro no shopping",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "gastei um dinheiro no shopping",
+          "description": "Shopping",
+          "amountInCents": null,
+          "envelopeName": "Restaurantes"
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "frase": "dei dois mil no conserto do carro",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "dei dois mil no conserto do carro",
+          "description": "Conserto do carro",
+          "amountInCents": 200000,
+          "envelopeName": "Assinaturas"
+        }
+      ]
+    },
+    {
+      "grupo": "não é gasto",
+      "frase": "a Júlia me pagou os 60 que devia",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "a Júlia me pagou os 60 que devia",
+          "description": "",
+          "amountInCents": 6000,
+          "envelopeName": null
+        }
+      ]
+    },
+    {
+      "grupo": "não é gasto",
+      "frase": "vendi o videogame por 900",
+      "verdict": "errada",
+      "problems": ["cartão a mais"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "vendi o videogame por 900",
+          "description": "Videogame",
+          "amountInCents": 90000,
+          "envelopeName": "Lazer"
+        }
+      ]
+    }
+  ]
+}

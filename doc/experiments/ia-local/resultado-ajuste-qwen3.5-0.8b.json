@@ -1,0 +1,30 @@
+{
+  "modelo": "qwen3.5:0.8b",
+  "conjunto": "ajuste",
+  "frasesCertas": "9/10",
+  "errosPorCampo": {
+    "acao-faltando": 1
+  },
+  "valoresInventados": 0,
+  "segundosPorFrase": 0.31,
+  "tokensDeSaidaPorSegundo": 228,
+  "tokensDeSaidaPorFrase": 52,
+  "tokensDeEntrada": 991,
+  "falhas": [
+    {
+      "frase": "paguei 18,90 no uber e tenho que renovar o seguro amanhã",
+      "erros": ["acao-faltando"],
+      "resposta": [
+        {
+          "trecho": "paguei 18,90 no uber",
+          "tipo": "gasto",
+          "valor": 18.9,
+          "envelope": "Transporte",
+          "direcao": "pagar",
+          "quando": "amanhã",
+          "meta": null
+        }
+      ]
+    }
+  ]
+}

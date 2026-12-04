@@ -1,0 +1,64 @@
+{
+  "modelo": "qwen2.5:7b",
+  "conjunto": "prova2",
+  "frasesCertas": "17/20",
+  "errosPorCampo": {
+    "envelope": 1,
+    "direcao": 1,
+    "tipo": 1,
+    "valor": 1,
+    "acao-faltando": 1
+  },
+  "valoresInventados": 0,
+  "segundosPorFrase": 1.08,
+  "tokensDeSaidaPorSegundo": 56,
+  "tokensDeSaidaPorFrase": 59,
+  "tokensDeEntrada": 1045,
+  "falhas": [
+    {
+      "frase": "deu 96 a pizza com a galera",
+      "erros": ["envelope"],
+      "resposta": [
+        {
+          "trecho": "deu 96 a pizza com a galera",
+          "tipo": "gasto",
+          "valor": 96,
+          "envelope": null,
+          "direcao": null,
+          "quando": null,
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "amanhã vence o boleto de 210",
+      "erros": ["direcao"],
+      "resposta": [
+        {
+          "trecho": "amanhã vence o boleto de 210",
+          "tipo": "pendencia",
+          "valor": 210,
+          "envelope": null,
+          "direcao": null,
+          "quando": "amanhã",
+          "meta": null
+        }
+      ]
+    },
+    {
+      "frase": "caiu o salário, 6200, e separei 600 pra reserva",
+      "erros": ["tipo", "valor", "acao-faltando"],
+      "resposta": [
+        {
+          "trecho": "caiu o salário, 6200, e separei 600 pra reserva",
+          "tipo": "aporte",
+          "valor": 600,
+          "envelope": "Restaurantes",
+          "direcao": null,
+          "quando": null,
+          "meta": "Reserva de emergência"
+        }
+      ]
+    }
+  ]
+}

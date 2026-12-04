@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createFixedClock, formatLocalDate } from "./clock";
+import { formatLocalDate } from "./clock";
+import { FixedClock } from "./fixed-clock";
 
 describe("formatLocalDate", () => {
   it("formata como AAAA-MM-DD com zeros à esquerda", () => {
@@ -9,15 +10,15 @@ describe("formatLocalDate", () => {
   });
 });
 
-describe("createFixedClock", () => {
+describe("FixedClock", () => {
   it("devolve sempre o dia combinado", () => {
-    const clock = createFixedClock("2026-11-13");
+    const clock = new FixedClock("2026-11-13");
 
     expect(clock.today()).toBe("2026-11-13");
   });
 
   it("usa o mesmo dia no agora e no hoje", () => {
-    const clock = createFixedClock("2026-11-13");
+    const clock = new FixedClock("2026-11-13");
 
     expect(formatLocalDate(clock.now())).toBe(clock.today());
   });

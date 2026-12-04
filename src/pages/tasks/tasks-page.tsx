@@ -1,24 +1,23 @@
 import { useState } from "react";
-import { Icon } from "../../shared/icon";
-import { useServices } from "../../shared/services";
-import { CompleteTaskSheet } from "../../shared/tasks/complete-task-sheet";
+import { useServicesController } from "../../controllers/_controller.context";
+import type { TaskScope } from "../../schemas/task.schema";
+import type { TaskFilter } from "../../services/task-list.service";
+import { CompleteTaskSheet } from "../_shared/components/complete-task-sheet";
+import { Icon } from "../_shared/components/icon";
 import { AddTaskSheet } from "./components/add-task-sheet";
 import { Segmented } from "./components/segmented";
 import { TaskDetailSheet } from "./components/task-detail-sheet";
 import { TaskRow } from "./components/task-row";
-import { TaskDisplay, type TaskFilter, type TaskScope } from "./domain";
-import { useTasksModel } from "./model";
+import { useTasksPage } from "./hooks/use-tasks-page";
+import { TaskDisplay } from "./views/task-display";
 
 type OpenSheet = { kind: "add" } | { kind: "detail"; taskId: string } | null;
 
 const EMPTY_TEXTS = {
-  todo: [
-    "Nada a fazer neste filtro",
-    "Puxe algo do backlog ou adicione uma pendência com o botão +.",
-  ],
-  doing: ["Nada em andamento", "Abra uma pendência e mude a etapa para Fazendo."],
-  done: ["Nada concluído ainda", "Toque no círculo de uma pendência para concluir."],
-  backlog: ["Backlog vazio", "Nenhuma pendência com esse filtro."],
+  todo: ["Nada a fazer neste filtro", "Puxe algo do backlog ou adicione uma tarefa com o botão +."],
+  doing: ["Nada em andamento", "Abra uma tarefa e mude a etapa para Fazendo."],
+  done: ["Nada concluído ainda", "Toque no círculo de uma tarefa para concluir."],
+  backlog: ["Backlog vazio", "Nenhuma tarefa com esse filtro."],
 } as const;
 
 const FILTER_OPTIONS: Array<{ value: TaskFilter; label: string }> = [
@@ -28,11 +27,11 @@ const FILTER_OPTIONS: Array<{ value: TaskFilter; label: string }> = [
 ];
 
 export function TasksPage() {
-  const model = useTasksModel(useServices());
+  const page = useTasksPage(useServicesController());
   const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
-  const { state, actions, controls } = model;
+  const { state, actions, controls } = page;
   const cycleLabel = state.status === "ready" ? state.cycleLabel : "";
-  const detailTask = openSheet?.kind === "detail" ? model.taskById(openSheet.taskId) : undefined;
+  const detailTask = openSheet?.kind === "detail" ? page.taskById(openSheet.taskId) : undefined;
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[480px] flex-col">
@@ -41,7 +40,7 @@ export function TasksPage() {
           <div className="app-eyebrow">
             <span>Scrum pessoal</span>
           </div>
-          <h1 className="app-title">Pendências</h1>
+          <h1 className="app-title">Tarefas</h1>
           <p className="app-subtitle">{cycleLabel === "" ? " " : `Ciclo ${cycleLabel}`}</p>
         </div>
       </header>
@@ -52,7 +51,7 @@ export function TasksPage() {
         {state.status === "error" ? (
           <div className="card">
             <div className="empty">
-              <strong>Não foi possível carregar as pendências</strong>
+              <strong>Não foi possível carregar as tarefas</strong>
               Feche e abra o app de novo.
             </div>
           </div>
@@ -62,7 +61,7 @@ export function TasksPage() {
           <>
             <Segmented<TaskScope>
               kind="tabs"
-              label="Onde estão as pendências"
+              label="Onde estão as tarefas"
               value={state.scope}
               onChange={controls.setScope}
               options={[
@@ -73,13 +72,13 @@ export function TasksPage() {
 
             {state.scope === "backlog" ? (
               <p className="text-small text-ink-2">
-                Tudo que ainda não tem semana marcada. Toque em Puxar para levar uma pendência ao
+                Tudo que ainda não tem semana marcada. Toque em Puxar para levar uma tarefa ao
                 ciclo.
               </p>
             ) : (
               <Segmented
                 kind="tabs"
-                label="Etapa da pendência"
+                label="Etapa da tarefa"
                 value={state.stage}
                 onChange={controls.setStage}
                 options={[
@@ -91,7 +90,7 @@ export function TasksPage() {
             )}
 
             <fieldset className="chip-row m-0 min-w-0 border-0 p-0">
-              <legend className="sr-only">Filtrar pendências</legend>
+              <legend className="sr-only">Filtrar tarefas</legend>
               {FILTER_OPTIONS.map((option) => (
                 <button
                   key={option.value}
@@ -152,7 +151,7 @@ export function TasksPage() {
 
       {openSheet?.kind === "detail" && detailTask !== undefined ? (
         <TaskDetailSheet
-          detail={new TaskDisplay(detailTask).toDetailView(model.today)}
+          detail={new TaskDisplay(detailTask).toDetailView(page.today)}
           cycleLabel={cycleLabel}
           onChangeStage={(stage) => actions.moveToStage(detailTask.id, stage)}
           onPullToCycle={() => actions.pullToCycle(detailTask.id)}
@@ -163,12 +162,12 @@ export function TasksPage() {
       ) : null}
 
       {/* Por último de propósito: a folha de concluir abre por cima da de detalhes. */}
-      {model.completion.pending === null ? null : (
+      {page.completion.pending === null ? null : (
         <CompleteTaskSheet
-          pending={model.completion.pending}
-          today={model.today}
-          onChoose={model.completion.choose}
-          onCancel={model.completion.cancel}
+          pending={page.completion.pending}
+          today={page.today}
+          onChoose={page.completion.choose}
+          onCancel={page.completion.cancel}
         />
       )}
     </div>

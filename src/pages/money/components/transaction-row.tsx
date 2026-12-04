@@ -1,5 +1,5 @@
-import type { TransactionRowView } from "../../../shared/finance/domain/ledger";
-import { Icon } from "../../../shared/icon";
+import { Icon } from "../../_shared/components/icon";
+import type { TransactionRowView } from "../../_shared/views/transaction-row";
 
 type TransactionRowProps = { row: TransactionRowView; onOpen: (transactionId: string) => void };
 
@@ -23,7 +23,7 @@ export function TransactionRow({ row, onOpen }: TransactionRowProps) {
           {row.isFromTask ? (
             <span className="chip ml-1.5" data-tone="steel">
               <Icon name="link" size={12} />
-              de uma pendência
+              de uma tarefa
             </span>
           ) : null}
         </span>

@@ -1,5 +1,5 @@
-import { Icon } from "../../../shared/icon";
-import type { HistoryScreenState } from "../model";
+import { Icon } from "../../_shared/components/icon";
+import type { HistoryScreenState } from "../hooks/use-history-page";
 
 type TimelineViewProps = {
   timeline: Extract<HistoryScreenState, { status: "ready" }>["timeline"];
@@ -17,14 +17,14 @@ export function TimelineView({ timeline, onShowMore }: TimelineViewProps) {
   return (
     <>
       <p className="small muted">
-        Pendências concluídas e lançamentos na mesma linha do tempo, para ver o que aconteceu e o
-        que custou.
+        Tarefas concluídas e lançamentos na mesma linha do tempo, para ver o que aconteceu e o que
+        custou.
       </p>
       {timeline.groups.length === 0 ? (
         <div className="card">
           <div className="empty">
             <strong>Nada aconteceu ainda</strong>
-            Lançamentos e pendências concluídas aparecem aqui.
+            Lançamentos e tarefas concluídas aparecem aqui.
           </div>
         </div>
       ) : (
@@ -44,7 +44,7 @@ export function TimelineView({ timeline, onShowMore }: TimelineViewProps) {
                       {row.isFromTask ? (
                         <span className="chip" data-tone="steel">
                           <Icon name="link" size={12} />
-                          pendência concluída
+                          tarefa concluída
                         </span>
                       ) : null}
                     </div>

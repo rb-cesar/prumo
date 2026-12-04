@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Depois de confirmar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #0B1320; color: #EDF2F8; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4">
+  <div style="display: flex; align-items: center; gap: 4px; flex: none; margin-bottom: 10px; padding: 24px 16px 8px 8px; background: #131E30; border-bottom: 1px solid #243652">
+    <a href="Main.dc.html" aria-label="Voltar" style="width: 44px; height: 44px; color: #EDF2F8; display: grid; place-items: center; flex: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 22px; line-height: 44px">Chat</h1>
+  </div>
+  <div style="flex-grow: 1; padding: 6px 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="align-self: flex-end; max-width: 80%; padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: #1C2B43">paguei 45 no mercado</div>
+    <div style="background: #12362B; color: #6BE3B5; border-radius: 16px; padding: 14px; display: flex; gap: 12px; align-items: flex-start">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="m6 12.5 4 4 8-9"/></svg>
+      <div><strong>1 gasto gravado.</strong><div style="font-size: 13px">Mercado · R$ 45,00 · hoje</div></div>
+    </div>
+    <div style="font-size: 13px; color: #B4C1D3">Errou? O gasto se exclui na tela Finanças, como os outros.</div>
+  </div>
+  <div style="display: flex; gap: 8px; padding: 12px 16px 24px; border-top: 1px solid #243652; background: #131E30">
+    <input aria-label="Mensagem" placeholder="Escreva o que aconteceu" style="flex-grow: 1; min-width: 0; min-height: 46px; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid #243652; background: #0B1320; color: #EDF2F8; font: inherit">
+    <button type="button" aria-label="Enviar" style="width: 48px; height: 46px; border-radius: 14px; border: 0; background: #FFC21A; color: #0D1B2E; display: grid; place-items: center; flex: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

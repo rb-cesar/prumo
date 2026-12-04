@@ -1,0 +1,89 @@
+{
+  "arranjo": "regras",
+  "modelo": null,
+  "conjunto": "ajuste",
+  "frases": 10,
+  "vereditos": {
+    "certa": 5,
+    "incompleta": 3,
+    "errada": 2
+  },
+  "problemas": {
+    "envelope em branco": 2,
+    "cartão faltando": 2,
+    "valor em branco": 1
+  },
+  "certasPorGrupo": {
+    "ajuste": "5/10"
+  },
+  "segundosPorFraseNoPc": null,
+  "maiorPedidoEmTokens": null,
+  "falhas": [
+    {
+      "grupo": "ajuste",
+      "frase": "paguei 130 de gás de cozinha",
+      "verdict": "incompleta",
+      "problems": ["envelope em branco"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "paguei 130 de gás de cozinha",
+          "description": "Gás de cozinha",
+          "amountInCents": 13000,
+          "envelopeName": null
+        }
+      ]
+    },
+    {
+      "grupo": "ajuste",
+      "frase": "fui ao teatro",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    },
+    {
+      "grupo": "ajuste",
+      "frase": "comprei vitamina por 48 e um suco por 9",
+      "verdict": "incompleta",
+      "problems": ["envelope em branco"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "comprei vitamina por 48",
+          "description": "Vitamina",
+          "amountInCents": 4800,
+          "envelopeName": null
+        },
+        {
+          "action": "createExpense",
+          "sourceText": "um suco por 9",
+          "description": "Suco",
+          "amountInCents": 900,
+          "envelopeName": null
+        }
+      ]
+    },
+    {
+      "grupo": "ajuste",
+      "frase": "gastei vinte reais no estacionamento",
+      "verdict": "incompleta",
+      "problems": ["valor em branco"],
+      "cartoes": [
+        {
+          "action": "createExpense",
+          "sourceText": "gastei vinte reais no estacionamento",
+          "description": "Vinte reais no estacionamento",
+          "amountInCents": null,
+          "envelopeName": "Transporte"
+        }
+      ]
+    },
+    {
+      "grupo": "ajuste",
+      "frase": "mandei 40 pro Marcos",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "cartoes": []
+    }
+  ]
+}

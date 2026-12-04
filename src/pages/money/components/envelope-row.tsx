@@ -1,4 +1,4 @@
-import type { EnvelopeRowView } from "../../../shared/finance/domain/ledger";
+import type { EnvelopeRowView } from "../views/ledger-display";
 
 type EnvelopeRowProps = {
   row: EnvelopeRowView;

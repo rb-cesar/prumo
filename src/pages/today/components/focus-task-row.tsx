@@ -1,12 +1,12 @@
-import { Icon } from "../../../shared/icon";
-import type { FocusRowView } from "../domain";
+import { Icon } from "../../_shared/components/icon";
+import type { FocusRowView } from "../views/today-agenda";
 
 type FocusTaskRowProps = {
   row: FocusRowView;
   onComplete: (taskId: string) => void;
 };
 
-/** Uma pendência de "Para hoje": o círculo conclui; o resto só mostra. */
+/** Uma tarefa de "Para hoje": o círculo conclui; o resto só mostra. */
 export function FocusTaskRow({ row, onComplete }: FocusTaskRowProps) {
   return (
     <div className="task-row">

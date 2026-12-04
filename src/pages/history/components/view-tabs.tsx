@@ -1,4 +1,4 @@
-import type { HistoryView } from "../model";
+import type { HistoryView } from "../hooks/use-history-page";
 
 const VIEWS: Array<{ value: HistoryView; label: string }> = [
   { value: "months", label: "Meses" },

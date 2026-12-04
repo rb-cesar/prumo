@@ -1,4 +1,4 @@
-import type { InsightView } from "../domain";
+import type { InsightView } from "../views/insight";
 
 /** Uma frase tirada dos números, com uma tira colorida ao lado. */
 export function InsightCard({ insight }: { insight: InsightView }) {

@@ -1,0 +1,209 @@
+{
+  "conjunto": "gastos",
+  "rotulo": "chat-1",
+  "frases": 65,
+  "formatoTravado": false,
+  "vereditos": {
+    "certa": 57,
+    "incompleta": 1,
+    "errada": 7
+  },
+  "problemas": {
+    "cartão faltando": 4,
+    "envelope em branco": 1,
+    "envelope errado": 3
+  },
+  "certasPorGrupo": {
+    "simples": "13/16",
+    "fala solta": "10/10",
+    "vários": "7/9",
+    "falta informação": "5/7",
+    "números difíceis": "8/9",
+    "não é gasto": "12/12",
+    "misturado": "2/2"
+  },
+  "falhas": [
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "renovou o app de música, 21,90",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "renovou o app de música, 21,90",
+          "action": "createTask",
+          "description": "Renovar o app de música",
+          "amount": 21.9,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "marmita 22",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "marmita 22",
+          "action": "createTask",
+          "description": "Marmitar",
+          "amount": 22,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "simples",
+      "hoje": "2026-11-27",
+      "frase": "paguei 80 na pelada de quinta",
+      "verdict": "incompleta",
+      "problems": ["envelope em branco"],
+      "resposta": [
+        {
+          "sourceText": "paguei 80 na pelada de quinta",
+          "action": "createExpense",
+          "description": "Pelada",
+          "amount": 80,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-11-27",
+      "frase": "cinema deu 48 e a pipoca mais 26",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "cinema deu 48",
+          "action": "createExpense",
+          "description": "Cinema",
+          "amount": 48,
+          "envelopeName": "Lazer",
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        },
+        {
+          "sourceText": "a pipoca mais 26",
+          "action": "createExpense",
+          "description": "Quitanda",
+          "amount": 26,
+          "envelopeName": "Mercado",
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2026-11-27",
+      "frase": "paguei o dentista 250 e depois gastei 19 num açaí",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "paguei o dentista 250",
+          "action": "createExpense",
+          "description": "Dentista",
+          "amount": 250,
+          "envelopeName": "Saúde",
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        },
+        {
+          "sourceText": "gastei 19 num açaí",
+          "action": "createExpense",
+          "description": "Açougue",
+          "amount": 19,
+          "envelopeName": "Mercado",
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "hoje": "2026-11-27",
+      "frase": "fui na farmácia agora",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "fui na farmácia agora",
+          "action": "createTask",
+          "description": "Ir na farmácia",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": null,
+          "direction": null,
+          "done": true
+        }
+      ]
+    },
+    {
+      "grupo": "falta informação",
+      "hoje": "2026-11-27",
+      "frase": "gastei um dinheiro no shopping",
+      "verdict": "errada",
+      "problems": ["envelope errado"],
+      "resposta": [
+        {
+          "sourceText": "gastei um dinheiro no shopping",
+          "action": "createExpense",
+          "description": "Supermercado",
+          "amount": null,
+          "envelopeName": "Mercado",
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        }
+      ]
+    },
+    {
+      "grupo": "números difíceis",
+      "hoje": "2026-11-27",
+      "frase": "a conta deu 180 mas minha parte foi 45",
+      "verdict": "errada",
+      "problems": ["cartão faltando"],
+      "resposta": [
+        {
+          "sourceText": "a conta deu 180 mas minha parte foi 45",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        }
+      ]
+    }
+  ]
+}

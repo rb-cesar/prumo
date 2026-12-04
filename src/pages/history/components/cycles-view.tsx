@@ -1,5 +1,5 @@
-import type { CycleRowView } from "../domain";
-import type { HistoryScreenState } from "../model";
+import type { HistoryScreenState } from "../hooks/use-history-page";
+import type { CycleRowView } from "../views/cycle-history";
 import { InsightCard } from "./insight-card";
 
 type CyclesViewProps = { cycles: Extract<HistoryScreenState, { status: "ready" }>["cycles"] };
@@ -18,7 +18,7 @@ function CycleRow({ row }: { row: CycleRowView }) {
       <div className="cycle-bars">
         <div>
           <div className="cycle-bar-label">
-            <span>Pendências</span>
+            <span>Tarefas</span>
             <strong className="numeric">{row.doneText}</strong>
           </div>
           <span className="bar block" data-tone={row.isAllDone ? "pos" : undefined}>

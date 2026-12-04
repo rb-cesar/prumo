@@ -1,0 +1,476 @@
+{
+  "conjunto": "prova",
+  "rotulo": "chat-1-volta1",
+  "frases": 151,
+  "formatoTravado": false,
+  "vereditos": {
+    "certa": 131,
+    "incompleta": 0,
+    "errada": 20
+  },
+  "problemas": {
+    "ação errada (createExpense → unsupported)": 1,
+    "dias": 15,
+    "hora": 1,
+    "item a mais": 2,
+    "ação errada (createTask → createExpense)": 1
+  },
+  "certasPorGrupo": {
+    "gasto": "10/11",
+    "tarefa com dia": "28/36",
+    "tarefa com hora": "14/16",
+    "tarefa sem prazo": "15/15",
+    "pagar e receber": "11/15",
+    "já feita": "18/18",
+    "não cria": "18/18",
+    "vários": "12/13",
+    "fala solta": "5/9"
+  },
+  "acertosPorCampo": {
+    "createExpense.ação": "21/22",
+    "createExpense.valor": "21/21",
+    "createExpense.envelope": "21/21",
+    "createTask.ação": "120/122",
+    "createTask.dias": "105/120",
+    "createTask.hora": "119/120",
+    "createTask.valor": "120/120",
+    "createTask.sentido": "120/120",
+    "createTask.feita": "120/120",
+    "unsupported.ação": "19/19"
+  },
+  "falhas": [
+    {
+      "grupo": "gasto",
+      "hoje": "2026-12-02",
+      "frase": "dei 15 de gorjeta",
+      "verdict": "errada",
+      "problems": ["ação errada (createExpense → unsupported)"],
+      "resposta": [
+        {
+          "sourceText": "dei 15 de gorjeta",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-02",
+      "frase": "consulta com a Ana segunda",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "consulta com a Ana segunda",
+          "action": "createTask",
+          "description": "Consulta com a Ana",
+          "amount": null,
+          "envelopeName": null,
+          "days": 6,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-31",
+      "frase": "pagar o IPTU dia 10",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "pagar o IPTU dia 10",
+          "action": "createTask",
+          "description": "Pagar o IPTU",
+          "amount": null,
+          "envelopeName": null,
+          "days": 19,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2026-12-31",
+      "frase": "médico segunda",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "médico segunda",
+          "action": "createTask",
+          "description": "Médico",
+          "amount": null,
+          "envelopeName": null,
+          "days": 5,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-02-27",
+      "frase": "reunião dia 10",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "reunião dia 10",
+          "action": "createTask",
+          "description": "Reunião",
+          "amount": null,
+          "envelopeName": null,
+          "days": 13,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-10-08",
+      "frase": "churrasco domingo",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "churrasco domingo",
+          "action": "createTask",
+          "description": "Churrasco",
+          "amount": null,
+          "envelopeName": null,
+          "days": 3,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2027-10-08",
+      "frase": "prova segunda",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "prova segunda",
+          "action": "createTask",
+          "description": "Provar",
+          "amount": null,
+          "envelopeName": null,
+          "days": 4,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2028-12-29",
+      "frase": "primeira reunião do ano segunda",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "primeira reunião do ano segunda",
+          "action": "createTask",
+          "description": "Reunião",
+          "amount": null,
+          "envelopeName": null,
+          "days": 4,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com dia",
+      "hoje": "2028-12-29",
+      "frase": "renovar o seguro dia 10",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "renovar o seguro dia 10",
+          "action": "createTask",
+          "description": "Renovar o seguro",
+          "amount": null,
+          "envelopeName": null,
+          "days": 11,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2027-02-27",
+      "frase": "segunda às 8h30 reunião de equipe",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "segunda às 8h30 reunião de equipe",
+          "action": "createTask",
+          "description": "Reunião de equipe",
+          "amount": null,
+          "envelopeName": null,
+          "days": 3,
+          "time": "08:30",
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "tarefa com hora",
+      "hoje": "2028-12-29",
+      "frase": "amanhã 5 e meia da tarde barbeiro",
+      "verdict": "errada",
+      "problems": ["hora"],
+      "resposta": [
+        {
+          "sourceText": "amanhã 5 e meia da tarde barbeiro",
+          "action": "createTask",
+          "description": "Barbear",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": "17:00",
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2026-12-02",
+      "frase": "devo 80 pro Lucas, pagar sábado",
+      "verdict": "errada",
+      "problems": ["item a mais"],
+      "resposta": [
+        {
+          "sourceText": "devo 80 pro Lucas",
+          "action": "createTask",
+          "description": "Pagar o Lucas",
+          "amount": 80,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        },
+        {
+          "sourceText": "pagar sábado",
+          "action": "createTask",
+          "description": "Pagar",
+          "amount": null,
+          "envelopeName": null,
+          "days": 3,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2026-12-31",
+      "frase": "pagar 230 de condomínio dia 5",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "pagar 230 de condomínio dia 5",
+          "action": "createTask",
+          "description": "Pagar o condomínio",
+          "amount": 230,
+          "envelopeName": null,
+          "days": 2,
+          "time": null,
+          "direction": "expense",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2027-02-27",
+      "frase": "receber o salário de 4500 dia 5",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "receber o salário de 4500 dia 5",
+          "action": "createTask",
+          "description": "Receber o salário",
+          "amount": 4500,
+          "envelopeName": null,
+          "days": 17,
+          "time": null,
+          "direction": "income",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "pagar e receber",
+      "hoje": "2028-12-29",
+      "frase": "receber a restituição de 950 dia 10",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "receber a restituição de 950 dia 10",
+          "action": "createTask",
+          "description": "Receber a restituição",
+          "amount": 950,
+          "envelopeName": null,
+          "days": 11,
+          "time": null,
+          "direction": "income",
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "vários",
+      "hoje": "2027-06-15",
+      "frase": "pago 200 de internet dia 20 e 90 de luz dia 25",
+      "verdict": "errada",
+      "problems": ["ação errada (createTask → createExpense)"],
+      "resposta": [
+        {
+          "sourceText": "pago 200 de internet dia 20",
+          "action": "createExpense",
+          "description": "Internet",
+          "amount": 200,
+          "envelopeName": "Moradia",
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        },
+        {
+          "sourceText": "90 de luz dia 25",
+          "action": "createExpense",
+          "description": "Luz",
+          "amount": 90,
+          "envelopeName": "Moradia",
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "amnh tenho dentista as 10",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "amnh tenho dentista as 10",
+          "action": "createTask",
+          "description": "Dentista",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": "10:00",
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "reuniao seg 9h",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "reuniao seg 9h",
+          "action": "createTask",
+          "description": "Reunião",
+          "amount": null,
+          "envelopeName": null,
+          "days": 0,
+          "time": "09:00",
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "to devendo mil e duzentos pro cartão, pagar dia 10",
+      "verdict": "errada",
+      "problems": ["item a mais"],
+      "resposta": [
+        {
+          "sourceText": "to devendo mil e duzentos pro cartão",
+          "action": "unsupported",
+          "description": "",
+          "amount": null,
+          "envelopeName": null,
+          "days": null,
+          "time": null,
+          "direction": null,
+          "done": null
+        },
+        {
+          "sourceText": "pagar dia 10",
+          "action": "createTask",
+          "description": "Pagar",
+          "amount": null,
+          "envelopeName": null,
+          "days": 8,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    },
+    {
+      "grupo": "fala solta",
+      "hoje": "2026-12-02",
+      "frase": "dps de amanha fazer exame de sangue",
+      "verdict": "errada",
+      "problems": ["dias"],
+      "resposta": [
+        {
+          "sourceText": "dps de amanha fazer exame de sangue",
+          "action": "createTask",
+          "description": "Fazer exame de sangue",
+          "amount": null,
+          "envelopeName": null,
+          "days": 1,
+          "time": null,
+          "direction": null,
+          "done": false
+        }
+      ]
+    }
+  ]
+}

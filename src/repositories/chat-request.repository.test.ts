@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { TestDatabase } from "../infra/database/test-database";
+import { FixedClock } from "../infra/fixed-clock";
+import type { ChatRequest, ChatReview } from "../schemas/chat-request.schema";
+import {
+  type ChatRequestRepository,
+  InMemoryChatRequestRepository,
+  SqliteChatRequestRepository,
+} from "./chat-request.repository";
+
+const clock = new FixedClock("2026-11-30");
+
+const sent: ChatRequest = {
+  id: "request-1",
+  phrase: "paguei 45 no mercado",
+  sentOn: "2026-11-30",
+  engine: "trained-model",
+  envelopeNames: ["Mercado", "Lazer"],
+  reply: {
+    items: [
+      {
+        action: "createExpense",
+        sourceText: "paguei 45 no mercado",
+        description: "Mercado",
+        amountInCents: 4500,
+        envelopeName: "Mercado",
+      },
+    ],
+  },
+  failure: null,
+  review: null,
+};
+
+const failed: ChatRequest = {
+  ...sent,
+  id: "request-2",
+  engine: "rules",
+  reply: null,
+  failure: "Failed to load model",
+};
+
+const review: ChatReview = {
+  outcome: "confirmed",
+  cards: [{ description: "Feira", amountInCents: null, envelopeName: null, wasMarked: false }],
+};
+
+const adapters: Array<[string, () => Promise<ChatRequestRepository>]> = [
+  [
+    "SQLite em memória",
+    async () => new SqliteChatRequestRepository(await TestDatabase.create(), clock),
+  ],
+  ["em memória", async () => new InMemoryChatRequestRepository()],
+];
+
+describe.each(adapters)("ChatRequestRepository (%s)", (_name, createAdapter) => {
+  it("começa sem pedidos", async () => {
+    const repository = await createAdapter();
+
+    expect(await repository.list()).toEqual([]);
+  });
+
+  it("devolve os pedidos como foram gravados, na ordem, com ou sem resposta", async () => {
+    const repository = await createAdapter();
+
+    await repository.save(sent);
+    await repository.save(failed);
+
+    expect(await repository.list()).toEqual([sent, failed]);
+  });
+
+  it("anota como os cartões ficaram só no pedido indicado", async () => {
+    const repository = await createAdapter();
+    await repository.save(sent);
+    await repository.save(failed);
+
+    await repository.saveReview(sent.id, review);
+
+    expect(await repository.list()).toEqual([{ ...sent, review }, failed]);
+  });
+});

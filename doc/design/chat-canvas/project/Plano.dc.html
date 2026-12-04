@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>O plano</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #0B1320; color: #EDF2F8; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.4">
+  <div style="display: flex; align-items: center; gap: 4px; flex: none; margin-bottom: 10px; padding: 24px 16px 8px 8px; background: #131E30; border-bottom: 1px solid #243652">
+    <a href="Main.dc.html" aria-label="Voltar" style="width: 44px; height: 44px; color: #EDF2F8; display: grid; place-items: center; flex: none"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+    <h1 style="margin: 0; font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 22px; line-height: 44px">Chat</h1>
+  </div>
+  <div style="flex-grow: 1; overflow: hidden; padding: 6px 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="align-self: flex-end; max-width: 80%; padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: #1C2B43">paguei 45 no mercado</div>
+    <div style="font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #8FA2BA">CONFIRA ANTES DE GRAVAR</div>
+    <div style="background: #131E30; border: 1px solid {{ cardBorder }}; border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; gap: 12px; align-items: flex-start">
+        <button type="button" onClick="{{ toggle }}" aria-label="{{ toggleLabel }}" style="width: 44px; height: 44px; margin: -8px -4px 0 -8px; border: 0; background: transparent; padding: 0; display: grid; place-items: center; flex: none">
+          <span style="width: 24px; height: 24px; border-radius: 8px; border: 2px solid {{ boxBorder }}; background: {{ boxFill }}; color: #0D1B2E; display: grid; place-items: center"><sc-if value="{{ checked }}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 12.5 4 4 8-9"/></svg></sc-if></span>
+        </button>
+        <div style="flex-grow: 1">
+          <div style="font-size: 12px; font-weight: 600; color: #8FA2BA">GASTO</div>
+          <div style="font-weight: 600">Mercado</div>
+          <div style="font-size: 13px; color: #B4C1D3">hoje, 26 nov</div>
+        </div>
+        <strong style="font-family: 'Bricolage Grotesque', system-ui, sans-serif; font-size: 20px; font-variant-numeric: tabular-nums">R$ 45,00</strong>
+      </div>
+      <div>
+        <div style="font-size: 12px; font-weight: 600; color: #B4C1D3; margin-bottom: 8px">Envelope</div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <sc-for list="{{ envelopes }}" as="envelope" hint-placeholder-count="4">
+            <button type="button" onClick="{{ envelope.pick }}" style="min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid {{ envelope.border }}; background: {{ envelope.fill }}; color: {{ envelope.ink }}; font: inherit; font-size: 13px; font-weight: {{ envelope.weight }}">{{ envelope.label }}</button>
+          </sc-for>
+        </div>
+      </div>
+      <div style="font-size: 13px; color: #B4C1D3">{{ envelopeNote }}</div>
+    </div>
+    <div style="font-size: 13px; color: #8FA2BA">Para corrigir, escreva: "na verdade foi 54".</div>
+  </div>
+  <div style="padding: 0 16px 12px; display: flex; gap: 8px">
+    <a href="ChatVazio.dc.html" style="min-height: 48px; padding: 0 18px; border-radius: 14px; background: #1C2B43; color: #EDF2F8; display: flex; align-items: center; font-weight: 600; text-decoration: none">Cancelar</a>
+    <a href="Gravado.dc.html" style="flex-grow: 1; min-height: 48px; border-radius: 14px; background: {{ confirmFill }}; color: {{ confirmInk }}; display: flex; align-items: center; justify-content: center; font-weight: 600; text-decoration: none">{{ confirmText }}</a>
+  </div>
+  <div style="display: flex; gap: 8px; padding: 12px 16px 24px; border-top: 1px solid #243652; background: #131E30">
+    <input aria-label="Mensagem" placeholder="Corrija ou acrescente algo" style="flex-grow: 1; min-width: 0; min-height: 46px; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid #243652; background: #0B1320; color: #EDF2F8; font: inherit">
+    <button type="button" aria-label="Enviar" style="width: 48px; height: 46px; border-radius: 14px; border: 0; background: #1C2B43; color: #EDF2F8; display: grid; place-items: center; flex: none"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+state = { checked: true, chosen: 'Mercado' };
+renderVals() {
+const checked = this.state.checked;
+const chosen = this.state.chosen;
+const envelopes = ['Mercado', 'Restaurantes', 'Lazer', 'Outro…'].map((name) => {
+const selected = name === chosen;
+return {
+label: name === 'Mercado' ? 'Mercado · sugestão' : name,
+pick: () => this.setState({ chosen: name === 'Outro…' ? chosen : name }),
+border: selected ? '#6FA8DC' : '#243652',
+fill: selected ? '#1A2F47' : 'transparent',
+ink: selected ? '#A9CCEE' : '#B4C1D3',
+weight: selected ? 600 : 500
+};
+});
+return {
+checked,
+envelopes,
+toggle: () => this.setState({ checked: !checked }),
+toggleLabel: checked ? 'Desmarcar o gasto' : 'Marcar o gasto',
+cardBorder: checked ? '#6FA8DC' : '#243652',
+boxBorder: checked ? '#6FA8DC' : '#8FA2BA',
+boxFill: checked ? '#6FA8DC' : 'transparent',
+envelopeNote: chosen === 'Mercado' ? 'Depois de gravar: Mercado R$ 681 de R$ 1.100.' : 'Você trocou a sugestão para ' + chosen + '.',
+confirmText: checked ? 'Confirmar 1 de 1' : 'Nada marcado',
+confirmFill: checked ? '#FFC21A' : '#1C2B43',
+confirmInk: checked ? '#0D1B2E' : '#8FA2BA'
+};
+}
+}
+</script>
+</body>
+</html>
