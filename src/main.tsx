@@ -6,7 +6,6 @@ import { Capacitor } from "@capacitor/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createAppActions } from "./actions/app-actions";
 import { App } from "./app/app";
 import { ServicesProvider } from "./controllers/_controller.context";
 import { generateId } from "./helpers/ids";
@@ -21,15 +20,20 @@ import { openDeviceDatabase } from "./infra/database/device-database";
 import { MigrationRunner } from "./infra/database/migration-runner";
 import { SystemClock } from "./infra/system-clock";
 import { createSqliteChatRequestsRepository } from "./repositories/chat-requests";
-import { createSqliteCyclesRepository } from "./repositories/cycles";
+import { SqliteCycleClosingRepository } from "./repositories/cycle-closing.repository";
+import { SqliteCycleReviewRepository } from "./repositories/cycle-review.repository";
 import { SqliteEnvelopeRepository } from "./repositories/envelope.repository";
 import { SqliteGoalRepository } from "./repositories/goal.repository";
 import { SqliteOpeningBalanceRepository } from "./repositories/opening-balance.repository";
-import { createSqliteTasksRepository } from "./repositories/tasks";
+import { SqliteTaskRepository } from "./repositories/task.repository";
 import { SqliteTransactionRepository } from "./repositories/transaction.repository";
+import { CycleReviewService } from "./services/cycle-review.service";
+import { CycleSettlementService } from "./services/cycle-settlement.service";
 import { EnvelopeService } from "./services/envelope.service";
 import { GoalService } from "./services/goal.service";
 import { OpeningBalanceService } from "./services/opening-balance.service";
+import { TaskService } from "./services/task.service";
+import { TaskStageChangeService } from "./services/task-stage-change.service";
 import { TransactionService } from "./services/transaction.service";
 
 /**
@@ -63,11 +67,20 @@ async function start(rootElement: HTMLElement): Promise<void> {
       envelopeRepository,
       systemClock,
     );
-    const tasks = createSqliteTasksRepository(database, systemClock);
+    const taskRepository = new SqliteTaskRepository(database, systemClock);
+    const taskService = new TaskService(taskRepository, systemClock);
     const services = {
-      actions: createAppActions({ transactionService, tasks, clock: systemClock }),
       chatRequests: createSqliteChatRequestsRepository(database, systemClock),
-      cycles: createSqliteCyclesRepository(database, systemClock),
+      cycleReviewService: new CycleReviewService(
+        new SqliteCycleReviewRepository(database, systemClock),
+        systemClock,
+      ),
+      cycleSettlementService: new CycleSettlementService(
+        taskRepository,
+        new SqliteCycleClosingRepository(database, systemClock),
+        taskService,
+        systemClock,
+      ),
       envelopeService: new EnvelopeService(envelopeRepository),
       goalService: new GoalService(
         new SqliteGoalRepository(database, systemClock),
@@ -78,7 +91,12 @@ async function start(rootElement: HTMLElement): Promise<void> {
         new SqliteOpeningBalanceRepository(database, systemClock),
       ),
       planDrafter: createChatPlanDrafter(),
-      tasks,
+      taskService,
+      taskStageChangeService: new TaskStageChangeService(
+        taskRepository,
+        transactionService,
+        systemClock,
+      ),
       transactionService,
       clock: systemClock,
       generateId,

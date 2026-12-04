@@ -1,7 +1,7 @@
 import { type HistoryEvent, HistoryEvents } from "../../../domain/history/history-events";
-import type { Task } from "../../../domain/tasks/task";
 import { describeDay } from "../../../helpers/day-labels";
 import type { Envelope } from "../../../schemas/envelope.schema";
+import type { Task } from "../../../schemas/task.schema";
 import type { Transaction, TransactionKind } from "../../../schemas/transaction.schema";
 import { TransactionRow } from "../../_shared/views/transaction-row";
 

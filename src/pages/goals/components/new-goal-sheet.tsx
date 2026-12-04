@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BottomSheet } from "../../../shared/components/bottom-sheet";
+import { BottomSheet } from "../../_shared/components/bottom-sheet";
 import type { NewGoalForm, SaveResult } from "../hooks/use-goals-page";
 
 type NewGoalSheetProps = {

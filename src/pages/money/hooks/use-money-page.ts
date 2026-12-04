@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { AppActions } from "../../../actions/app-actions";
+import { useTaskListController } from "../../../controllers/task.controller";
+import { useTaskStageChangeController } from "../../../controllers/task-stage-change.controller";
 import {
   type FinanceServices,
   useCreateExpenseController,
@@ -14,9 +14,9 @@ import type { IdGenerator } from "../../../helpers/ids";
 import { monthOf } from "../../../helpers/iso-date";
 import { Money } from "../../../helpers/money";
 import type { Clock } from "../../../infra/clock";
-import { type TasksRepository, tasksKeys } from "../../../repositories/tasks";
 import type { TransactionRefusal } from "../../../schemas/transaction.schema";
-import { useCompleteTask } from "../../../shared/hooks/use-complete-task";
+import type { TaskService } from "../../../services/task.service";
+import type { TaskStageChangeService } from "../../../services/task-stage-change.service";
 import type { TransactionRowView } from "../../_shared/views/transaction-row";
 import {
   type EnvelopeRowView,
@@ -27,8 +27,8 @@ import {
 import { type PayableRowView, Payables } from "../views/payables";
 
 export type MoneyPageDeps = FinanceServices & {
-  actions: AppActions;
-  tasks: TasksRepository;
+  taskStageChangeService: TaskStageChangeService;
+  taskService: TaskService;
   clock: Clock;
   generateId: IdGenerator;
 };
@@ -65,8 +65,8 @@ export type SaveResult =
   | { ok: false; reason: TransactionRefusal | "amount-not-a-number" };
 
 export function useMoneyPage({
-  actions: appActions,
-  tasks: tasksRepository,
+  taskService,
+  taskStageChangeService,
   transactionService,
   envelopeService,
   openingBalanceService,
@@ -74,16 +74,17 @@ export function useMoneyPage({
   generateId,
 }: MoneyPageDeps) {
   const financeServices = { transactionService, envelopeService, openingBalanceService };
-  const completeTask = useCompleteTask({ ...financeServices, actions: appActions, generateId });
+  const stageChange = useTaskStageChangeController({
+    ...financeServices,
+    taskStageChangeService,
+    generateId,
+  });
   const [envelopeFilterId, setEnvelopeFilterId] = useState<string | null>(null);
   const today = clock.today();
   const month = monthOf(today);
 
   const financeQuery = useFinanceSnapshotController(financeServices);
-  const tasksQuery = useQuery({
-    queryKey: tasksKeys.withMoney,
-    queryFn: () => tasksRepository.list(),
-  });
+  const tasksQuery = useTaskListController(taskService);
 
   const createExpense = useCreateExpenseController(transactionService);
   const createIncome = useCreateIncomeController(transactionService);
@@ -130,9 +131,9 @@ export function useMoneyPage({
     findTransactionRow,
     /** A pergunta "lançar no financeiro?" quando se conclui uma tarefa com valor. */
     completion: {
-      pending: completeTask.pending,
-      choose: completeTask.confirm,
-      cancel: completeTask.cancel,
+      pending: stageChange.pending,
+      choose: stageChange.confirm,
+      cancel: stageChange.cancel,
     },
     controls: {
       /** Tocar no envelope filtra a lista; tocar de novo limpa o filtro (BR-F09). */
@@ -158,7 +159,7 @@ export function useMoneyPage({
       /** BR-F10: tocar no círculo de uma tarefa a pagar ou a receber pergunta se lança. */
       completePayable(taskId: string): void {
         const task = tasksQuery.data?.find((candidate) => candidate.id === taskId);
-        if (task !== undefined) void completeTask.changeStage(task, "done");
+        if (task !== undefined) void stageChange.changeStage(task, "done");
       },
       /** BR-F05: o saldo inicial pode ser zero, nunca negativo. */
       async saveOpeningBalance(amountText: string): Promise<SaveResult> {

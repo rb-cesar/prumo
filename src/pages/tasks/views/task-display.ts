@@ -1,7 +1,9 @@
-import type { MoneyDirection, Task, TaskStage } from "../../../domain/tasks/task";
 import { Money } from "../../../helpers/money";
-import { TaskChips } from "../../../shared/views/task-chips";
-import { TaskDue } from "../../../shared/views/task-due";
+import type { MoneyDirection, Task, TaskStage } from "../../../schemas/task.schema";
+import { AgendaService } from "../../../services/agenda.service";
+import { CycleService } from "../../../services/cycle.service";
+import { TaskChips } from "../../_shared/views/task-chips";
+import { TaskDue } from "../../_shared/views/task-due";
 
 export type ChipView = { text: string; tone: "neg" | "near" | "pos" | "steel" | null };
 
@@ -24,6 +26,9 @@ export type TaskDetailView = {
   /** Pares de termo e valor, só do que a tarefa tem. */
   rows: Array<[term: string, value: string]>;
 };
+
+const agendaService = new AgendaService();
+const cycleService = new CycleService();
 
 const PRIORITY_NAMES: Record<string, string> = { high: "Alta", medium: "Média", low: "Baixa" };
 
@@ -55,22 +60,28 @@ export class TaskDisplay {
     const dueText =
       task.dueDate === null
         ? "Sem prazo"
-        : `${new TaskDue(task).toText(today)}${task.isOverdue(today) ? " (atrasada)" : ""}`;
+        : `${new TaskDue(task).toText(today)}${agendaService.isOverdue(task, today) ? " (atrasada)" : ""}`;
     const rows: TaskDetailView["rows"] = [
       ["Prazo", dueText],
       ["Prioridade", PRIORITY_NAMES[task.priority] ?? task.priority],
-      ["Onde está", task.cycle === null ? "Backlog" : `Ciclo ${task.cycle.label}`],
+      [
+        "Onde está",
+        task.cycleStart === null
+          ? "Backlog"
+          : `Ciclo ${cycleService.startingOn(task.cycleStart).label}`,
+      ],
     ];
     if (task.money !== null) {
       const directionText = task.money.direction === "income" ? "a receber" : "a pagar";
       rows.push(["Valor", `${Money.ofCents(task.money.amountInCents).format()} ${directionText}`]);
     }
+    const isInBacklog = task.cycleStart === null;
     return {
       title: task.title,
       stage: task.stage,
-      canBeDoing: !task.isInBacklog,
-      isInBacklog: task.isInBacklog,
-      canMoveToBacklog: !task.isInBacklog && task.stage !== "done",
+      canBeDoing: !isInBacklog,
+      isInBacklog,
+      canMoveToBacklog: !isInBacklog && task.stage !== "done",
       rows,
     };
   }

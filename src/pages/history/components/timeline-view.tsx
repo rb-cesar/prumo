@@ -1,4 +1,4 @@
-import { Icon } from "../../../shared/components/icon";
+import { Icon } from "../../_shared/components/icon";
 import type { HistoryScreenState } from "../hooks/use-history-page";
 
 type TimelineViewProps = {

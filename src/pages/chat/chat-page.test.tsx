@@ -2,7 +2,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
-import { createAppActions } from "../../actions/app-actions";
 import { ServicesProvider } from "../../controllers/_controller.context";
 import { FakePlanDrafter } from "../../infra/chat-engines/fake-plan-drafter";
 import type { PlanDrafter } from "../../infra/chat-engines/plan-drafter";
@@ -12,19 +11,24 @@ import {
   type ChatRequestsRepository,
   createFakeChatRequestsRepository,
 } from "../../repositories/chat-requests";
-import { createFakeCyclesRepository } from "../../repositories/cycles";
+import { InMemoryCycleClosingRepository } from "../../repositories/cycle-closing.repository";
+import { InMemoryCycleReviewRepository } from "../../repositories/cycle-review.repository";
 import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
 import { InMemoryGoalRepository } from "../../repositories/goal.repository";
 import { InMemoryOpeningBalanceRepository } from "../../repositories/opening-balance.repository";
-import { createFakeTasksRepository, type TasksRepository } from "../../repositories/tasks";
+import { InMemoryTaskRepository, type TaskRepository } from "../../repositories/task.repository";
 import {
   InMemoryTransactionRepository,
   type TransactionRepository,
 } from "../../repositories/transaction.repository";
 import { envelopeSchema } from "../../schemas/envelope.schema";
+import { CycleReviewService } from "../../services/cycle-review.service";
+import { CycleSettlementService } from "../../services/cycle-settlement.service";
 import { EnvelopeService } from "../../services/envelope.service";
 import { GoalService } from "../../services/goal.service";
 import { OpeningBalanceService } from "../../services/opening-balance.service";
+import { TaskService } from "../../services/task.service";
+import { TaskStageChangeService } from "../../services/task-stage-change.service";
 import { TransactionService } from "../../services/transaction.service";
 import { ChatPage } from "./chat-page";
 
@@ -40,7 +44,7 @@ function renderChat(
   options: {
     planDrafter?: PlanDrafter;
     transactions?: TransactionRepository;
-    tasks?: TasksRepository;
+    tasks?: TaskRepository;
     chatRequests?: ChatRequestsRepository;
     openedFrom?: string;
   } = {},
@@ -56,11 +60,20 @@ function renderChat(
     openingBalanceService: new OpeningBalanceService(openingBalance),
   };
   let nextId = 0;
+  const taskRepository = options.tasks ?? new InMemoryTaskRepository();
+  const taskService = new TaskService(taskRepository, clock);
   const fakes = {
     chatRequests: options.chatRequests ?? createFakeChatRequestsRepository(),
-    cycles: createFakeCyclesRepository(),
     planDrafter: options.planDrafter ?? new RulesPlanDrafter(),
-    tasks: options.tasks ?? createFakeTasksRepository(),
+    cycleReviewService: new CycleReviewService(new InMemoryCycleReviewRepository(), clock),
+    cycleSettlementService: new CycleSettlementService(
+      taskRepository,
+      new InMemoryCycleClosingRepository(),
+      taskService,
+      clock,
+    ),
+    taskService,
+    taskStageChangeService: new TaskStageChangeService(taskRepository, transactionService, clock),
     ...finance,
     clock,
     generateId: () => {
@@ -69,7 +82,7 @@ function renderChat(
     },
   };
   const goalService = new GoalService(new InMemoryGoalRepository(), transactionService, clock);
-  const services = { ...fakes, actions: createAppActions(fakes), goalService };
+  const services = { ...fakes, goalService };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const history = options.openedFrom === undefined ? ["/chat"] : [options.openedFrom, "/chat"];
   render(
@@ -97,12 +110,11 @@ async function send(phrase: string) {
 
 const storedExpenses = (transactions: TransactionRepository) => transactions.list();
 
-const storedTasks = async (tasks: TasksRepository) =>
-  (await tasks.list()).map((task) => task.toRecord());
+const storedTasks = (tasks: TaskRepository) => tasks.list();
 
 describe("ChatPage: tarefas", () => {
   it("monta o cartão sem gravar, e grava a tarefa só depois de confirmar", async () => {
-    const tasks = createFakeTasksRepository();
+    const tasks = new InMemoryTaskRepository();
     renderChat({ tasks });
 
     await send("preciso ligar para a dentista amanhã");
@@ -128,7 +140,7 @@ describe("ChatPage: tarefas", () => {
   });
 
   it("a hora dita vale para hoje, e vai junto da tarefa", async () => {
-    const tasks = createFakeTasksRepository();
+    const tasks = new InMemoryTaskRepository();
     renderChat({ tasks });
 
     await send("preciso ligar para minha mãe às 20h30");
@@ -140,7 +152,7 @@ describe("ChatPage: tarefas", () => {
   });
 
   it("sem prazo, vai para o backlog e o cartão avisa, sem desmarcar", async () => {
-    const tasks = createFakeTasksRepository();
+    const tasks = new InMemoryTaskRepository();
     renderChat({ tasks });
 
     await send("preciso ligar pro banco");
@@ -159,7 +171,7 @@ describe("ChatPage: tarefas", () => {
   });
 
   it("trocar para o ciclo tira a nota e grava a tarefa no ciclo", async () => {
-    const tasks = createFakeTasksRepository();
+    const tasks = new InMemoryTaskRepository();
     renderChat({ tasks });
     await send("preciso ligar pro banco");
     await screen.findByText(/Vai para o backlog/);
@@ -182,7 +194,7 @@ describe("ChatPage: tarefas", () => {
   });
 
   it("grava o gasto e a tarefa da mesma frase juntos", async () => {
-    const tasks = createFakeTasksRepository();
+    const tasks = new InMemoryTaskRepository();
     const transactions = renderChat({ tasks });
 
     await send("paguei 45 no mercado e preciso ligar pro banco");
@@ -206,7 +218,7 @@ describe("ChatPage: tarefas", () => {
   });
 
   it("desmarcar a tarefa grava só o gasto", async () => {
-    const tasks = createFakeTasksRepository();
+    const tasks = new InMemoryTaskRepository();
     const transactions = renderChat({ tasks });
     await send("paguei 45 no mercado e preciso ligar pro banco");
 
@@ -239,12 +251,11 @@ describe("ChatPage: tarefas", () => {
   });
 
   it("se a gravação falhar, avisa e mantém o cartão", async () => {
-    const tasks: TasksRepository = {
-      ...createFakeTasksRepository(),
+    const tasks: TaskRepository = Object.assign(new InMemoryTaskRepository(), {
       save: async () => {
         throw new Error("banco indisponível");
       },
-    };
+    });
     renderChat({ tasks });
     await send("preciso ligar pro banco");
 
@@ -255,7 +266,7 @@ describe("ChatPage: tarefas", () => {
   });
 
   it("uma tarefa vinda do modelo, com dias e hora em números, vira o prazo certo", async () => {
-    const tasks = createFakeTasksRepository();
+    const tasks = new InMemoryTaskRepository();
     const item = {
       action: "createTask",
       sourceText: "levar o carro na oficina",
@@ -274,7 +285,7 @@ describe("ChatPage: tarefas", () => {
   });
 
   it("uma tarefa que a pessoa já fez vem como 'Já feita' e é gravada concluída", async () => {
-    const tasks = createFakeTasksRepository();
+    const tasks = new InMemoryTaskRepository();
     const item = {
       action: "createTask",
       sourceText: "joguei LOL ontem",

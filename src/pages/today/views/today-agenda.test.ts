@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { Cycle } from "../../../domain/tasks/cycle";
-import { Task } from "../../../domain/tasks/task";
+import { type NewTaskInput, newTaskSchema, type Task } from "../../../schemas/task.schema";
+import { CycleService } from "../../../services/cycle.service";
 import { TodayAgenda } from "./today-agenda";
 
 const today = "2026-11-13";
-const currentCycle = Cycle.containing(today);
+const currentCycle = new CycleService().containing(today);
 
-function taskDueOn(
-  id: string,
-  dueDate: string | null,
-  extra: Partial<Parameters<typeof Task.create>[0]> = {},
-) {
-  return Task.create({ id, title: `Tarefa ${id}`, dueDate, cycle: currentCycle, ...extra });
+function taskDueOn(id: string, dueDate: string | null, extra: Partial<NewTaskInput> = {}) {
+  return newTaskSchema.parse({
+    id,
+    title: `Tarefa ${id}`,
+    dueDate,
+    cycleStart: currentCycle.start,
+    ...extra,
+  });
 }
 
 function agendaOf(...tasks: Task[]) {

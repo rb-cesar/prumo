@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { type NewTaskInput, Task } from "../../../domain/tasks/task";
+import { type NewTaskInput, newTaskSchema, type Task } from "../../../schemas/task.schema";
 import { TaskDisplay } from "./task-display";
 
 const today = "2026-11-13";
 
 function makeTask(overrides: Partial<NewTaskInput> = {}): Task {
-  return Task.create({ id: "task-1", title: "Pagar conta de luz", ...overrides });
+  return newTaskSchema.parse({ id: "task-1", title: "Pagar conta de luz", ...overrides });
 }
 
 describe("TaskDisplay.toRowView", () => {
@@ -44,7 +44,12 @@ describe("TaskDisplay.toRowView", () => {
   });
 
   it("esconde prazo e prioridade quando a tarefa está feita", () => {
-    const done = makeTask({ dueDate: "2026-11-11", priority: "high" }).toggleDone(today);
+    const done = makeTask({
+      dueDate: "2026-11-11",
+      priority: "high",
+      stage: "done",
+      doneDate: today,
+    });
 
     const view = new TaskDisplay(done).toRowView(today);
 
@@ -54,7 +59,9 @@ describe("TaskDisplay.toRowView", () => {
   it("troca o rótulo do valor quando a tarefa está feita", () => {
     const received = makeTask({
       money: { amountInCents: 60000, direction: "income", envelopeId: null },
-    }).toggleDone(today);
+      stage: "done",
+      doneDate: today,
+    });
 
     expect(new TaskDisplay(received).toRowView(today).money?.label).toBe("recebido");
   });

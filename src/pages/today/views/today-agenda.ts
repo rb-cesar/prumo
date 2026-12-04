@@ -1,8 +1,10 @@
-import { Agenda } from "../../../domain/tasks/agenda";
-import type { MoneyDirection, Task, TaskStage } from "../../../domain/tasks/task";
 import { Money } from "../../../helpers/money";
-import { TaskChips, type TaskChipView } from "../../../shared/views/task-chips";
-import { TaskDue } from "../../../shared/views/task-due";
+import type { MoneyDirection, Task, TaskStage } from "../../../schemas/task.schema";
+import { type Agenda, AgendaService } from "../../../services/agenda.service";
+import { TaskChips, type TaskChipView } from "../../_shared/views/task-chips";
+import { TaskDue } from "../../_shared/views/task-due";
+
+const agendaService = new AgendaService();
 
 export type ChipView = TaskChipView;
 
@@ -31,7 +33,7 @@ export class TodayAgenda {
   private readonly today: string;
 
   constructor(tasks: readonly Task[], today: string) {
-    this.agenda = new Agenda(tasks, today);
+    this.agenda = agendaService.of(tasks, today);
     this.today = today;
   }
 

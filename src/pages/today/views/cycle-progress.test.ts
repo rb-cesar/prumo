@@ -1,21 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { Cycle } from "../../../domain/tasks/cycle";
-import { Task } from "../../../domain/tasks/task";
+import { newTaskSchema, type Task } from "../../../schemas/task.schema";
+import { type Cycle, CycleService } from "../../../services/cycle.service";
 import { CycleProgress } from "./cycle-progress";
 
 const today = "2026-11-13";
-const currentCycle = Cycle.containing(today);
+const currentCycle = new CycleService().containing(today);
 
 function taskIn(id: string, cycle: Cycle | null) {
-  return Task.create({ id, title: id, cycle });
+  return newTaskSchema.parse({ id, title: id, cycleStart: cycle?.start ?? null });
 }
 
 describe("CycleProgress", () => {
   it("conta as concluídas do ciclo de hoje, ignorando backlog e outros ciclos", () => {
-    const done = taskIn("done", currentCycle).moveToStage("done", today);
+    const done: Task = { ...taskIn("done", currentCycle), stage: "done", doneDate: today };
     const open = taskIn("open", currentCycle);
     const inBacklog = taskIn("backlog", null);
-    const lastWeek = taskIn("old", Cycle.containing("2026-11-06"));
+    const lastWeek = taskIn("old", new CycleService().containing("2026-11-06"));
 
     const view = new CycleProgress([done, open, inBacklog, lastWeek], today).toView();
 

@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import type { ExpenseCardChange } from "../../../domain/chat/expense-plan";
-import { Icon } from "../../../shared/components/icon";
+import { Icon } from "../../_shared/components/icon";
 import type { ExpenseCardView } from "../views/expense-cards";
 
 type ExpenseCardProps = {

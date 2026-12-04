@@ -1,23 +1,27 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { createAppActions } from "../../actions/app-actions";
 import { ServicesProvider } from "../../controllers/_controller.context";
-import { Cycle } from "../../domain/tasks/cycle";
-import { Task } from "../../domain/tasks/task";
 import { FakePlanDrafter } from "../../infra/chat-engines/fake-plan-drafter";
 import { FixedClock } from "../../infra/fixed-clock";
 import { createFakeChatRequestsRepository } from "../../repositories/chat-requests";
-import { createFakeCyclesRepository } from "../../repositories/cycles";
+import { InMemoryCycleClosingRepository } from "../../repositories/cycle-closing.repository";
+import { InMemoryCycleReviewRepository } from "../../repositories/cycle-review.repository";
 import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
 import { InMemoryGoalRepository } from "../../repositories/goal.repository";
 import { InMemoryOpeningBalanceRepository } from "../../repositories/opening-balance.repository";
-import { createFakeTasksRepository } from "../../repositories/tasks";
+import { InMemoryTaskRepository } from "../../repositories/task.repository";
 import { InMemoryTransactionRepository } from "../../repositories/transaction.repository";
 import { envelopeSchema } from "../../schemas/envelope.schema";
+import { newTaskSchema, type Task } from "../../schemas/task.schema";
+import { CycleService } from "../../services/cycle.service";
+import { CycleReviewService } from "../../services/cycle-review.service";
+import { CycleSettlementService } from "../../services/cycle-settlement.service";
 import { EnvelopeService } from "../../services/envelope.service";
 import { GoalService } from "../../services/goal.service";
 import { OpeningBalanceService } from "../../services/opening-balance.service";
+import { TaskService } from "../../services/task.service";
+import { TaskStageChangeService } from "../../services/task-stage-change.service";
 import { TransactionService } from "../../services/transaction.service";
 import { TasksPage } from "./tasks-page";
 
@@ -33,7 +37,7 @@ const groceries = envelopeSchema.parse({
 });
 
 function renderPage(seed: Task[] = []) {
-  const tasks = createFakeTasksRepository(seed);
+  const tasks = new InMemoryTaskRepository(seed);
   const clock = new FixedClock(today);
   const envelopeRepository = new InMemoryEnvelopeRepository([groceries]);
   const transactions = new InMemoryTransactionRepository();
@@ -44,17 +48,25 @@ function renderPage(seed: Task[] = []) {
     envelopeService: new EnvelopeService(envelopeRepository),
     openingBalanceService: new OpeningBalanceService(openingBalance),
   };
+  const taskService = new TaskService(tasks, clock);
   const fakes = {
-    cycles: createFakeCyclesRepository(),
     chatRequests: createFakeChatRequestsRepository(),
     planDrafter: new FakePlanDrafter(),
-    tasks,
+    cycleReviewService: new CycleReviewService(new InMemoryCycleReviewRepository(), clock),
+    cycleSettlementService: new CycleSettlementService(
+      tasks,
+      new InMemoryCycleClosingRepository(),
+      taskService,
+      clock,
+    ),
+    taskService,
+    taskStageChangeService: new TaskStageChangeService(tasks, transactionService, clock),
     ...finance,
     clock,
     generateId: () => "new-id",
   };
   const goalService = new GoalService(new InMemoryGoalRepository(), transactionService, clock);
-  const services = { ...fakes, actions: createAppActions(fakes), goalService };
+  const services = { ...fakes, goalService };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={queryClient}>
@@ -67,10 +79,10 @@ function renderPage(seed: Task[] = []) {
 }
 
 function paidTask(envelopeId: string | null) {
-  return Task.create({
+  return newTaskSchema.parse({
     id: "feira",
     title: "Fazer a feira",
-    cycle: Cycle.containing(today),
+    cycleStart: new CycleService().containing(today).start,
     money: { amountInCents: 18420, direction: "expense", envelopeId },
   });
 }
@@ -78,7 +90,11 @@ function paidTask(envelopeId: string | null) {
 describe("TasksPage", () => {
   it("mostra as tarefas do ciclo e o intervalo do ciclo", async () => {
     renderPage([
-      Task.create({ id: "a", title: "Pagar conta de luz", cycle: Cycle.containing(today) }),
+      newTaskSchema.parse({
+        id: "a",
+        title: "Pagar conta de luz",
+        cycleStart: new CycleService().containing(today).start,
+      }),
     ]);
 
     expect(await screen.findByText("Pagar conta de luz")).not.toBeNull();
@@ -93,7 +109,11 @@ describe("TasksPage", () => {
 
   it("conclui uma tarefa ao tocar no círculo", async () => {
     renderPage([
-      Task.create({ id: "a", title: "Pagar conta de luz", cycle: Cycle.containing(today) }),
+      newTaskSchema.parse({
+        id: "a",
+        title: "Pagar conta de luz",
+        cycleStart: new CycleService().containing(today).start,
+      }),
     ]);
 
     fireEvent.click(await screen.findByRole("button", { name: "Concluir: Pagar conta de luz" }));
@@ -249,7 +269,7 @@ describe("TasksPage", () => {
   });
 
   it("puxa uma tarefa do backlog para o ciclo", async () => {
-    renderPage([Task.create({ id: "a", title: "Renovar o passaporte" })]);
+    renderPage([newTaskSchema.parse({ id: "a", title: "Renovar o passaporte" })]);
     fireEvent.click(await screen.findByRole("tab", { name: /Backlog/ }));
 
     fireEvent.click(await screen.findByRole("button", { name: "Puxar" }));
@@ -261,7 +281,11 @@ describe("TasksPage", () => {
 
   it("muda a etapa pela folha de detalhes", async () => {
     renderPage([
-      Task.create({ id: "a", title: "Revisar o orçamento", cycle: Cycle.containing(today) }),
+      newTaskSchema.parse({
+        id: "a",
+        title: "Revisar o orçamento",
+        cycleStart: new CycleService().containing(today).start,
+      }),
     ]);
     fireEvent.click(await screen.findByText("Revisar o orçamento"));
 

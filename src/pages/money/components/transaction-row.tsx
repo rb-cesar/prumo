@@ -1,4 +1,4 @@
-import { Icon } from "../../../shared/components/icon";
+import { Icon } from "../../_shared/components/icon";
 import type { TransactionRowView } from "../../_shared/views/transaction-row";
 
 type TransactionRowProps = { row: TransactionRowView; onOpen: (transactionId: string) => void };

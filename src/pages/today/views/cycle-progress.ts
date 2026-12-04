@@ -1,7 +1,10 @@
-import { Cycle } from "../../../domain/tasks/cycle";
-import { CycleTally } from "../../../domain/tasks/cycle-tally";
-import type { Task } from "../../../domain/tasks/task";
 import { daysBetween } from "../../../helpers/iso-date";
+import type { Task } from "../../../schemas/task.schema";
+import { type Cycle, CycleService } from "../../../services/cycle.service";
+import { type CycleTally, CycleTallyService } from "../../../services/cycle-tally.service";
+
+const cycleService = new CycleService();
+const cycleTallyService = new CycleTallyService();
 
 export type CycleProgressView = {
   /** "22 a 28 nov" */
@@ -23,9 +26,9 @@ export class CycleProgress {
   private readonly tally: CycleTally;
 
   constructor(tasks: readonly Task[], today: string) {
-    this.cycle = Cycle.containing(today);
+    this.cycle = cycleService.containing(today);
     this.today = today;
-    this.tally = new CycleTally(tasks, this.cycle);
+    this.tally = cycleTallyService.of(tasks, this.cycle);
   }
 
   toView(): CycleProgressView {

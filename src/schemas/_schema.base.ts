@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ValidationError } from "../helpers/application-error";
-import { isValidIsoDate } from "../helpers/iso-date";
+import { isValidIsoDate, parseIsoDate } from "../helpers/iso-date";
 
 /*
  * Os formatos que vários schemas usam. `reason` é o motivo que a recusa leva até a tela.
@@ -13,6 +13,24 @@ export const requiredTextSchema = (reason: string) =>
 /** Um dia `AAAA-MM-DD` que existe no calendário. */
 export const isoDateSchema = (reason: string) =>
   z.string({ error: reason }).refine(isValidIsoDate, reason);
+
+/** O domingo que começa um ciclo, `AAAA-MM-DD`. */
+export const cycleStartSchema = z
+  .string({ error: "invalid-date" })
+  .superRefine((value, context) => {
+    if (!isValidIsoDate(value)) {
+      context.addIssue({ code: "custom", message: "invalid-date" });
+    } else if (parseIsoDate(value).getUTCDay() !== 0) {
+      context.addIssue({ code: "custom", message: "cycle-must-start-on-sunday" });
+    }
+  });
+
+/** De 00:00 a 23:59, com dois dígitos em cada parte. */
+const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/** Um horário do dia, `HH:MM` em 24 horas. */
+export const timeOfDaySchema = (reason: string) =>
+  z.string({ error: reason }).regex(TIME_OF_DAY, reason);
 
 /** Dinheiro em centavos inteiros, maior que zero. */
 export const positiveCentsSchema = (reason: string) =>

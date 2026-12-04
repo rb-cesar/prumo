@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Task } from "../../../domain/tasks/task";
 import { envelopeSchema } from "../../../schemas/envelope.schema";
+import { newTaskSchema } from "../../../schemas/task.schema";
 import { newTransactionSchema } from "../../../schemas/transaction.schema";
 import { Timeline } from "./timeline";
 
@@ -33,7 +33,7 @@ const oldSaving = newTransactionSchema.parse({
 });
 
 function doneTask(id: string, title: string, doneOn: string) {
-  return Task.create({ id, title }).moveToStage("done", doneOn);
+  return newTaskSchema.parse({ id, title, stage: "done", doneDate: doneOn });
 }
 
 describe("Timeline (BR-H05)", () => {
@@ -107,7 +107,7 @@ describe("Timeline (BR-H05)", () => {
     const timeline = new Timeline(
       [],
       envelopes,
-      [Task.create({ id: "open", title: "Aberta" })],
+      [newTaskSchema.parse({ id: "open", title: "Aberta" })],
       today,
     );
 
