@@ -1,22 +1,19 @@
-import type { Envelope } from "../../schemas/envelope.schema";
-import type { Task } from "../../schemas/task.schema";
-import type { Transaction } from "../../schemas/transaction.schema";
-import { type Cycle, CycleService } from "../../services/cycle.service";
-import { CycleTallyService } from "../../services/cycle-tally.service";
-import { WeeklyPlanService } from "../../services/weekly-plan.service";
-
-const cycleService = new CycleService();
-const cycleTallyService = new CycleTallyService();
+import type { CycleClosing } from "../schemas/cycle-closing.schema";
+import type { Envelope } from "../schemas/envelope.schema";
+import type { Task } from "../schemas/task.schema";
+import type { Transaction } from "../schemas/transaction.schema";
+import { ServiceBase } from "./_service.base";
+import { type Cycle, CycleService } from "./cycle.service";
+import { CycleTallyService } from "./cycle-tally.service";
+import { WeeklyPlanService } from "./weekly-plan.service";
 
 /** BR-H04: sem pelo menos 3 ciclos fechados, não há o que concluir deles. */
 const MIN_CLOSED_CYCLES_FOR_SUMMARY = 3;
 
-/** O fechamento anotado de um ciclo (BR-H08); `plannedCount` nulo = desconhecido. */
-export type CycleClosingInput = { cycleStart: string; plannedCount: number | null };
-
 export type CycleResultsInput = {
   tasks: readonly Task[];
-  closings: readonly CycleClosingInput[];
+  /** O fechamento anotado de cada ciclo (BR-H08). */
+  closings: readonly CycleClosing[];
   transactions: readonly Transaction[];
   envelopes: readonly Envelope[];
   today: string;
@@ -45,41 +42,49 @@ function averageOf(numbers: readonly number[]): number {
   return numbers.reduce((total, value) => total + value, 0) / numbers.length;
 }
 
-/** Os ciclos derivados das tarefas, do fechamento anotado e dos lançamentos (BR-H03, BR-H04 e BR-H06). Imutável. */
-export class CycleResults {
-  private readonly input: CycleResultsInput;
-  private readonly weeklyPlanService = new WeeklyPlanService();
-  private readonly currentCycle: Cycle;
+/** Os ciclos derivados das tarefas, do fechamento anotado e dos lançamentos (BR-H03, BR-H04 e BR-H06). */
+export class CycleResultsService extends ServiceBase {
+  private readonly cycleService: CycleService;
+  private readonly cycleTallyService: CycleTallyService;
+  private readonly weeklyPlanService: WeeklyPlanService;
 
-  constructor(input: CycleResultsInput) {
-    this.input = input;
-    this.currentCycle = cycleService.containing(input.today);
+  constructor(
+    cycleService = new CycleService(),
+    cycleTallyService = new CycleTallyService(),
+    weeklyPlanService = new WeeklyPlanService(),
+  ) {
+    super();
+    this.cycleService = cycleService;
+    this.cycleTallyService = cycleTallyService;
+    this.weeklyPlanService = weeklyPlanService;
   }
 
   /** O ciclo de hoje primeiro, depois os fechados do mais novo para o mais antigo. */
-  all(): CycleResult[] {
-    const closed = this.input.closings
+  of(input: CycleResultsInput): CycleResult[] {
+    const currentCycle = this.cycleService.containing(input.today);
+    const closed = input.closings
       .filter(
         (closing) =>
           closing.plannedCount !== null &&
           closing.plannedCount > 0 &&
-          closing.cycleStart < this.currentCycle.start,
+          closing.cycleStart < currentCycle.start,
       )
       .sort((first, second) => second.cycleStart.localeCompare(first.cycleStart))
       .map((closing) =>
         this.resultOf(
-          cycleService.startingOn(closing.cycleStart),
+          input,
+          this.cycleService.startingOn(closing.cycleStart),
           false,
           closing.plannedCount ?? 0,
         ),
       );
-    const currentPlanned = cycleTallyService.of(this.input.tasks, this.currentCycle).plannedCount;
-    return [this.resultOf(this.currentCycle, true, currentPlanned), ...closed];
+    const currentPlanned = this.cycleTallyService.of(input.tasks, currentCycle).plannedCount;
+    return [this.resultOf(input, currentCycle, true, currentPlanned), ...closed];
   }
 
   /** BR-H04: só com 3 ciclos fechados. */
-  closedSummary(): ClosedCyclesSummary | null {
-    const closed = this.all().filter((result) => !result.isCurrent);
+  closedSummary(results: readonly CycleResult[]): ClosedCyclesSummary | null {
+    const closed = results.filter((result) => !result.isCurrent);
     if (closed.length < MIN_CLOSED_CYCLES_FOR_SUMMARY) return null;
 
     const totalPlanned = closed.reduce((total, result) => total + result.plannedCount, 0);
@@ -105,14 +110,19 @@ export class CycleResults {
     return differenceInCents > 0 ? { allDoneCount: completed.length, differenceInCents } : null;
   }
 
-  private resultOf(cycle: Cycle, isCurrent: boolean, plannedCount: number): CycleResult {
-    const plan = this.weeklyPlanService.of(this.input.envelopes, cycle.start);
+  private resultOf(
+    input: CycleResultsInput,
+    cycle: Cycle,
+    isCurrent: boolean,
+    plannedCount: number,
+  ): CycleResult {
+    const plan = this.weeklyPlanService.of(input.envelopes, cycle.start);
     return {
       cycle,
       isCurrent,
       plannedCount,
-      doneCount: cycleTallyService.of(this.input.tasks, cycle).doneCount,
-      spentInCents: this.weeklyPlanService.spentIn(plan, this.input.transactions, cycle),
+      doneCount: this.cycleTallyService.of(input.tasks, cycle).doneCount,
+      spentInCents: this.weeklyPlanService.spentIn(plan, input.transactions, cycle),
     };
   }
 }

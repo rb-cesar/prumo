@@ -1,18 +1,18 @@
-import type { Task } from "../../schemas/task.schema";
-import type { Transaction } from "../../schemas/transaction.schema";
+import type { Task } from "../schemas/task.schema";
+import type { Transaction } from "../schemas/transaction.schema";
+import { ServiceBase } from "./_service.base";
 
 export type HistoryEvent =
   | { source: "transaction"; date: string; transaction: Transaction }
   | { source: "task"; date: string; task: Task };
 
-/**
- * Lançamentos e tarefas concluídas na mesma linha do tempo, do mais novo para o mais antigo
- * (BR-H05). A tarefa que gerou um lançamento aparece só pelo lançamento. Imutável.
- */
-export class HistoryEvents {
-  private readonly eventsNewestFirst: HistoryEvent[];
-
-  constructor(transactions: readonly Transaction[], tasks: readonly Task[]) {
+/** A linha do tempo do que aconteceu. */
+export class HistoryEventsService extends ServiceBase {
+  /**
+   * Lançamentos e tarefas concluídas na mesma lista, do mais novo para o mais antigo (BR-H05). A
+   * tarefa que gerou um lançamento aparece só pelo lançamento.
+   */
+  of(transactions: readonly Transaction[], tasks: readonly Task[]): HistoryEvent[] {
     const moneyEvents = transactions.map(
       (transaction): HistoryEvent => ({
         source: "transaction",
@@ -30,16 +30,8 @@ export class HistoryEvents {
       return countsByItself && doneDate !== null ? [{ source: "task", date: doneDate, task }] : [];
     });
 
-    this.eventsNewestFirst = [...moneyEvents, ...taskEvents].sort((first, second) =>
+    return [...moneyEvents, ...taskEvents].sort((first, second) =>
       second.date.localeCompare(first.date),
     );
-  }
-
-  get count(): number {
-    return this.eventsNewestFirst.length;
-  }
-
-  newest(limit: number): HistoryEvent[] {
-    return this.eventsNewestFirst.slice(0, limit);
   }
 }

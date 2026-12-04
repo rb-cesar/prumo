@@ -1,8 +1,8 @@
-import { type HistoryEvent, HistoryEvents } from "../../../domain/history/history-events";
 import { describeDay } from "../../../helpers/day-labels";
 import type { Envelope } from "../../../schemas/envelope.schema";
 import type { Task } from "../../../schemas/task.schema";
 import type { Transaction, TransactionKind } from "../../../schemas/transaction.schema";
+import { type HistoryEvent, HistoryEventsService } from "../../../services/history-events.service";
 import { TransactionRow } from "../../_shared/views/transaction-row";
 
 export type TimelineRowView = {
@@ -19,9 +19,11 @@ export type TimelineRowView = {
 
 export type TimelineDayGroup = { dayText: string; rows: TimelineRowView[] };
 
+const historyEventsService = new HistoryEventsService();
+
 /** A cronologia como a tela de histórico a mostra. Imutável. */
 export class Timeline {
-  private readonly events: HistoryEvents;
+  private readonly events: HistoryEvent[];
   private readonly envelopes: readonly Envelope[];
   private readonly today: string;
 
@@ -31,19 +33,19 @@ export class Timeline {
     tasks: readonly Task[],
     today: string,
   ) {
-    this.events = new HistoryEvents(transactions, tasks);
+    this.events = historyEventsService.of(transactions, tasks);
     this.envelopes = envelopes;
     this.today = today;
   }
 
   get count(): number {
-    return this.events.count;
+    return this.events.length;
   }
 
   /** Os `limit` eventos mais recentes, agrupados por dia. */
   toDayGroups(limit: number): TimelineDayGroup[] {
     const groups: Array<TimelineDayGroup & { date: string }> = [];
-    for (const event of this.events.newest(limit)) {
+    for (const event of this.events.slice(0, limit)) {
       const row = this.rowViewOf(event);
       const lastGroup = groups.at(-1);
       if (lastGroup?.date === event.date) lastGroup.rows.push(row);

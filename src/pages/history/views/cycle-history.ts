@@ -1,16 +1,17 @@
-import {
-  type CycleResult,
-  CycleResults,
-  type CycleResultsInput,
-} from "../../../domain/history/cycle-results";
 import { describeDay } from "../../../helpers/day-labels";
 import { Money } from "../../../helpers/money";
 import type { CycleReview } from "../../../schemas/cycle-review.schema";
 import { CycleService } from "../../../services/cycle.service";
+import {
+  type CycleResult,
+  type CycleResultsInput,
+  CycleResultsService,
+} from "../../../services/cycle-results.service";
 import { WeeklyPlanService, type WeeklySpendingTone } from "../../../services/weekly-plan.service";
 import type { InsightView } from "./insight";
 
 const cycleService = new CycleService();
+const cycleResultsService = new CycleResultsService();
 
 export type CycleRowView = {
   /** O domingo que começa o ciclo. */
@@ -43,21 +44,21 @@ export type CycleHistoryInput = CycleResultsInput & { reviews: readonly CycleRev
 /** A visão "Ciclos" da tela de histórico: linhas, frases e revisões. Imutável. */
 export class CycleHistory {
   private readonly input: CycleHistoryInput;
-  private readonly results: CycleResults;
+  private readonly results: CycleResult[];
   private readonly weeklyPlanService = new WeeklyPlanService();
 
   constructor(input: CycleHistoryInput) {
     this.input = input;
-    this.results = new CycleResults(input);
+    this.results = cycleResultsService.of(input);
   }
 
   /** O ciclo de hoje primeiro, depois os fechados do mais novo para o mais antigo. */
   toRowViews(): CycleRowView[] {
-    return this.results.all().map((result) => this.rowViewOf(result));
+    return this.results.map((result) => this.rowViewOf(result));
   }
 
   insights(): InsightView[] {
-    const summary = this.results.closedSummary();
+    const summary = cycleResultsService.closedSummary(this.results);
     if (summary === null) return [];
 
     const insights: InsightView[] = [
