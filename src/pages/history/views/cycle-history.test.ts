@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { Envelope } from "../../../domain/finance/envelope";
-import { Transaction } from "../../../domain/finance/transaction";
 import { Cycle } from "../../../domain/tasks/cycle";
 import { CycleReview } from "../../../domain/tasks/cycle-review";
 import { Task } from "../../../domain/tasks/task";
+import { envelopeSchema } from "../../../schemas/envelope.schema";
+import { newTransactionSchema } from "../../../schemas/transaction.schema";
 import { CycleHistory, type CycleHistoryInput } from "./cycle-history";
 
 const today = "2026-11-25";
@@ -11,9 +11,9 @@ const currentCycle = Cycle.containing(today);
 
 // Plano semanal: (1.100 + 400) ÷ 30 × 7 = R$ 350.
 const envelopes = [
-  Envelope.fromRecord({ id: "housing", name: "Moradia", budgetInCents: 220000, isFixed: true }),
-  Envelope.fromRecord({ id: "groceries", name: "Mercado", budgetInCents: 110000, isFixed: false }),
-  Envelope.fromRecord({ id: "leisure", name: "Lazer", budgetInCents: 40000, isFixed: false }),
+  envelopeSchema.parse({ id: "housing", name: "Moradia", budgetInCents: 220000, isFixed: true }),
+  envelopeSchema.parse({ id: "groceries", name: "Mercado", budgetInCents: 110000, isFixed: false }),
+  envelopeSchema.parse({ id: "leisure", name: "Lazer", budgetInCents: 40000, isFixed: false }),
 ];
 
 let nextId = 0;
@@ -24,7 +24,7 @@ function tasksOf(cycle: Cycle, doneCount: number, plannedCount: number): Task[] 
   });
 }
 function spendInCycle(cycle: Cycle, reais: number, envelopeId = "groceries") {
-  return Transaction.create({
+  return newTransactionSchema.parse({
     id: `tx-${nextId++}`,
     kind: "expense",
     amountInCents: reais * 100,
@@ -112,7 +112,7 @@ describe("CycleHistory: lista de ciclos (BR-H03)", () => {
 
   it("o gasto de um ciclo conta os gastos dos dias dele, de domingo a sábado", () => {
     const edges = [
-      Transaction.create({
+      newTransactionSchema.parse({
         id: "before",
         kind: "expense",
         amountInCents: 10000,
@@ -120,7 +120,7 @@ describe("CycleHistory: lista de ciclos (BR-H03)", () => {
         description: "Sábado antes",
         envelopeId: "groceries",
       }),
-      Transaction.create({
+      newTransactionSchema.parse({
         id: "saturday",
         kind: "expense",
         amountInCents: 2000,
@@ -128,7 +128,7 @@ describe("CycleHistory: lista de ciclos (BR-H03)", () => {
         description: "Sábado do ciclo",
         envelopeId: "groceries",
       }),
-      Transaction.create({
+      newTransactionSchema.parse({
         id: "after",
         kind: "expense",
         amountInCents: 40000,

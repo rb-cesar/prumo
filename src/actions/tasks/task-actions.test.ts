@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { Task } from "../../domain/tasks/task";
 import { FixedClock } from "../../infra/fixed-clock";
+import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
 import { createFakeTasksRepository, type TasksRepository } from "../../repositories/tasks";
-import { createFakeTransactionsRepository } from "../../repositories/transactions";
+import { InMemoryTransactionRepository } from "../../repositories/transaction.repository";
+import { TransactionService } from "../../services/transaction.service";
 import { type CreateTask, TaskActions, taskActionNames } from "./task-actions";
 
 /** Uma sexta-feira; o ciclo dela começa no domingo, dia 8. */
@@ -19,11 +21,16 @@ const payElectricity: CreateTask["parameters"] = {
 
 /** A action de verdade, com as tarefas em memória e o dia fixo. */
 function setUp(tasks: TasksRepository = createFakeTasksRepository()) {
-  const transactions = createFakeTransactionsRepository();
-  const actions = new TaskActions({ tasks, transactions, clock: new FixedClock(today) });
+  const transactions = new InMemoryTransactionRepository();
+  const clock = new FixedClock(today);
+  const transactionService = new TransactionService(
+    transactions,
+    new InMemoryEnvelopeRepository(),
+    clock,
+  );
+  const actions = new TaskActions({ tasks, transactionService, clock });
   const savedRecords = async () => (await tasks.list()).map((task) => task.toRecord());
-  const savedTransactions = async () =>
-    (await transactions.listTransactions()).map((transaction) => transaction.toRecord());
+  const savedTransactions = () => transactions.list();
   return { actions, savedRecords, savedTransactions };
 }
 

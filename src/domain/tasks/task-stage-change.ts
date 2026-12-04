@@ -1,4 +1,4 @@
-import type { Transaction } from "../finance/transaction";
+import type { Transaction } from "../../schemas/transaction.schema";
 import type { Task, TaskStage } from "./task";
 import { TaskCompletion } from "./task-completion";
 

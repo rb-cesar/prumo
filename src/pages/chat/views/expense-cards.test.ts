@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { PlanContext } from "../../../domain/chat/card-alerts";
 import { type DraftedExpense, ExpensePlan } from "../../../domain/chat/expense-plan";
-import { Envelope } from "../../../domain/finance/envelope";
-import { Transaction } from "../../../domain/finance/transaction";
+import { envelopeSchema } from "../../../schemas/envelope.schema";
+import { newTransactionSchema } from "../../../schemas/transaction.schema";
 import { ExpenseCards } from "./expense-cards";
 
 const today = "2026-11-13";
 
-const groceries = Envelope.fromRecord({
+const groceries = envelopeSchema.parse({
   id: "groceries",
   name: "Mercado",
   budgetInCents: 100000,
   isFixed: false,
 });
-const leisure = Envelope.fromRecord({
+const leisure = envelopeSchema.parse({
   id: "leisure",
   name: "Lazer",
   budgetInCents: 10000,
@@ -171,7 +171,7 @@ describe("avisos de atenção (BR-C03)", () => {
   it("avisa de um gasto igual já gravado hoje", () => {
     const context = contextWith({
       transactions: [
-        Transaction.create({
+        newTransactionSchema.parse({
           id: "old",
           kind: "expense",
           amountInCents: 4500,

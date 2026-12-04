@@ -7,11 +7,16 @@ import { FakePlanDrafter } from "../../infra/chat-engines/fake-plan-drafter";
 import { FixedClock } from "../../infra/fixed-clock";
 import { createFakeChatRequestsRepository } from "../../repositories/chat-requests";
 import { createFakeCyclesRepository } from "../../repositories/cycles";
+import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
 import { InMemoryGoalRepository } from "../../repositories/goal.repository";
+import { InMemoryOpeningBalanceRepository } from "../../repositories/opening-balance.repository";
 import { createFakeTasksRepository } from "../../repositories/tasks";
-import { createFakeTransactionsRepository } from "../../repositories/transactions";
+import { InMemoryTransactionRepository } from "../../repositories/transaction.repository";
 import type { Goal } from "../../schemas/goal.schema";
+import { EnvelopeService } from "../../services/envelope.service";
 import { GoalService } from "../../services/goal.service";
+import { OpeningBalanceService } from "../../services/opening-balance.service";
+import { TransactionService } from "../../services/transaction.service";
 import { GoalsPage } from "./goals-page";
 
 afterEach(cleanup);
@@ -33,20 +38,29 @@ const trip: Goal = {
 };
 
 function renderPage(seedGoals: Goal[] = []) {
-  const transactions = createFakeTransactionsRepository();
+  const clock = new FixedClock(today);
+  const envelopeRepository = new InMemoryEnvelopeRepository();
+  const transactions = new InMemoryTransactionRepository();
+  const openingBalance = new InMemoryOpeningBalanceRepository();
+  const transactionService = new TransactionService(transactions, envelopeRepository, clock);
+  const finance = {
+    transactionService,
+    envelopeService: new EnvelopeService(envelopeRepository),
+    openingBalanceService: new OpeningBalanceService(openingBalance),
+  };
   const fakes = {
     cycles: createFakeCyclesRepository(),
     chatRequests: createFakeChatRequestsRepository(),
     planDrafter: new FakePlanDrafter(),
     tasks: createFakeTasksRepository(),
-    transactions,
-    clock: new FixedClock(today),
+    ...finance,
+    clock,
     generateId: () => "new-id",
   };
   const goalService = new GoalService(
     new InMemoryGoalRepository(seedGoals),
-    fakes.transactions,
-    fakes.clock,
+    transactionService,
+    clock,
   );
   const services = { ...fakes, actions: createAppActions(fakes), goalService };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -132,8 +146,8 @@ describe("GoalsPage", () => {
 
     expect(await screen.findByText("R$ 100,00 de R$ 800,00")).not.toBeNull();
     expect(screen.getByText("13%")).not.toBeNull();
-    const [contribution] = await transactions.listTransactions();
-    expect(contribution?.toRecord()).toMatchObject({ kind: "saving", amountInCents: 10000 });
+    const [contribution] = await transactions.list();
+    expect(contribution).toMatchObject({ kind: "saving", amountInCents: 10000 });
   });
 
   it("recusa um aporte que não é um valor", async () => {

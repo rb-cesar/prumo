@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Transaction } from "../../../domain/finance/transaction";
 import type { Goal } from "../../../schemas/goal.schema";
+import { newTransactionSchema } from "../../../schemas/transaction.schema";
 import { GoalBoard } from "./goal-board";
 
 const today = "2026-11-13";
@@ -17,7 +17,7 @@ function goalDueIn(id: string, daysFromToday: number, targetInCents = 500000): G
 }
 
 function contribution(goalId: string, amountInCents: number) {
-  return Transaction.create({
+  return newTransactionSchema.parse({
     id: `tx-${goalId}`,
     kind: "saving",
     amountInCents,

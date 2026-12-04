@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import {
+  type FinanceServices,
+  useFinanceSnapshotController,
+} from "../../../controllers/transaction.controller";
 import { Cycle } from "../../../domain/tasks/cycle";
 import type { Clock } from "../../../infra/clock";
 import type { CyclesRepository } from "../../../repositories/cycles";
 import { type TasksRepository, tasksKeys } from "../../../repositories/tasks";
-import type { TransactionsRepository } from "../../../repositories/transactions";
-import { financeSnapshotQuery } from "../../../shared/queries/finance-snapshot";
 import { loadSettledTasks } from "../../../shared/queries/settle-ended-cycles";
 import { CycleHistory, type CycleRowView, type ReviewView } from "../views/cycle-history";
 import type { InsightView } from "../views/insight";
@@ -15,10 +17,9 @@ import { Timeline, type TimelineDayGroup } from "../views/timeline";
 /** BR-H05: a cronologia mostra 30 eventos por vez. */
 const TIMELINE_PAGE_SIZE = 30;
 
-export type HistoryPageDeps = {
+export type HistoryPageDeps = FinanceServices & {
   cycles: CyclesRepository;
   tasks: TasksRepository;
-  transactions: TransactionsRepository;
   clock: Clock;
 };
 
@@ -43,14 +44,17 @@ export type HistoryScreenState =
 export function useHistoryPage({
   cycles: cyclesRepository,
   tasks: tasksRepository,
-  transactions: transactionsRepository,
+  transactionService,
+  envelopeService,
+  openingBalanceService,
   clock,
 }: HistoryPageDeps) {
+  const financeServices = { transactionService, envelopeService, openingBalanceService };
   const [view, setView] = useState<HistoryView>("months");
   const [timelineLimit, setTimelineLimit] = useState(TIMELINE_PAGE_SIZE);
   const today = clock.today();
 
-  const financeQuery = useQuery(financeSnapshotQuery(transactionsRepository));
+  const financeQuery = useFinanceSnapshotController(financeServices);
   // As tarefas vêm já acertadas (BR-T08), e só depois se leem os fechamentos (BR-H08), que a
   // própria leitura anota.
   const cyclesQuery = useQuery({

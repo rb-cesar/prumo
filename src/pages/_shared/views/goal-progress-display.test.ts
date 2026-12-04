@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { Transaction } from "../../../domain/finance/transaction";
 import type { Goal } from "../../../schemas/goal.schema";
+import { newTransactionSchema, type Transaction } from "../../../schemas/transaction.schema";
 import { GoalProgressService } from "../../../services/goal-progress.service";
 import { GoalProgressDisplay } from "./goal-progress-display";
 
@@ -19,7 +19,7 @@ function goalDueIn(daysFromToday: number, overrides: Partial<Goal> = {}): Goal {
 }
 
 function contribution(amountInCents: number, goalId: string | null = "trip") {
-  return Transaction.create({
+  return newTransactionSchema.parse({
     id: `tx-${amountInCents}-${goalId}`,
     kind: "saving",
     amountInCents,

@@ -7,8 +7,13 @@ import { Cycle } from "../../../domain/tasks/cycle";
 import { Task } from "../../../domain/tasks/task";
 import { FixedClock } from "../../../infra/fixed-clock";
 import { createFakeCyclesRepository } from "../../../repositories/cycles";
+import { InMemoryEnvelopeRepository } from "../../../repositories/envelope.repository";
+import { InMemoryOpeningBalanceRepository } from "../../../repositories/opening-balance.repository";
 import { createFakeTasksRepository, type TasksRepository } from "../../../repositories/tasks";
-import { createFakeTransactionsRepository } from "../../../repositories/transactions";
+import { InMemoryTransactionRepository } from "../../../repositories/transaction.repository";
+import { EnvelopeService } from "../../../services/envelope.service";
+import { OpeningBalanceService } from "../../../services/opening-balance.service";
+import { TransactionService } from "../../../services/transaction.service";
 import { type TasksPageDeps, useTasksPage } from "./use-tasks-page";
 
 const today = "2026-11-13";
@@ -22,13 +27,20 @@ function createWrapper() {
 
 function createDeps(tasks: TasksRepository): TasksPageDeps {
   let nextId = 1;
-  const transactions = createFakeTransactionsRepository();
   const clock = new FixedClock(today);
+  const envelopeRepository = new InMemoryEnvelopeRepository();
+  const transactionService = new TransactionService(
+    new InMemoryTransactionRepository(),
+    envelopeRepository,
+    clock,
+  );
   return {
-    actions: createAppActions({ transactions, tasks, clock }),
+    actions: createAppActions({ transactionService, tasks, clock }),
     cycles: createFakeCyclesRepository(),
     tasks,
-    transactions,
+    transactionService,
+    envelopeService: new EnvelopeService(envelopeRepository),
+    openingBalanceService: new OpeningBalanceService(new InMemoryOpeningBalanceRepository()),
     clock,
     generateId: () => `new-${nextId++}`,
   };

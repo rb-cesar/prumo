@@ -1,6 +1,6 @@
-import type { Transaction } from "../domain/finance/transaction";
 import { daysBetween } from "../helpers/iso-date";
 import type { Goal } from "../schemas/goal.schema";
+import type { Transaction } from "../schemas/transaction.schema";
 import { ServiceBase } from "./_service.base";
 
 /** Quanto de uma meta já foi guardado. */

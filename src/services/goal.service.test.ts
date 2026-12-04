@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { handleError } from "../helpers/handle-error";
 import { FixedClock } from "../infra/fixed-clock";
+import { InMemoryEnvelopeRepository } from "../repositories/envelope.repository";
 import { InMemoryGoalRepository } from "../repositories/goal.repository";
-import { createFakeTransactionsRepository } from "../repositories/transactions";
+import { InMemoryTransactionRepository } from "../repositories/transaction.repository";
 import type { Goal, NewGoalInput } from "../schemas/goal.schema";
+import { TransactionService } from "../services/transaction.service";
 import { GoalService } from "./goal.service";
 
 const today = "2026-11-13";
@@ -23,8 +25,14 @@ const dentist: Goal = {
 
 function setup(seed: Goal[] = []) {
   const goals = new InMemoryGoalRepository(seed);
-  const transactions = createFakeTransactionsRepository();
-  const service = new GoalService(goals, transactions, new FixedClock(today));
+  const transactions = new InMemoryTransactionRepository();
+  const clock = new FixedClock(today);
+  const transactionService = new TransactionService(
+    transactions,
+    new InMemoryEnvelopeRepository(),
+    clock,
+  );
+  const service = new GoalService(goals, transactionService, clock);
   return { goals, transactions, service };
 }
 
@@ -84,8 +92,8 @@ describe("GoalService.contribute (BR-M03)", () => {
 
     await service.contribute({ goalId: "dentist", transactionId: "tx-1", amountInCents: 20000 });
 
-    const [contribution] = await transactions.listTransactions();
-    expect(contribution?.toRecord()).toMatchObject({
+    const [contribution] = await transactions.list();
+    expect(contribution).toMatchObject({
       id: "tx-1",
       kind: "saving",
       amountInCents: 20000,
@@ -103,6 +111,6 @@ describe("GoalService.contribute (BR-M03)", () => {
     );
 
     expect(outcome).toEqual({ ok: false, reason: "goal-not-found" });
-    expect(await transactions.listTransactions()).toEqual([]);
+    expect(await transactions.list()).toEqual([]);
   });
 });

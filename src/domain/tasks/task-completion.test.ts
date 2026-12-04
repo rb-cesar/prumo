@@ -32,7 +32,7 @@ describe("TaskCompletion.toTransaction", () => {
       envelopeId: null,
     });
 
-    expect(transaction.toRecord()).toEqual({
+    expect(transaction).toEqual({
       id: "tx-1",
       kind: "expense",
       amountInCents: 18420,

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { Envelope } from "../../../domain/finance/envelope";
-import { Transaction } from "../../../domain/finance/transaction";
+import { envelopeSchema } from "../../../schemas/envelope.schema";
+import { newTransactionSchema } from "../../../schemas/transaction.schema";
 import { MonthlyHistory } from "./monthly-history";
 
 const today = "2026-11-25";
 
 function envelope(id: string, name: string, budgetInReais: number, isFixed = false) {
-  return Envelope.fromRecord({ id, name, budgetInCents: budgetInReais * 100, isFixed });
+  return envelopeSchema.parse({ id, name, budgetInCents: budgetInReais * 100, isFixed });
 }
 const housing = envelope("housing", "Moradia", 2200, true);
 const leisure = envelope("leisure", "Lazer", 400);
@@ -15,7 +15,7 @@ const envelopes = [housing, leisure, groceries];
 
 let nextId = 0;
 function income(date: string, reais: number) {
-  return Transaction.create({
+  return newTransactionSchema.parse({
     id: `tx-${nextId++}`,
     kind: "income",
     amountInCents: reais * 100,
@@ -24,7 +24,7 @@ function income(date: string, reais: number) {
   });
 }
 function expense(date: string, reais: number, envelopeId = "groceries") {
-  return Transaction.create({
+  return newTransactionSchema.parse({
     id: `tx-${nextId++}`,
     kind: "expense",
     amountInCents: reais * 100,
@@ -34,7 +34,7 @@ function expense(date: string, reais: number, envelopeId = "groceries") {
   });
 }
 function saving(date: string, reais: number) {
-  return Transaction.create({
+  return newTransactionSchema.parse({
     id: `tx-${nextId++}`,
     kind: "saving",
     amountInCents: reais * 100,

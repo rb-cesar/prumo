@@ -1,18 +1,20 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { AppActions } from "../../actions/app-actions";
-import { Ledger } from "../../domain/finance/ledger";
+import {
+  type FinanceServices,
+  type FinanceSnapshot,
+  financeSnapshotQuery,
+  transactionKeys,
+} from "../../controllers/transaction.controller";
 import type { Task, TaskStage } from "../../domain/tasks/task";
 import type { CompletionContext, TaskCompletion } from "../../domain/tasks/task-completion";
 import { TaskStageChange } from "../../domain/tasks/task-stage-change";
 import type { IdGenerator } from "../../helpers/ids";
 import { tasksKeys } from "../../repositories/tasks";
-import { type TransactionsRepository, transactionsKeys } from "../../repositories/transactions";
-import { type FinanceSnapshot, financeSnapshotQuery } from "../queries/finance-snapshot";
 
-export type CompleteTaskDeps = {
+export type CompleteTaskDeps = FinanceServices & {
   actions: AppActions;
-  transactions: TransactionsRepository;
   generateId: IdGenerator;
 };
 
@@ -34,7 +36,7 @@ type StageRequest = { task: Task; stage: TaskStage; choice: CompletionChoice | n
 function contextOf(snapshot: FinanceSnapshot): CompletionContext {
   return {
     envelopes: snapshot.envelopes,
-    ledger: new Ledger(snapshot.transactions),
+    transactions: snapshot.transactions,
     openingBalanceInCents: snapshot.openingBalanceInCents ?? 0,
   };
 }
@@ -44,7 +46,7 @@ function contextOf(snapshot: FinanceSnapshot): CompletionContext {
  * quando há o que perguntar) e pede a action. Ao terminar, atualiza as consultas das tarefas e do
  * financeiro, então uma tela atualiza a outra.
  */
-export function useCompleteTask({ actions, transactions, generateId }: CompleteTaskDeps) {
+export function useCompleteTask({ actions, generateId, ...financeServices }: CompleteTaskDeps) {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<PendingCompletion | null>(null);
 
@@ -64,7 +66,7 @@ export function useCompleteTask({ actions, transactions, generateId }: CompleteT
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: tasksKeys.all }),
-        queryClient.invalidateQueries({ queryKey: transactionsKeys.all }),
+        queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
       ]),
   });
 
@@ -77,7 +79,7 @@ export function useCompleteTask({ actions, transactions, generateId }: CompleteT
     }
 
     const snapshot = await queryClient.fetchQuery({
-      ...financeSnapshotQuery(transactions),
+      ...financeSnapshotQuery(financeServices),
       staleTime: 0,
     });
     setPending({

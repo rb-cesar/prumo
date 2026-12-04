@@ -1,23 +1,23 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { AppActions } from "../../../actions/app-actions";
-import type { CreateExpense } from "../../../actions/finance/finance-actions";
 import {
-  FinanceRuleViolation,
-  type FinanceRuleViolationReason,
-} from "../../../domain/finance/finance-rule-violation";
-import { Ledger } from "../../../domain/finance/ledger";
-import { Transaction } from "../../../domain/finance/transaction";
+  type FinanceServices,
+  useCreateExpenseController,
+  useCreateIncomeController,
+  useFinanceSnapshotController,
+  useRemoveTransactionController,
+  useSaveOpeningBalanceController,
+} from "../../../controllers/transaction.controller";
 import { describeMonth, monthName } from "../../../helpers/day-labels";
 import type { IdGenerator } from "../../../helpers/ids";
 import { monthOf } from "../../../helpers/iso-date";
 import { Money } from "../../../helpers/money";
 import type { Clock } from "../../../infra/clock";
 import { type TasksRepository, tasksKeys } from "../../../repositories/tasks";
-import { type TransactionsRepository, transactionsKeys } from "../../../repositories/transactions";
+import type { TransactionRefusal } from "../../../schemas/transaction.schema";
 import { useCompleteTask } from "../../../shared/hooks/use-complete-task";
-import { financeSnapshotQuery } from "../../../shared/queries/finance-snapshot";
-import type { TransactionRowView } from "../../../shared/views/transaction-row";
+import type { TransactionRowView } from "../../_shared/views/transaction-row";
 import {
   type EnvelopeRowView,
   LedgerDisplay,
@@ -26,10 +26,9 @@ import {
 } from "../views/ledger-display";
 import { type PayableRowView, Payables } from "../views/payables";
 
-export type MoneyPageDeps = {
+export type MoneyPageDeps = FinanceServices & {
   actions: AppActions;
   tasks: TasksRepository;
-  transactions: TransactionsRepository;
   clock: Clock;
   generateId: IdGenerator;
 };
@@ -63,53 +62,33 @@ export type NewTransactionForm = {
 
 export type SaveResult =
   | { ok: true }
-  | {
-      ok: false;
-      reason: FinanceRuleViolationReason | CreateExpense["reason"] | "amount-not-a-number";
-    };
+  | { ok: false; reason: TransactionRefusal | "amount-not-a-number" };
 
 export function useMoneyPage({
   actions: appActions,
   tasks: tasksRepository,
-  transactions: transactionsRepository,
+  transactionService,
+  envelopeService,
+  openingBalanceService,
   clock,
   generateId,
 }: MoneyPageDeps) {
-  const queryClient = useQueryClient();
-  const completeTask = useCompleteTask({
-    actions: appActions,
-    transactions: transactionsRepository,
-    generateId,
-  });
+  const financeServices = { transactionService, envelopeService, openingBalanceService };
+  const completeTask = useCompleteTask({ ...financeServices, actions: appActions, generateId });
   const [envelopeFilterId, setEnvelopeFilterId] = useState<string | null>(null);
   const today = clock.today();
   const month = monthOf(today);
 
-  const financeQuery = useQuery(financeSnapshotQuery(transactionsRepository));
+  const financeQuery = useFinanceSnapshotController(financeServices);
   const tasksQuery = useQuery({
     queryKey: tasksKeys.withMoney,
     queryFn: () => tasksRepository.list(),
   });
 
-  const refreshFinance = () => queryClient.invalidateQueries({ queryKey: transactionsKeys.all });
-  const saveTransaction = useMutation({
-    mutationFn: (transaction: Transaction) => transactionsRepository.saveTransaction(transaction),
-    onSuccess: refreshFinance,
-  });
-  const createExpense = useMutation({
-    mutationFn: (parameters: CreateExpense["parameters"]) =>
-      appActions.finance.run("createExpense", parameters),
-    onSuccess: (result) => (result.ok ? refreshFinance() : undefined),
-  });
-  const removeTransaction = useMutation({
-    mutationFn: (transactionId: string) => transactionsRepository.removeTransaction(transactionId),
-    onSuccess: refreshFinance,
-  });
-  const saveOpeningBalance = useMutation({
-    mutationFn: (amountInCents: number) =>
-      transactionsRepository.saveOpeningBalanceInCents(amountInCents),
-    onSuccess: refreshFinance,
-  });
+  const createExpense = useCreateExpenseController(transactionService);
+  const createIncome = useCreateIncomeController(transactionService);
+  const removeTransaction = useRemoveTransactionController(transactionService);
+  const saveOpeningBalance = useSaveOpeningBalanceController(openingBalanceService);
 
   const state: MoneyScreenState = (() => {
     if (financeQuery.isPending || tasksQuery.isPending) return { status: "loading" } as const;
@@ -118,8 +97,7 @@ export function useMoneyPage({
     }
 
     const { envelopes, transactions, openingBalanceInCents } = financeQuery.data;
-    const ledger = new Ledger(transactions);
-    const ledgerDisplay = new LedgerDisplay(ledger);
+    const ledgerDisplay = new LedgerDisplay(transactions);
     const filterEnvelope = envelopes.find((envelope) => envelope.id === envelopeFilterId);
     return {
       status: "ready",
@@ -166,31 +144,15 @@ export function useMoneyPage({
       async addTransaction(form: NewTransactionForm): Promise<SaveResult> {
         const amountInCents = Money.parse(form.amountText)?.cents ?? null;
         if (amountInCents === null) return { ok: false, reason: "amount-not-a-number" };
-        if (form.kind === "expense") {
-          const result = await createExpense.mutateAsync({
-            id: generateId(),
-            amountInCents,
-            description: form.description,
-            envelopeId: form.envelopeId === "" ? null : form.envelopeId,
-          });
-          return result.ok ? { ok: true } : { ok: false, reason: result.reason };
-        }
-        // A receita ainda é criada aqui; ganha a action dela depois (ADR 0004).
-        try {
-          const transaction = Transaction.create({
-            id: generateId(),
-            kind: form.kind,
-            amountInCents,
-            date: today,
-            description: form.description,
-            envelopeId: null,
-          });
-          await saveTransaction.mutateAsync(transaction);
-          return { ok: true };
-        } catch (error) {
-          if (error instanceof FinanceRuleViolation) return { ok: false, reason: error.reason };
-          throw error;
-        }
+        const request = { id: generateId(), amountInCents, description: form.description };
+        const outcome =
+          form.kind === "expense"
+            ? await createExpense.mutateAsync({
+                ...request,
+                envelopeId: form.envelopeId === "" ? null : form.envelopeId,
+              })
+            : await createIncome.mutateAsync(request);
+        return outcome.ok ? { ok: true } : { ok: false, reason: outcome.reason };
       },
       removeTransaction: (transactionId: string) => removeTransaction.mutate(transactionId),
       /** BR-F10: tocar no círculo de uma tarefa a pagar ou a receber pergunta se lança. */
@@ -202,8 +164,8 @@ export function useMoneyPage({
       async saveOpeningBalance(amountText: string): Promise<SaveResult> {
         const amountInCents = Money.parse(amountText)?.cents ?? null;
         if (amountInCents === null) return { ok: false, reason: "amount-not-a-number" };
-        await saveOpeningBalance.mutateAsync(amountInCents);
-        return { ok: true };
+        const outcome = await saveOpeningBalance.mutateAsync(amountInCents);
+        return outcome.ok ? { ok: true } : { ok: false, reason: outcome.reason };
       },
     },
   };

@@ -2,15 +2,20 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
-import { Ledger } from "../../../domain/finance/ledger";
 import { FixedClock } from "../../../infra/fixed-clock";
+import { InMemoryEnvelopeRepository } from "../../../repositories/envelope.repository";
 import { type GoalRepository, InMemoryGoalRepository } from "../../../repositories/goal.repository";
+import { InMemoryOpeningBalanceRepository } from "../../../repositories/opening-balance.repository";
 import {
-  createFakeTransactionsRepository,
-  type TransactionsRepository,
-} from "../../../repositories/transactions";
+  InMemoryTransactionRepository,
+  type TransactionRepository,
+} from "../../../repositories/transaction.repository";
 import type { Goal } from "../../../schemas/goal.schema";
+import { EnvelopeService } from "../../../services/envelope.service";
 import { GoalService } from "../../../services/goal.service";
+import { LedgerService } from "../../../services/ledger.service";
+import { OpeningBalanceService } from "../../../services/opening-balance.service";
+import { TransactionService } from "../../../services/transaction.service";
 import { type GoalsPageDeps, useGoalsPage } from "./use-goals-page";
 
 const today = "2026-11-13";
@@ -38,12 +43,16 @@ function createWrapper() {
 
 function renderPageHook(
   goals: GoalRepository = new InMemoryGoalRepository(),
-  transactions: TransactionsRepository = createFakeTransactionsRepository(),
+  transactions: TransactionRepository = new InMemoryTransactionRepository(),
 ) {
   const clock = new FixedClock(today);
+  const envelopeRepository = new InMemoryEnvelopeRepository();
+  const transactionService = new TransactionService(transactions, envelopeRepository, clock);
   const deps: GoalsPageDeps = {
-    goalService: new GoalService(goals, transactions, clock),
-    transactions,
+    goalService: new GoalService(goals, transactionService, clock),
+    transactionService,
+    envelopeService: new EnvelopeService(envelopeRepository),
+    openingBalanceService: new OpeningBalanceService(new InMemoryOpeningBalanceRepository()),
     clock,
     generateId: () => "new-id",
   };
@@ -170,7 +179,7 @@ describe("useGoalsPage: criar meta", () => {
 
 describe("useGoalsPage: aporte", () => {
   it("o aporte atualiza o guardado da meta e vira lançamento de hoje que sai do saldo", async () => {
-    const transactions = createFakeTransactionsRepository({ openingBalanceInCents: 100000 });
+    const transactions = new InMemoryTransactionRepository();
     const { result } = renderPageHook(new InMemoryGoalRepository([dentist]), transactions);
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
@@ -185,21 +194,21 @@ describe("useGoalsPage: aporte", () => {
         cards: [{ savedText: "R$ 200,00 de R$ 800,00", percentText: "25%" }],
       }),
     );
-    const [contribution] = await transactions.listTransactions();
-    expect(contribution?.toRecord()).toMatchObject({
+    const [contribution] = await transactions.list();
+    expect(contribution).toMatchObject({
       kind: "saving",
       amountInCents: 20000,
       date: today,
       description: "Aporte: Dentista",
       goalId: "dentist",
     });
-    expect(new Ledger(await transactions.listTransactions()).accountBalanceInCents(100000)).toBe(
+    expect(new LedgerService().accountBalanceInCents(await transactions.list(), 100000)).toBe(
       80000,
     );
   });
 
   it.each(["abc", "0", ""])("recusa o aporte %j e não grava nada", async (amountText) => {
-    const transactions = createFakeTransactionsRepository();
+    const transactions = new InMemoryTransactionRepository();
     const { result } = renderPageHook(new InMemoryGoalRepository([dentist]), transactions);
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
@@ -209,12 +218,12 @@ describe("useGoalsPage: aporte", () => {
     });
 
     expect(outcome?.ok).toBe(false);
-    expect(await transactions.listTransactions()).toEqual([]);
+    expect(await transactions.list()).toEqual([]);
   });
 
   it("uma meta concluída ainda aceita aporte", async () => {
     const done = { ...dentist, initialSavedInCents: 80000 };
-    const transactions = createFakeTransactionsRepository();
+    const transactions = new InMemoryTransactionRepository();
     const { result } = renderPageHook(new InMemoryGoalRepository([done]), transactions);
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
@@ -222,13 +231,13 @@ describe("useGoalsPage: aporte", () => {
       await result.current.actions.contribute("dentist", "50");
     });
 
-    expect(await transactions.listTransactions()).toHaveLength(1);
+    expect(await transactions.list()).toHaveLength(1);
   });
 });
 
 describe("useGoalsPage: excluir meta", () => {
   it("a meta some da lista e os aportes continuam no financeiro", async () => {
-    const transactions = createFakeTransactionsRepository();
+    const transactions = new InMemoryTransactionRepository();
     const { result } = renderPageHook(new InMemoryGoalRepository([dentist]), transactions);
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     await act(async () => {
@@ -238,6 +247,6 @@ describe("useGoalsPage: excluir meta", () => {
     act(() => result.current.actions.removeGoal("dentist"));
 
     await waitFor(() => expect(result.current.state).toMatchObject({ cards: [] }));
-    expect(await transactions.listTransactions()).toHaveLength(1);
+    expect(await transactions.list()).toHaveLength(1);
   });
 });

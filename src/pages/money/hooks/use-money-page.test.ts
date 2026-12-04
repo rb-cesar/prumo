@@ -3,32 +3,64 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { createAppActions } from "../../../actions/app-actions";
-import { Envelope } from "../../../domain/finance/envelope";
-import { Transaction } from "../../../domain/finance/transaction";
 import { Task } from "../../../domain/tasks/task";
 import { FixedClock } from "../../../infra/fixed-clock";
+import {
+  type EnvelopeRepository,
+  InMemoryEnvelopeRepository,
+} from "../../../repositories/envelope.repository";
+import {
+  InMemoryOpeningBalanceRepository,
+  type OpeningBalanceRepository,
+} from "../../../repositories/opening-balance.repository";
 import { createFakeTasksRepository, type TasksRepository } from "../../../repositories/tasks";
 import {
-  createFakeTransactionsRepository,
-  type FakeTransactionsSeed,
-  type TransactionsRepository,
-} from "../../../repositories/transactions";
+  InMemoryTransactionRepository,
+  type TransactionRepository,
+} from "../../../repositories/transaction.repository";
+import { envelopeSchema } from "../../../schemas/envelope.schema";
+import { newTransactionSchema, type Transaction } from "../../../schemas/transaction.schema";
+import { EnvelopeService } from "../../../services/envelope.service";
+import { OpeningBalanceService } from "../../../services/opening-balance.service";
+import { TransactionService } from "../../../services/transaction.service";
 import { type MoneyPageDeps, useMoneyPage } from "./use-money-page";
 
 const today = "2026-11-13";
 
-const housing = Envelope.fromRecord({
+const housing = envelopeSchema.parse({
   id: "housing",
   name: "Moradia",
   budgetInCents: 220000,
   isFixed: true,
 });
-const groceries = Envelope.fromRecord({
+const groceries = envelopeSchema.parse({
   id: "groceries",
   name: "Mercado",
   budgetInCents: 110000,
   isFixed: false,
 });
+
+/** Onde o teste olha o que foi gravado. */
+type FinanceRepositories = {
+  transactions: TransactionRepository;
+  envelopes: EnvelopeRepository;
+  openingBalance: OpeningBalanceRepository;
+};
+
+type FinanceSeed = { transactions?: Transaction[]; openingBalanceInCents?: number };
+
+function financeServices(repositories: FinanceRepositories, clock: FixedClock) {
+  const transactionService = new TransactionService(
+    repositories.transactions,
+    repositories.envelopes,
+    clock,
+  );
+  return {
+    transactionService,
+    envelopeService: new EnvelopeService(repositories.envelopes),
+    openingBalanceService: new OpeningBalanceService(repositories.openingBalance),
+  };
+}
 
 function createWrapper() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -37,42 +69,42 @@ function createWrapper() {
 }
 
 function renderPageHook(
-  transactions: TransactionsRepository,
+  repositories: FinanceRepositories,
   tasks: TasksRepository = createFakeTasksRepository(),
 ) {
   let nextId = 1;
   const clock = new FixedClock(today);
+  const finance = financeServices(repositories, clock);
   const deps: MoneyPageDeps = {
-    actions: createAppActions({ transactions, tasks, clock }),
+    ...finance,
+    actions: createAppActions({ ...finance, tasks, clock }),
     tasks,
-    transactions,
     clock,
     generateId: () => `new-${nextId++}`,
   };
   return renderHook(() => useMoneyPage(deps), { wrapper: createWrapper() });
 }
 
-function fakeRepositories(seed: FakeTransactionsSeed = {}) {
-  return createFakeTransactionsRepository({ envelopes: [housing, groceries], ...seed });
+function fakeRepositories(seed: FinanceSeed = {}) {
+  return {
+    transactions: new InMemoryTransactionRepository(seed.transactions),
+    envelopes: new InMemoryEnvelopeRepository([housing, groceries]),
+    openingBalance: new InMemoryOpeningBalanceRepository(seed.openingBalanceInCents),
+  };
 }
 
-function createFailingTransactionsRepository(): TransactionsRepository {
+function createFailingRepositories(): FinanceRepositories {
   const fail = async () => {
     throw new Error("banco indisponível");
   };
   return {
-    listEnvelopes: fail,
-    listTransactions: fail,
-    saveTransaction: fail,
-    saveTransactions: fail,
-    removeTransaction: fail,
-    removeTransactionsOfTask: fail,
-    getOpeningBalanceInCents: fail,
-    saveOpeningBalanceInCents: fail,
+    transactions: { list: fail, save: fail, saveAll: fail, remove: fail, removeOfTask: fail },
+    envelopes: { list: fail },
+    openingBalance: { get: fail, save: fail },
   };
 }
 
-const buyGroceries = Transaction.create({
+const buyGroceries = newTransactionSchema.parse({
   id: "tx-1",
   kind: "expense",
   amountInCents: 55000,
@@ -90,7 +122,7 @@ describe("useMoneyPage: os quatro estados", () => {
   });
 
   it("mostra o erro quando os dados não carregam", async () => {
-    const { result } = renderPageHook(createFailingTransactionsRepository());
+    const { result } = renderPageHook(createFailingRepositories());
 
     await waitFor(() => expect(result.current.state.status).toBe("error"));
   });
@@ -146,7 +178,7 @@ describe("useMoneyPage: ações", () => {
     });
 
     expect(outcome).toEqual({ ok: true });
-    expect((await data.listTransactions())[0]?.toRecord()).toEqual({
+    expect((await data.transactions.list())[0]).toEqual({
       id: "new-1",
       kind: "expense",
       amountInCents: 4290,
@@ -172,7 +204,7 @@ describe("useMoneyPage: ações", () => {
       });
     });
 
-    expect((await data.listTransactions())[0]?.envelopeId).toBeNull();
+    expect((await data.transactions.list())[0]?.envelopeId).toBeNull();
   });
 
   it("recusa gasto sem envelope escolhido", async () => {
@@ -251,7 +283,7 @@ describe("useMoneyPage: ações", () => {
     });
 
     await waitFor(() => expect(result.current.state).toMatchObject({ needsOpeningBalance: false }));
-    expect(await data.getOpeningBalanceInCents()).toBe(0);
+    expect(await data.openingBalance.get()).toBe(0);
   });
 
   it("recusa um saldo inicial que não é número", async () => {

@@ -1,7 +1,6 @@
-import type { Envelope } from "../finance/envelope";
-import { Ledger } from "../finance/ledger";
-import type { Transaction } from "../finance/transaction";
-import { WeeklyPlan } from "../finance/weekly-plan";
+import type { Envelope } from "../../schemas/envelope.schema";
+import type { Transaction } from "../../schemas/transaction.schema";
+import { WeeklyPlanService } from "../../services/weekly-plan.service";
 import { Cycle } from "../tasks/cycle";
 import { CycleTally } from "../tasks/cycle-tally";
 import type { Task } from "../tasks/task";
@@ -46,12 +45,11 @@ function averageOf(numbers: readonly number[]): number {
 /** Os ciclos derivados das tarefas, do fechamento anotado e dos lançamentos (BR-H03, BR-H04 e BR-H06). Imutável. */
 export class CycleResults {
   private readonly input: CycleResultsInput;
-  private readonly ledger: Ledger;
+  private readonly weeklyPlanService = new WeeklyPlanService();
   private readonly currentCycle: Cycle;
 
   constructor(input: CycleResultsInput) {
     this.input = input;
-    this.ledger = new Ledger(input.transactions);
     this.currentCycle = Cycle.containing(input.today);
   }
 
@@ -101,13 +99,13 @@ export class CycleResults {
   }
 
   private resultOf(cycle: Cycle, isCurrent: boolean, plannedCount: number): CycleResult {
-    const plan = new WeeklyPlan(this.input.envelopes, cycle.start);
+    const plan = this.weeklyPlanService.of(this.input.envelopes, cycle.start);
     return {
       cycle,
       isCurrent,
       plannedCount,
       doneCount: new CycleTally(this.input.tasks, cycle).doneCount,
-      spentInCents: plan.spentIn(this.ledger, cycle),
+      spentInCents: this.weeklyPlanService.spentIn(plan, this.input.transactions, cycle),
     };
   }
 }

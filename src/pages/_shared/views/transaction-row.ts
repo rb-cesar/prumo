@@ -1,6 +1,6 @@
-import type { Envelope } from "../../domain/finance/envelope";
-import type { Transaction, TransactionKind } from "../../domain/finance/transaction";
-import { Money } from "../../helpers/money";
+import { Money } from "../../../helpers/money";
+import type { Envelope } from "../../../schemas/envelope.schema";
+import type { Transaction, TransactionKind } from "../../../schemas/transaction.schema";
 
 /** A linha de um lançamento, como as telas de finanças e de histórico a mostram. */
 export type TransactionRowView = {

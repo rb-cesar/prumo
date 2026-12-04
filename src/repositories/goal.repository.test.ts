@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { Transaction } from "../domain/finance/transaction";
 import { TestDatabase } from "../infra/database/test-database";
 import { FixedClock } from "../infra/fixed-clock";
+import { SqliteTransactionRepository } from "../repositories/transaction.repository";
 import type { Goal } from "../schemas/goal.schema";
+import { newTransactionSchema } from "../schemas/transaction.schema";
 import {
   type GoalRepository,
   InMemoryGoalRepository,
   SqliteGoalRepository,
 } from "./goal.repository";
-import { createSqliteTransactionsRepository } from "./transactions";
 
 const clock = new FixedClock("2026-11-13");
 
@@ -68,10 +68,10 @@ describe("GoalRepository: aporte e meta excluída (SQLite)", () => {
   it("o aporte continua no financeiro depois de a meta ser excluída", async () => {
     const database = await TestDatabase.create();
     const goals = new SqliteGoalRepository(database, clock);
-    const transactions = createSqliteTransactionsRepository(database, clock);
+    const transactions = new SqliteTransactionRepository(database, clock);
     await goals.save(trip);
-    await transactions.saveTransaction(
-      Transaction.create({
+    await transactions.save(
+      newTransactionSchema.parse({
         id: "tx-1",
         kind: "saving",
         amountInCents: 10000,
@@ -83,7 +83,7 @@ describe("GoalRepository: aporte e meta excluída (SQLite)", () => {
 
     await goals.remove("trip");
 
-    const stored = await transactions.listTransactions();
+    const stored = await transactions.list();
     expect(stored.map((transaction) => transaction.goalId)).toEqual(["trip"]);
   });
 });

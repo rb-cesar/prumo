@@ -1,4 +1,3 @@
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
   type ContributionRefusal,
@@ -7,18 +6,19 @@ import {
   useGoalListController,
   useRemoveGoalController,
 } from "../../../controllers/goal.controller";
+import {
+  type FinanceServices,
+  useFinanceSnapshotController,
+} from "../../../controllers/transaction.controller";
 import type { IdGenerator } from "../../../helpers/ids";
 import { Money } from "../../../helpers/money";
 import type { Clock } from "../../../infra/clock";
-import type { TransactionsRepository } from "../../../repositories/transactions";
 import type { GoalHorizon, GoalRefusal } from "../../../schemas/goal.schema";
 import type { GoalService } from "../../../services/goal.service";
-import { financeSnapshotQuery } from "../../../shared/queries/finance-snapshot";
 import { GoalBoard, type GoalCardView } from "../views/goal-board";
 
-export type GoalsPageDeps = {
+export type GoalsPageDeps = FinanceServices & {
   goalService: GoalService;
-  transactions: TransactionsRepository;
   clock: Clock;
   generateId: IdGenerator;
 };
@@ -56,15 +56,18 @@ export type SaveResult =
 
 export function useGoalsPage({
   goalService,
-  transactions: transactionsRepository,
+  transactionService,
+  envelopeService,
+  openingBalanceService,
   clock,
   generateId,
 }: GoalsPageDeps) {
+  const financeServices = { transactionService, envelopeService, openingBalanceService };
   const [chosenHorizon, setChosenHorizon] = useState<GoalHorizon | null>(null);
   const today = clock.today();
 
   const goalsQuery = useGoalListController(goalService);
-  const financeQuery = useQuery(financeSnapshotQuery(transactionsRepository));
+  const financeQuery = useFinanceSnapshotController(financeServices);
   const createGoal = useCreateGoalController(goalService);
   const contributeToGoal = useContributeToGoalController(goalService);
   const removeGoal = useRemoveGoalController(goalService);

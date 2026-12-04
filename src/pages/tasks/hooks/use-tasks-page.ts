@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { AppActions } from "../../../actions/app-actions";
 import type { CreateTask } from "../../../actions/tasks/task-actions";
+import type { FinanceServices } from "../../../controllers/transaction.controller";
 import { Cycle } from "../../../domain/tasks/cycle";
 import type { MoneyDirection, Task, TaskPriority, TaskStage } from "../../../domain/tasks/task";
 import { type TaskFilter, TaskList, type TaskScope } from "../../../domain/tasks/task-list";
@@ -11,17 +12,15 @@ import { Money } from "../../../helpers/money";
 import type { Clock } from "../../../infra/clock";
 import type { CyclesRepository } from "../../../repositories/cycles";
 import { type TasksRepository, tasksKeys } from "../../../repositories/tasks";
-import type { TransactionsRepository } from "../../../repositories/transactions";
 import { useCompleteTask } from "../../../shared/hooks/use-complete-task";
 import { loadSettledTasks } from "../../../shared/queries/settle-ended-cycles";
 import type { TaskRowView } from "../views/task-display";
 import { TaskRows } from "../views/task-rows";
 
-export type TasksPageDeps = {
+export type TasksPageDeps = FinanceServices & {
   actions: AppActions;
   cycles: CyclesRepository;
   tasks: TasksRepository;
-  transactions: TransactionsRepository;
   clock: Clock;
   generateId: IdGenerator;
 };
@@ -59,14 +58,18 @@ export function useTasksPage({
   actions: appActions,
   cycles: cyclesRepository,
   tasks: tasksRepository,
-  transactions: transactionsRepository,
+  transactionService,
+  envelopeService,
+  openingBalanceService,
   clock,
   generateId,
 }: TasksPageDeps) {
   const queryClient = useQueryClient();
   const completeTask = useCompleteTask({
     actions: appActions,
-    transactions: transactionsRepository,
+    transactionService,
+    envelopeService,
+    openingBalanceService,
     generateId,
   });
   const [scope, setScope] = useState<TaskScope>("cycle");

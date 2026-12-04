@@ -22,10 +22,15 @@ import { MigrationRunner } from "./infra/database/migration-runner";
 import { SystemClock } from "./infra/system-clock";
 import { createSqliteChatRequestsRepository } from "./repositories/chat-requests";
 import { createSqliteCyclesRepository } from "./repositories/cycles";
+import { SqliteEnvelopeRepository } from "./repositories/envelope.repository";
 import { SqliteGoalRepository } from "./repositories/goal.repository";
+import { SqliteOpeningBalanceRepository } from "./repositories/opening-balance.repository";
 import { createSqliteTasksRepository } from "./repositories/tasks";
-import { createSqliteTransactionsRepository } from "./repositories/transactions";
+import { SqliteTransactionRepository } from "./repositories/transaction.repository";
+import { EnvelopeService } from "./services/envelope.service";
 import { GoalService } from "./services/goal.service";
+import { OpeningBalanceService } from "./services/opening-balance.service";
+import { TransactionService } from "./services/transaction.service";
 
 /**
  * O modelo treinado só entra quando pedido: na APK de teste, gerada com VITE_CHAT_ENGINE=modelo, ou no
@@ -52,20 +57,29 @@ async function start(rootElement: HTMLElement): Promise<void> {
   try {
     const database = await openDeviceDatabase();
     await new MigrationRunner(database).run(bundledMigrations);
-    const transactions = createSqliteTransactionsRepository(database, systemClock);
+    const envelopeRepository = new SqliteEnvelopeRepository(database);
+    const transactionService = new TransactionService(
+      new SqliteTransactionRepository(database, systemClock),
+      envelopeRepository,
+      systemClock,
+    );
     const tasks = createSqliteTasksRepository(database, systemClock);
     const services = {
-      actions: createAppActions({ transactions, tasks, clock: systemClock }),
+      actions: createAppActions({ transactionService, tasks, clock: systemClock }),
       chatRequests: createSqliteChatRequestsRepository(database, systemClock),
       cycles: createSqliteCyclesRepository(database, systemClock),
+      envelopeService: new EnvelopeService(envelopeRepository),
       goalService: new GoalService(
         new SqliteGoalRepository(database, systemClock),
-        transactions,
+        transactionService,
         systemClock,
+      ),
+      openingBalanceService: new OpeningBalanceService(
+        new SqliteOpeningBalanceRepository(database, systemClock),
       ),
       planDrafter: createChatPlanDrafter(),
       tasks,
-      transactions,
+      transactionService,
       clock: systemClock,
       generateId,
     };

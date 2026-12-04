@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { Envelope } from "../../../domain/finance/envelope";
-import { Transaction } from "../../../domain/finance/transaction";
 import { Task } from "../../../domain/tasks/task";
+import { envelopeSchema } from "../../../schemas/envelope.schema";
+import { newTransactionSchema } from "../../../schemas/transaction.schema";
 import { Timeline } from "./timeline";
 
 const today = "2026-11-25";
 const envelopes = [
-  Envelope.fromRecord({ id: "groceries", name: "Mercado", budgetInCents: 110000, isFixed: false }),
+  envelopeSchema.parse({ id: "groceries", name: "Mercado", budgetInCents: 110000, isFixed: false }),
 ];
 
-const bakery = Transaction.create({
+const bakery = newTransactionSchema.parse({
   id: "tx-bakery",
   kind: "expense",
   amountInCents: 2390,
@@ -17,14 +17,14 @@ const bakery = Transaction.create({
   description: "Padaria",
   envelopeId: "groceries",
 });
-const freelance = Transaction.create({
+const freelance = newTransactionSchema.parse({
   id: "tx-freela",
   kind: "income",
   amountInCents: 80000,
   date: "2026-11-24",
   description: "Freela",
 });
-const oldSaving = Transaction.create({
+const oldSaving = newTransactionSchema.parse({
   id: "tx-saving",
   kind: "saving",
   amountInCents: 30000,
@@ -82,7 +82,7 @@ describe("Timeline (BR-H05)", () => {
   });
 
   it("a tarefa que gerou um lançamento aparece só pelo lançamento, com a marca", () => {
-    const fromTask = Transaction.create({
+    const fromTask = newTransactionSchema.parse({
       id: "tx-from-task",
       kind: "expense",
       amountInCents: 6230,

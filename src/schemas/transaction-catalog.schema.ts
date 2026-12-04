@@ -1,11 +1,10 @@
-import type { ActionCatalog } from "../action-catalog";
-import type { FinanceActionMap } from "./finance-actions";
+import type { Catalog } from "./_catalog.base";
 
 /**
- * O que a IA pode pedir de finanças. `createExpenses` fica de fora: é como o app grava de uma vez
- * os gastos que a pessoa confirmou.
+ * O que a IA pode pedir de lançamentos. Cada nome é um método do `TransactionService`. Gravar vários
+ * de uma vez fica de fora: é como o app grava os gastos que a pessoa confirmou.
  */
-export const financeCatalog: ActionCatalog<keyof FinanceActionMap> = [
+export const transactionCatalog: Catalog<"createExpense"> = [
   {
     name: "createExpense",
     description: "Registrar um gasto que a pessoa já fez.",

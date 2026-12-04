@@ -1,9 +1,9 @@
-import type { Envelope } from "../../../domain/finance/envelope";
-import type { Transaction } from "../../../domain/finance/transaction";
 import { type MonthResult, MonthResults } from "../../../domain/history/month-results";
 import { describeMonth, shortMonthName } from "../../../helpers/day-labels";
 import { monthOf, parseIsoDate } from "../../../helpers/iso-date";
 import { Money } from "../../../helpers/money";
+import type { Envelope } from "../../../schemas/envelope.schema";
+import type { Transaction } from "../../../schemas/transaction.schema";
 import type { InsightView } from "./insight";
 
 /** Uma linha da visão Meses: o que entrou, saiu e foi guardado. */

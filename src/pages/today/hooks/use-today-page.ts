@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AppActions } from "../../../actions/app-actions";
 import { useGoalListController } from "../../../controllers/goal.controller";
-import { EverydayBudget } from "../../../domain/finance/everyday-budget";
-import { Ledger } from "../../../domain/finance/ledger";
+import {
+  type FinanceServices,
+  useFinanceSnapshotController,
+} from "../../../controllers/transaction.controller";
 import { Cycle } from "../../../domain/tasks/cycle";
 import { CycleReview } from "../../../domain/tasks/cycle-review";
 import {
@@ -16,10 +18,10 @@ import { Money } from "../../../helpers/money";
 import type { Clock } from "../../../infra/clock";
 import { type CyclesRepository, cyclesKeys } from "../../../repositories/cycles";
 import { type TasksRepository, tasksKeys } from "../../../repositories/tasks";
-import type { TransactionsRepository } from "../../../repositories/transactions";
+import { EverydayBudgetService } from "../../../services/everyday-budget.service";
 import type { GoalService } from "../../../services/goal.service";
+import { LedgerService } from "../../../services/ledger.service";
 import { useCompleteTask } from "../../../shared/hooks/use-complete-task";
-import { financeSnapshotQuery } from "../../../shared/queries/finance-snapshot";
 import { loadSettledTasks } from "../../../shared/queries/settle-ended-cycles";
 import { AllowanceHero, type AllowanceHeroView } from "../views/allowance-hero";
 import { CycleProgress, type CycleProgressView } from "../views/cycle-progress";
@@ -27,12 +29,14 @@ import { FocusGoal, type FocusGoalView } from "../views/focus-goal";
 import { type FocusRowView, TodayAgenda, type UpcomingRowView } from "../views/today-agenda";
 import { WeeklySpending, type WeeklySpendingView } from "../views/weekly-spending";
 
-export type TodayPageDeps = {
+const ledgerService = new LedgerService();
+const everydayBudgetService = new EverydayBudgetService(ledgerService);
+
+export type TodayPageDeps = FinanceServices & {
   actions: AppActions;
   cycles: CyclesRepository;
   goalService: GoalService;
   tasks: TasksRepository;
-  transactions: TransactionsRepository;
   clock: Clock;
   generateId: IdGenerator;
 };
@@ -67,19 +71,18 @@ export function useTodayPage({
   goalService,
   actions: appActions,
   tasks: tasksRepository,
-  transactions: transactionsRepository,
+  transactionService,
+  envelopeService,
+  openingBalanceService,
   clock,
   generateId,
 }: TodayPageDeps) {
-  const completeTask = useCompleteTask({
-    actions: appActions,
-    transactions: transactionsRepository,
-    generateId,
-  });
+  const financeServices = { transactionService, envelopeService, openingBalanceService };
+  const completeTask = useCompleteTask({ ...financeServices, actions: appActions, generateId });
   const queryClient = useQueryClient();
   const today = clock.today();
 
-  const financeQuery = useQuery(financeSnapshotQuery(transactionsRepository));
+  const financeQuery = useFinanceSnapshotController(financeServices);
   const tasksQuery = useQuery({
     queryKey: tasksKeys.forToday,
     queryFn: () =>
@@ -117,26 +120,29 @@ export function useTodayPage({
     }
 
     const { envelopes, transactions, openingBalanceInCents } = financeQuery.data;
-    const ledger = new Ledger(transactions);
     const agenda = new TodayAgenda(settledTasks, today);
-    const savedThisMonth = ledger.inMonth(monthOf(today)).ofKind("saving").totalInCents();
+    const ofTheMonth = ledgerService.inMonth(transactions, monthOf(today));
+    const savedThisMonth = ledgerService.totalInCents(ledgerService.ofKind(ofTheMonth, "saving"));
+    const budget = everydayBudgetService.of(envelopes, transactions, today);
     return {
       status: "ready",
       dateText: `${parseIsoDate(today).getUTCDate()} de ${monthName(today)}`,
-      hero: new AllowanceHero(new EverydayBudget(envelopes, ledger, today)).toView(today),
+      hero: new AllowanceHero(budget).toView(today),
       stats: {
         // Sem saldo inicial não há saldo a mostrar (BR-F05): a tela de finanças é que pede.
         accountBalanceText:
           openingBalanceInCents === null
             ? "—"
-            : Money.ofCents(ledger.accountBalanceInCents(openingBalanceInCents)).formatWhole(),
+            : Money.ofCents(
+                ledgerService.accountBalanceInCents(transactions, openingBalanceInCents),
+              ).formatWhole(),
         dueSoonText: agenda.dueSoonText,
         savedText: Money.ofCents(savedThisMonth).formatWhole(),
       },
       focusRows: agenda.toFocusRowViews(),
       cycle: {
         ...new CycleProgress(settledTasks, today).toView(),
-        weeklySpending: new WeeklySpending(envelopes, ledger, today).toView(),
+        weeklySpending: new WeeklySpending(envelopes, transactions, today).toView(),
         isReviewed: reviewsQuery.data.some(
           (review) => review.cycle.start === Cycle.containing(today).start,
         ),
