@@ -1,21 +1,20 @@
-import type { RequiredPace } from "../../../domain/goals/required-pace";
 import { Money } from "../../../helpers/money";
+import type { PaceSuggestion } from "../../../services/required-pace.service";
 
 const PERIOD_TEXTS = { week: "por semana", month: "por mês" } as const;
 
 /** O ritmo como o cartão da meta o escreve. */
 export class PaceText {
-  private readonly pace: RequiredPace;
+  private readonly suggestion: PaceSuggestion | null;
 
-  constructor(pace: RequiredPace) {
-    this.pace = pace;
+  constructor(suggestion: PaceSuggestion | null) {
+    this.suggestion = suggestion;
   }
 
   /** "R$ 70 por semana" ou "R$ 1.000 por mês"; `null` quando já não falta nada. */
   toText(): string | null {
-    const { suggestion } = this.pace;
-    if (suggestion === null) return null;
-    const amountText = Money.ofCents(suggestion.amountInCents).formatWhole();
-    return `${amountText} ${PERIOD_TEXTS[suggestion.period]}`;
+    if (this.suggestion === null) return null;
+    const amountText = Money.ofCents(this.suggestion.amountInCents).formatWhole();
+    return `${amountText} ${PERIOD_TEXTS[this.suggestion.period]}`;
   }
 }

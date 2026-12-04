@@ -1,24 +1,23 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { FinanceRuleViolationReason } from "../../../domain/finance/finance-rule-violation";
-import { FinanceRuleViolation } from "../../../domain/finance/finance-rule-violation";
-import { Transaction } from "../../../domain/finance/transaction";
-import { Goal } from "../../../domain/goals/goal";
-import type { GoalHorizon } from "../../../domain/goals/goal-list";
 import {
-  GoalRuleViolation,
-  type GoalRuleViolationReason,
-} from "../../../domain/goals/goal-rule-violation";
+  type ContributionRefusal,
+  useContributeToGoalController,
+  useCreateGoalController,
+  useGoalListController,
+  useRemoveGoalController,
+} from "../../../controllers/goal.controller";
 import type { IdGenerator } from "../../../helpers/ids";
 import { Money } from "../../../helpers/money";
 import type { Clock } from "../../../infra/clock";
-import { type GoalsRepository, goalsKeys } from "../../../repositories/goals";
-import { type TransactionsRepository, transactionsKeys } from "../../../repositories/transactions";
+import type { TransactionsRepository } from "../../../repositories/transactions";
+import type { GoalHorizon, GoalRefusal } from "../../../schemas/goal.schema";
+import type { GoalService } from "../../../services/goal.service";
 import { financeSnapshotQuery } from "../../../shared/queries/finance-snapshot";
 import { GoalBoard, type GoalCardView } from "../views/goal-board";
 
 export type GoalsPageDeps = {
-  goals: GoalsRepository;
+  goalService: GoalService;
   transactions: TransactionsRepository;
   clock: Clock;
   generateId: IdGenerator;
@@ -48,41 +47,27 @@ export type SaveResult =
   | {
       ok: false;
       reason:
-        | GoalRuleViolationReason
-        | FinanceRuleViolationReason
+        | GoalRefusal
+        | ContributionRefusal
         | "target-not-a-number"
         | "initial-saved-not-a-number"
         | "amount-not-a-number";
     };
 
 export function useGoalsPage({
-  goals: goalsRepository,
+  goalService,
   transactions: transactionsRepository,
   clock,
   generateId,
 }: GoalsPageDeps) {
-  const queryClient = useQueryClient();
   const [chosenHorizon, setChosenHorizon] = useState<GoalHorizon | null>(null);
   const today = clock.today();
 
-  const goalsQuery = useQuery({
-    queryKey: goalsKeys.all,
-    queryFn: () => goalsRepository.listGoals(),
-  });
+  const goalsQuery = useGoalListController(goalService);
   const financeQuery = useQuery(financeSnapshotQuery(transactionsRepository));
-
-  const saveGoal = useMutation({
-    mutationFn: (goal: Goal) => goalsRepository.saveGoal(goal),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: goalsKeys.all }),
-  });
-  const removeGoal = useMutation({
-    mutationFn: (goalId: string) => goalsRepository.removeGoal(goalId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: goalsKeys.all }),
-  });
-  const saveContribution = useMutation({
-    mutationFn: (contribution: Transaction) => transactionsRepository.saveTransaction(contribution),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionsKeys.all }),
-  });
+  const createGoal = useCreateGoalController(goalService);
+  const contributeToGoal = useContributeToGoalController(goalService);
+  const removeGoal = useRemoveGoalController(goalService);
 
   const state: GoalsScreenState = (() => {
     if (goalsQuery.isPending || financeQuery.isPending) return { status: "loading" } as const;
@@ -99,7 +84,7 @@ export function useGoalsPage({
     today,
     controls: { selectHorizon: setChosenHorizon },
     actions: {
-      /** BR-M01: o prazo é hoje ou depois; o valor inicial é opcional. */
+      /** Lê o que foi digitado; quem decide se a meta vale é o service. */
       async createGoal(form: NewGoalForm): Promise<SaveResult> {
         const targetInCents = Money.parse(form.targetText)?.cents ?? null;
         if (targetInCents === null) return { ok: false, reason: "target-not-a-number" };
@@ -109,46 +94,25 @@ export function useGoalsPage({
             : (Money.parse(form.initialSavedText)?.cents ?? null);
         if (initialSavedInCents === null)
           return { ok: false, reason: "initial-saved-not-a-number" };
-        try {
-          const goal = Goal.create(
-            {
-              id: generateId(),
-              title: form.title,
-              targetInCents,
-              initialSavedInCents,
-              dueDate: form.dueDate,
-            },
-            today,
-          );
-          await saveGoal.mutateAsync(goal);
-          return { ok: true };
-        } catch (error) {
-          if (error instanceof GoalRuleViolation) return { ok: false, reason: error.reason };
-          throw error;
-        }
+        const outcome = await createGoal.mutateAsync({
+          id: generateId(),
+          title: form.title,
+          targetInCents,
+          initialSavedInCents,
+          dueDate: form.dueDate,
+        });
+        return outcome.ok ? { ok: true } : { ok: false, reason: outcome.reason };
       },
 
-      /** BR-M03: o aporte é um lançamento de hoje, ligado à meta; sai do saldo em conta. */
       async contribute(goalId: string, amountText: string): Promise<SaveResult> {
-        const goal = goalsQuery.data?.find((candidate) => candidate.id === goalId);
-        if (goal === undefined) return { ok: false, reason: "amount-not-a-number" };
         const amountInCents = Money.parse(amountText)?.cents ?? null;
         if (amountInCents === null) return { ok: false, reason: "amount-not-a-number" };
-        try {
-          const contribution = Transaction.create({
-            id: generateId(),
-            kind: "saving",
-            amountInCents,
-            date: today,
-            description: `Aporte: ${goal.title}`,
-            goalId,
-          });
-          await saveContribution.mutateAsync(contribution);
-          return { ok: true };
-        } catch (error) {
-          if (error instanceof FinanceRuleViolation) return { ok: false, reason: error.reason };
-          throw error;
-        }
+        const outcome = await contributeToGoal.mutateAsync({
+          goalId,
+          transactionId: generateId(),
+          amountInCents,
+        });
+        return outcome.ok ? { ok: true } : { ok: false, reason: outcome.reason };
       },
 
       removeGoal: (goalId: string) => removeGoal.mutate(goalId),

@@ -7,9 +7,10 @@ import { FakePlanDrafter } from "../infra/chat-engines/fake-plan-drafter";
 import { FixedClock } from "../infra/fixed-clock";
 import { createFakeChatRequestsRepository } from "../repositories/chat-requests";
 import { createFakeCyclesRepository } from "../repositories/cycles";
-import { createFakeGoalsRepository } from "../repositories/goals";
+import { InMemoryGoalRepository } from "../repositories/goal.repository";
 import { createFakeTasksRepository } from "../repositories/tasks";
 import { createFakeTransactionsRepository } from "../repositories/transactions";
+import { GoalService } from "../services/goal.service";
 import { App } from "./app";
 
 afterEach(cleanup);
@@ -18,7 +19,6 @@ describe("App", () => {
   it("abre na tela Hoje", () => {
     const fakes = {
       cycles: createFakeCyclesRepository(),
-      goals: createFakeGoalsRepository(),
       chatRequests: createFakeChatRequestsRepository(),
       planDrafter: new FakePlanDrafter(),
       tasks: createFakeTasksRepository(),
@@ -26,7 +26,12 @@ describe("App", () => {
       clock: new FixedClock("2026-11-13"),
       generateId: () => "id-1",
     };
-    const services = { ...fakes, actions: createAppActions(fakes) };
+    const goalService = new GoalService(
+      new InMemoryGoalRepository(),
+      fakes.transactions,
+      fakes.clock,
+    );
+    const services = { ...fakes, actions: createAppActions(fakes), goalService };
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
     render(

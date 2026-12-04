@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { AppActions } from "../../../actions/app-actions";
+import { useGoalListController } from "../../../controllers/goal.controller";
 import { EverydayBudget } from "../../../domain/finance/everyday-budget";
 import { Ledger } from "../../../domain/finance/ledger";
 import { Cycle } from "../../../domain/tasks/cycle";
@@ -14,9 +15,9 @@ import { monthOf, parseIsoDate } from "../../../helpers/iso-date";
 import { Money } from "../../../helpers/money";
 import type { Clock } from "../../../infra/clock";
 import { type CyclesRepository, cyclesKeys } from "../../../repositories/cycles";
-import { type GoalsRepository, goalsKeys } from "../../../repositories/goals";
 import { type TasksRepository, tasksKeys } from "../../../repositories/tasks";
 import type { TransactionsRepository } from "../../../repositories/transactions";
+import type { GoalService } from "../../../services/goal.service";
 import { useCompleteTask } from "../../../shared/hooks/use-complete-task";
 import { financeSnapshotQuery } from "../../../shared/queries/finance-snapshot";
 import { loadSettledTasks } from "../../../shared/queries/settle-ended-cycles";
@@ -29,7 +30,7 @@ import { WeeklySpending, type WeeklySpendingView } from "../views/weekly-spendin
 export type TodayPageDeps = {
   actions: AppActions;
   cycles: CyclesRepository;
-  goals: GoalsRepository;
+  goalService: GoalService;
   tasks: TasksRepository;
   transactions: TransactionsRepository;
   clock: Clock;
@@ -63,7 +64,7 @@ export type SaveReviewResult = { ok: true } | { ok: false; reason: TaskRuleViola
 
 export function useTodayPage({
   cycles: cyclesRepository,
-  goals: goalsRepository,
+  goalService,
   actions: appActions,
   tasks: tasksRepository,
   transactions: transactionsRepository,
@@ -88,10 +89,7 @@ export function useTodayPage({
       ),
   });
 
-  const goalsQuery = useQuery({
-    queryKey: goalsKeys.all,
-    queryFn: () => goalsRepository.listGoals(),
-  });
+  const goalsQuery = useGoalListController(goalService);
   const reviewsQuery = useQuery({
     queryKey: cyclesKeys.reviews,
     queryFn: () => cyclesRepository.listReviews(),

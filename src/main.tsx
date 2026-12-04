@@ -22,9 +22,10 @@ import { MigrationRunner } from "./infra/database/migration-runner";
 import { SystemClock } from "./infra/system-clock";
 import { createSqliteChatRequestsRepository } from "./repositories/chat-requests";
 import { createSqliteCyclesRepository } from "./repositories/cycles";
-import { createSqliteGoalsRepository } from "./repositories/goals";
+import { SqliteGoalRepository } from "./repositories/goal.repository";
 import { createSqliteTasksRepository } from "./repositories/tasks";
 import { createSqliteTransactionsRepository } from "./repositories/transactions";
+import { GoalService } from "./services/goal.service";
 
 /**
  * O modelo treinado só entra quando pedido: na APK de teste, gerada com VITE_CHAT_ENGINE=modelo, ou no
@@ -57,7 +58,11 @@ async function start(rootElement: HTMLElement): Promise<void> {
       actions: createAppActions({ transactions, tasks, clock: systemClock }),
       chatRequests: createSqliteChatRequestsRepository(database, systemClock),
       cycles: createSqliteCyclesRepository(database, systemClock),
-      goals: createSqliteGoalsRepository(database, systemClock),
+      goalService: new GoalService(
+        new SqliteGoalRepository(database, systemClock),
+        transactions,
+        systemClock,
+      ),
       planDrafter: createChatPlanDrafter(),
       tasks,
       transactions,
