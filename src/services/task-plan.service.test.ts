@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { type DraftedTask, TaskPlan } from "./task-plan";
+import type { DraftedTask, TaskPlan } from "../schemas/task-plan.schema";
+import { TaskPlanService } from "./task-plan.service";
+
+const taskPlanService = new TaskPlanService();
 
 /** Uma quarta-feira; o ciclo dela vai de 29/11 a 5/12. */
 const today = "2026-12-02";
@@ -19,16 +22,16 @@ function drafted(change: Partial<DraftedTask> = {}): DraftedTask {
 }
 
 function planOf(...tasks: DraftedTask[]) {
-  return TaskPlan.empty().add(tasks, today);
+  return taskPlanService.add([], tasks, today);
 }
 
 function firstCard(plan: TaskPlan) {
-  const [card] = plan.evaluatedCards(today);
+  const [card] = taskPlanService.evaluatedCards(plan, today);
   if (card === undefined) throw new Error("o plano está vazio");
   return card;
 }
 
-describe("TaskPlan: tarefa que já foi feita", () => {
+describe("TaskPlanService: tarefa que já foi feita", () => {
   it("nasce marcada, concluída e no ciclo, com o dia em que aconteceu", () => {
     const plan = planOf(drafted({ sourceText: "joguei LOL ontem", done: true, days: -1 }));
     const card = firstCard(plan);
@@ -51,7 +54,9 @@ describe("TaskPlan: tarefa que já foi feita", () => {
   });
 
   it("leva ao que se grava: concluída, no ciclo", () => {
-    const [confirmed] = planOf(drafted({ done: true, days: 30 })).confirmedTasks(today);
+    const plan = planOf(drafted({ done: true, days: 30 }));
+
+    const [confirmed] = taskPlanService.confirmedTasks(plan, today);
 
     expect(confirmed).toMatchObject({ done: true, placement: "cycle" });
   });
@@ -60,16 +65,16 @@ describe("TaskPlan: tarefa que já foi feita", () => {
     const plan = planOf(drafted({ days: 30 }));
     expect(firstCard(plan).placement).toBe("backlog");
 
-    const done = plan.change("task-1", { isDone: true }, today);
+    const done = taskPlanService.change(plan, "task-1", { isDone: true }, today);
     expect(firstCard(done)).toMatchObject({ isDone: true, placement: "cycle" });
 
-    const reopened = done.change("task-1", { isDone: false }, today);
+    const reopened = taskPlanService.change(done, "task-1", { isDone: false }, today);
     expect(firstCard(reopened)).toMatchObject({ isDone: false, placement: "cycle" });
     expect(firstCard(reopened).task?.stage).toBe("todo");
   });
 });
 
-describe("TaskPlan: o cartão que nasce", () => {
+describe("TaskPlanService: o cartão que nasce", () => {
   it("sem título da IA, usa o texto do pedido, e nasce marcado", () => {
     const card = firstCard(planOf(drafted({ sourceText: "  ligar para a dentista " })));
 
@@ -95,7 +100,8 @@ describe("TaskPlan: o cartão que nasce", () => {
   });
 
   it("ajustar o título não muda o que a pessoa disse", () => {
-    const plan = planOf(drafted({ sourceText: "dentista sexta", title: "Ir ao dentista" })).change(
+    const plan = taskPlanService.change(
+      planOf(drafted({ sourceText: "dentista sexta", title: "Ir ao dentista" })),
       "task-1",
       { title: "Dentista da Ana" },
       today,
@@ -163,29 +169,40 @@ describe("TaskPlan: o cartão que nasce", () => {
   });
 
   it("acrescentar não mexe nos cartões que já estavam", () => {
-    const plan = planOf(drafted()).add([drafted({ id: "task-2", sourceText: "outra" })], today);
+    const plan = taskPlanService.add(
+      planOf(drafted()),
+      [drafted({ id: "task-2", sourceText: "outra" })],
+      today,
+    );
 
-    expect(plan.evaluatedCards(today).map((card) => card.id)).toEqual(["task-1", "task-2"]);
-    expect(plan.size).toBe(2);
+    expect(taskPlanService.evaluatedCards(plan, today).map((card) => card.id)).toEqual([
+      "task-1",
+      "task-2",
+    ]);
+    expect(plan).toHaveLength(2);
   });
 });
 
-describe("TaskPlan: marcar e ajustar", () => {
+describe("TaskPlanService: marcar e ajustar", () => {
   it("desmarcar e marcar de novo", () => {
-    const unmarked = planOf(drafted()).toggle("task-1", today);
-    expect(unmarked.markedCount).toBe(0);
+    const unmarked = taskPlanService.toggle(planOf(drafted()), "task-1", today);
+    expect(taskPlanService.markedCount(unmarked)).toBe(0);
 
-    expect(unmarked.toggle("task-1", today).markedCount).toBe(1);
+    const again = taskPlanService.toggle(unmarked, "task-1", today);
+    expect(taskPlanService.markedCount(again)).toBe(1);
   });
 
   it("um cartão com problema não pode ser marcado", () => {
     const blocked = planOf(drafted({ sourceText: "" }));
 
-    expect(blocked.toggle("task-1", today).markedCount).toBe(0);
+    const toggled = taskPlanService.toggle(blocked, "task-1", today);
+
+    expect(taskPlanService.markedCount(toggled)).toBe(0);
   });
 
   it("resolver o problema marca o cartão", () => {
-    const fixed = planOf(drafted({ sourceText: "" })).change(
+    const fixed = taskPlanService.change(
+      planOf(drafted({ sourceText: "" })),
       "task-1",
       { title: "Pagar a luz" },
       today,
@@ -195,21 +212,22 @@ describe("TaskPlan: marcar e ajustar", () => {
   });
 
   it("criar um problema desmarca o cartão", () => {
-    const broken = planOf(drafted()).change("task-1", { title: " " }, today);
+    const broken = taskPlanService.change(planOf(drafted()), "task-1", { title: " " }, today);
 
     expect(firstCard(broken)).toMatchObject({ isMarked: false, problem: "title-required" });
   });
 
   it("quem desmarcou à mão continua desmarcado depois de um ajuste que não muda o resultado", () => {
-    const plan = planOf(drafted())
-      .toggle("task-1", today)
-      .change("task-1", { priority: "high" }, today);
+    const unmarked = taskPlanService.toggle(planOf(drafted()), "task-1", today);
+
+    const plan = taskPlanService.change(unmarked, "task-1", { priority: "high" }, today);
 
     expect(firstCard(plan)).toMatchObject({ priority: "high", isMarked: false });
   });
 
   it("apagar o prazo apaga o horário, como no formulário", () => {
-    const plan = planOf(drafted({ days: 1, time: "09:00" })).change(
+    const plan = taskPlanService.change(
+      planOf(drafted({ days: 1, time: "09:00" })),
       "task-1",
       { dueDate: "" },
       today,
@@ -219,54 +237,71 @@ describe("TaskPlan: marcar e ajustar", () => {
   });
 
   it("sem prazo, um horário digitado é apagado", () => {
-    const plan = planOf(drafted()).change("task-1", { dueTime: "09:00" }, today);
+    const plan = taskPlanService.change(planOf(drafted()), "task-1", { dueTime: "09:00" }, today);
 
     expect(firstCard(plan)).toMatchObject({ dueTime: "", problem: null, isMarked: true });
   });
 
   it("trocar o lugar mantém o que a pessoa escolheu", () => {
-    const plan = planOf(drafted({ days: 1 })).change("task-1", { placement: "backlog" }, today);
+    const plan = taskPlanService.change(
+      planOf(drafted({ days: 1 })),
+      "task-1",
+      { placement: "backlog" },
+      today,
+    );
 
     expect(firstCard(plan).placement).toBe("backlog");
   });
 
   it("um valor que não é número é um problema", () => {
-    const plan = planOf(drafted()).change("task-1", { amountText: "muito" }, today);
+    const plan = taskPlanService.change(
+      planOf(drafted()),
+      "task-1",
+      { amountText: "muito" },
+      today,
+    );
 
     expect(firstCard(plan)).toMatchObject({ problem: "amount-not-a-number", isMarked: false });
   });
 
   it("mexer em outro cartão não muda este", () => {
-    const plan = planOf(drafted(), drafted({ id: "task-2" })).change(
+    const plan = taskPlanService.change(
+      planOf(drafted(), drafted({ id: "task-2" })),
       "task-2",
       { title: "Outra" },
       today,
     );
 
-    expect(plan.evaluatedCards(today)[0]).toMatchObject({ title: "ligar para a dentista" });
+    expect(taskPlanService.evaluatedCards(plan, today)[0]).toMatchObject({
+      title: "ligar para a dentista",
+    });
   });
 });
 
-describe("TaskPlan: os valores", () => {
+describe("TaskPlanService: os valores", () => {
   it("lista o valor de cada cartão que tem um, marcado ou não", () => {
-    const plan = planOf(
+    const born = planOf(
       drafted({ amountInCents: 8000 }),
       drafted({ id: "task-2" }),
       drafted({ id: "task-3", amountInCents: 150 }),
-    ).toggle("task-3", today);
+    );
 
-    expect(plan.amountsInCents()).toEqual([8000, 150]);
+    const plan = taskPlanService.toggle(born, "task-3", today);
+
+    expect(taskPlanService.amountsInCents(plan)).toEqual([8000, 150]);
   });
 });
 
-describe("TaskPlan: o que vai para a gravação", () => {
+describe("TaskPlanService: o que vai para a gravação", () => {
   it("só os marcados, já no formato da action", () => {
-    const plan = planOf(
+    const born = planOf(
       drafted({ days: 1, time: "09:00", amountInCents: 12000, direction: "expense" }),
       drafted({ id: "task-2", sourceText: "não vou gravar" }),
-    ).toggle("task-2", today);
+    );
 
-    expect(plan.confirmedTasks(today)).toEqual([
+    const plan = taskPlanService.toggle(born, "task-2", today);
+
+    expect(taskPlanService.confirmedTasks(plan, today)).toEqual([
       {
         id: "task-1",
         title: "ligar para a dentista",
@@ -281,10 +316,14 @@ describe("TaskPlan: o que vai para a gravação", () => {
   });
 
   it("sem valor, a tarefa não tem dinheiro", () => {
-    expect(planOf(drafted()).confirmedTasks(today)).toMatchObject([{ money: null, dueDate: null }]);
+    expect(taskPlanService.confirmedTasks(planOf(drafted()), today)).toMatchObject([
+      { money: null, dueDate: null },
+    ]);
   });
 
   it("nada marcado, nada para gravar", () => {
-    expect(planOf(drafted()).toggle("task-1", today).confirmedTasks(today)).toEqual([]);
+    const plan = taskPlanService.toggle(planOf(drafted()), "task-1", today);
+
+    expect(taskPlanService.confirmedTasks(plan, today)).toEqual([]);
   });
 });

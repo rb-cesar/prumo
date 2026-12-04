@@ -1,8 +1,7 @@
 import { createContext, type ReactNode, useContext } from "react";
 import type { IdGenerator } from "../helpers/ids";
-import type { PlanDrafter } from "../infra/chat-engines/plan-drafter";
 import type { Clock } from "../infra/clock";
-import type { ChatRequestsRepository } from "../repositories/chat-requests";
+import type { ChatService } from "../services/chat.service";
 import type { CycleReviewService } from "../services/cycle-review.service";
 import type { CycleSettlementService } from "../services/cycle-settlement.service";
 import type { EnvelopeService } from "../services/envelope.service";
@@ -14,13 +13,12 @@ import type { TransactionService } from "../services/transaction.service";
 
 /** O mundo real, criado uma vez no `main.tsx`. Os testes entregam um fake no mesmo ponto. */
 export type Services = {
-  chatRequests: ChatRequestsRepository;
+  chatService: ChatService;
   cycleReviewService: CycleReviewService;
   cycleSettlementService: CycleSettlementService;
   envelopeService: EnvelopeService;
   goalService: GoalService;
   openingBalanceService: OpeningBalanceService;
-  planDrafter: PlanDrafter;
   taskService: TaskService;
   taskStageChangeService: TaskStageChangeService;
   transactionService: TransactionService;

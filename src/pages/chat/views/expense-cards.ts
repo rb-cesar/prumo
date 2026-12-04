@@ -1,6 +1,13 @@
-import type { AttentionAlert, BlockingAlert, PlanContext } from "../../../domain/chat/card-alerts";
-import type { EvaluatedCard, ExpensePlan } from "../../../domain/chat/expense-plan";
 import { Money } from "../../../helpers/money";
+import type { ExpensePlan } from "../../../schemas/expense-plan.schema";
+import type {
+  AttentionAlert,
+  BlockingAlert,
+  PlanContext,
+} from "../../../services/card-alerts.service";
+import { type EvaluatedCard, ExpensePlanService } from "../../../services/expense-plan.service";
+
+const expensePlanService = new ExpensePlanService();
 
 export type ExpenseCardView = {
   id: string;
@@ -40,7 +47,9 @@ export class ExpenseCards {
   }
 
   toViews(context: PlanContext): ExpenseCardView[] {
-    return this.plan.evaluatedCards(context).map((card) => this.toCardView(card, context));
+    return expensePlanService
+      .evaluatedCards(this.plan, context)
+      .map((card) => this.toCardView(card, context));
   }
 
   private toCardView(card: EvaluatedCard, context: PlanContext): ExpenseCardView {

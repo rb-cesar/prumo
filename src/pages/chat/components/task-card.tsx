@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
-import type { TaskCardChange } from "../../../domain/chat/task-plan";
 import type { MoneyDirection, TaskPriority, TaskScope } from "../../../schemas/task.schema";
+import type { TaskCardChange } from "../../../schemas/task-plan.schema";
 import { Icon } from "../../_shared/components/icon";
 import type { TaskCardView } from "../views/task-cards";
 

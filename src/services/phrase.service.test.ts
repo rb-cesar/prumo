@@ -1,22 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { Phrase } from "./phrase";
+import { PhraseService } from "./phrase.service";
 
-describe("Phrase.mentionsAnotherDay", () => {
+const phraseService = new PhraseService();
+
+describe("PhraseService.mentionsAnotherDay", () => {
   it.each([
     "ontem gastei 30",
     "anteontem paguei a luz",
     "sábado fui ao cinema, 40",
     "paguei dia 10",
   ])("percebe outro dia em '%s'", (phrase) => {
-    expect(new Phrase(phrase).mentionsAnotherDay).toBe(true);
+    expect(phraseService.mentionsAnotherDay(phrase)).toBe(true);
   });
 
   it.each(["paguei 45 no mercado", "gastei 15 hoje"])("não vê outro dia em '%s'", (phrase) => {
-    expect(new Phrase(phrase).mentionsAnotherDay).toBe(false);
+    expect(phraseService.mentionsAnotherDay(phrase)).toBe(false);
   });
 });
 
-describe("Phrase.writtenAmounts", () => {
+describe("PhraseService.writtenAmounts", () => {
   it.each([
     ["paguei 45 no mercado e 40 no cinema", [4500, 4000]],
     ["deu R$ 1.200,50", [120050]],
@@ -26,6 +28,6 @@ describe("Phrase.writtenAmounts", () => {
     ["comprei 2kg de carne por 70", [7000]],
     ["não falei valor", []],
   ])("lê os valores de '%s'", (phrase, amounts) => {
-    expect(new Phrase(phrase).writtenAmounts).toEqual(amounts);
+    expect(phraseService.writtenAmounts(phrase)).toEqual(amounts);
   });
 });

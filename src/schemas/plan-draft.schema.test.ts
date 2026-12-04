@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePlanDraft } from "./plan-drafter";
+import { parsePlanDraft } from "./plan-draft.schema";
 
 const callDentist = {
   action: "createTask",

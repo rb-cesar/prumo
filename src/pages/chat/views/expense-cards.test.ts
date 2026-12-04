@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { PlanContext } from "../../../domain/chat/card-alerts";
-import { type DraftedExpense, ExpensePlan } from "../../../domain/chat/expense-plan";
 import { envelopeSchema } from "../../../schemas/envelope.schema";
+import type { DraftedExpense, ExpensePlan } from "../../../schemas/expense-plan.schema";
 import { newTransactionSchema } from "../../../schemas/transaction.schema";
+import type { PlanContext } from "../../../services/card-alerts.service";
+import { ExpensePlanService } from "../../../services/expense-plan.service";
 import { ExpenseCards } from "./expense-cards";
 
+const expensePlanService = new ExpensePlanService();
 const today = "2026-11-13";
 
 const groceries = envelopeSchema.parse({
@@ -51,10 +53,11 @@ const movie = (id: string, amountInCents: number) =>
   });
 
 function planOf(expenses: DraftedExpense[], context = contextWith(), phrase = "") {
-  return ExpensePlan.empty().add(phrase, expenses, context);
+  return expensePlanService.add([], phrase, expenses, context);
 }
 
-const markedIds = (plan: ExpensePlan) => plan.confirmedExpenses().map((expense) => expense.id);
+const markedIds = (plan: ExpensePlan) =>
+  expensePlanService.confirmedExpenses(plan).map((expense) => expense.id);
 
 describe("como o cartão nasce (BR-C04)", () => {
   it("sem aviso, vem marcado, com o envelope sugerido", () => {
@@ -74,7 +77,7 @@ describe("como o cartão nasce (BR-C04)", () => {
   it("acha o envelope sem ligar para acento e maiúscula", () => {
     const plan = planOf([drafted({ envelopeName: "mercado" })]);
 
-    expect(plan.confirmedExpenses()).toEqual([
+    expect(expensePlanService.confirmedExpenses(plan)).toEqual([
       { id: "a", amountInCents: 4500, description: "Mercado", envelopeId: "groceries" },
     ]);
   });
@@ -100,23 +103,27 @@ describe("como o cartão nasce (BR-C04)", () => {
     const context = contextWith();
     const plan = planOf([drafted({ envelopeName: null })], context);
 
-    expect(plan.toggle("a", context).markedCount).toBe(0);
+    const toggled = expensePlanService.toggle(plan, "a", context);
+
+    expect(expensePlanService.markedCount(toggled)).toBe(0);
   });
 
   it("marca sozinho quando a pessoa resolve o que faltava e não sobra aviso", () => {
     const context = contextWith();
     const plan = planOf([drafted({ envelopeName: null })], context);
 
-    const solved = plan.change("a", { envelopeId: "groceries" }, context);
+    const solved = expensePlanService.change(plan, "a", { envelopeId: "groceries" }, context);
 
     expect(markedIds(solved)).toEqual(["a"]);
   });
 
   it("não remarca um cartão que a pessoa desmarcou, quando ela o ajusta", () => {
     const context = contextWith();
-    const plan = planOf([drafted()], context).toggle("a", context);
+    const plan = expensePlanService.toggle(planOf([drafted()], context), "a", context);
 
-    expect(plan.change("a", { description: "Feira" }, context).markedCount).toBe(0);
+    const changed = expensePlanService.change(plan, "a", { description: "Feira" }, context);
+
+    expect(expensePlanService.markedCount(changed)).toBe(0);
   });
 });
 
@@ -138,14 +145,14 @@ describe("avisos de atenção (BR-C03)", () => {
     const context = contextWith();
     const plan = planOf([movie("a", 6000), movie("b", 5000)], context);
 
-    expect(markedIds(plan.toggle("b", context))).toEqual(["a", "b"]);
+    expect(markedIds(expensePlanService.toggle(plan, "b", context))).toEqual(["a", "b"]);
   });
 
   it("desmarca com destaque o cartão marcado que ganha um aviso novo", () => {
     const context = contextWith();
     const plan = planOf([movie("a", 6000), movie("b", 3000)], context);
 
-    const changed = plan.change("a", { amountText: "80" }, context);
+    const changed = expensePlanService.change(plan, "a", { amountText: "80" }, context);
 
     const [first, second] = new ExpenseCards(changed).toViews(context);
     expect(first).toMatchObject({ isMarked: true, wasUnmarkedByNewAlert: false });
@@ -216,43 +223,47 @@ describe("avisos de atenção (BR-C03)", () => {
 
     const plan = planOf([drafted(), movie("b", 2000)], context, "ontem: mercado e cinema");
 
-    expect(plan.markedCount).toBe(0);
+    expect(expensePlanService.markedCount(plan)).toBe(0);
   });
 });
 
 describe("confirmar", () => {
   it("leva só os cartões marcados", () => {
     const context = contextWith();
-    const plan = planOf([drafted(), movie("b", 2000)], context).toggle("a", context);
+    const born = planOf([drafted(), movie("b", 2000)], context);
+
+    const plan = expensePlanService.toggle(born, "a", context);
 
     expect(markedIds(plan)).toEqual(["b"]);
   });
 
   it("uma frase nova acrescenta cartões sem desfazer o que já estava marcado ou não", () => {
     const context = contextWith();
-    const plan = planOf([drafted()], context).toggle("a", context);
+    const plan = expensePlanService.toggle(planOf([drafted()], context), "a", context);
 
-    const withMore = plan.add("20 no cinema", [movie("b", 2000)], context);
+    const withMore = expensePlanService.add(plan, "20 no cinema", [movie("b", 2000)], context);
 
-    expect(withMore.size).toBe(2);
+    expect(withMore).toHaveLength(2);
     expect(markedIds(withMore)).toEqual(["b"]);
   });
 
   it("aponta o valor dito que não entrou em cartão nenhum", () => {
     const plan = planOf([drafted()]);
 
-    expect(plan.amountsLeftOut([4500, 4500, 1200])).toEqual([4500, 1200]);
+    expect(expensePlanService.amountsLeftOut(plan, [4500, 4500, 1200])).toEqual([4500, 1200]);
   });
 });
 
 describe("como os cartões ficaram, para o histórico", () => {
   it("devolve os pedidos na ordem, com as correções e a marca de cada um", () => {
     const context = contextWith();
-    const plan = planOf([drafted(), movie("b", 2000)], context)
-      .change("a", { description: " Feira ", amountText: "54,00", envelopeId: "leisure" }, context)
-      .toggle("b", context);
+    const born = planOf([drafted(), movie("b", 2000)], context);
+    const correction = { description: " Feira ", amountText: "54,00", envelopeId: "leisure" };
 
-    expect(plan.reviewedCards(["b", "a"], context)).toMatchObject([
+    const corrected = expensePlanService.change(born, "a", correction, context);
+    const plan = expensePlanService.toggle(corrected, "b", context);
+
+    expect(expensePlanService.reviewedCards(plan, ["b", "a"], context)).toMatchObject([
       { description: "Cinema", amountInCents: 2000, envelopeName: "Lazer", wasMarked: false },
       { description: "Feira", amountInCents: 5400, envelopeName: "Lazer" },
     ]);
@@ -262,7 +273,7 @@ describe("como os cartões ficaram, para o histórico", () => {
     const context = contextWith();
     const plan = planOf([drafted({ amountInCents: null, envelopeName: null })], context);
 
-    expect(plan.reviewedCards(["a"], context)).toEqual([
+    expect(expensePlanService.reviewedCards(plan, ["a"], context)).toEqual([
       { description: "Mercado", amountInCents: null, envelopeName: null, wasMarked: false },
     ]);
   });

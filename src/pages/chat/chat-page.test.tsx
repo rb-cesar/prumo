@@ -8,9 +8,9 @@ import type { PlanDrafter } from "../../infra/chat-engines/plan-drafter";
 import { RulesPlanDrafter } from "../../infra/chat-engines/rules-plan-drafter";
 import { FixedClock } from "../../infra/fixed-clock";
 import {
-  type ChatRequestsRepository,
-  createFakeChatRequestsRepository,
-} from "../../repositories/chat-requests";
+  type ChatRequestRepository,
+  InMemoryChatRequestRepository,
+} from "../../repositories/chat-request.repository";
 import { InMemoryCycleClosingRepository } from "../../repositories/cycle-closing.repository";
 import { InMemoryCycleReviewRepository } from "../../repositories/cycle-review.repository";
 import { InMemoryEnvelopeRepository } from "../../repositories/envelope.repository";
@@ -22,6 +22,7 @@ import {
   type TransactionRepository,
 } from "../../repositories/transaction.repository";
 import { envelopeSchema } from "../../schemas/envelope.schema";
+import { ChatService } from "../../services/chat.service";
 import { CycleReviewService } from "../../services/cycle-review.service";
 import { CycleSettlementService } from "../../services/cycle-settlement.service";
 import { EnvelopeService } from "../../services/envelope.service";
@@ -45,7 +46,7 @@ function renderChat(
     planDrafter?: PlanDrafter;
     transactions?: TransactionRepository;
     tasks?: TaskRepository;
-    chatRequests?: ChatRequestsRepository;
+    chatRequests?: ChatRequestRepository;
     openedFrom?: string;
   } = {},
 ) {
@@ -62,9 +63,19 @@ function renderChat(
   let nextId = 0;
   const taskRepository = options.tasks ?? new InMemoryTaskRepository();
   const taskService = new TaskService(taskRepository, clock);
+  const generateId = () => {
+    nextId += 1;
+    return `id-${nextId}`;
+  };
   const fakes = {
-    chatRequests: options.chatRequests ?? createFakeChatRequestsRepository(),
-    planDrafter: options.planDrafter ?? new RulesPlanDrafter(),
+    chatService: new ChatService(
+      options.chatRequests ?? new InMemoryChatRequestRepository(),
+      options.planDrafter ?? new RulesPlanDrafter(),
+      transactionService,
+      taskService,
+      clock,
+      generateId,
+    ),
     cycleReviewService: new CycleReviewService(new InMemoryCycleReviewRepository(), clock),
     cycleSettlementService: new CycleSettlementService(
       taskRepository,
@@ -76,10 +87,7 @@ function renderChat(
     taskStageChangeService: new TaskStageChangeService(taskRepository, transactionService, clock),
     ...finance,
     clock,
-    generateId: () => {
-      nextId += 1;
-      return `id-${nextId}`;
-    },
+    generateId,
   };
   const goalService = new GoalService(new InMemoryGoalRepository(), transactionService, clock);
   const services = { ...fakes, goalService };
@@ -414,10 +422,10 @@ describe("ChatPage", () => {
   });
 
   describe("guarda o histórico dos pedidos", () => {
-    const recorded = (chatRequests: ChatRequestsRepository) => chatRequests.listRequests();
+    const recorded = (chatRequests: ChatRequestRepository) => chatRequests.list();
 
     it("ao enviar, guarda a frase e o que o motor respondeu, antes de qualquer confirmação", async () => {
-      const chatRequests = createFakeChatRequestsRepository();
+      const chatRequests = new InMemoryChatRequestRepository();
       renderChat({ chatRequests });
 
       await send("paguei 45 no mercado");
@@ -437,7 +445,7 @@ describe("ChatPage", () => {
     });
 
     it("ao confirmar, anota como cada cartão ficou, inclusive o desmarcado", async () => {
-      const chatRequests = createFakeChatRequestsRepository();
+      const chatRequests = new InMemoryChatRequestRepository();
       renderChat({ chatRequests });
       await send("paguei 45 no mercado e 40 no cinema");
 
@@ -455,7 +463,7 @@ describe("ChatPage", () => {
     });
 
     it("ao cancelar, anota que o plano foi cancelado", async () => {
-      const chatRequests = createFakeChatRequestsRepository();
+      const chatRequests = new InMemoryChatRequestRepository();
       renderChat({ chatRequests });
       await send("paguei 45 no mercado");
 
@@ -466,7 +474,7 @@ describe("ChatPage", () => {
     });
 
     it("guarda também a frase que não virou cartão, como uma correção falada", async () => {
-      const chatRequests = createFakeChatRequestsRepository();
+      const chatRequests = new InMemoryChatRequestRepository();
       renderChat({ chatRequests });
       await send("paguei 45 no mercado");
       await screen.findByRole("checkbox", { name: "Mercado" });
@@ -485,7 +493,7 @@ describe("ChatPage", () => {
     });
 
     it("se o motor falhar, guarda a frase e o motivo", async () => {
-      const chatRequests = createFakeChatRequestsRepository();
+      const chatRequests = new InMemoryChatRequestRepository();
       const brokenModel: PlanDrafter = {
         engine: "trained-model",
         draftPlan: async () => {
@@ -503,7 +511,7 @@ describe("ChatPage", () => {
     });
 
     it("se a resposta vier fora do formato, guarda o que veio", async () => {
-      const chatRequests = createFakeChatRequestsRepository();
+      const chatRequests = new InMemoryChatRequestRepository();
       const response = { items: [{ action: "apagarTudo" }] };
       renderChat({ chatRequests, planDrafter: new FakePlanDrafter(response) });
 
@@ -520,11 +528,7 @@ describe("ChatPage", () => {
         throw new Error("histórico indisponível");
       };
       const transactions = renderChat({
-        chatRequests: {
-          ...createFakeChatRequestsRepository(),
-          recordRequest: unavailable,
-          recordReview: unavailable,
-        },
+        chatRequests: { list: async () => [], save: unavailable, saveReview: unavailable },
       });
       await send("paguei 45 no mercado");
 

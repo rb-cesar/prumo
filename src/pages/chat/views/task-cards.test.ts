@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { type DraftedTask, TaskPlan } from "../../../domain/chat/task-plan";
+import type { DraftedTask, TaskPlan } from "../../../schemas/task-plan.schema";
+import { TaskPlanService } from "../../../services/task-plan.service";
 import { TaskCards } from "./task-cards";
+
+const taskPlanService = new TaskPlanService();
 
 /** Uma quarta-feira; o ciclo dela vai de 29/11 a 5/12. */
 const today = "2026-12-02";
@@ -26,7 +29,7 @@ function viewOf(plan: TaskPlan) {
 }
 
 const planWith = (change: Partial<DraftedTask> = {}) =>
-  TaskPlan.empty().add([drafted(change)], today);
+  taskPlanService.add([], [drafted(change)], today);
 
 describe("TaskCards", () => {
   it("a tarefa já feita diz isso no detalhe", () => {
@@ -71,10 +74,11 @@ describe("TaskCards", () => {
   });
 
   it("a nota some quando a pessoa troca para o ciclo, e volta se trocar de novo", () => {
-    const toCycle = planWith().change("task-1", { placement: "cycle" }, today);
+    const toCycle = taskPlanService.change(planWith(), "task-1", { placement: "cycle" }, today);
     expect(viewOf(toCycle).backlogNoteText).toBeNull();
     expect(
-      viewOf(toCycle.change("task-1", { placement: "backlog" }, today)).backlogNoteText,
+      viewOf(taskPlanService.change(toCycle, "task-1", { placement: "backlog" }, today))
+        .backlogNoteText,
     ).not.toBeNull();
   });
 
@@ -92,7 +96,7 @@ describe("TaskCards", () => {
   });
 
   it("um valor que não é número é dito com as palavras do formulário", () => {
-    const plan = planWith().change("task-1", { amountText: "muito" }, today);
+    const plan = taskPlanService.change(planWith(), "task-1", { amountText: "muito" }, today);
 
     expect(viewOf(plan).blockingText).toBe("Falta resolver: o valor não parece certo.");
   });

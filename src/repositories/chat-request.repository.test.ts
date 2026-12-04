@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { ChatRequest, ChatReview } from "../domain/chat/chat-request";
 import { TestDatabase } from "../infra/database/test-database";
 import { FixedClock } from "../infra/fixed-clock";
+import type { ChatRequest, ChatReview } from "../schemas/chat-request.schema";
 import {
-  type ChatRequestsRepository,
-  createFakeChatRequestsRepository,
-  createSqliteChatRequestsRepository,
-} from "./chat-requests";
+  type ChatRequestRepository,
+  InMemoryChatRequestRepository,
+  SqliteChatRequestRepository,
+} from "./chat-request.repository";
 
 const clock = new FixedClock("2026-11-30");
 
@@ -44,37 +44,37 @@ const review: ChatReview = {
   cards: [{ description: "Feira", amountInCents: null, envelopeName: null, wasMarked: false }],
 };
 
-const adapters: Array<[string, () => Promise<ChatRequestsRepository>]> = [
+const adapters: Array<[string, () => Promise<ChatRequestRepository>]> = [
   [
     "SQLite em memória",
-    async () => createSqliteChatRequestsRepository(await TestDatabase.create(), clock),
+    async () => new SqliteChatRequestRepository(await TestDatabase.create(), clock),
   ],
-  ["fake", async () => createFakeChatRequestsRepository()],
+  ["em memória", async () => new InMemoryChatRequestRepository()],
 ];
 
-describe.each(adapters)("ChatRequestsRepository (%s)", (_name, createAdapter) => {
+describe.each(adapters)("ChatRequestRepository (%s)", (_name, createAdapter) => {
   it("começa sem pedidos", async () => {
     const repository = await createAdapter();
 
-    expect(await repository.listRequests()).toEqual([]);
+    expect(await repository.list()).toEqual([]);
   });
 
   it("devolve os pedidos como foram gravados, na ordem, com ou sem resposta", async () => {
     const repository = await createAdapter();
 
-    await repository.recordRequest(sent);
-    await repository.recordRequest(failed);
+    await repository.save(sent);
+    await repository.save(failed);
 
-    expect(await repository.listRequests()).toEqual([sent, failed]);
+    expect(await repository.list()).toEqual([sent, failed]);
   });
 
   it("anota como os cartões ficaram só no pedido indicado", async () => {
     const repository = await createAdapter();
-    await repository.recordRequest(sent);
-    await repository.recordRequest(failed);
+    await repository.save(sent);
+    await repository.save(failed);
 
-    await repository.recordReview(sent.id, review);
+    await repository.saveReview(sent.id, review);
 
-    expect(await repository.listRequests()).toEqual([{ ...sent, review }, failed]);
+    expect(await repository.list()).toEqual([{ ...sent, review }, failed]);
   });
 });

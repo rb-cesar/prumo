@@ -1,4 +1,4 @@
-import type { PlanDraft } from "./plan-drafter";
+import type { PlanDraft } from "../../schemas/plan-draft.schema";
 import { blank, LOOSE_WORDS, OTHER_INTENT, plain, SPENDING_VERB, TASK_INTENT } from "./rules-text";
 import { type FoundAmount, SpokenAmounts } from "./spoken-amounts";
 

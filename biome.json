@@ -29,7 +29,7 @@
       }
     },
     {
-      "includes": ["src/domain/**", "src/pages/*/views/**"],
+      "includes": ["src/pages/*/views/**"],
       "linter": {
         "rules": {
           "style": {
@@ -154,8 +154,7 @@
                       "**/repositories/**",
                       "**/controllers/**",
                       "**/pages/**",
-                      "**/routes/**",
-                      "**/domain/**"
+                      "**/routes/**"
                     ],
                     "message": "helper não conhece as camadas do app"
                   }

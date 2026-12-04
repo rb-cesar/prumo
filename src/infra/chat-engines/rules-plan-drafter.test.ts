@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePlanDraft } from "./plan-drafter";
+import { parsePlanDraft } from "../../schemas/plan-draft.schema";
 import { RulesPlanDrafter } from "./rules-plan-drafter";
 
 const envelopeNames = [
