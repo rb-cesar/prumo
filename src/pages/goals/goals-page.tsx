@@ -1,6 +1,6 @@
 import { useState } from "react";
+import { useServices } from "../../controllers/_controller.context";
 import { Icon } from "../../shared/components/icon";
-import { useServices } from "../../shared/services";
 import { GoalCard } from "./components/goal-card";
 import { HorizonTabs } from "./components/horizon-tabs";
 import { NewGoalSheet } from "./components/new-goal-sheet";

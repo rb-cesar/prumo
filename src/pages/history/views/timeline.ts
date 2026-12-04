@@ -2,7 +2,7 @@ import type { Envelope } from "../../../domain/finance/envelope";
 import type { Transaction, TransactionKind } from "../../../domain/finance/transaction";
 import { type HistoryEvent, HistoryEvents } from "../../../domain/history/history-events";
 import type { Task } from "../../../domain/tasks/task";
-import { describeDay } from "../../../shared/day-labels";
+import { describeDay } from "../../../helpers/day-labels";
 import { TransactionRow } from "../../../shared/views/transaction-row";
 
 export type TimelineRowView = {

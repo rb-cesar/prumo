@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { FinanceRuleViolationReason } from "../../../domain/finance/finance-rule-violation";
 import { FinanceRuleViolation } from "../../../domain/finance/finance-rule-violation";
-import { Money } from "../../../domain/finance/money";
 import { Transaction } from "../../../domain/finance/transaction";
 import { Goal } from "../../../domain/goals/goal";
 import type { GoalHorizon } from "../../../domain/goals/goal-list";
@@ -10,10 +9,11 @@ import {
   GoalRuleViolation,
   type GoalRuleViolationReason,
 } from "../../../domain/goals/goal-rule-violation";
+import type { IdGenerator } from "../../../helpers/ids";
+import { Money } from "../../../helpers/money";
 import type { Clock } from "../../../infra/clock";
 import { type GoalsRepository, goalsKeys } from "../../../repositories/goals";
 import { type TransactionsRepository, transactionsKeys } from "../../../repositories/transactions";
-import type { IdGenerator } from "../../../shared/ids";
 import { financeSnapshotQuery } from "../../../shared/queries/finance-snapshot";
 import { GoalBoard, type GoalCardView } from "../views/goal-board";
 

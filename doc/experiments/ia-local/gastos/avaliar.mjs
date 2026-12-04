@@ -66,8 +66,8 @@ const TODAY = "2026-11-27";
 
 // O contrato e o motor de regras são os do app, carregados do código-fonte.
 const loadFromApp = async (path) => (await runnerImport(path)).module;
-const { parsePlanDraft } = await loadFromApp("/src/infra/chat/plan-drafter.ts");
-const { RulesPlanDrafter } = await loadFromApp("/src/infra/chat/rules-plan-drafter.ts");
+const { parsePlanDraft } = await loadFromApp("/src/infra/chat-engines/plan-drafter.ts");
+const { RulesPlanDrafter } = await loadFromApp("/src/infra/chat-engines/rules-plan-drafter.ts");
 
 const nullable = (schema) => ({ anyOf: [schema, { type: "null" }] });
 // O formato é travado: o modelo só consegue responder neste desenho.

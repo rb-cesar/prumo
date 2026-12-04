@@ -1,4 +1,4 @@
-import { Money } from "../finance/money";
+import { Money } from "../../helpers/money";
 
 const OTHER_DAY =
   /\b(ontem|anteontem|amanha|semana passada|mes passado|dia \d{1,2}|segunda|terca|quarta|quinta|sexta|sabado|domingo)\b/;

@@ -1,6 +1,6 @@
 import type { AttentionAlert, BlockingAlert, PlanContext } from "../../../domain/chat/card-alerts";
 import type { EvaluatedCard, ExpensePlan } from "../../../domain/chat/expense-plan";
-import { Money } from "../../../domain/finance/money";
+import { Money } from "../../../helpers/money";
 
 export type ExpenseCardView = {
   id: string;

@@ -1,4 +1,3 @@
-import { Money } from "../../../domain/finance/money";
 import { WeeklyPlan, type WeeklySpendingTone } from "../../../domain/finance/weekly-plan";
 import {
   type CycleResult,
@@ -6,7 +5,8 @@ import {
   type CycleResultsInput,
 } from "../../../domain/history/cycle-results";
 import type { CycleReview } from "../../../domain/tasks/cycle-review";
-import { describeDay } from "../../../shared/day-labels";
+import { describeDay } from "../../../helpers/day-labels";
+import { Money } from "../../../helpers/money";
 import type { InsightView } from "./insight";
 
 export type CycleRowView = {

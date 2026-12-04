@@ -18,18 +18,18 @@ import {
   type TaskCardChange,
   TaskPlan,
 } from "../../../domain/chat/task-plan";
-import { Money } from "../../../domain/finance/money";
+import type { IdGenerator } from "../../../helpers/ids";
+import { Money } from "../../../helpers/money";
 import {
   type PlanDraft,
   type PlanDrafter,
   type PlanDrafterEngine,
   parsePlanDraft,
-} from "../../../infra/chat/plan-drafter";
+} from "../../../infra/chat-engines/plan-drafter";
 import type { Clock } from "../../../infra/clock";
 import type { ChatRequestsRepository } from "../../../repositories/chat-requests";
 import { tasksKeys } from "../../../repositories/tasks";
 import { type TransactionsRepository, transactionsKeys } from "../../../repositories/transactions";
-import type { IdGenerator } from "../../../shared/ids";
 import { financeSnapshotQuery } from "../../../shared/queries/finance-snapshot";
 import { ExpenseCards, type ExpenseCardView } from "../views/expense-cards";
 import { TaskCards, type TaskCardView } from "../views/task-cards";

@@ -7,15 +7,15 @@ import {
   type FinanceRuleViolationReason,
 } from "../../../domain/finance/finance-rule-violation";
 import { Ledger } from "../../../domain/finance/ledger";
-import { Money } from "../../../domain/finance/money";
 import { Transaction } from "../../../domain/finance/transaction";
+import { describeMonth, monthName } from "../../../helpers/day-labels";
+import type { IdGenerator } from "../../../helpers/ids";
+import { monthOf } from "../../../helpers/iso-date";
+import { Money } from "../../../helpers/money";
 import type { Clock } from "../../../infra/clock";
 import { type TasksRepository, tasksKeys } from "../../../repositories/tasks";
 import { type TransactionsRepository, transactionsKeys } from "../../../repositories/transactions";
-import { describeMonth, monthName } from "../../../shared/day-labels";
 import { useCompleteTask } from "../../../shared/hooks/use-complete-task";
-import type { IdGenerator } from "../../../shared/ids";
-import { monthOf } from "../../../shared/iso-date";
 import { financeSnapshotQuery } from "../../../shared/queries/finance-snapshot";
 import type { TransactionRowView } from "../../../shared/views/transaction-row";
 import {

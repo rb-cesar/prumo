@@ -1,6 +1,6 @@
 /** O plano de gastos que a pessoa confere antes de gravar (chat.md, BR-C02, BR-C04 e BR-C11). */
 
-import { Money } from "../finance/money";
+import { Money } from "../../helpers/money";
 import {
   type AttentionAlert,
   type AttentionKind,

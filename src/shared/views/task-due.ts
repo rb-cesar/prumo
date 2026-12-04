@@ -1,5 +1,5 @@
 import type { Task } from "../../domain/tasks/task";
-import { describeDay } from "../day-labels";
+import { describeDay } from "../../helpers/day-labels";
 
 /** O prazo de uma tarefa como as telas o escrevem, com o horário quando há. */
 export class TaskDue {

@@ -1,5 +1,5 @@
-import { Money } from "../../../domain/finance/money";
 import type { Task } from "../../../domain/tasks/task";
+import { Money } from "../../../helpers/money";
 import { TaskDue } from "../../../shared/views/task-due";
 
 export type PayableRowView = {

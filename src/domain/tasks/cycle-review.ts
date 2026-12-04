@@ -1,6 +1,6 @@
 /** Revisão do ciclo (doc/business-rules/history.md, BR-H06). Regra pura: sem tela, banco ou relógio. */
 
-import { isValidIsoDate } from "../../shared/iso-date";
+import { isValidIsoDate } from "../../helpers/iso-date";
 import { Cycle } from "./cycle";
 import { TaskRuleViolation } from "./task-rule-violation";
 

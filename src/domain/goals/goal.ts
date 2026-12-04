@@ -1,6 +1,6 @@
 /** Regra de meta de guardar (doc/business-rules/goals.md, BR-M01). Regra pura: sem tela, banco ou relógio. */
 
-import { daysBetween, isValidIsoDate } from "../../shared/iso-date";
+import { daysBetween, isValidIsoDate } from "../../helpers/iso-date";
 import { GoalRuleViolation } from "./goal-rule-violation";
 
 /** O estado completo de uma meta, sem comportamento: o que a camada de dados grava e lê. */

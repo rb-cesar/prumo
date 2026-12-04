@@ -1,13 +1,13 @@
 import { createContext, type ReactNode, useContext } from "react";
 import type { AppActions } from "../actions/app-actions";
-import type { PlanDrafter } from "../infra/chat/plan-drafter";
+import type { IdGenerator } from "../helpers/ids";
+import type { PlanDrafter } from "../infra/chat-engines/plan-drafter";
 import type { Clock } from "../infra/clock";
 import type { ChatRequestsRepository } from "../repositories/chat-requests";
 import type { CyclesRepository } from "../repositories/cycles";
 import type { GoalsRepository } from "../repositories/goals";
 import type { TasksRepository } from "../repositories/tasks";
 import type { TransactionsRepository } from "../repositories/transactions";
-import type { IdGenerator } from "./ids";
 
 /** O mundo real, criado uma vez no `main.tsx`. Os testes entregam um fake no mesmo ponto. */
 export type Services = {

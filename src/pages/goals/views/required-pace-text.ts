@@ -1,5 +1,5 @@
-import { Money } from "../../../domain/finance/money";
 import type { RequiredPace } from "../../../domain/goals/required-pace";
+import { Money } from "../../../helpers/money";
 
 const PERIOD_TEXTS = { week: "por semana", month: "por mês" } as const;
 

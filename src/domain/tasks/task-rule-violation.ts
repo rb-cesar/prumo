@@ -1,3 +1,5 @@
+import { ValidationError } from "../../helpers/application-error";
+
 export type TaskRuleViolationReason =
   | "title-required"
   | "invalid-date"
@@ -12,12 +14,4 @@ export type TaskRuleViolationReason =
   | "review-needs-an-answer";
 
 /** Erro de regra, nomeado: a tela traduz o motivo em texto (R5). */
-export class TaskRuleViolation extends Error {
-  readonly reason: TaskRuleViolationReason;
-
-  constructor(reason: TaskRuleViolationReason) {
-    super(reason);
-    this.name = "TaskRuleViolation";
-    this.reason = reason;
-  }
-}
+export class TaskRuleViolation extends ValidationError<TaskRuleViolationReason> {}

@@ -2,14 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppActions } from "../actions/app-actions";
-import { FakePlanDrafter } from "../infra/chat/fake-plan-drafter";
+import { ServicesProvider } from "../controllers/_controller.context";
+import { FakePlanDrafter } from "../infra/chat-engines/fake-plan-drafter";
 import { FixedClock } from "../infra/fixed-clock";
 import { createFakeChatRequestsRepository } from "../repositories/chat-requests";
 import { createFakeCyclesRepository } from "../repositories/cycles";
 import { createFakeGoalsRepository } from "../repositories/goals";
 import { createFakeTasksRepository } from "../repositories/tasks";
 import { createFakeTransactionsRepository } from "../repositories/transactions";
-import { ServicesProvider } from "../shared/services";
 import { App } from "./app";
 
 afterEach(cleanup);

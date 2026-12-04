@@ -1,5 +1,5 @@
-import { Money } from "../../../domain/finance/money";
 import type { MoneyDirection, Task, TaskStage } from "../../../domain/tasks/task";
+import { Money } from "../../../helpers/money";
 import { TaskChips } from "../../../shared/views/task-chips";
 import { TaskDue } from "../../../shared/views/task-due";
 

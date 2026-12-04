@@ -1,4 +1,4 @@
-import { addDays, isValidIsoDate, parseIsoDate } from "../../shared/iso-date";
+import { addDays, isValidIsoDate, parseIsoDate } from "../../helpers/iso-date";
 import { TaskRuleViolation } from "./task-rule-violation";
 
 const MONTH_NAMES_SHORT = [

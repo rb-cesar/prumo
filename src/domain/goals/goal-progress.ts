@@ -1,4 +1,4 @@
-import { daysBetween } from "../../shared/iso-date";
+import { daysBetween } from "../../helpers/iso-date";
 import type { Transaction } from "../finance/transaction";
 import type { Goal } from "./goal";
 

@@ -1,7 +1,7 @@
 import { Cycle } from "../../../domain/tasks/cycle";
 import { CycleTally } from "../../../domain/tasks/cycle-tally";
 import type { Task } from "../../../domain/tasks/task";
-import { daysBetween } from "../../../shared/iso-date";
+import { daysBetween } from "../../../helpers/iso-date";
 
 export type CycleProgressView = {
   /** "22 a 28 nov" */
