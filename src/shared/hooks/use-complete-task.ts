@@ -5,9 +5,9 @@ import { Ledger } from "../../domain/finance/ledger";
 import type { Task, TaskStage } from "../../domain/tasks/task";
 import type { CompletionContext, TaskCompletion } from "../../domain/tasks/task-completion";
 import { TaskStageChange } from "../../domain/tasks/task-stage-change";
+import type { IdGenerator } from "../../helpers/ids";
 import { tasksKeys } from "../../repositories/tasks";
 import { type TransactionsRepository, transactionsKeys } from "../../repositories/transactions";
-import type { IdGenerator } from "../ids";
 import { type FinanceSnapshot, financeSnapshotQuery } from "../queries/finance-snapshot";
 
 export type CompleteTaskDeps = {

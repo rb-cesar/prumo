@@ -1,6 +1,6 @@
 /** Regra de tarefas (doc/business-rules/tasks.md, BR-T01 a BR-T10). Regra pura: sem tela, banco ou relógio. */
 
-import { daysBetween, isValidIsoDate } from "../../shared/iso-date";
+import { daysBetween, isValidIsoDate } from "../../helpers/iso-date";
 import { Cycle } from "./cycle";
 import { TaskRuleViolation } from "./task-rule-violation";
 

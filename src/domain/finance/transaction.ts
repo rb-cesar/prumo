@@ -1,6 +1,6 @@
 /** Regra de lançamentos (doc/business-rules/finances.md, BR-F03). Regra pura: sem tela, banco ou relógio. */
 
-import { isValidIsoDate } from "../../shared/iso-date";
+import { isValidIsoDate } from "../../helpers/iso-date";
 import { FinanceRuleViolation } from "./finance-rule-violation";
 
 /** Gasto, entrada, ou aporte (dinheiro guardado numa meta; só a tela de metas cria). */

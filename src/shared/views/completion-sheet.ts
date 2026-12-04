@@ -1,6 +1,6 @@
 import type { EnvelopeStatus } from "../../domain/finance/envelope";
-import { Money } from "../../domain/finance/money";
 import type { CompletionContext, TaskCompletion } from "../../domain/tasks/task-completion";
+import { Money } from "../../helpers/money";
 
 /** O que a folha "Concluir e lançar?" mostra do efeito do lançamento, antes de a pessoa decidir. */
 export type CompletionPreview =

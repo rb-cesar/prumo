@@ -3,10 +3,11 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAppActions } from "../../actions/app-actions";
+import { ServicesProvider } from "../../controllers/_controller.context";
 import { Envelope } from "../../domain/finance/envelope";
-import { FakePlanDrafter } from "../../infra/chat/fake-plan-drafter";
-import type { PlanDrafter } from "../../infra/chat/plan-drafter";
-import { RulesPlanDrafter } from "../../infra/chat/rules-plan-drafter";
+import { FakePlanDrafter } from "../../infra/chat-engines/fake-plan-drafter";
+import type { PlanDrafter } from "../../infra/chat-engines/plan-drafter";
+import { RulesPlanDrafter } from "../../infra/chat-engines/rules-plan-drafter";
 import { FixedClock } from "../../infra/fixed-clock";
 import {
   type ChatRequestsRepository,
@@ -19,7 +20,6 @@ import {
   createFakeTransactionsRepository,
   type TransactionsRepository,
 } from "../../repositories/transactions";
-import { ServicesProvider } from "../../shared/services";
 import { ChatPage } from "./chat-page";
 
 afterEach(cleanup);

@@ -3,7 +3,7 @@ import {
   describeToday,
   userMessage,
 } from "../../../doc/experiments/ia-local/gastos/treino/calendario.mjs";
-import { describeFullDate } from "../../shared/day-labels";
+import { describeFullDate } from "../../helpers/day-labels";
 import { ModelPrompt } from "./model-prompt";
 
 /** Os dados de treino saem de um gerador à parte: o texto da data precisa ser o mesmo que o app manda. */

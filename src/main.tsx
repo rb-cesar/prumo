@@ -8,12 +8,14 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createAppActions } from "./actions/app-actions";
 import { App } from "./app/app";
-import { ChatEngineChoice, DEVICE_MODEL_PATH } from "./infra/chat/chat-engine";
-import { LlamaEngine, loadLlamaFromPlugin } from "./infra/chat/llama-engine";
-import { LlamaServerEngine } from "./infra/chat/llama-server-engine";
-import { ModelPlanDrafter } from "./infra/chat/model-plan-drafter";
-import type { PlanDrafter } from "./infra/chat/plan-drafter";
-import { RulesPlanDrafter } from "./infra/chat/rules-plan-drafter";
+import { ServicesProvider } from "./controllers/_controller.context";
+import { generateId } from "./helpers/ids";
+import { ChatEngineChoice, DEVICE_MODEL_PATH } from "./infra/chat-engines/chat-engine";
+import { LlamaEngine, loadLlamaFromPlugin } from "./infra/chat-engines/llama-engine";
+import { LlamaServerEngine } from "./infra/chat-engines/llama-server-engine";
+import { ModelPlanDrafter } from "./infra/chat-engines/model-plan-drafter";
+import type { PlanDrafter } from "./infra/chat-engines/plan-drafter";
+import { RulesPlanDrafter } from "./infra/chat-engines/rules-plan-drafter";
 import { bundledMigrations } from "./infra/database/bundled-migrations";
 import { openDeviceDatabase } from "./infra/database/device-database";
 import { MigrationRunner } from "./infra/database/migration-runner";
@@ -23,8 +25,6 @@ import { createSqliteCyclesRepository } from "./repositories/cycles";
 import { createSqliteGoalsRepository } from "./repositories/goals";
 import { createSqliteTasksRepository } from "./repositories/tasks";
 import { createSqliteTransactionsRepository } from "./repositories/transactions";
-import { generateId } from "./shared/ids";
-import { ServicesProvider } from "./shared/services";
 
 /**
  * O modelo treinado só entra quando pedido: na APK de teste, gerada com VITE_CHAT_ENGINE=modelo, ou no

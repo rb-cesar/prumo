@@ -1,6 +1,6 @@
-import { Money } from "../../domain/finance/money";
 import type { GoalProgress } from "../../domain/goals/goal-progress";
-import { describeDay } from "../day-labels";
+import { describeDay } from "../../helpers/day-labels";
+import { Money } from "../../helpers/money";
 
 /** Prazos a partir daqui são mostrados em meses; o dia do mês é 30,4 (como no artefato). */
 const DAYS_FROM_WHICH_TIME_LEFT_IS_IN_MONTHS = 60;

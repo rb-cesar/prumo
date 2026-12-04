@@ -1,8 +1,8 @@
 import type { Envelope, EnvelopeStatus } from "../../../domain/finance/envelope";
 import type { Ledger } from "../../../domain/finance/ledger";
-import { Money } from "../../../domain/finance/money";
 import type { TransactionKind } from "../../../domain/finance/transaction";
-import { describeDay } from "../../../shared/day-labels";
+import { describeDay } from "../../../helpers/day-labels";
+import { Money } from "../../../helpers/money";
 import { TransactionRow, type TransactionRowView } from "../../../shared/views/transaction-row";
 
 export type ChipView = { text: string; tone: "neg" | "near" | null };

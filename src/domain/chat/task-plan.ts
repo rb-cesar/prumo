@@ -1,6 +1,6 @@
 /** As tarefas que a pessoa confere no chat antes de gravar. Mesmos campos do formulário "Nova tarefa". */
 
-import { Money } from "../finance/money";
+import { Money } from "../../helpers/money";
 import { Cycle } from "../tasks/cycle";
 import { DueMoment } from "../tasks/due-moment";
 import { type MoneyDirection, Task, type TaskMoney, type TaskPriority } from "../tasks/task";

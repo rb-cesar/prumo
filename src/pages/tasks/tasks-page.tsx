@@ -1,8 +1,8 @@
 import { useState } from "react";
+import { useServices } from "../../controllers/_controller.context";
 import type { TaskFilter, TaskScope } from "../../domain/tasks/task-list";
 import { CompleteTaskSheet } from "../../shared/components/complete-task-sheet";
 import { Icon } from "../../shared/components/icon";
-import { useServices } from "../../shared/services";
 import { AddTaskSheet } from "./components/add-task-sheet";
 import { Segmented } from "./components/segmented";
 import { TaskDetailSheet } from "./components/task-detail-sheet";

@@ -1,5 +1,5 @@
 import type { EverydayBudget } from "../../../domain/finance/everyday-budget";
-import { Money } from "../../../domain/finance/money";
+import { Money } from "../../../helpers/money";
 
 export type AllowanceHeroView = {
   allowanceText: string;

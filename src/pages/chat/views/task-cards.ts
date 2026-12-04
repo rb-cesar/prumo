@@ -1,8 +1,8 @@
 import type { EvaluatedTaskCard, TaskCardProblem, TaskPlan } from "../../../domain/chat/task-plan";
-import { Money } from "../../../domain/finance/money";
 import { Cycle } from "../../../domain/tasks/cycle";
 import type { MoneyDirection, TaskPriority } from "../../../domain/tasks/task";
 import type { TaskScope } from "../../../domain/tasks/task-list";
+import { Money } from "../../../helpers/money";
 import { TaskDue } from "../../../shared/views/task-due";
 import { BacklogNote } from "./backlog-note";
 

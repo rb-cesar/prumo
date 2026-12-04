@@ -1,8 +1,8 @@
 import type { Envelope } from "../../../domain/finance/envelope";
 import type { Ledger } from "../../../domain/finance/ledger";
-import { Money } from "../../../domain/finance/money";
 import { WeeklyPlan, type WeeklySpendingTone } from "../../../domain/finance/weekly-plan";
 import { Cycle } from "../../../domain/tasks/cycle";
+import { Money } from "../../../helpers/money";
 
 /** A barra "Gasto do dia a dia na semana" do cartão do ciclo (BR-H07). */
 export type WeeklySpendingView = {
