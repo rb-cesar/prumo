@@ -1,12 +1,12 @@
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/inter";
-import "./styles/globals.css";
-import "./styles/components.css";
+import "./app/styles/globals.css";
+import "./app/styles/components.css";
 import { Capacitor } from "@capacitor/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./app";
+import { App } from "./app/app";
 import { ServicesProvider } from "./controllers/_controller.context";
 import { generateId } from "./helpers/ids";
 import { ChatEngineChoice, DEVICE_MODEL_PATH } from "./infra/chat-engines/chat-engine";
