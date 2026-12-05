@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BottomSheet } from "../../../components/bottom-sheet";
+import { Segmented } from "../../../components/segmented";
 import type { NewTransactionForm, SaveResult } from "../hooks/use-money-page";
-import { Segmented } from "./segmented";
 
 type AddTransactionSheetProps = {
   envelopeOptions: Array<{ id: string; name: string }>;

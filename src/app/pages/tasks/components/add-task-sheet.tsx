@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { BottomSheet } from "../../../components/bottom-sheet";
+import { Segmented } from "../../../components/segmented";
 import type { CreateTaskResult, NewTaskForm } from "../hooks/use-tasks-page";
-import { Segmented } from "./segmented";
 
 type AddTaskSheetProps = {
   cycleLabel: string;

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { TaskStage } from "../../../../schemas/task.schema";
 import { BottomSheet } from "../../../components/bottom-sheet";
+import { Segmented } from "../../../components/segmented";
 import type { TaskDetailView } from "../views/task-display";
-import { Segmented } from "./segmented";
 
 type TaskDetailSheetProps = {
   detail: TaskDetailView;
