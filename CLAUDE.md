@@ -1,7 +1,7 @@
 # Prumo
 
 App mobile único de tarefas e finanças pessoais, 100% local (React + Vite + Capacitor + SQLite).
-Decisões de stack: `doc/adr/0001-stack-e-estrutura.md`. Arquitetura em camadas e pastas: `doc/adr/0007-arquitetura-em-camadas.md`. Protótipo visual: `prumo.html` (110 KB, ~30 mil tokens): **não abra, nem em parte, a menos que o dono peça.** Se pedir, leia só o trecho da tela em questão. A regra vale só para este arquivo local, não para o artefato publicado.
+Decisões de stack: `doc/adr/0001-stack-e-estrutura.md`. Arquitetura em camadas: `doc/adr/0007-arquitetura-em-camadas.md`; pastas do front-end: `doc/adr/0008-front-end-em-app.md`. Protótipo visual: `prumo.html` (110 KB, ~30 mil tokens): **não abra, nem em parte, a menos que o dono peça.** Se pedir, leia só o trecho da tela em questão. A regra vale só para este arquivo local, não para o artefato publicado.
 Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pura, testes).
 
 ## Padrão de desenvolvimento
@@ -19,10 +19,11 @@ Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pur
 - **Peça no molde: não consulte.** Siga o código existente e o resumo abaixo.
 - **Peça fora do molde, dúvida de onde algo fica, ou revisão final (§10.2 do núcleo): consulte só a seção
   necessária** (tabela "tarefa → seções" da entrada). Seção já lida na sessão não se lê de novo.
-- **Onde cada peça fica:** `doc/adr/0007-arquitetura-em-camadas.md` (vale no lugar da árvore do §11.3).
+- **Onde cada peça fica:** `doc/adr/0007-arquitetura-em-camadas.md` e `doc/adr/0008-front-end-em-app.md`
+  (valem no lugar da árvore do §11.3).
 - **Peça** = arquivo ou pasta com papel próprio (página, hook, schema, service, controller, repository,
   preparação de `views/`, componente, adaptador de `infra/`, migração). **No molde** = existe no projeto uma
-  peça do mesmo tipo que dá para abrir e copiar (outra página como `pages/tasks/`, outro service como
+  peça do mesmo tipo que dá para abrir e copiar (outra página como `app/pages/tasks/`, outro service como
   `services/task.service.ts`, outro repository como `repositories/task.repository.ts`, um campo novo, um teste
   no formato dos vizinhos).
 - **Fora do molde** = o primeiro de um tipo (primeiro adaptador de `infra/`, primeira migração, componente que
@@ -33,12 +34,13 @@ Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pur
 
 ### Resumo do dia a dia
 
-Resumo; se divergir de `doc/standards/`, vale a cópia, **menos no que o ADR 0007 mudou**. Entre parênteses,
-a seção do porquê.
+Resumo; se divergir de `doc/standards/`, vale a cópia, **menos no que os ADRs 0007 e 0008 mudaram**. Entre
+parênteses, a seção do porquê.
 
 - **Camadas:** ler e gravar segue tela → `use-<tela>-page` → controller → service → repository →
   `infra/database/`. A tela pode pedir **contas** direto ao service. O lint barra o caminho contrário.
-- Em `pages/<tela>/`: `*-page.tsx` só desenha; `hooks/use-<tela>-page.ts` cuida do estado da tela (`useXPage`,
+- O front-end fica em `app/`; `controllers/` e as outras camadas ficam fora dele.
+- Em `app/pages/<tela>/`: `*-page.tsx` só desenha; `hooks/use-<tela>-page.ts` cuida do estado da tela (`useXPage`,
   `XPageDeps`); `components/` é da tela; `views/` prepara o que aparece, em TypeScript **sem React**.
 - **Regras de negócio em `services/`** (`<responsabilidade>.service.ts`): classes sem estado, que herdam de
   `ServiceBase` e recebem as dependências pelo construtor. **Só os services gravam**; as `views/` podem usar os
@@ -51,7 +53,7 @@ a seção do porquê.
   `InMemoryXRepository`; nunca há SQL fora deles (§6.7).
 - Sem subpastas em `controllers/`, `services/`, `repositories/` e `schemas/`; o nome do arquivo diz a camada.
 - Cálculo e exibição em classes, uma por conceito. Peça usada por mais de uma tela vai para
-  `pages/_shared/components/` ou `pages/_shared/views/`; página nunca importa de outra página (§6.3).
+  `app/components/` (com React) ou `app/shared/` (sem React); página nunca importa de outra página (§6.3).
 - `helpers/` não conhece camada nenhuma. Na `infra/` (`database/`, `chat-engines/`), o que tem comportamento é
   classe. O que a IA pode pedir está nos `<assunto>-catalog.schema.ts` (`doc/design/pedidos.md`).
 - Sem `index.ts`. Tipo mora ao lado de quem o produz, com `import type` (§6.8, §6.9).
