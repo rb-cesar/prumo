@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { envelopeSchema } from "../../../../schemas/envelope.schema";
-import { newTransactionSchema } from "../../../../schemas/transaction.schema";
-import { MonthlyHistory } from "./monthly-history";
+import { envelopeSchema } from "@/schemas/envelope.schema";
+import { newTransactionSchema } from "@/schemas/transaction.schema";
+import { monthsView } from "./monthly-history";
 
 const today = "2026-11-25";
 
@@ -43,17 +43,17 @@ function saving(date: string, reais: number) {
   });
 }
 
-describe("MonthlyHistory: meses (BR-H01)", () => {
+describe("monthsView: meses (BR-H01)", () => {
   it("sem lançamentos, não há meses", () => {
-    const history = new MonthlyHistory([], envelopes, today);
+    const history = monthsView([], envelopes, today);
 
-    expect(history.toRowViews()).toEqual([]);
-    expect(history.partialMonthNote()).toBeNull();
-    expect(history.insights()).toEqual([]);
+    expect(history.rows).toEqual([]);
+    expect(history.partialNote).toBeNull();
+    expect(history.insights).toEqual([]);
   });
 
   it("soma o que entrou, saiu e foi guardado em cada mês, com a taxa de guardado", () => {
-    const history = new MonthlyHistory(
+    const history = monthsView(
       [
         income("2026-10-05", 7000),
         expense("2026-10-10", 5140),
@@ -66,7 +66,7 @@ describe("MonthlyHistory: meses (BR-H01)", () => {
       today,
     );
 
-    const [october, november] = history.toRowViews();
+    const [october, november] = history.rows;
 
     expect(october).toMatchObject({
       label: "out",
@@ -80,13 +80,13 @@ describe("MonthlyHistory: meses (BR-H01)", () => {
   });
 
   it("começa no primeiro mês com lançamento e mostra no máximo os últimos 6", () => {
-    const history = new MonthlyHistory(
+    const history = monthsView(
       [income("2026-03-05", 100), income("2026-11-05", 100)],
       envelopes,
       today,
     );
 
-    expect(history.toRowViews().map((row) => row.label)).toEqual([
+    expect(history.rows.map((row) => row.label)).toEqual([
       "jun",
       "jul",
       "ago",
@@ -97,13 +97,13 @@ describe("MonthlyHistory: meses (BR-H01)", () => {
   });
 
   it("mostra com zeros o mês do meio que não teve lançamento", () => {
-    const history = new MonthlyHistory(
+    const history = monthsView(
       [income("2026-09-05", 100), income("2026-11-05", 100)],
       envelopes,
       today,
     );
 
-    expect(history.toRowViews()[1]).toMatchObject({
+    expect(history.rows[1]).toMatchObject({
       label: "out",
       incomeInCents: 0,
       rateText: "—",
@@ -111,9 +111,9 @@ describe("MonthlyHistory: meses (BR-H01)", () => {
   });
 
   it("atravessa a virada do ano", () => {
-    const history = new MonthlyHistory([income("2026-11-05", 100)], envelopes, "2027-02-10");
+    const history = monthsView([income("2026-11-05", 100)], envelopes, "2027-02-10");
 
-    expect(history.toRowViews().map((row) => row.month)).toEqual([
+    expect(history.rows.map((row) => row.month)).toEqual([
       "2026-11",
       "2026-12",
       "2027-01",
@@ -122,13 +122,13 @@ describe("MonthlyHistory: meses (BR-H01)", () => {
   });
 
   it("avisa até que dia vai o mês atual", () => {
-    const history = new MonthlyHistory([income("2026-11-05", 100)], envelopes, today);
+    const history = monthsView([income("2026-11-05", 100)], envelopes, today);
 
-    expect(history.partialMonthNote()).toBe("* Novembro até o dia 25.");
+    expect(history.partialNote).toBe("* Novembro até o dia 25.");
   });
 });
 
-describe("MonthlyHistory: insights (BR-H02)", () => {
+describe("monthsView: insights (BR-H02)", () => {
   const closedMonths = [
     income("2026-08-05", 6900),
     saving("2026-08-10", 600),
@@ -141,11 +141,11 @@ describe("MonthlyHistory: insights (BR-H02)", () => {
   it("só aparecem com pelo menos 2 meses fechados com entrada", () => {
     const oneClosedMonth = [income("2026-10-05", 7000), income("2026-11-05", 6200)];
 
-    expect(new MonthlyHistory(oneClosedMonth, envelopes, today).insights()).toEqual([]);
+    expect(monthsView(oneClosedMonth, envelopes, today).insights).toEqual([]);
   });
 
   it("diz quanto da renda se guarda em média e qual foi o pior mês", () => {
-    const [insight] = new MonthlyHistory(closedMonths, envelopes, today).insights();
+    const [insight] = monthsView(closedMonths, envelopes, today).insights;
 
     expect(insight).toEqual({
       tone: "steel",
@@ -162,11 +162,7 @@ describe("MonthlyHistory: insights (BR-H02)", () => {
       expense("2026-10-13", 500, "groceries"),
     ];
 
-    const insights = new MonthlyHistory(
-      [...closedMonths, ...overspending],
-      envelopes,
-      today,
-    ).insights();
+    const insights = monthsView([...closedMonths, ...overspending], envelopes, today).insights;
 
     expect(insights[1]).toEqual({
       tone: "near",
@@ -184,11 +180,7 @@ describe("MonthlyHistory: insights (BR-H02)", () => {
       expense("2026-10-01", 3000, "housing"),
     ];
 
-    const insights = new MonthlyHistory(
-      [...closedMonths, ...overspending],
-      envelopes,
-      today,
-    ).insights();
+    const insights = monthsView([...closedMonths, ...overspending], envelopes, today).insights;
 
     expect(insights).toHaveLength(1);
   });

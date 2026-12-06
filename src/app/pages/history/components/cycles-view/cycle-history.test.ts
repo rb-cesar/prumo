@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { newCycleReviewSchema } from "../../../../schemas/cycle-review.schema";
-import { envelopeSchema } from "../../../../schemas/envelope.schema";
-import { newTaskSchema, type Task } from "../../../../schemas/task.schema";
-import { newTransactionSchema } from "../../../../schemas/transaction.schema";
-import { type Cycle, CycleService } from "../../../../services/cycle.service";
-import { CycleHistory, type CycleHistoryInput } from "./cycle-history";
+import { newCycleReviewSchema } from "@/schemas/cycle-review.schema";
+import { envelopeSchema } from "@/schemas/envelope.schema";
+import { newTaskSchema, type Task } from "@/schemas/task.schema";
+import { newTransactionSchema } from "@/schemas/transaction.schema";
+import { type Cycle, CycleService } from "@/services/cycle.service";
+import { type CycleHistoryInput, cyclesView } from "./cycle-history";
 
 const today = "2026-11-25";
 const currentCycle = new CycleService().containing(today);
@@ -39,7 +39,7 @@ function spendInCycle(cycle: Cycle, reais: number, envelopeId = "groceries") {
 }
 
 function historyOf(overrides: Partial<CycleHistoryInput> = {}) {
-  return new CycleHistory({
+  return cyclesView({
     tasks: [],
     closings: [],
     transactions: [],
@@ -54,7 +54,7 @@ const weekOf = (daysBack: number) => new CycleService().containing(`2026-11-${25
 const week1 = weekOf(14);
 const week2 = weekOf(7);
 
-describe("CycleHistory: lista de ciclos (BR-H03)", () => {
+describe("cyclesView: lista de ciclos (BR-H03)", () => {
   it("mostra o ciclo de hoje primeiro, com as concluídas, o gasto do dia a dia e o tom", () => {
     const history = historyOf({
       tasks: tasksOf(currentCycle, 3, 9),
@@ -65,7 +65,7 @@ describe("CycleHistory: lista de ciclos (BR-H03)", () => {
       ],
     });
 
-    expect(history.toRowViews()).toEqual([
+    expect(history.rows).toEqual([
       {
         cycleStart: "2026-11-22",
         title: "Ciclo 22 a 28 nov",
@@ -89,7 +89,7 @@ describe("CycleHistory: lista de ciclos (BR-H03)", () => {
       ],
     });
 
-    const [, newestClosed, oldestClosed] = history.toRowViews();
+    const [, newestClosed, oldestClosed] = history.rows;
 
     expect(newestClosed).toMatchObject({
       title: "Ciclo 15 a 21 nov",
@@ -111,7 +111,7 @@ describe("CycleHistory: lista de ciclos (BR-H03)", () => {
       ],
     });
 
-    expect(history.toRowViews()).toHaveLength(1);
+    expect(history.rows).toHaveLength(1);
   });
 
   it("o gasto de um ciclo conta os gastos dos dias dele, de domingo a sábado", () => {
@@ -142,7 +142,7 @@ describe("CycleHistory: lista de ciclos (BR-H03)", () => {
       }),
     ];
 
-    expect(historyOf({ transactions: edges }).toRowViews()[0]?.spentText).toBe("R$ 20");
+    expect(historyOf({ transactions: edges }).rows[0]?.spentText).toBe("R$ 20");
   });
 
   it("diz o plano semanal do dia a dia", () => {
@@ -150,7 +150,7 @@ describe("CycleHistory: lista de ciclos (BR-H03)", () => {
   });
 });
 
-describe("CycleHistory: insights (BR-H04)", () => {
+describe("cyclesView: insights (BR-H04)", () => {
   it("só aparecem com pelo menos 3 ciclos fechados", () => {
     const history = historyOf({
       tasks: [...tasksOf(week1, 6, 6), ...tasksOf(week2, 5, 5)],
@@ -160,7 +160,7 @@ describe("CycleHistory: insights (BR-H04)", () => {
       ],
     });
 
-    expect(history.insights()).toEqual([]);
+    expect(history.insights).toEqual([]);
   });
 
   const cycles = [weekOf(21), weekOf(14), weekOf(7)];
@@ -179,7 +179,7 @@ describe("CycleHistory: insights (BR-H04)", () => {
       ],
     });
 
-    expect(history.insights()[0]).toEqual({
+    expect(history.insights[0]).toEqual({
       tone: "steel",
       title: "Você concluiu 75% do que planejou",
       text: "Nos últimos 3 ciclos. Seu melhor ciclo fechou 6 tarefas; planejar bem mais que isso costuma não fechar.",
@@ -197,7 +197,7 @@ describe("CycleHistory: insights (BR-H04)", () => {
       transactions: [spendInCycle(first, 200), spendInCycle(second, 400), spendInCycle(third, 300)],
     });
 
-    expect(history.insights()[1]).toEqual({
+    expect(history.insights[1]).toEqual({
       tone: "pos",
       title: "Semana organizada, gasto menor",
       text: "Nos 1 ciclos em que você fechou tudo, o gasto do dia a dia foi em média R$ 150 menor.",
@@ -215,11 +215,11 @@ describe("CycleHistory: insights (BR-H04)", () => {
       transactions: [spendInCycle(first, 500), spendInCycle(second, 100), spendInCycle(third, 100)],
     });
 
-    expect(history.insights()).toHaveLength(1);
+    expect(history.insights).toHaveLength(1);
   });
 });
 
-describe("CycleHistory: revisões (BR-H06)", () => {
+describe("cyclesView: revisões (BR-H06)", () => {
   it("lista da mais nova para a mais antiga, com o dia em que foram salvas", () => {
     const older = newCycleReviewSchema.parse({
       cycleStart: week2.start,
@@ -236,7 +236,7 @@ describe("CycleHistory: revisões (BR-H06)", () => {
       savedOn: "2026-11-25",
     });
 
-    const views = historyOf({ reviews: [older, newer] }).toReviewViews();
+    const views = historyOf({ reviews: [older, newer] }).reviews;
 
     expect(views).toEqual([
       {

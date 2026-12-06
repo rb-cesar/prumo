@@ -1,12 +1,11 @@
-import { useServicesController } from "../../../controllers/_controller.context";
-import { CyclesView } from "./components/cycles-view";
-import { MonthsView } from "./components/months-view";
-import { TimelineView } from "./components/timeline-view";
-import { ViewTabs } from "./components/view-tabs";
-import { useHistoryPage } from "./hooks/use-history-page";
+import { CyclesView } from "@/app/pages/history/components/cycles-view";
+import { MonthsView } from "@/app/pages/history/components/months-view";
+import { TimelineView } from "@/app/pages/history/components/timeline-view";
+import { ViewTabs } from "@/app/pages/history/components/view-tabs";
+import { useHistoryPage } from "./use-history-page";
 
 export function HistoryPage() {
-  const { state, controls } = useHistoryPage(useServicesController());
+  const { state, view, controls } = useHistoryPage();
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[480px] flex-col">
@@ -32,16 +31,16 @@ export function HistoryPage() {
           </div>
         ) : null}
 
-        {state.status === "ready" ? (
+        {view === null ? null : (
           <>
-            <ViewTabs value={state.view} onChange={controls.selectView} />
-            {state.view === "months" ? <MonthsView months={state.months} /> : null}
-            {state.view === "cycles" ? <CyclesView cycles={state.cycles} /> : null}
-            {state.view === "timeline" ? (
-              <TimelineView timeline={state.timeline} onShowMore={controls.showMoreTimeline} />
+            <ViewTabs value={state.tab} onChange={controls.selectTab} />
+            {state.tab === "months" ? <MonthsView months={view.months} /> : null}
+            {state.tab === "cycles" ? <CyclesView cycles={view.cycles} /> : null}
+            {state.tab === "timeline" ? (
+              <TimelineView timeline={view.timeline} onShowMore={controls.showMoreTimeline} />
             ) : null}
           </>
-        ) : null}
+        )}
       </main>
     </div>
   );

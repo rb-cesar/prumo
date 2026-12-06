@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { envelopeSchema } from "../../../../schemas/envelope.schema";
-import { newTaskSchema } from "../../../../schemas/task.schema";
-import { newTransactionSchema } from "../../../../schemas/transaction.schema";
-import { Timeline } from "./timeline";
+import { envelopeSchema } from "@/schemas/envelope.schema";
+import { newTaskSchema } from "@/schemas/task.schema";
+import { newTransactionSchema } from "@/schemas/transaction.schema";
+import { timelineView } from "./timeline";
 
 const today = "2026-11-25";
 const envelopes = [
@@ -36,16 +36,17 @@ function doneTask(id: string, title: string, doneOn: string) {
   return newTaskSchema.parse({ id, title, stage: "done", doneDate: doneOn });
 }
 
-describe("Timeline (BR-H05)", () => {
+describe("timelineView (BR-H05)", () => {
   it("mistura lançamentos e tarefas concluídas, do mais novo para o mais antigo, por dia", () => {
-    const timeline = new Timeline(
+    const { groups } = timelineView(
       [oldSaving, bakery, freelance],
       envelopes,
       [doneTask("report", "Entregar o relatório", "2026-11-25")],
       today,
+      10,
     );
 
-    expect(timeline.toDayGroups(10)).toEqual([
+    expect(groups).toEqual([
       {
         dayText: "Hoje",
         rows: [
@@ -92,36 +93,36 @@ describe("Timeline (BR-H05)", () => {
       taskId: "medicine",
     });
 
-    const timeline = new Timeline(
+    const { groups } = timelineView(
       [fromTask],
       envelopes,
       [doneTask("medicine", "Comprar remédios", "2026-11-23")],
       today,
+      10,
     );
 
-    expect(timeline.count).toBe(1);
-    expect(timeline.toDayGroups(10)[0]?.rows[0]).toMatchObject({ isFromTask: true });
+    expect(groups.flatMap((group) => group.rows)).toEqual([
+      expect.objectContaining({ isFromTask: true }),
+    ]);
   });
 
   it("ignora tarefa que não está concluída", () => {
-    const timeline = new Timeline(
-      [],
-      envelopes,
-      [newTaskSchema.parse({ id: "open", title: "Aberta" })],
-      today,
-    );
+    const open = newTaskSchema.parse({ id: "open", title: "Aberta" });
 
-    expect(timeline.count).toBe(0);
-    expect(timeline.toDayGroups(10)).toEqual([]);
+    expect(timelineView([], envelopes, [open], today, 10)).toEqual({ groups: [], hasMore: false });
   });
 
-  it("devolve só os eventos mais recentes pedidos", () => {
-    const timeline = new Timeline([oldSaving, bakery, freelance], envelopes, [], today);
-
-    const groups = timeline.toDayGroups(2);
+  it("devolve só os eventos mais recentes pedidos e diz que há mais", () => {
+    const { groups, hasMore } = timelineView(
+      [oldSaving, bakery, freelance],
+      envelopes,
+      [],
+      today,
+      2,
+    );
 
     expect(groups.flatMap((group) => group.rows)).toHaveLength(2);
     expect(groups.map((group) => group.dayText)).toEqual(["Ontem"]);
-    expect(timeline.count).toBe(3);
+    expect(hasMore).toBe(true);
   });
 });

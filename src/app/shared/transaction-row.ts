@@ -19,24 +19,18 @@ const CATEGORY_WITHOUT_ENVELOPE = {
   expense: "Sem envelope",
 };
 
-export class TransactionRow {
-  private readonly transaction: Transaction;
-
-  constructor(transaction: Transaction) {
-    this.transaction = transaction;
-  }
-
-  toView(envelopes: readonly Envelope[]): TransactionRowView {
-    const { transaction } = this;
-    const envelopeName = envelopes.find((envelope) => envelope.id === transaction.envelopeId)?.name;
-    const sign = transaction.kind === "income" ? "+" : "−";
-    return {
-      id: transaction.id,
-      kind: transaction.kind,
-      description: transaction.description,
-      categoryName: envelopeName ?? CATEGORY_WITHOUT_ENVELOPE[transaction.kind],
-      signedAmountText: `${sign} ${Money.ofCents(transaction.amountInCents).format()}`,
-      isFromTask: transaction.taskId !== null,
-    };
-  }
+export function transactionRowView(
+  transaction: Transaction,
+  envelopes: readonly Envelope[],
+): TransactionRowView {
+  const envelopeName = envelopes.find((envelope) => envelope.id === transaction.envelopeId)?.name;
+  const sign = transaction.kind === "income" ? "+" : "−";
+  return {
+    id: transaction.id,
+    kind: transaction.kind,
+    description: transaction.description,
+    categoryName: envelopeName ?? CATEGORY_WITHOUT_ENVELOPE[transaction.kind],
+    signedAmountText: `${sign} ${Money.ofCents(transaction.amountInCents).format()}`,
+    isFromTask: transaction.taskId !== null,
+  };
 }

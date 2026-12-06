@@ -1,10 +1,8 @@
-import type { HistoryScreenState } from "../hooks/use-history-page";
-import { InsightCard } from "./insight-card";
+import { InsightCard } from "@/app/pages/history/components/insight-card";
 import { MonthlyChart } from "./monthly-chart";
+import type { MonthsData } from "./monthly-history";
 
-type MonthsViewProps = { months: Extract<HistoryScreenState, { status: "ready" }>["months"] };
-
-export function MonthsView({ months }: MonthsViewProps) {
+export function MonthsView({ months }: { months: MonthsData }) {
   if (months.rows.length === 0) {
     return (
       <div className="card">

@@ -3,7 +3,7 @@ import { Money } from "../../../../helpers/money";
 import type { Envelope } from "../../../../schemas/envelope.schema";
 import type { Transaction, TransactionKind } from "../../../../schemas/transaction.schema";
 import { type EnvelopeStatus, LedgerService } from "../../../../services/ledger.service";
-import { TransactionRow, type TransactionRowView } from "../../../shared/transaction-row";
+import { type TransactionRowView, transactionRowView } from "../../../shared/transaction-row";
 
 export type ChipView = { text: string; tone: "neg" | "near" | null };
 
@@ -92,7 +92,7 @@ export class LedgerDisplay {
 
     const groups: Array<TransactionDayGroup & { date: string }> = [];
     for (const transaction of newestFirst) {
-      const row = new TransactionRow(transaction).toView(envelopes);
+      const row = transactionRowView(transaction, envelopes);
       const lastGroup = groups.at(-1);
       if (lastGroup?.date === transaction.date) lastGroup.rows.push(row);
       else
