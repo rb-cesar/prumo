@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { envelopeSchema } from "../../../../schemas/envelope.schema";
-import { newTransactionSchema } from "../../../../schemas/transaction.schema";
-import { WeeklySpending } from "./weekly-spending";
+import { envelopeSchema } from "@/schemas/envelope.schema";
+import { newTransactionSchema } from "@/schemas/transaction.schema";
+import { weeklySpendingView } from "./weekly-spending";
 
 const today = "2026-11-25";
 
@@ -23,14 +23,14 @@ function expense(id: string, envelopeId: string, reais: number, date: string) {
   });
 }
 
-describe("WeeklySpending (BR-H07)", () => {
+describe("weeklySpendingView (BR-H07)", () => {
   it("soma o dia a dia do ciclo de hoje e compara com o plano semanal", () => {
     const transactions = [
       expense("a", "groceries", 200, "2026-11-22"),
       expense("b", "leisure", 100, "2026-11-24"),
     ];
 
-    expect(new WeeklySpending(envelopes, transactions, today).toView()).toEqual({
+    expect(weeklySpendingView(envelopes, transactions, today)).toEqual({
       spentText: "R$ 300",
       planText: "R$ 350",
       fillRatio: 300 / 350,
@@ -45,7 +45,7 @@ describe("WeeklySpending (BR-H07)", () => {
       expense("c", "groceries", 50, "2026-11-23"),
     ];
 
-    const view = new WeeklySpending(envelopes, transactions, today).toView();
+    const view = weeklySpendingView(envelopes, transactions, today);
 
     expect(view.spentText).toBe("R$ 50");
     expect(view.tone).toBe("ok");
@@ -54,7 +54,7 @@ describe("WeeklySpending (BR-H07)", () => {
   it("fica vermelho acima do plano e a barra enche até o fim", () => {
     const transactions = [expense("a", "groceries", 400, "2026-11-23")];
 
-    expect(new WeeklySpending(envelopes, transactions, today).toView()).toMatchObject({
+    expect(weeklySpendingView(envelopes, transactions, today)).toMatchObject({
       fillRatio: 1,
       tone: "over",
     });

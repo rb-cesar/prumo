@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { envelopeSchema } from "../../schemas/envelope.schema";
-import { type NewTaskInput, newTaskSchema, type Task } from "../../schemas/task.schema";
-import { newTransactionSchema } from "../../schemas/transaction.schema";
-import { type TaskCompletion, TaskCompletionService } from "../../services/task-completion.service";
-import { CompletionSheet } from "./completion-sheet";
+import { envelopeSchema } from "@/schemas/envelope.schema";
+import { type NewTaskInput, newTaskSchema, type Task } from "@/schemas/task.schema";
+import { newTransactionSchema } from "@/schemas/transaction.schema";
+import { type TaskCompletion, TaskCompletionService } from "@/services/task-completion.service";
+import { completionPreview } from "./use-complete-task-sheet";
 
 const today = "2026-11-13";
 
@@ -28,7 +28,7 @@ function completionOf(task: Task): TaskCompletion {
   return completion;
 }
 
-describe("CompletionSheet.toPreview", () => {
+describe("completionPreview", () => {
   const spentBefore = newTransactionSchema.parse({
     id: "tx-old",
     kind: "expense",
@@ -44,11 +44,7 @@ describe("CompletionSheet.toPreview", () => {
   };
 
   it("mostra o envelope depois de lançar, com a situação", () => {
-    const preview = new CompletionSheet(completionOf(expenseTask("groceries"))).toPreview(
-      context,
-      null,
-      today,
-    );
+    const preview = completionPreview(completionOf(expenseTask("groceries")), context, null, today);
 
     expect(preview).toEqual({
       kind: "expense",
@@ -60,19 +56,13 @@ describe("CompletionSheet.toPreview", () => {
   });
 
   it("usa o envelope escolhido na folha quando a tarefa não tem um", () => {
-    const preview = new CompletionSheet(completionOf(expenseTask(null))).toPreview(
-      context,
-      "groceries",
-      today,
-    );
+    const preview = completionPreview(completionOf(expenseTask(null)), context, "groceries", today);
 
     expect(preview).toMatchObject({ kind: "expense", envelopeName: "Mercado" });
   });
 
   it("sem envelope escolhido, não mostra o efeito", () => {
-    expect(
-      new CompletionSheet(completionOf(expenseTask(null))).toPreview(context, null, today),
-    ).toBeNull();
+    expect(completionPreview(completionOf(expenseTask(null)), context, null, today)).toBeNull();
   });
 
   it("na receita, mostra o saldo em conta antes e depois", () => {
@@ -80,7 +70,7 @@ describe("CompletionSheet.toPreview", () => {
       money: { amountInCents: 60000, direction: "income", envelopeId: null },
     });
 
-    const preview = new CompletionSheet(completionOf(received)).toPreview(context, null, today);
+    const preview = completionPreview(completionOf(received), context, null, today);
 
     expect(preview).toEqual({
       kind: "income",

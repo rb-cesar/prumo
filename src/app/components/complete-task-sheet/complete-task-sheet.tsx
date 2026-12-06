@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { BottomSheet } from "@/app/components/bottom-sheet";
 import type {
   CompletionChoice,
   PendingCompletion,
-} from "../../controllers/task-stage-change.controller";
-import { CompletionSheet } from "../shared/completion-sheet";
-import { BottomSheet } from "./bottom-sheet";
+} from "@/controllers/task-stage-change.controller";
+import { useCompleteTaskSheet } from "./use-complete-task-sheet";
 
 type CompleteTaskSheetProps = {
   pending: PendingCompletion;
@@ -17,25 +16,16 @@ const BAR_TONE_BY_STATUS = { ok: undefined, "near-limit": "near", "over-budget":
 
 /** "Concluir e lançar no financeiro?": a tarefa tem valor, então a pessoa decide se ele vira lançamento. */
 export function CompleteTaskSheet({ pending, today, onChoose, onCancel }: CompleteTaskSheetProps) {
-  const { completion, context, envelopeOptions } = pending;
-  const needsEnvelopeChoice = !completion.isIncome && completion.envelopeIdFromTask === null;
-  const [chosenEnvelopeId, setChosenEnvelopeId] = useState<string | null>(
-    needsEnvelopeChoice ? (envelopeOptions[0]?.id ?? null) : null,
-  );
-  const sheet = new CompletionSheet(completion);
-  const preview = sheet.toPreview(context, chosenEnvelopeId, today);
-  const canPost = completion.isIncome || preview !== null;
-  const questionText = completion.isIncome
-    ? `Registrar ${sheet.amountText} como receita?`
-    : `Registrar ${sheet.amountText} como gasto?`;
+  const { view, actions } = useCompleteTaskSheet(pending, today);
+  const { preview } = view;
 
   return (
     <BottomSheet title="Concluir e lançar no financeiro?" onClose={onCancel}>
       <p className="muted">
-        “{completion.title}” tem valor. {questionText}
+        “{view.title}” tem valor. {view.questionText}
       </p>
 
-      {needsEnvelopeChoice ? (
+      {view.needsEnvelopeChoice ? (
         <div className="field">
           <label className="field-label" htmlFor="complete-task-envelope">
             Envelope
@@ -43,10 +33,10 @@ export function CompleteTaskSheet({ pending, today, onChoose, onCancel }: Comple
           <select
             className="select"
             id="complete-task-envelope"
-            value={chosenEnvelopeId ?? ""}
-            onChange={(event) => setChosenEnvelopeId(event.target.value)}
+            value={view.chosenEnvelopeId ?? ""}
+            onChange={(event) => actions.chooseEnvelope(event.target.value)}
           >
-            {envelopeOptions.map((envelope) => (
+            {view.envelopeOptions.map((envelope) => (
               <option key={envelope.id} value={envelope.id}>
                 {envelope.name}
               </option>
@@ -83,8 +73,8 @@ export function CompleteTaskSheet({ pending, today, onChoose, onCancel }: Comple
       <button
         className="btn btn-primary btn-block"
         type="button"
-        disabled={!canPost}
-        onClick={() => onChoose({ kind: "post", envelopeId: chosenEnvelopeId })}
+        disabled={!view.canPost}
+        onClick={() => onChoose({ kind: "post", envelopeId: view.chosenEnvelopeId })}
       >
         Lançar e concluir
       </button>
