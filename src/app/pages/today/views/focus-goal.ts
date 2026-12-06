@@ -2,7 +2,11 @@ import type { Goal } from "../../../../schemas/goal.schema";
 import type { Transaction } from "../../../../schemas/transaction.schema";
 import { GoalListService } from "../../../../services/goal-list.service";
 import type { GoalProgress } from "../../../../services/goal-progress.service";
-import { GoalProgressDisplay } from "../../../shared/goal-progress-display";
+import {
+  goalPercentText,
+  goalSavedText,
+  goalTimeLeftText,
+} from "../../../shared/goal-progress-display";
 
 /** O que o cartão "Meta em foco" mostra. */
 export type FocusGoalView =
@@ -36,14 +40,13 @@ export class FocusGoal {
     if (this.progresses.length === 0) return { status: "no-goals" };
     const nearest = this.goalListService.nextToComplete(this.progresses);
     if (nearest === null) return { status: "all-completed" };
-    const display = new GoalProgressDisplay(nearest);
     return {
       status: "in-focus",
       title: nearest.goal.title,
-      percentText: display.percentText,
+      percentText: goalPercentText(nearest),
       ratio: nearest.ratio,
-      savedText: display.savedText,
-      timeLeftText: display.timeLeftText(this.today),
+      savedText: goalSavedText(nearest),
+      timeLeftText: goalTimeLeftText(nearest, this.today),
     };
   }
 }
