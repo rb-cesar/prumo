@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { BottomSheet } from "../../../components/bottom-sheet";
-import type { TransactionRowView } from "../../../shared/transaction-row";
+import { BottomSheet } from "@/app/components/bottom-sheet";
+import type { TransactionRowView } from "@/app/shared/transaction-row";
 
 type TransactionDetailSheetProps = {
   row: TransactionRowView;

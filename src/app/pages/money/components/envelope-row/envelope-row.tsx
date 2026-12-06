@@ -1,4 +1,4 @@
-import type { EnvelopeRowView } from "../views/ledger-display";
+import type { EnvelopeRowView } from "./envelope-row-view";
 
 type EnvelopeRowProps = {
   row: EnvelopeRowView;
