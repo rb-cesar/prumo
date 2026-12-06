@@ -1,40 +1,16 @@
-import { useState } from "react";
-import { useServicesController } from "../../../controllers/_controller.context";
-import { CompleteTaskSheet } from "../../components/complete-task-sheet";
-import { Icon } from "../../components/icon";
-import { AddTransactionSheet } from "./components/add-transaction-sheet";
-import { EnvelopeRow } from "./components/envelope-row";
-import { OpeningBalanceSheet } from "./components/opening-balance-sheet";
-import { PayableRow } from "./components/payable-row";
-import { TransactionDetailSheet } from "./components/transaction-detail-sheet";
-import { TransactionRow } from "./components/transaction-row";
-import { useMoneyPage } from "./hooks/use-money-page";
-
-type OpenSheet =
-  | { kind: "add" }
-  | { kind: "detail"; transactionId: string }
-  | { kind: "opening-balance" }
-  | null;
+import { CompleteTaskSheet } from "@/app/components/complete-task-sheet";
+import { Icon } from "@/app/components/icon";
+import { AddTransactionSheet } from "@/app/pages/money/components/add-transaction-sheet";
+import { EnvelopeRow } from "@/app/pages/money/components/envelope-row";
+import { OpeningBalanceSheet } from "@/app/pages/money/components/opening-balance-sheet";
+import { PayableRow } from "@/app/pages/money/components/payable-row";
+import { TransactionDetailSheet } from "@/app/pages/money/components/transaction-detail-sheet";
+import { TransactionRow } from "@/app/pages/money/components/transaction-row";
+import { useMoneyPage } from "./use-money-page";
 
 export function MoneyPage() {
-  const page = useMoneyPage(useServicesController());
-  const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
-  const [hasDismissedBalancePrompt, setHasDismissedBalancePrompt] = useState(false);
-  const { state, actions, controls } = page;
-
-  const mustAskOpeningBalance =
-    state.status === "ready" &&
-    state.needsOpeningBalance &&
-    !hasDismissedBalancePrompt &&
-    openSheet === null;
-  const isOpeningBalanceSheetOpen = openSheet?.kind === "opening-balance" || mustAskOpeningBalance;
-  const detailRow =
-    openSheet?.kind === "detail" ? page.findTransactionRow(openSheet.transactionId) : undefined;
-
-  function closeSheet() {
-    setOpenSheet(null);
-    setHasDismissedBalancePrompt(true);
-  }
+  const { state, view, completion, controls, actions } = useMoneyPage();
+  const { openSheet } = state;
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[480px] flex-col">
@@ -44,7 +20,7 @@ export function MoneyPage() {
             <span>Envelopes</span>
           </div>
           <h1 className="app-title">Finanças</h1>
-          <p className="app-subtitle">{state.status === "ready" ? state.monthText : " "}</p>
+          <p className="app-subtitle">{view?.monthText ?? " "}</p>
         </div>
       </header>
 
@@ -60,44 +36,40 @@ export function MoneyPage() {
           </div>
         ) : null}
 
-        {state.status === "ready" ? (
+        {view === null ? null : (
           <>
             <section className="stats" aria-label="Resumo do mês">
               <div className="stat">
                 <span className="stat-label">Entrou</span>
-                <span className="stat-value text-pos-ink">{state.summary.incomeText}</span>
+                <span className="stat-value text-pos-ink">{view.summary.incomeText}</span>
               </div>
               <div className="stat">
                 <span className="stat-label">Saiu</span>
-                <span className="stat-value">{state.summary.expenseText}</span>
+                <span className="stat-value">{view.summary.expenseText}</span>
               </div>
               <div className="stat">
                 <span className="stat-label">Guardado</span>
-                <span className="stat-value text-steel-ink">{state.summary.savedText}</span>
+                <span className="stat-value text-steel-ink">{view.summary.savedText}</span>
               </div>
             </section>
             <p className="small muted">
               Saldo em conta hoje:{" "}
-              <strong className="numeric text-ink">{state.summary.accountBalanceText}</strong>{" "}
-              <button
-                className="link"
-                type="button"
-                onClick={() => setOpenSheet({ kind: "opening-balance" })}
-              >
-                {state.needsOpeningBalance ? "informar saldo inicial" : "ajustar saldo inicial"}
+              <strong className="numeric text-ink">{view.summary.accountBalanceText}</strong>{" "}
+              <button className="link" type="button" onClick={controls.openOpeningBalance}>
+                {view.needsOpeningBalance ? "informar saldo inicial" : "ajustar saldo inicial"}
               </button>
             </p>
 
             <section>
               <h2 className="section-title">
-                <span>Envelopes de {state.monthName}</span>
+                <span>Envelopes de {view.monthName}</span>
               </h2>
               <div className="card flush list">
-                {state.envelopes.map((row) => (
+                {view.envelopes.map((row) => (
                   <EnvelopeRow
                     key={row.id}
                     row={row}
-                    isSelected={state.envelopeFilter?.id === row.id}
+                    isSelected={view.envelopeFilter?.id === row.id}
                     onToggle={controls.toggleEnvelopeFilter}
                   />
                 ))}
@@ -107,10 +79,10 @@ export function MoneyPage() {
             <section>
               <h2 className="section-title">
                 <span>
-                  A pagar e a receber <span className="count">{state.payables.length}</span>
+                  A pagar e a receber <span className="count">{view.payables.length}</span>
                 </span>
               </h2>
-              {state.payables.length === 0 ? (
+              {view.payables.length === 0 ? (
                 <div className="card">
                   <div className="empty">
                     <strong>Nada a pagar ou receber</strong>
@@ -119,7 +91,7 @@ export function MoneyPage() {
                 </div>
               ) : (
                 <div className="card flush list">
-                  {state.payables.map((row) => (
+                  {view.payables.map((row) => (
                     <PayableRow key={row.id} row={row} onComplete={actions.completePayable} />
                   ))}
                 </div>
@@ -129,36 +101,30 @@ export function MoneyPage() {
             <section>
               <h2 className="section-title">
                 <span>Lançamentos</span>
-                {state.envelopeFilter === null ? null : (
+                {view.envelopeFilter === null ? null : (
                   <button
                     className="link"
                     type="button"
                     onClick={() =>
-                      state.envelopeFilter && controls.toggleEnvelopeFilter(state.envelopeFilter.id)
+                      view.envelopeFilter && controls.toggleEnvelopeFilter(view.envelopeFilter.id)
                     }
                   >
-                    Mostrando {state.envelopeFilter.name} · limpar
+                    Mostrando {view.envelopeFilter.name} · limpar
                   </button>
                 )}
               </h2>
               <div className="card flush">
-                {state.dayGroups.length === 0 ? (
+                {view.dayGroups.length === 0 ? (
                   <div className="empty">
                     <strong>Nenhum lançamento</strong>
                     Use o botão + para registrar um gasto.
                   </div>
                 ) : (
-                  state.dayGroups.map((group) => (
+                  view.dayGroups.map((group) => (
                     <div key={group.dayText}>
                       <div className="day-heading">{group.dayText}</div>
                       {group.rows.map((row) => (
-                        <TransactionRow
-                          key={row.id}
-                          row={row}
-                          onOpen={(transactionId) =>
-                            setOpenSheet({ kind: "detail", transactionId })
-                          }
-                        />
+                        <TransactionRow key={row.id} row={row} onOpen={controls.openDetail} />
                       ))}
                     </div>
                   ))
@@ -166,47 +132,43 @@ export function MoneyPage() {
               </div>
             </section>
           </>
-        ) : null}
+        )}
       </main>
 
-      {state.status === "ready" ? (
+      {view === null ? null : (
         <button
           className="fab fixed bottom-above-tabs right-4 z-10"
           type="button"
           aria-label="Adicionar"
-          onClick={() => setOpenSheet({ kind: "add" })}
+          onClick={controls.openAddSheet}
         >
           <Icon name="plus" size={26} />
         </button>
+      )}
+
+      {openSheet?.kind === "add" && view !== null ? (
+        <AddTransactionSheet envelopeOptions={view.envelopeOptions} onClose={controls.closeSheet} />
       ) : null}
 
-      {openSheet?.kind === "add" ? (
-        <AddTransactionSheet
-          envelopeOptions={page.envelopeOptions}
-          onCreate={actions.addTransaction}
-          onClose={closeSheet}
-        />
-      ) : null}
-
-      {openSheet?.kind === "detail" && detailRow !== undefined ? (
+      {view === null || view.detailRow === null ? null : (
         <TransactionDetailSheet
-          row={detailRow}
-          onRemove={() => actions.removeTransaction(detailRow.id)}
-          onClose={closeSheet}
-        />
-      ) : null}
-
-      {page.completion.pending === null ? null : (
-        <CompleteTaskSheet
-          pending={page.completion.pending}
-          today={page.today}
-          onChoose={page.completion.choose}
-          onCancel={page.completion.cancel}
+          row={view.detailRow}
+          onRemove={() => view.detailRow && actions.removeTransaction(view.detailRow.id)}
+          onClose={controls.closeSheet}
         />
       )}
 
-      {isOpeningBalanceSheetOpen ? (
-        <OpeningBalanceSheet onSave={actions.saveOpeningBalance} onClose={closeSheet} />
+      {completion === null ? null : (
+        <CompleteTaskSheet
+          pending={completion.pending}
+          today={completion.today}
+          onChoose={completion.choose}
+          onCancel={completion.cancel}
+        />
+      )}
+
+      {openSheet?.kind === "opening-balance" ? (
+        <OpeningBalanceSheet onClose={controls.closeSheet} />
       ) : null}
     </div>
   );

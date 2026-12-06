@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { envelopeSchema } from "../../../../schemas/envelope.schema";
-import { newTransactionSchema, type Transaction } from "../../../../schemas/transaction.schema";
-import { LedgerDisplay } from "./ledger-display";
+import { envelopeSchema } from "@/schemas/envelope.schema";
+import { newTransactionSchema } from "@/schemas/transaction.schema";
+import { monthSummaryView, transactionDayGroups } from "./use-money-page";
 
 const today = "2026-11-13";
 const month = "2026-11";
@@ -43,42 +43,7 @@ function saving(id: string, amountInCents: number, date = today) {
   return newTransactionSchema.parse({ id, kind: "saving", amountInCents, date, description: id });
 }
 
-const displayOf = (transactions: Transaction[]) => new LedgerDisplay(transactions);
-
-describe("LedgerDisplay: linha do envelope (BR-F04)", () => {
-  it("mostra quanto resta e a barra proporcional", () => {
-    const view = displayOf([expense("a", "groceries", 55000)]).toEnvelopeRowView(groceries, month);
-
-    expect(view).toMatchObject({
-      spentText: "R$ 550",
-      budgetText: "R$ 1.100",
-      fillRatio: 0.5,
-      status: "ok",
-      statusChip: { text: "Restam R$ 550,00", tone: null },
-    });
-  });
-
-  it("avisa quando está perto do limite", () => {
-    const view = displayOf([expense("a", "groceries", 95000)]).toEnvelopeRowView(groceries, month);
-
-    expect(view.statusChip).toEqual({ text: "Restam R$ 150,00", tone: "near" });
-  });
-
-  it("mostra o excesso, positivo, quando estoura, com a barra cheia", () => {
-    const view = displayOf([expense("a", "groceries", 113500)]).toEnvelopeRowView(groceries, month);
-
-    expect(view.statusChip).toEqual({ text: "Estourou R$ 35,00", tone: "neg" });
-    expect(view.fillRatio).toBe(1);
-  });
-
-  it("gastar exatamente o valor deixa R$ 0,00 sem estouro", () => {
-    const view = displayOf([expense("a", "groceries", 110000)]).toEnvelopeRowView(groceries, month);
-
-    expect(view.statusChip).toEqual({ text: "Restam R$ 0,00", tone: "near" });
-  });
-});
-
-describe("LedgerDisplay: resumo do mês (BR-F05)", () => {
+describe("Finanças: resumo do mês (BR-F05)", () => {
   const ledger = [
     income("salary", 620000, "2026-11-05"),
     expense("rent", "housing", 165000, "2026-11-05"),
@@ -88,7 +53,7 @@ describe("LedgerDisplay: resumo do mês (BR-F05)", () => {
   ];
 
   it("resume só o mês pedido, em reais inteiros", () => {
-    expect(displayOf(ledger).toMonthSummaryView(0, month)).toMatchObject({
+    expect(monthSummaryView(ledger, 0, month)).toMatchObject({
       incomeText: "R$ 6.200",
       expenseText: "R$ 1.650",
       savedText: "R$ 600",
@@ -96,11 +61,11 @@ describe("LedgerDisplay: resumo do mês (BR-F05)", () => {
   });
 
   it("mostra o saldo com centavos no resumo", () => {
-    expect(displayOf([]).toMonthSummaryView(420000, month).accountBalanceText).toBe("R$ 4.200,00");
+    expect(monthSummaryView([], 420000, month).accountBalanceText).toBe("R$ 4.200,00");
   });
 });
 
-describe("LedgerDisplay: lista de lançamentos (BR-F09)", () => {
+describe("Finanças: lista de lançamentos (BR-F09)", () => {
   const ledger = [
     expense("old", "groceries", 1000, "2026-11-10"),
     income("pay", 50000, "2026-11-12"),
@@ -109,16 +74,16 @@ describe("LedgerDisplay: lista de lançamentos (BR-F09)", () => {
   ];
 
   it("agrupa por dia, do mais novo para o mais antigo, com nome do dia", () => {
-    const groups = displayOf(ledger).groupedByDay(envelopes, today, null);
+    const groups = transactionDayGroups(ledger, envelopes, today, null);
 
     expect(groups.map((group) => group.dayText)).toEqual(["Hoje", "Ontem", "ter, 10 nov"]);
     expect(groups[1]?.rows.map((row) => row.id)).toEqual(["pay", "a"]);
   });
 
   it("mostra a categoria e o sinal de cada tipo", () => {
-    const rows = displayOf(ledger)
-      .groupedByDay(envelopes, today, null)
-      .flatMap((group) => group.rows);
+    const rows = transactionDayGroups(ledger, envelopes, today, null).flatMap(
+      (group) => group.rows,
+    );
 
     expect(rows.map((row) => [row.categoryName, row.signedAmountText])).toEqual([
       ["Aporte em meta", "− R$ 300,00"],
@@ -129,7 +94,7 @@ describe("LedgerDisplay: lista de lançamentos (BR-F09)", () => {
   });
 
   it("filtra por envelope", () => {
-    const groups = displayOf(ledger).groupedByDay(envelopes, today, "leisure");
+    const groups = transactionDayGroups(ledger, envelopes, today, "leisure");
 
     expect(groups.flatMap((group) => group.rows.map((row) => row.id))).toEqual(["a"]);
   });
