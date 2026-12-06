@@ -1,8 +1,8 @@
 import { useId, useState } from "react";
-import type { MoneyDirection, TaskPriority, TaskScope } from "../../../../schemas/task.schema";
-import type { TaskCardChange } from "../../../../schemas/task-plan.schema";
-import { Icon } from "../../../components/icon";
-import type { TaskCardView } from "../views/task-cards";
+import { Icon } from "@/app/components/icon";
+import type { MoneyDirection, TaskPriority, TaskScope } from "@/schemas/task.schema";
+import type { TaskCardChange } from "@/schemas/task-plan.schema";
+import type { TaskCardView } from "./task-cards";
 
 type TaskCardProps = {
   card: TaskCardView;

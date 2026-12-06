@@ -2,35 +2,35 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
-import { ServicesProvider } from "../../../controllers/_controller.context";
-import { FakePlanDrafter } from "../../../infra/chat-engines/fake-plan-drafter";
-import type { PlanDrafter } from "../../../infra/chat-engines/plan-drafter";
-import { RulesPlanDrafter } from "../../../infra/chat-engines/rules-plan-drafter";
-import { FixedClock } from "../../../infra/fixed-clock";
+import { ServicesProvider } from "@/controllers/_controller.context";
+import { FakePlanDrafter } from "@/infra/chat-engines/fake-plan-drafter";
+import type { PlanDrafter } from "@/infra/chat-engines/plan-drafter";
+import { RulesPlanDrafter } from "@/infra/chat-engines/rules-plan-drafter";
+import { FixedClock } from "@/infra/fixed-clock";
 import {
   type ChatRequestRepository,
   InMemoryChatRequestRepository,
-} from "../../../repositories/chat-request.repository";
-import { InMemoryCycleClosingRepository } from "../../../repositories/cycle-closing.repository";
-import { InMemoryCycleReviewRepository } from "../../../repositories/cycle-review.repository";
-import { InMemoryEnvelopeRepository } from "../../../repositories/envelope.repository";
-import { InMemoryGoalRepository } from "../../../repositories/goal.repository";
-import { InMemoryOpeningBalanceRepository } from "../../../repositories/opening-balance.repository";
-import { InMemoryTaskRepository, type TaskRepository } from "../../../repositories/task.repository";
+} from "@/repositories/chat-request.repository";
+import { InMemoryCycleClosingRepository } from "@/repositories/cycle-closing.repository";
+import { InMemoryCycleReviewRepository } from "@/repositories/cycle-review.repository";
+import { InMemoryEnvelopeRepository } from "@/repositories/envelope.repository";
+import { InMemoryGoalRepository } from "@/repositories/goal.repository";
+import { InMemoryOpeningBalanceRepository } from "@/repositories/opening-balance.repository";
+import { InMemoryTaskRepository, type TaskRepository } from "@/repositories/task.repository";
 import {
   InMemoryTransactionRepository,
   type TransactionRepository,
-} from "../../../repositories/transaction.repository";
-import { envelopeSchema } from "../../../schemas/envelope.schema";
-import { ChatService } from "../../../services/chat.service";
-import { CycleReviewService } from "../../../services/cycle-review.service";
-import { CycleSettlementService } from "../../../services/cycle-settlement.service";
-import { EnvelopeService } from "../../../services/envelope.service";
-import { GoalService } from "../../../services/goal.service";
-import { OpeningBalanceService } from "../../../services/opening-balance.service";
-import { TaskService } from "../../../services/task.service";
-import { TaskStageChangeService } from "../../../services/task-stage-change.service";
-import { TransactionService } from "../../../services/transaction.service";
+} from "@/repositories/transaction.repository";
+import { envelopeSchema } from "@/schemas/envelope.schema";
+import { ChatService } from "@/services/chat.service";
+import { CycleReviewService } from "@/services/cycle-review.service";
+import { CycleSettlementService } from "@/services/cycle-settlement.service";
+import { EnvelopeService } from "@/services/envelope.service";
+import { GoalService } from "@/services/goal.service";
+import { OpeningBalanceService } from "@/services/opening-balance.service";
+import { TaskService } from "@/services/task.service";
+import { TaskStageChangeService } from "@/services/task-stage-change.service";
+import { TransactionService } from "@/services/transaction.service";
 import { ChatPage } from "./chat-page";
 
 afterEach(cleanup);

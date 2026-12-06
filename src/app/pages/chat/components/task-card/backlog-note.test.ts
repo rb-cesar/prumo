@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BacklogNote } from "./backlog-note";
+import { backlogNoteText } from "./backlog-note";
 
 /** Uma quarta-feira; o ciclo dela vai de 29/11 a 5/12. */
 const today = "2026-12-02";
@@ -8,10 +8,10 @@ const hiddenFromToday = "Vai para o backlog e não aparece em Hoje até você pu
 const shownByDueDate = "Vai para o backlog, mas aparece em Hoje por causa do prazo.";
 
 function noteOf(placement: "cycle" | "backlog", dueDate: string | null) {
-  return new BacklogNote({ placement, dueDate }, today).text;
+  return backlogNoteText({ placement, dueDate }, today);
 }
 
-describe("BacklogNote", () => {
+describe("backlogNoteText", () => {
   it("no ciclo, não há nota", () => {
     expect(noteOf("cycle", "2026-12-03")).toBeNull();
     expect(noteOf("cycle", null)).toBeNull();
