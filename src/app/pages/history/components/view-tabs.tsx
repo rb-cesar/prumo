@@ -1,12 +1,12 @@
-import type { HistoryView } from "../hooks/use-history-page";
+import type { HistoryTab } from "@/app/pages/history/use-history-page";
 
-const VIEWS: Array<{ value: HistoryView; label: string }> = [
+const VIEWS: Array<{ value: HistoryTab; label: string }> = [
   { value: "months", label: "Meses" },
   { value: "cycles", label: "Ciclos" },
   { value: "timeline", label: "Cronologia" },
 ];
 
-type ViewTabsProps = { value: HistoryView; onChange: (view: HistoryView) => void };
+type ViewTabsProps = { value: HistoryTab; onChange: (view: HistoryTab) => void };
 
 export function ViewTabs({ value, onChange }: ViewTabsProps) {
   return (

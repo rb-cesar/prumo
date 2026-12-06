@@ -1,29 +1,25 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, renderHook, waitFor } from "@testing-library/react";
-import { createElement, type ReactNode } from "react";
+import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { FixedClock } from "../../../../infra/fixed-clock";
-import { InMemoryCycleClosingRepository } from "../../../../repositories/cycle-closing.repository";
-import { InMemoryCycleReviewRepository } from "../../../../repositories/cycle-review.repository";
-import { InMemoryEnvelopeRepository } from "../../../../repositories/envelope.repository";
-import { InMemoryOpeningBalanceRepository } from "../../../../repositories/opening-balance.repository";
-import {
-  InMemoryTaskRepository,
-  type TaskRepository,
-} from "../../../../repositories/task.repository";
-import { InMemoryTransactionRepository } from "../../../../repositories/transaction.repository";
-import { newCycleReviewSchema } from "../../../../schemas/cycle-review.schema";
-import { envelopeSchema } from "../../../../schemas/envelope.schema";
-import { newTaskSchema } from "../../../../schemas/task.schema";
-import { newTransactionSchema, type Transaction } from "../../../../schemas/transaction.schema";
-import { CycleService } from "../../../../services/cycle.service";
-import { CycleReviewService } from "../../../../services/cycle-review.service";
-import { CycleSettlementService } from "../../../../services/cycle-settlement.service";
-import { EnvelopeService } from "../../../../services/envelope.service";
-import { OpeningBalanceService } from "../../../../services/opening-balance.service";
-import { TaskService } from "../../../../services/task.service";
-import { TransactionService } from "../../../../services/transaction.service";
-import { type HistoryPageDeps, useHistoryPage } from "./use-history-page";
+import { renderHookWithServices } from "@/app/render-with-services.test-helpers";
+import { FixedClock } from "@/infra/fixed-clock";
+import { InMemoryCycleClosingRepository } from "@/repositories/cycle-closing.repository";
+import { InMemoryCycleReviewRepository } from "@/repositories/cycle-review.repository";
+import { InMemoryEnvelopeRepository } from "@/repositories/envelope.repository";
+import { InMemoryOpeningBalanceRepository } from "@/repositories/opening-balance.repository";
+import { InMemoryTaskRepository, type TaskRepository } from "@/repositories/task.repository";
+import { InMemoryTransactionRepository } from "@/repositories/transaction.repository";
+import { newCycleReviewSchema } from "@/schemas/cycle-review.schema";
+import { envelopeSchema } from "@/schemas/envelope.schema";
+import { newTaskSchema } from "@/schemas/task.schema";
+import { newTransactionSchema, type Transaction } from "@/schemas/transaction.schema";
+import { CycleService } from "@/services/cycle.service";
+import { CycleReviewService } from "@/services/cycle-review.service";
+import { CycleSettlementService } from "@/services/cycle-settlement.service";
+import { EnvelopeService } from "@/services/envelope.service";
+import { OpeningBalanceService } from "@/services/opening-balance.service";
+import { TaskService } from "@/services/task.service";
+import { TransactionService } from "@/services/transaction.service";
+import { useHistoryPage } from "./use-history-page";
 
 const today = "2026-11-25";
 const currentCycle = new CycleService().containing(today);
@@ -35,12 +31,6 @@ const groceries = envelopeSchema.parse({
   budgetInCents: 110000,
   isFixed: false,
 });
-
-function createWrapper() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return ({ children }: { children: ReactNode }) =>
-    createElement(QueryClientProvider, { client: queryClient }, children);
-}
 
 function renderPageHook({
   tasks = new InMemoryTaskRepository(),
@@ -58,7 +48,7 @@ function renderPageHook({
     envelopeRepository,
     clock,
   );
-  const deps: HistoryPageDeps = {
+  return renderHookWithServices(() => useHistoryPage(), {
     cycleReviewService: new CycleReviewService(reviews, clock),
     cycleSettlementService: new CycleSettlementService(
       tasks,
@@ -70,8 +60,7 @@ function renderPageHook({
     envelopeService: new EnvelopeService(envelopeRepository),
     openingBalanceService: new OpeningBalanceService(new InMemoryOpeningBalanceRepository()),
     clock,
-  };
-  return renderHook(() => useHistoryPage(deps), { wrapper: createWrapper() });
+  });
 }
 
 function createFailingTasksRepository(): TaskRepository {
@@ -98,7 +87,7 @@ describe("useHistoryPage: os três estados", () => {
 
     expect(result.current.state.status).toBe("loading");
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
-    expect(result.current.state).toMatchObject({ view: "months" });
+    expect(result.current.state).toMatchObject({ tab: "months" });
   });
 
   it("mostra o erro quando os dados não carregam", async () => {
@@ -111,7 +100,7 @@ describe("useHistoryPage: os três estados", () => {
     const { result } = renderPageHook();
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
-    expect(result.current.state).toMatchObject({
+    expect(result.current.view).toMatchObject({
       months: { rows: [], insights: [] },
       cycles: { rows: [{ isCurrent: true, doneText: "0/0" }], reviews: [] },
       timeline: { groups: [], hasMore: false },
@@ -135,7 +124,7 @@ describe("useHistoryPage: o que mostra", () => {
     const { result } = renderPageHook({ tasks });
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
-    expect(result.current.state).toMatchObject({
+    expect(result.current.view).toMatchObject({
       cycles: {
         rows: [
           { isCurrent: true },
@@ -159,7 +148,7 @@ describe("useHistoryPage: o que mostra", () => {
     });
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
-    expect(result.current.state).toMatchObject({
+    expect(result.current.view).toMatchObject({
       months: {
         rows: [{ label: "nov", expenseText: "R$ 50" }],
         partialNote: "* Novembro até o dia 25.",
@@ -175,9 +164,9 @@ describe("useHistoryPage: controles", () => {
     const { result } = renderPageHook();
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
-    act(() => result.current.controls.selectView("timeline"));
+    act(() => result.current.controls.selectTab("timeline"));
 
-    expect(result.current.state).toMatchObject({ view: "timeline" });
+    expect(result.current.state).toMatchObject({ tab: "timeline" });
   });
 
   it("a cronologia mostra 30 eventos e o Ver mais traz mais 30", async () => {
@@ -186,21 +175,15 @@ describe("useHistoryPage: controles", () => {
     );
     const { result } = renderPageHook({ transactions: manySpendings });
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
-    const shownCount = () =>
-      result.current.state.status === "ready"
-        ? result.current.state.timeline.groups.flatMap((group) => group.rows).length
-        : 0;
+    const shown = () => ({
+      count: result.current.view?.timeline.groups.flatMap((group) => group.rows).length,
+      hasMore: result.current.view?.timeline.hasMore,
+    });
 
-    expect([
-      shownCount(),
-      (result.current.state as { timeline: { hasMore: boolean } }).timeline.hasMore,
-    ]).toEqual([30, true]);
+    expect(shown()).toEqual({ count: 30, hasMore: true });
 
     act(() => result.current.controls.showMoreTimeline());
 
-    expect([
-      shownCount(),
-      (result.current.state as { timeline: { hasMore: boolean } }).timeline.hasMore,
-    ]).toEqual([45, false]);
+    expect(shown()).toEqual({ count: 45, hasMore: false });
   });
 });

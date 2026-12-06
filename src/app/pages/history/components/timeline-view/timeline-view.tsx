@@ -1,8 +1,8 @@
-import { Icon } from "../../../components/icon";
-import type { HistoryScreenState } from "../hooks/use-history-page";
+import { Icon } from "@/app/components/icon";
+import type { TimelineData } from "./timeline";
 
 type TimelineViewProps = {
-  timeline: Extract<HistoryScreenState, { status: "ready" }>["timeline"];
+  timeline: TimelineData;
   onShowMore: () => void;
 };
 

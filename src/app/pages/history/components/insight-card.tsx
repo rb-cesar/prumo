@@ -1,4 +1,9 @@
-import type { InsightView } from "../views/insight";
+/** Uma frase que o histórico tira dos números ("O que os números dizem"). */
+export type InsightView = {
+  tone: "steel" | "pos" | "near";
+  title: string;
+  text: string;
+};
 
 /** Uma frase tirada dos números, com uma tira colorida ao lado. */
 export function InsightCard({ insight }: { insight: InsightView }) {

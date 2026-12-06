@@ -1,8 +1,5 @@
-import type { HistoryScreenState } from "../hooks/use-history-page";
-import type { CycleRowView } from "../views/cycle-history";
-import { InsightCard } from "./insight-card";
-
-type CyclesViewProps = { cycles: Extract<HistoryScreenState, { status: "ready" }>["cycles"] };
+import { InsightCard } from "@/app/pages/history/components/insight-card";
+import type { CycleRowView, CyclesData } from "./cycle-history";
 
 function CycleRow({ row }: { row: CycleRowView }) {
   return (
@@ -42,7 +39,7 @@ function CycleRow({ row }: { row: CycleRowView }) {
   );
 }
 
-export function CyclesView({ cycles }: CyclesViewProps) {
+export function CyclesView({ cycles }: { cycles: CyclesData }) {
   return (
     <>
       {cycles.insights.length === 0 ? null : (

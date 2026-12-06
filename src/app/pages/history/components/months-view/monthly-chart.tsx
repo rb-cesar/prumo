@@ -1,4 +1,4 @@
-import type { MonthRowView } from "../views/monthly-history";
+import type { MonthRowView } from "./monthly-history";
 
 const WIDTH = 340;
 const HEIGHT = 196;
