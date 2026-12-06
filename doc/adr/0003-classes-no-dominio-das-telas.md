@@ -1,7 +1,7 @@
 # 0003 — Classes no domínio das telas
 
 - **Data:** 2026-11-24
-- **Status:** aceita para as classes de exibição; o lugar delas e a regra em classe de domínio foram substituídos pelo ADR 0007
+- **Status:** aceita para as classes de exibição; o lugar delas e a regra em classe de domínio foram substituídos pelo ADR 0007. As classes de exibição viraram funções no ADR 0009.
 - **Referências:** `doc/standards/PADRAO-NUCLEO.md` §3.6; `doc/standards/PADRAO-FRONTEND.md` §6.3 e §11.3
 
 ## Contexto

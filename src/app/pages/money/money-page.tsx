@@ -11,6 +11,7 @@ import { useMoneyPage } from "./use-money-page";
 export function MoneyPage() {
   const { state, view, completion, controls, actions } = useMoneyPage();
   const { openSheet } = state;
+  const detailRow = view?.detailRow ?? null;
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[480px] flex-col">
@@ -150,10 +151,10 @@ export function MoneyPage() {
         <AddTransactionSheet envelopeOptions={view.envelopeOptions} onClose={controls.closeSheet} />
       ) : null}
 
-      {view === null || view.detailRow === null ? null : (
+      {detailRow === null ? null : (
         <TransactionDetailSheet
-          row={view.detailRow}
-          onRemove={() => view.detailRow && actions.removeTransaction(view.detailRow.id)}
+          row={detailRow}
+          onRemove={() => actions.removeTransaction(detailRow.id)}
           onClose={controls.closeSheet}
         />
       )}

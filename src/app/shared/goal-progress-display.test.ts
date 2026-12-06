@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Goal } from "../../schemas/goal.schema";
-import { newTransactionSchema, type Transaction } from "../../schemas/transaction.schema";
-import { GoalProgressService } from "../../services/goal-progress.service";
+import type { Goal } from "@/schemas/goal.schema";
+import { newTransactionSchema, type Transaction } from "@/schemas/transaction.schema";
+import { GoalProgressService } from "@/services/goal-progress.service";
 import {
   goalDueText,
   goalPercentText,

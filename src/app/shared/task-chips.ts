@@ -1,5 +1,5 @@
-import type { Task } from "../../schemas/task.schema";
-import { AgendaService } from "../../services/agenda.service";
+import type { Task } from "@/schemas/task.schema";
+import { AgendaService } from "@/services/agenda.service";
 import { taskDueText } from "./task-due";
 
 const agendaService = new AgendaService();
