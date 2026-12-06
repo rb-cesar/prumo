@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { envelopeSchema } from "../../../../schemas/envelope.schema";
-import type { DraftedExpense, ExpensePlan } from "../../../../schemas/expense-plan.schema";
-import { newTransactionSchema } from "../../../../schemas/transaction.schema";
-import type { PlanContext } from "../../../../services/card-alerts.service";
-import { ExpensePlanService } from "../../../../services/expense-plan.service";
-import { ExpenseCards } from "./expense-cards";
+import { envelopeSchema } from "@/schemas/envelope.schema";
+import type { DraftedExpense, ExpensePlan } from "@/schemas/expense-plan.schema";
+import { newTransactionSchema } from "@/schemas/transaction.schema";
+import type { PlanContext } from "@/services/card-alerts.service";
+import { ExpensePlanService } from "@/services/expense-plan.service";
+import { expenseCardViews } from "./expense-cards";
 
 const expensePlanService = new ExpensePlanService();
 const today = "2026-11-13";
@@ -63,7 +63,7 @@ describe("como o cartão nasce (BR-C04)", () => {
   it("sem aviso, vem marcado, com o envelope sugerido", () => {
     const context = contextWith();
 
-    const [card] = new ExpenseCards(planOf([drafted()], context)).toViews(context);
+    const [card] = expenseCardViews(planOf([drafted()], context), context);
 
     expect(card).toMatchObject({
       isMarked: true,
@@ -94,7 +94,7 @@ describe("como o cartão nasce (BR-C04)", () => {
   ])("%s, vem bloqueado e desmarcado", (_name, change, blockingText) => {
     const context = contextWith();
 
-    const [card] = new ExpenseCards(planOf([drafted(change)], context)).toViews(context);
+    const [card] = expenseCardViews(planOf([drafted(change)], context), context);
 
     expect(card).toMatchObject({ isMarked: false, isBlocked: true, blockingText });
   });
@@ -133,7 +133,7 @@ describe("avisos de atenção (BR-C03)", () => {
 
     const plan = planOf([movie("a", 6000), movie("b", 5000)], context);
 
-    const [first, second] = new ExpenseCards(plan).toViews(context);
+    const [first, second] = expenseCardViews(plan, context);
     expect(first).toMatchObject({ isMarked: true, attentionTexts: [] });
     expect(second).toMatchObject({
       isMarked: false,
@@ -154,7 +154,7 @@ describe("avisos de atenção (BR-C03)", () => {
 
     const changed = expensePlanService.change(plan, "a", { amountText: "80" }, context);
 
-    const [first, second] = new ExpenseCards(changed).toViews(context);
+    const [first, second] = expenseCardViews(changed, context);
     expect(first).toMatchObject({ isMarked: true, wasUnmarkedByNewAlert: false });
     expect(second).toMatchObject({ isMarked: false, wasUnmarkedByNewAlert: true });
   });
@@ -162,7 +162,7 @@ describe("avisos de atenção (BR-C03)", () => {
   it("avisa quando o saldo ficaria negativo, se o saldo inicial foi informado", () => {
     const context = contextWith({ openingBalanceInCents: 1000 });
 
-    const [card] = new ExpenseCards(planOf([drafted()], context)).toViews(context);
+    const [card] = expenseCardViews(planOf([drafted()], context), context);
 
     expect(card?.attentionTexts).toEqual(["O saldo em conta ficaria negativo: −R$ 35,00."]);
   });
@@ -170,9 +170,7 @@ describe("avisos de atenção (BR-C03)", () => {
   it("não fala de saldo enquanto o saldo inicial não foi informado", () => {
     const context = contextWith();
 
-    expect(
-      new ExpenseCards(planOf([drafted()], context)).toViews(context)[0]?.attentionTexts,
-    ).toEqual([]);
+    expect(expenseCardViews(planOf([drafted()], context), context)[0]?.attentionTexts).toEqual([]);
   });
 
   it("avisa de um gasto igual já gravado hoje", () => {
@@ -189,7 +187,7 @@ describe("avisos de atenção (BR-C03)", () => {
       ],
     });
 
-    const [card] = new ExpenseCards(planOf([drafted()], context)).toViews(context);
+    const [card] = expenseCardViews(planOf([drafted()], context), context);
 
     expect(card).toMatchObject({
       isMarked: false,

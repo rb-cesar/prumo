@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { DraftedTask, TaskPlan } from "../../../../schemas/task-plan.schema";
-import { TaskPlanService } from "../../../../services/task-plan.service";
-import { TaskCards } from "./task-cards";
+import type { DraftedTask, TaskPlan } from "@/schemas/task-plan.schema";
+import { TaskPlanService } from "@/services/task-plan.service";
+import { taskCardViews } from "./task-cards";
 
 const taskPlanService = new TaskPlanService();
 
@@ -23,7 +23,7 @@ function drafted(change: Partial<DraftedTask> = {}): DraftedTask {
 }
 
 function viewOf(plan: TaskPlan) {
-  const [view] = new TaskCards(plan).toViews(today);
+  const [view] = taskCardViews(plan, today);
   if (view === undefined) throw new Error("o plano está vazio");
   return view;
 }
@@ -31,7 +31,7 @@ function viewOf(plan: TaskPlan) {
 const planWith = (change: Partial<DraftedTask> = {}) =>
   taskPlanService.add([], [drafted(change)], today);
 
-describe("TaskCards", () => {
+describe("taskCardViews", () => {
   it("a tarefa já feita diz isso no detalhe", () => {
     const view = viewOf(planWith({ done: true, days: -1 }));
 

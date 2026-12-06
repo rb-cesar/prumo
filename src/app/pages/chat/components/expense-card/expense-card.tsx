@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
-import type { ExpenseCardChange } from "../../../../schemas/expense-plan.schema";
-import { Icon } from "../../../components/icon";
-import type { ExpenseCardView } from "../views/expense-cards";
+import { Icon } from "@/app/components/icon";
+import type { ExpenseCardChange } from "@/schemas/expense-plan.schema";
+import type { ExpenseCardView } from "./expense-cards";
 
 type ExpenseCardProps = {
   card: ExpenseCardView;
