@@ -1,5 +1,5 @@
-import { describeDay } from "../../helpers/day-labels";
-import type { Task } from "../../schemas/task.schema";
+import { describeDay } from "@/helpers/day-labels";
+import type { Task } from "@/schemas/task.schema";
 
 /**
  * O prazo de uma tarefa como as telas o escrevem, com o horário quando há: "Hoje · 20:30", "Amanhã" ou

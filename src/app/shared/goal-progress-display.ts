@@ -1,6 +1,6 @@
-import { describeDay } from "../../helpers/day-labels";
-import { Money } from "../../helpers/money";
-import { type GoalProgress, GoalProgressService } from "../../services/goal-progress.service";
+import { describeDay } from "@/helpers/day-labels";
+import { Money } from "@/helpers/money";
+import { type GoalProgress, GoalProgressService } from "@/services/goal-progress.service";
 
 /* Os textos de uma meta, usados pelas telas de metas e Hoje. */
 

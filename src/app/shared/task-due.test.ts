@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newTaskSchema } from "../../schemas/task.schema";
+import { newTaskSchema } from "@/schemas/task.schema";
 import { taskDueText } from "./task-due";
 
 const today = "2026-11-13";

@@ -1,11 +1,11 @@
 import { Outlet, Route, Routes } from "react-router-dom";
-import { TabBar } from "../components/tab-bar";
-import { ChatPage } from "../pages/chat/chat-page";
-import { GoalsPage } from "../pages/goals/goals-page";
-import { HistoryPage } from "../pages/history/history-page";
-import { MoneyPage } from "../pages/money/money-page";
-import { TasksPage } from "../pages/tasks/tasks-page";
-import { TodayPage } from "../pages/today/today-page";
+import { TabBar } from "@/app/components/tab-bar";
+import { ChatPage } from "@/app/pages/chat/chat-page";
+import { GoalsPage } from "@/app/pages/goals/goals-page";
+import { HistoryPage } from "@/app/pages/history/history-page";
+import { MoneyPage } from "@/app/pages/money/money-page";
+import { TasksPage } from "@/app/pages/tasks/tasks-page";
+import { TodayPage } from "@/app/pages/today/today-page";
 
 /** A base das telas comuns: o conteúdo troca e a barra de baixo fica. */
 function TabLayout() {

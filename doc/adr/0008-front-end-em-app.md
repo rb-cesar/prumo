@@ -1,7 +1,7 @@
 # 0008 — O front-end em `src/app/`
 
 - **Data:** 2026-12-04
-- **Status:** aceita. Substitui, no ADR 0007, os lugares das telas, das rotas, dos estilos e do que várias telas usam.
+- **Status:** aceita. Substitui, no ADR 0007, os lugares das telas, das rotas, dos estilos e do que várias telas usam. O que há dentro de cada tela é do ADR 0009.
 - **Referências:** ADR 0007; `doc/standards/PADRAO-FRONTEND.md` §6.3 e §12
 
 ## Contexto
