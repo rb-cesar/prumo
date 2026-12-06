@@ -1,8 +1,8 @@
 import { Money } from "../../../../helpers/money";
 import type { MoneyDirection, Task, TaskStage } from "../../../../schemas/task.schema";
 import { type Agenda, AgendaService } from "../../../../services/agenda.service";
-import { TaskChips, type TaskChipView } from "../../../shared/task-chips";
-import { TaskDue } from "../../../shared/task-due";
+import { type TaskChipView, taskChips } from "../../../shared/task-chips";
+import { taskDueText } from "../../../shared/task-due";
 
 const agendaService = new AgendaService();
 
@@ -42,7 +42,7 @@ export class TodayAgenda {
       id: task.id,
       title: task.title,
       stage: task.stage,
-      chips: new TaskChips(task).toViews(this.today),
+      chips: taskChips(task, this.today),
       money: this.focusMoneyOf(task),
     }));
   }
@@ -51,7 +51,7 @@ export class TodayAgenda {
     return this.agenda.upcomingTasks.map((task) => ({
       id: task.id,
       title: task.title,
-      dayText: new TaskDue(task).toText(this.today) ?? "",
+      dayText: taskDueText(task, this.today) ?? "",
       amountText: this.signedAmountOf(task),
       direction: task.money?.direction ?? null,
     }));

@@ -1,29 +1,29 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ServicesProvider } from "../../../controllers/_controller.context";
-import { FakePlanDrafter } from "../../../infra/chat-engines/fake-plan-drafter";
-import { FixedClock } from "../../../infra/fixed-clock";
-import { InMemoryChatRequestRepository } from "../../../repositories/chat-request.repository";
-import { InMemoryCycleClosingRepository } from "../../../repositories/cycle-closing.repository";
-import { InMemoryCycleReviewRepository } from "../../../repositories/cycle-review.repository";
-import { InMemoryEnvelopeRepository } from "../../../repositories/envelope.repository";
-import { InMemoryGoalRepository } from "../../../repositories/goal.repository";
-import { InMemoryOpeningBalanceRepository } from "../../../repositories/opening-balance.repository";
-import { InMemoryTaskRepository } from "../../../repositories/task.repository";
-import { InMemoryTransactionRepository } from "../../../repositories/transaction.repository";
-import { envelopeSchema } from "../../../schemas/envelope.schema";
-import { newTaskSchema, type Task } from "../../../schemas/task.schema";
-import { ChatService } from "../../../services/chat.service";
-import { CycleService } from "../../../services/cycle.service";
-import { CycleReviewService } from "../../../services/cycle-review.service";
-import { CycleSettlementService } from "../../../services/cycle-settlement.service";
-import { EnvelopeService } from "../../../services/envelope.service";
-import { GoalService } from "../../../services/goal.service";
-import { OpeningBalanceService } from "../../../services/opening-balance.service";
-import { TaskService } from "../../../services/task.service";
-import { TaskStageChangeService } from "../../../services/task-stage-change.service";
-import { TransactionService } from "../../../services/transaction.service";
+import { ServicesProvider } from "@/controllers/_controller.context";
+import { FakePlanDrafter } from "@/infra/chat-engines/fake-plan-drafter";
+import { FixedClock } from "@/infra/fixed-clock";
+import { InMemoryChatRequestRepository } from "@/repositories/chat-request.repository";
+import { InMemoryCycleClosingRepository } from "@/repositories/cycle-closing.repository";
+import { InMemoryCycleReviewRepository } from "@/repositories/cycle-review.repository";
+import { InMemoryEnvelopeRepository } from "@/repositories/envelope.repository";
+import { InMemoryGoalRepository } from "@/repositories/goal.repository";
+import { InMemoryOpeningBalanceRepository } from "@/repositories/opening-balance.repository";
+import { InMemoryTaskRepository } from "@/repositories/task.repository";
+import { InMemoryTransactionRepository } from "@/repositories/transaction.repository";
+import { envelopeSchema } from "@/schemas/envelope.schema";
+import { newTaskSchema, type Task } from "@/schemas/task.schema";
+import { ChatService } from "@/services/chat.service";
+import { CycleService } from "@/services/cycle.service";
+import { CycleReviewService } from "@/services/cycle-review.service";
+import { CycleSettlementService } from "@/services/cycle-settlement.service";
+import { EnvelopeService } from "@/services/envelope.service";
+import { GoalService } from "@/services/goal.service";
+import { OpeningBalanceService } from "@/services/opening-balance.service";
+import { TaskService } from "@/services/task.service";
+import { TaskStageChangeService } from "@/services/task-stage-change.service";
+import { TransactionService } from "@/services/transaction.service";
 import { TasksPage } from "./tasks-page";
 
 afterEach(cleanup);
@@ -302,5 +302,27 @@ describe("TasksPage", () => {
     await waitFor(() =>
       expect(screen.getByRole("tab", { name: /Fazendo/ }).textContent).toContain("1"),
     );
+  });
+
+  it("devolve ao backlog pela folha de detalhes", async () => {
+    const { tasks } = renderPage([paidTask("groceries")]);
+    fireEvent.click(await screen.findByText("Fazer a feira"));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Mover para o backlog" }));
+
+    await waitFor(async () => expect((await tasks.list())[0]?.cycleStart).toBeNull());
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("excluir pede confirmação e só então apaga", async () => {
+    const { tasks } = renderPage([paidTask("groceries")]);
+    fireEvent.click(await screen.findByText("Fazer a feira"));
+    fireEvent.click(await screen.findByRole("button", { name: "Excluir tarefa" }));
+    expect(await tasks.list()).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
+
+    await waitFor(() => expect(screen.queryByText("Fazer a feira")).toBeNull());
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
