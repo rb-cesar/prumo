@@ -1,5 +1,5 @@
-import { Icon } from "../../../components/icon";
-import type { TaskRowView } from "../views/task-display";
+import { Icon } from "@/app/components/icon";
+import type { TaskRowView } from "@/app/pages/tasks/use-tasks-page";
 
 type TaskRowProps = {
   row: TaskRowView;

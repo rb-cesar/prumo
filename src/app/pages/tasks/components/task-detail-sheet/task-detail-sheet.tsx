@@ -1,53 +1,43 @@
-import { useState } from "react";
-import type { TaskStage } from "../../../../schemas/task.schema";
-import { BottomSheet } from "../../../components/bottom-sheet";
-import { Segmented } from "../../../components/segmented";
-import type { TaskDetailView } from "../views/task-display";
+import { BottomSheet } from "@/app/components/bottom-sheet";
+import { Segmented } from "@/app/components/segmented";
+import type { TaskStage } from "@/schemas/task.schema";
+import { useTaskDetailSheet } from "./use-task-detail-sheet";
 
 type TaskDetailSheetProps = {
-  detail: TaskDetailView;
-  cycleLabel: string;
+  taskId: string;
+  /** Mudar a etapa e puxar também se fazem na lista: quem sabe é a página. */
   onChangeStage: (stage: TaskStage) => void;
   onPullToCycle: () => void;
-  onMoveToBacklog: () => void;
-  onRemove: () => void;
   onClose: () => void;
 };
 
 export function TaskDetailSheet({
-  detail,
-  cycleLabel,
+  taskId,
   onChangeStage,
   onPullToCycle,
-  onMoveToBacklog,
-  onRemove,
   onClose,
 }: TaskDetailSheetProps) {
-  const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
-  const stageOptions = [
-    { value: "todo" as const, label: "A fazer" },
-    ...(detail.canBeDoing ? [{ value: "doing" as const, label: "Fazendo" }] : []),
-    { value: "done" as const, label: "Feito" },
-  ];
+  const { view, actions } = useTaskDetailSheet(taskId);
+  if (view === null) return null;
 
   return (
-    <BottomSheet title={detail.title} onClose={onClose}>
+    <BottomSheet title={view.title} onClose={onClose}>
       <Segmented
         kind="choice"
         label="Etapa"
-        value={detail.stage}
+        value={view.stage}
         onChange={onChangeStage}
-        options={stageOptions}
+        options={view.stageOptions}
       />
       <dl className="detail-grid">
-        {detail.rows.map(([term, value]) => (
+        {view.rows.map(([term, value]) => (
           <div key={term} className="contents">
             <dt>{term}</dt>
             <dd>{value}</dd>
           </div>
         ))}
       </dl>
-      {detail.isInBacklog ? (
+      {view.pullText === null ? null : (
         <button
           className="btn btn-secondary btn-block"
           type="button"
@@ -56,27 +46,27 @@ export function TaskDetailSheet({
             onClose();
           }}
         >
-          Puxar para o ciclo {cycleLabel}
+          {view.pullText}
         </button>
-      ) : null}
-      {detail.canMoveToBacklog ? (
+      )}
+      {view.canMoveToBacklog ? (
         <button
           className="btn btn-secondary btn-block"
           type="button"
           onClick={() => {
-            onMoveToBacklog();
+            actions.moveToBacklog();
             onClose();
           }}
         >
           Mover para o backlog
         </button>
       ) : null}
-      {isConfirmingRemoval ? (
+      {view.isConfirmingRemoval ? (
         <button
           className="btn btn-danger btn-block"
           type="button"
           onClick={() => {
-            onRemove();
+            actions.remove();
             onClose();
           }}
         >
@@ -86,7 +76,7 @@ export function TaskDetailSheet({
         <button
           className="btn btn-block bg-transparent text-neg-ink"
           type="button"
-          onClick={() => setIsConfirmingRemoval(true)}
+          onClick={actions.askRemoval}
         >
           Excluir tarefa
         </button>

@@ -1,24 +1,12 @@
-import { useState } from "react";
-import { useServicesController } from "../../../controllers/_controller.context";
-import type { TaskScope } from "../../../schemas/task.schema";
-import type { TaskFilter } from "../../../services/task-list.service";
-import { CompleteTaskSheet } from "../../components/complete-task-sheet";
-import { Icon } from "../../components/icon";
-import { Segmented } from "../../components/segmented";
-import { AddTaskSheet } from "./components/add-task-sheet";
-import { TaskDetailSheet } from "./components/task-detail-sheet";
-import { TaskRow } from "./components/task-row";
-import { useTasksPage } from "./hooks/use-tasks-page";
-import { TaskDisplay } from "./views/task-display";
-
-type OpenSheet = { kind: "add" } | { kind: "detail"; taskId: string } | null;
-
-const EMPTY_TEXTS = {
-  todo: ["Nada a fazer neste filtro", "Puxe algo do backlog ou adicione uma tarefa com o botão +."],
-  doing: ["Nada em andamento", "Abra uma tarefa e mude a etapa para Fazendo."],
-  done: ["Nada concluído ainda", "Toque no círculo de uma tarefa para concluir."],
-  backlog: ["Backlog vazio", "Nenhuma tarefa com esse filtro."],
-} as const;
+import { CompleteTaskSheet } from "@/app/components/complete-task-sheet";
+import { Icon } from "@/app/components/icon";
+import { Segmented } from "@/app/components/segmented";
+import { AddTaskSheet } from "@/app/pages/tasks/components/add-task-sheet";
+import { TaskDetailSheet } from "@/app/pages/tasks/components/task-detail-sheet";
+import { TaskRow } from "@/app/pages/tasks/components/task-row";
+import type { TaskScope } from "@/schemas/task.schema";
+import type { TaskFilter } from "@/services/task-list.service";
+import { useTasksPage } from "./use-tasks-page";
 
 const FILTER_OPTIONS: Array<{ value: TaskFilter; label: string }> = [
   { value: "all", label: "Todas" },
@@ -27,11 +15,8 @@ const FILTER_OPTIONS: Array<{ value: TaskFilter; label: string }> = [
 ];
 
 export function TasksPage() {
-  const page = useTasksPage(useServicesController());
-  const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
-  const { state, actions, controls } = page;
-  const cycleLabel = state.status === "ready" ? state.cycleLabel : "";
-  const detailTask = openSheet?.kind === "detail" ? page.taskById(openSheet.taskId) : undefined;
+  const { state, view, completion, controls, actions } = useTasksPage();
+  const { openSheet } = state;
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[480px] flex-col">
@@ -41,7 +26,7 @@ export function TasksPage() {
             <span>Scrum pessoal</span>
           </div>
           <h1 className="app-title">Tarefas</h1>
-          <p className="app-subtitle">{cycleLabel === "" ? " " : `Ciclo ${cycleLabel}`}</p>
+          <p className="app-subtitle">{view === null ? " " : `Ciclo ${view.cycleLabel}`}</p>
         </div>
       </header>
 
@@ -57,7 +42,7 @@ export function TasksPage() {
           </div>
         ) : null}
 
-        {state.status === "ready" ? (
+        {view === null ? null : (
           <>
             <Segmented<TaskScope>
               kind="tabs"
@@ -65,8 +50,8 @@ export function TasksPage() {
               value={state.scope}
               onChange={controls.setScope}
               options={[
-                { value: "cycle", label: "Ciclo", count: state.counts.cycle },
-                { value: "backlog", label: "Backlog", count: state.counts.backlog },
+                { value: "cycle", label: "Ciclo", count: view.counts.cycle },
+                { value: "backlog", label: "Backlog", count: view.counts.backlog },
               ]}
             />
 
@@ -82,9 +67,9 @@ export function TasksPage() {
                 value={state.stage}
                 onChange={controls.setStage}
                 options={[
-                  { value: "todo", label: "A fazer", count: state.counts.todo },
-                  { value: "doing", label: "Fazendo", count: state.counts.doing },
-                  { value: "done", label: "Feito", count: state.counts.done },
+                  { value: "todo", label: "A fazer", count: view.counts.todo },
+                  { value: "doing", label: "Fazendo", count: view.counts.doing },
+                  { value: "done", label: "Feito", count: view.counts.done },
                 ]}
               />
             )}
@@ -104,70 +89,59 @@ export function TasksPage() {
               ))}
             </fieldset>
 
-            {state.rows.length === 0 ? (
+            {view.rows.length === 0 ? (
               <div className="card">
                 <div className="empty">
-                  <strong>
-                    {EMPTY_TEXTS[state.scope === "backlog" ? "backlog" : state.stage][0]}
-                  </strong>
-                  {EMPTY_TEXTS[state.scope === "backlog" ? "backlog" : state.stage][1]}
+                  <strong>{view.emptyText.title}</strong>
+                  {view.emptyText.hint}
                 </div>
               </div>
             ) : (
               <div className="card flush list">
-                {state.rows.map((row) => (
+                {view.rows.map((row) => (
                   <TaskRow
                     key={row.id}
                     row={row}
                     onToggle={actions.toggleDone}
-                    onOpen={(taskId) => setOpenSheet({ kind: "detail", taskId })}
+                    onOpen={controls.openDetail}
                     onPull={state.scope === "backlog" ? actions.pullToCycle : undefined}
                   />
                 ))}
               </div>
             )}
           </>
-        ) : null}
+        )}
       </main>
 
-      {state.status === "ready" ? (
+      {view === null ? null : (
         <button
           className="fab fixed bottom-above-tabs right-4 z-10"
           type="button"
           aria-label="Adicionar"
-          onClick={() => setOpenSheet({ kind: "add" })}
+          onClick={controls.openAddSheet}
         >
           <Icon name="plus" size={26} />
         </button>
-      ) : null}
+      )}
 
-      {openSheet?.kind === "add" ? (
-        <AddTaskSheet
-          cycleLabel={cycleLabel}
-          onCreate={actions.create}
-          onClose={() => setOpenSheet(null)}
-        />
-      ) : null}
+      {openSheet?.kind === "add" ? <AddTaskSheet onClose={controls.closeSheet} /> : null}
 
-      {openSheet?.kind === "detail" && detailTask !== undefined ? (
+      {openSheet?.kind === "detail" ? (
         <TaskDetailSheet
-          detail={new TaskDisplay(detailTask).toDetailView(page.today)}
-          cycleLabel={cycleLabel}
-          onChangeStage={(stage) => actions.moveToStage(detailTask.id, stage)}
-          onPullToCycle={() => actions.pullToCycle(detailTask.id)}
-          onMoveToBacklog={() => actions.moveToBacklog(detailTask.id)}
-          onRemove={() => actions.remove(detailTask.id)}
-          onClose={() => setOpenSheet(null)}
+          taskId={openSheet.taskId}
+          onChangeStage={(stage) => actions.moveToStage(openSheet.taskId, stage)}
+          onPullToCycle={() => actions.pullToCycle(openSheet.taskId)}
+          onClose={controls.closeSheet}
         />
       ) : null}
 
       {/* Por último de propósito: a folha de concluir abre por cima da de detalhes. */}
-      {page.completion.pending === null ? null : (
+      {completion === null ? null : (
         <CompleteTaskSheet
-          pending={page.completion.pending}
-          today={page.today}
-          onChoose={page.completion.choose}
-          onCancel={page.completion.cancel}
+          pending={completion.pending}
+          today={completion.today}
+          onChoose={completion.choose}
+          onCancel={completion.cancel}
         />
       )}
     </div>

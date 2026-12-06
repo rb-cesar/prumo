@@ -3,7 +3,7 @@ import type { MoneyDirection, TaskPriority, TaskScope } from "../../../../schema
 import type { TaskCardProblem, TaskPlan } from "../../../../schemas/task-plan.schema";
 import { CycleService } from "../../../../services/cycle.service";
 import { type EvaluatedTaskCard, TaskPlanService } from "../../../../services/task-plan.service";
-import { TaskDue } from "../../../shared/task-due";
+import { taskDueText } from "../../../shared/task-due";
 import { BacklogNote } from "./backlog-note";
 
 const cycleService = new CycleService();
@@ -74,8 +74,7 @@ export class TaskCards {
   private toCardView(card: EvaluatedTaskCard, today: string): TaskCardView {
     const cycleLabel = cycleService.containing(today).label;
     const placementText = card.placement === "cycle" ? `Ciclo ${cycleLabel}` : "Backlog";
-    const dueText =
-      card.task === null ? null : (new TaskDue(card.task).toText(today) ?? "Sem prazo");
+    const dueText = card.task === null ? null : (taskDueText(card.task, today) ?? "Sem prazo");
     const amountInCents = card.task?.money?.amountInCents ?? null;
     const problemText = card.problem === null ? null : PROBLEM_TEXTS[card.problem];
 
