@@ -1,13 +1,9 @@
-import { useState } from "react";
-import { BottomSheet } from "../../../components/bottom-sheet";
-import type { ReviewForm, SaveReviewResult } from "../hooks/use-today-page";
+import { BottomSheet } from "@/app/components/bottom-sheet";
+import { type ReviewForm, useReviewSheet } from "./use-review-sheet";
 
 type ReviewSheetProps = {
-  /** "22 a 28 nov". */
-  cycleLabel: string;
-  /** O resumo do ciclo, em cima das perguntas (BR-H06). */
-  summary: { doneText: string; spendingText: string; savedText: string };
-  onSave: (form: ReviewForm) => Promise<SaveReviewResult>;
+  /** O ciclo e o resumo dele, em cima das perguntas (BR-H06). */
+  summary: { cycleLabel: string; doneText: string; spendingText: string; savedText: string };
   onClose: () => void;
 };
 
@@ -25,18 +21,11 @@ const QUESTIONS: Array<{ field: keyof ReviewForm; label: string; placeholder: st
   },
 ];
 
-export function ReviewSheet({ cycleLabel, summary, onSave, onClose }: ReviewSheetProps) {
-  const [form, setForm] = useState<ReviewForm>({ worked: "", hindered: "", changeNext: "" });
-  const [errorText, setErrorText] = useState<string | null>(null);
-
-  async function submit() {
-    const result = await onSave(form);
-    if (result.ok) onClose();
-    else setErrorText("Responda pelo menos uma pergunta para salvar a revisão.");
-  }
+export function ReviewSheet({ summary, onClose }: ReviewSheetProps) {
+  const { view, actions } = useReviewSheet({ onClose });
 
   return (
-    <BottomSheet title={`Revisão do ciclo ${cycleLabel}`} onClose={onClose}>
+    <BottomSheet title={`Revisão do ciclo ${summary.cycleLabel}`} onClose={onClose}>
       <div className="preview-box">
         <div className="goal-line">
           <span>Tarefas concluídas</span>
@@ -60,19 +49,17 @@ export function ReviewSheet({ cycleLabel, summary, onSave, onClose }: ReviewShee
             className="textarea"
             id={`review-${question.field}`}
             placeholder={question.placeholder}
-            value={form[question.field]}
-            onChange={(event) =>
-              setForm((current) => ({ ...current, [question.field]: event.target.value }))
-            }
+            value={view.form[question.field]}
+            onChange={(event) => actions.change(question.field, event.target.value)}
           />
         </div>
       ))}
-      {errorText === null ? null : (
+      {view.errorText === null ? null : (
         <p className="form-error" role="alert">
-          {errorText}
+          {view.errorText}
         </p>
       )}
-      <button className="btn btn-primary btn-block" type="button" onClick={submit}>
+      <button className="btn btn-primary btn-block" type="button" onClick={actions.submit}>
         Salvar revisão
       </button>
       <button className="btn btn-secondary btn-block" type="button" onClick={onClose}>
