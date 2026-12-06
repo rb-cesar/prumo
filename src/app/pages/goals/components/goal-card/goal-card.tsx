@@ -1,6 +1,5 @@
-import { useState } from "react";
-import type { SaveResult } from "../hooks/use-goals-page";
-import type { GoalCardView } from "../views/goal-board";
+import type { GoalCardView } from "@/app/pages/goals/use-goals-page";
+import { useGoalCard } from "./use-goal-card";
 
 const SHORTCUT_AMOUNTS = [50, 100, 200] as const;
 
@@ -8,25 +7,11 @@ type GoalCardProps = {
   card: GoalCardView;
   isExpanded: boolean;
   onToggle: () => void;
-  onContribute: (amountText: string) => Promise<SaveResult>;
-  onRemove: () => void;
 };
 
 /** Uma meta: título, prazo, progresso e, aberta, o aporte e a exclusão em dois passos. */
-export function GoalCard({ card, isExpanded, onToggle, onContribute, onRemove }: GoalCardProps) {
-  const [amountText, setAmountText] = useState("");
-  const [errorText, setErrorText] = useState<string | null>(null);
-  const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
-
-  async function contribute() {
-    const result = await onContribute(amountText);
-    if (result.ok) {
-      setAmountText("");
-      setErrorText(null);
-    } else {
-      setErrorText("O valor não parece certo. Use um formato como 120,50.");
-    }
-  }
+export function GoalCard({ card, isExpanded, onToggle }: GoalCardProps) {
+  const { view, actions } = useGoalCard(card.id);
 
   return (
     <article className="card goal">
@@ -74,37 +59,37 @@ export function GoalCard({ card, isExpanded, onToggle, onContribute, onRemove }:
             inputMode="decimal"
             autoComplete="off"
             placeholder="0,00"
-            value={amountText}
-            onChange={(event) => setAmountText(event.target.value)}
+            value={view.amountText}
+            onChange={(event) => actions.changeAmount(event.target.value)}
           />
           <div className="contribute">
             {SHORTCUT_AMOUNTS.map((shortcutAmount) => (
               <button
                 key={shortcutAmount}
                 type="button"
-                onClick={() => setAmountText(String(shortcutAmount))}
+                onClick={() => actions.changeAmount(String(shortcutAmount))}
               >
                 + R$ {shortcutAmount}
               </button>
             ))}
           </div>
-          {errorText === null ? null : (
+          {view.errorText === null ? null : (
             <p className="form-error" role="alert">
-              {errorText}
+              {view.errorText}
             </p>
           )}
-          <button className="btn btn-primary btn-block" type="button" onClick={contribute}>
+          <button className="btn btn-primary btn-block" type="button" onClick={actions.contribute}>
             Guardar
           </button>
-          {isConfirmingRemoval ? (
-            <button className="btn btn-danger btn-block" type="button" onClick={onRemove}>
+          {view.isConfirmingRemoval ? (
+            <button className="btn btn-danger btn-block" type="button" onClick={actions.remove}>
               Confirmar exclusão
             </button>
           ) : (
             <button
               className="btn btn-block bg-transparent text-neg-ink"
               type="button"
-              onClick={() => setIsConfirmingRemoval(true)}
+              onClick={actions.askRemoval}
             >
               Excluir meta
             </button>

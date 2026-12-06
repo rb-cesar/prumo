@@ -1,10 +1,8 @@
-import { useState } from "react";
-import { useServicesController } from "../../../controllers/_controller.context";
-import { Icon } from "../../components/icon";
-import { GoalCard } from "./components/goal-card";
-import { HorizonTabs } from "./components/horizon-tabs";
-import { NewGoalSheet } from "./components/new-goal-sheet";
-import { useGoalsPage } from "./hooks/use-goals-page";
+import { Icon } from "@/app/components/icon";
+import { GoalCard } from "@/app/pages/goals/components/goal-card";
+import { HorizonTabs } from "@/app/pages/goals/components/horizon-tabs";
+import { NewGoalSheet } from "@/app/pages/goals/components/new-goal-sheet";
+import { useGoalsPage } from "./use-goals-page";
 
 const HINT_BY_HORIZON = {
   short: "Até 3 meses. Guarde um pouco por semana.",
@@ -12,10 +10,7 @@ const HINT_BY_HORIZON = {
 } as const;
 
 export function GoalsPage() {
-  const page = useGoalsPage(useServicesController());
-  const [expandedGoalId, setExpandedGoalId] = useState<string | null>(null);
-  const [isNewGoalSheetOpen, setIsNewGoalSheetOpen] = useState(false);
-  const { state, actions, controls } = page;
+  const { state, view, controls } = useGoalsPage();
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[480px] flex-col">
@@ -40,12 +35,12 @@ export function GoalsPage() {
           </div>
         ) : null}
 
-        {state.status === "ready" ? (
+        {view === null ? null : (
           <>
-            <HorizonTabs value={state.horizon} onChange={controls.selectHorizon} />
-            <p className="small muted">{HINT_BY_HORIZON[state.horizon]}</p>
+            <HorizonTabs value={view.horizon} onChange={controls.selectHorizon} />
+            <p className="small muted">{HINT_BY_HORIZON[view.horizon]}</p>
 
-            {state.cards.length === 0 ? (
+            {view.cards.length === 0 ? (
               <div className="card">
                 <div className="empty">
                   <strong>Nenhuma meta aqui</strong>
@@ -53,14 +48,12 @@ export function GoalsPage() {
                 </div>
               </div>
             ) : (
-              state.cards.map((card) => (
+              view.cards.map((card) => (
                 <GoalCard
                   key={card.id}
                   card={card}
-                  isExpanded={expandedGoalId === card.id}
-                  onToggle={() => setExpandedGoalId(expandedGoalId === card.id ? null : card.id)}
-                  onContribute={(amountText) => actions.contribute(card.id, amountText)}
-                  onRemove={() => actions.removeGoal(card.id)}
+                  isExpanded={state.expandedGoalId === card.id}
+                  onToggle={() => controls.toggleGoal(card.id)}
                 />
               ))
             )}
@@ -68,17 +61,15 @@ export function GoalsPage() {
             <button
               className="btn btn-secondary btn-block"
               type="button"
-              onClick={() => setIsNewGoalSheetOpen(true)}
+              onClick={controls.openNewGoal}
             >
               <Icon name="plus" size={18} /> Nova meta
             </button>
           </>
-        ) : null}
+        )}
       </main>
 
-      {isNewGoalSheetOpen ? (
-        <NewGoalSheet onCreate={actions.createGoal} onClose={() => setIsNewGoalSheetOpen(false)} />
-      ) : null}
+      {state.isNewGoalOpen ? <NewGoalSheet onClose={controls.closeNewGoal} /> : null}
     </div>
   );
 }
