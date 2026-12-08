@@ -16,6 +16,7 @@ import type {
   TaskPlan,
 } from "../schemas/task-plan.schema";
 import { ServiceBase } from "./_service.base";
+import { AgendaService } from "./agenda.service";
 import { CycleService } from "./cycle.service";
 import { DueMomentService } from "./due-moment.service";
 
@@ -24,6 +25,10 @@ export type EvaluatedTaskCard = TaskCard & {
   problem: TaskCardProblem | null;
   /** `null` enquanto houver problema. */
   task: Task | null;
+  /** O prazo faz a tarefa aparecer em Hoje, mesmo no backlog. */
+  isDueSoon: boolean;
+  /** "29 nov a 5 dez": o ciclo em que a tarefa entra se for para o ciclo. */
+  cycleLabel: string;
 };
 
 /** O que vira tarefa quando a pessoa confirma. */
@@ -46,14 +51,17 @@ function amountTextOf(amountInCents: number | null): string {
 export class TaskPlanService extends ServiceBase {
   private readonly cycleService: CycleService;
   private readonly dueMomentService: DueMomentService;
+  private readonly agendaService: AgendaService;
 
   constructor(
     cycleService = new CycleService(),
     dueMomentService = new DueMomentService(cycleService),
+    agendaService = new AgendaService(),
   ) {
     super();
     this.cycleService = cycleService;
     this.dueMomentService = dueMomentService;
+    this.agendaService = agendaService;
   }
 
   markedCount(plan: TaskPlan): number {
@@ -149,17 +157,23 @@ export class TaskPlanService extends ServiceBase {
 
   /** Confere o cartão com as mesmas regras do formulário: quem diz o que vale é o schema da tarefa. */
   private evaluate(card: TaskCard, today: string): EvaluatedTaskCard {
+    const dueDate = card.dueDate === "" ? null : card.dueDate;
+    const checked = {
+      ...card,
+      isDueSoon: this.agendaService.isDueSoon(dueDate, today),
+      cycleLabel: this.cycleService.containing(today).label,
+    };
     const wantsMoney = card.amountText.trim() !== "";
     const amountInCents = wantsMoney ? (Money.parse(card.amountText)?.cents ?? 0) : null;
     if (amountInCents !== null && amountInCents <= 0) {
-      return { ...card, problem: "amount-not-a-number", task: null };
+      return { ...checked, problem: "amount-not-a-number", task: null };
     }
     try {
       const task = this.parse(newTaskSchema, {
         id: card.id,
         title: card.title,
         priority: card.priority,
-        dueDate: card.dueDate === "" ? null : card.dueDate,
+        dueDate,
         dueTime: card.dueTime === "" ? null : card.dueTime,
         cycleStart:
           card.placement === "cycle" || card.isDone
@@ -172,10 +186,10 @@ export class TaskPlanService extends ServiceBase {
             ? null
             : { amountInCents, direction: card.direction, envelopeId: null },
       });
-      return { ...card, problem: null, task };
+      return { ...checked, problem: null, task };
     } catch (error) {
       if (error instanceof ValidationError) {
-        return { ...card, problem: error.reason as TaskRefusal, task: null };
+        return { ...checked, problem: error.reason as TaskRefusal, task: null };
       }
       throw error;
     }

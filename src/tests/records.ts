@@ -1,5 +1,7 @@
 /* Grava e lê registros no banco de teste, pelos mesmos repositórios do app. */
 
+import { onTestFinished, vi } from "vitest";
+import { SqliteChatRequestRepository } from "@/repositories/chat-request.repository";
 import { SqliteCycleClosingRepository } from "@/repositories/cycle-closing.repository";
 import { SqliteCycleReviewRepository } from "@/repositories/cycle-review.repository";
 import { SqliteGoalRepository } from "@/repositories/goal.repository";
@@ -10,6 +12,7 @@ import type { CycleReview } from "@/schemas/cycle-review.schema";
 import type { Goal } from "@/schemas/goal.schema";
 import type { Task } from "@/schemas/task.schema";
 import type { Transaction } from "@/schemas/transaction.schema";
+import { testAppDatabase } from "./test-app-database";
 
 export async function seedGoals(goals: readonly Goal[]): Promise<void> {
   const repository = new SqliteGoalRepository();
@@ -46,3 +49,16 @@ export const savedGoals = () => new SqliteGoalRepository().list();
 export const savedTasks = () => new SqliteTaskRepository().list();
 
 export const savedTransactions = () => new SqliteTransactionRepository().list();
+
+export const savedChatRequests = () => new SqliteChatRequestRepository().list();
+
+/** Faz falhar toda gravação numa tabela, até o fim do teste. */
+export function breakWrites(table: "tasks" | "transactions" | "chat_requests"): void {
+  const run = testAppDatabase.run.bind(testAppDatabase);
+  const writesToTable = new RegExp(`(INTO|UPDATE) ${table}\\b`);
+  const spy = vi.spyOn(testAppDatabase, "run").mockImplementation(async (sql, parameters) => {
+    if (writesToTable.test(sql)) throw new Error("banco indisponível");
+    await run(sql, parameters);
+  });
+  onTestFinished(() => spy.mockRestore());
+}

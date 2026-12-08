@@ -1,5 +1,6 @@
 import { Money } from "../helpers/money";
 import type { ReviewedCard } from "../schemas/chat-request.schema";
+import type { Envelope } from "../schemas/envelope.schema";
 import type {
   DraftedExpense,
   ExpenseCard,
@@ -24,6 +25,8 @@ export type EvaluatedCard = {
   amountText: string;
   amountInCents: number | null;
   envelopeId: string | null;
+  /** O envelope escolhido; `null` enquanto não há um. */
+  envelope: Envelope | null;
   suggestedEnvelopeId: string | null;
   isMarked: boolean;
   wasUnmarkedByNewAlert: boolean;
@@ -167,6 +170,7 @@ export class ExpensePlanService extends ServiceBase {
         amountText: card.amountText,
         amountInCents: expense.amountInCents,
         envelopeId: card.envelopeId,
+        envelope: context.envelopes.find((candidate) => candidate.id === card.envelopeId) ?? null,
         suggestedEnvelopeId: card.suggestedEnvelopeId,
         isMarked: card.isMarked,
         wasUnmarkedByNewAlert: card.wasUnmarkedByNewAlert,

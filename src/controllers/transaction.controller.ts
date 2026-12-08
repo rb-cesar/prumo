@@ -71,10 +71,6 @@ export function financeSnapshotQuery({
   });
 }
 
-export function useFinanceSnapshotController(services: FinanceServices) {
-  return useQuery(financeSnapshotQuery(services));
-}
-
 /** `envelopeFilterId` é o envelope que filtra a lista de lançamentos. */
 export function useTransactionController(envelopeFilterId: string | null = null) {
   const write = useWriteController();

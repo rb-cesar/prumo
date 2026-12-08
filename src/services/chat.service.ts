@@ -8,6 +8,7 @@ import {
   SqliteChatRequestRepository,
 } from "../repositories/chat-request.repository";
 import type { ChatReview, PlanDrafterEngine } from "../schemas/chat-request.schema";
+import type { Envelope } from "../schemas/envelope.schema";
 import type {
   DraftedExpense,
   ExpenseCardChange,
@@ -17,10 +18,14 @@ import { parsePlanDraft } from "../schemas/plan-draft.schema";
 import type { DraftedTask, TaskCardChange, TaskPlan } from "../schemas/task-plan.schema";
 import { ServiceBase } from "./_service.base";
 import type { PlanContext } from "./card-alerts.service";
-import { type ConfirmedExpense, ExpensePlanService } from "./expense-plan.service";
+import {
+  type ConfirmedExpense,
+  type EvaluatedCard,
+  ExpensePlanService,
+} from "./expense-plan.service";
 import { PhraseService } from "./phrase.service";
 import { TaskService } from "./task.service";
-import { type ConfirmedTask, TaskPlanService } from "./task-plan.service";
+import { type ConfirmedTask, type EvaluatedTaskCard, TaskPlanService } from "./task-plan.service";
 import { TransactionService } from "./transaction.service";
 
 /** Uma frase que virou cartões: liga o registro dela no histórico aos cartões do plano. */
@@ -53,6 +58,23 @@ export type ChatAnswer = {
   reply: ChatReply | null;
   /** Quanto o motor levou, em segundos. */
   seconds: number;
+};
+
+/** O que a tela do chat mostra do plano, já conferido. */
+export type ChatBoard = {
+  today: string;
+  envelopes: readonly Envelope[];
+  /** O que a pessoa escreveu e que está no plano (ou ficou sem resposta). */
+  phrases: string[];
+  expenses: EvaluatedCard[];
+  tasks: EvaluatedTaskCard[];
+  /** Gastos e tarefas juntos. */
+  cardCount: number;
+  markedCount: number;
+  /** Trechos que o motor não sabe fazer. */
+  unsupportedPieces: string[];
+  /** Os valores ditos que não entraram em cartão nenhum. */
+  amountsLeftOut: number[];
 };
 
 /** O que foi gravado numa confirmação. */
@@ -186,6 +208,20 @@ export class ChatService extends ServiceBase {
         ...this.phraseService.amountsExpectedInCards(phrase, unsupportedPieces),
       ],
       unsupportedPieces,
+    };
+  }
+
+  boardOf(plan: ChatPlan, context: PlanContext): ChatBoard {
+    return {
+      today: context.today,
+      envelopes: context.envelopes,
+      phrases: plan.phrases,
+      expenses: this.expensePlanService.evaluatedCards(plan.expenses, context),
+      tasks: this.taskPlanService.evaluatedCards(plan.tasks, context.today),
+      cardCount: this.cardCount(plan),
+      markedCount: this.markedCount(plan),
+      unsupportedPieces: plan.unsupportedPieces,
+      amountsLeftOut: this.amountsLeftOut(plan),
     };
   }
 
