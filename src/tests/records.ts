@@ -1,10 +1,12 @@
 /* Grava e lê registros no banco de teste, pelos mesmos repositórios do app. */
 
 import { SqliteGoalRepository } from "@/repositories/goal.repository";
+import { SqliteOpeningBalanceRepository } from "@/repositories/opening-balance.repository";
 import { SqliteTaskRepository } from "@/repositories/task.repository";
 import { SqliteTransactionRepository } from "@/repositories/transaction.repository";
 import type { Goal } from "@/schemas/goal.schema";
 import type { Task } from "@/schemas/task.schema";
+import type { Transaction } from "@/schemas/transaction.schema";
 
 export async function seedGoals(goals: readonly Goal[]): Promise<void> {
   const repository = new SqliteGoalRepository();
@@ -15,6 +17,17 @@ export async function seedTasks(tasks: readonly Task[]): Promise<void> {
   const repository = new SqliteTaskRepository();
   for (const task of tasks) await repository.save(task);
 }
+
+/** Os envelopes dos lançamentos têm de ser os que o app já traz (por exemplo, `groceries`). */
+export async function seedTransactions(transactions: readonly Transaction[]): Promise<void> {
+  await new SqliteTransactionRepository().saveAll(transactions);
+}
+
+export async function seedOpeningBalance(amountInCents: number): Promise<void> {
+  await new SqliteOpeningBalanceRepository().save(amountInCents);
+}
+
+export const savedOpeningBalance = () => new SqliteOpeningBalanceRepository().get();
 
 export const savedGoals = () => new SqliteGoalRepository().list();
 

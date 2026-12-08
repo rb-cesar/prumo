@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newTaskSchema, type Task } from "@/schemas/task.schema";
+import { newTaskSchema } from "@/schemas/task.schema";
 import { payableRowViews } from "./payables";
 
 const today = "2026-11-13";
@@ -20,18 +20,12 @@ function payableTask(
 }
 
 describe("payableRowViews (BR-F10)", () => {
-  it("lista as abertas com valor, por prazo, sem prazo por último", () => {
-    const noDate = payableTask("no-date", "Sem data", "expense", 1000);
-    const soon = payableTask("soon", "Luz", "expense", 18740, "2026-11-15");
+  it("mostra o prazo e o valor, na ordem recebida", () => {
     const receivable = payableTask("receive", "Freela", "income", 80000, "2026-11-14");
-    const withoutMoney = newTaskSchema.parse({ id: "plain", title: "Ligar" });
-    const finished: Task = {
-      ...payableTask("done", "Paga", "expense", 500),
-      stage: "done",
-      doneDate: today,
-    };
+    const soon = payableTask("soon", "Luz", "expense", 18740, "2026-11-15");
+    const noDate = payableTask("no-date", "Sem data", "expense", 1000);
 
-    const rows = payableRowViews([noDate, soon, receivable, withoutMoney, finished], today);
+    const rows = payableRowViews([receivable, soon, noDate], today);
 
     expect(rows.map((row) => [row.id, row.dayText, row.amountText])).toEqual([
       ["receive", "Amanhã", "R$ 800,00"],

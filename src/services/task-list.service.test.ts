@@ -107,6 +107,22 @@ describe("TaskListService.inListOrder", () => {
   });
 });
 
+describe("TaskListService.openWithMoney (BR-F10)", () => {
+  const money = { amountInCents: 1000, direction: "expense", envelopeId: null } as const;
+
+  it("fica com as abertas que têm valor, por prazo, e as sem prazo por último", () => {
+    const tasks = [
+      makeTask({ id: "sem-prazo", money }),
+      makeTask({ id: "depois", money, dueDate: "2026-11-20" }),
+      makeTask({ id: "antes", money, dueDate: "2026-11-14" }),
+      makeTask({ id: "sem-valor", dueDate: "2026-11-14" }),
+      makeTask({ id: "feita", money, stage: "done", doneDate: today }),
+    ];
+
+    expect(idsOf(taskListService.openWithMoney(tasks))).toEqual(["antes", "depois", "sem-prazo"]);
+  });
+});
+
 describe("TaskListService.boardOf", () => {
   const cycleTask = newTaskSchema.parse({
     id: "luz",

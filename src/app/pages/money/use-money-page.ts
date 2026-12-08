@@ -2,21 +2,13 @@ import { useState } from "react";
 import { envelopeRowView } from "@/app/pages/money/components/envelope-row";
 import { payableRowViews } from "@/app/pages/money/components/payable-row";
 import { type TransactionRowView, transactionRowView } from "@/app/shared/transaction-row";
-import { useServicesController } from "@/controllers/_controller.context";
-import { useTaskListController } from "@/controllers/task.controller";
+import { useTaskController } from "@/controllers/task.controller";
 import { useTaskStageChangeController } from "@/controllers/task-stage-change.controller";
-import {
-  useFinanceSnapshotController,
-  useRemoveTransactionController,
-} from "@/controllers/transaction.controller";
+import { type FinanceBoard, useTransactionController } from "@/controllers/transaction.controller";
 import { describeDay, describeMonth, monthName } from "@/helpers/day-labels";
-import { monthOf } from "@/helpers/iso-date";
 import { Money } from "@/helpers/money";
 import type { Envelope } from "@/schemas/envelope.schema";
-import type { Transaction, TransactionKind } from "@/schemas/transaction.schema";
-import { LedgerService } from "@/services/ledger.service";
-
-const ledgerService = new LedgerService();
+import type { Transaction } from "@/schemas/transaction.schema";
 
 export type TransactionDayGroup = { dayText: string; rows: TransactionRowView[] };
 
@@ -27,39 +19,24 @@ type OpenSheet =
   | null;
 
 /** BR-F05: o que entrou, saiu e foi guardado no mês, e o saldo em conta. */
-export function monthSummaryView(
-  transactions: readonly Transaction[],
-  openingBalanceInCents: number,
-  month: string,
-) {
-  const ofTheMonth = ledgerService.inMonth(transactions, month);
-  const whole = (kind: TransactionKind) =>
-    Money.ofCents(ledgerService.totalInCents(ledgerService.ofKind(ofTheMonth, kind))).formatWhole();
+export function monthSummaryView(board: FinanceBoard) {
+  const whole = (cents: number) => Money.ofCents(cents).formatWhole();
   return {
-    incomeText: whole("income"),
-    expenseText: whole("expense"),
-    savedText: whole("saving"),
-    accountBalanceText: Money.ofCents(
-      ledgerService.accountBalanceInCents(transactions, openingBalanceInCents),
-    ).format(),
+    incomeText: whole(board.incomeInCents),
+    expenseText: whole(board.expenseInCents),
+    savedText: whole(board.savedInCents),
+    accountBalanceText: Money.ofCents(board.accountBalanceInCents).format(),
   };
 }
 
-/** BR-F09: agrupados por dia, do mais novo para o mais antigo, com filtro opcional por envelope. */
+/** BR-F09: agrupados por dia; `transactions` já vem do mais novo para o mais antigo. */
 export function transactionDayGroups(
   transactions: readonly Transaction[],
   envelopes: readonly Envelope[],
   today: string,
-  envelopeFilterId: string | null,
 ): TransactionDayGroup[] {
-  const shown =
-    envelopeFilterId === null
-      ? transactions
-      : ledgerService.ofEnvelope(transactions, envelopeFilterId);
-  const newestFirst = [...shown].sort((first, second) => second.date.localeCompare(first.date));
-
   const groups: Array<TransactionDayGroup & { date: string }> = [];
-  for (const transaction of newestFirst) {
+  for (const transaction of transactions) {
     const row = transactionRowView(transaction, envelopes);
     const lastGroup = groups.at(-1);
     if (lastGroup?.date === transaction.date) lastGroup.rows.push(row);
@@ -74,50 +51,45 @@ export function transactionDayGroups(
 }
 
 export function useMoneyPage() {
-  const services = useServicesController();
-  const stageChange = useTaskStageChangeController(services);
-  const financeQuery = useFinanceSnapshotController(services);
-  const tasksQuery = useTaskListController(services.taskService);
-  const removeTransaction = useRemoveTransactionController(services.transactionService);
   const [envelopeFilterId, setEnvelopeFilterId] = useState<string | null>(null);
   const [chosenSheet, setChosenSheet] = useState<OpenSheet>(null);
   const [hasDismissedBalancePrompt, setHasDismissedBalancePrompt] = useState(false);
+  const money = useTransactionController(envelopeFilterId);
+  const tasks = useTaskController();
+  const stageChange = useTaskStageChangeController();
 
-  const today = services.clock.today();
-  const month = monthOf(today);
-
-  const status =
-    financeQuery.isPending || tasksQuery.isPending
-      ? "loading"
-      : financeQuery.isError || tasksQuery.isError
-        ? "error"
-        : "ready";
+  const statuses = [money.status, tasks.status];
+  const status = statuses.includes("loading")
+    ? "loading"
+    : statuses.includes("error")
+      ? "error"
+      : "ready";
 
   // BR-F05: enquanto não houver saldo inicial, a tela pede por conta própria, uma vez.
   const mustAskOpeningBalance =
-    status === "ready" &&
-    financeQuery.data?.openingBalanceInCents === null &&
-    !hasDismissedBalancePrompt;
+    status === "ready" && money.board?.needsOpeningBalance === true && !hasDismissedBalancePrompt;
   const openSheet: OpenSheet =
     chosenSheet ?? (mustAskOpeningBalance ? { kind: "opening-balance" } : null);
 
   function buildView() {
-    if (financeQuery.data === undefined || tasksQuery.data === undefined) return null;
-    const { envelopes, transactions, openingBalanceInCents } = financeQuery.data;
-    const dayGroups = transactionDayGroups(transactions, envelopes, today, envelopeFilterId);
+    const { board } = money;
+    if (board === null || tasks.payables === null) return null;
+    const { today } = board;
+    const envelopes = board.envelopes.map((summary) => summary.envelope);
+    const dayGroups = transactionDayGroups(board.transactions, envelopes, today);
     const filterEnvelope = envelopes.find((envelope) => envelope.id === envelopeFilterId);
     return {
       /** "novembro de 2026" */
       monthText: describeMonth(today),
       /** "novembro", para "Envelopes de novembro". */
       monthName: monthName(today),
-      summary: monthSummaryView(transactions, openingBalanceInCents ?? 0, month),
-      needsOpeningBalance: openingBalanceInCents === null,
-      envelopes: envelopes.map((envelope) => envelopeRowView(envelope, transactions, month)),
+      summary: monthSummaryView(board),
+      needsOpeningBalance: board.needsOpeningBalance,
+      envelopes: board.envelopes.map(envelopeRowView),
       /** Envelope que filtra a lista de lançamentos; `null` mostra todos. */
       envelopeFilter:
         filterEnvelope === undefined ? null : { id: filterEnvelope.id, name: filterEnvelope.name },
-      payables: payableRowViews(tasksQuery.data, today),
+      payables: payableRowViews(tasks.payables, today),
       dayGroups,
       envelopeOptions: envelopes.map(({ id, name }) => ({ id, name })),
       /** O lançamento da folha de detalhe aberta. */
@@ -156,10 +128,12 @@ export function useMoneyPage() {
       },
     },
     actions: {
-      removeTransaction: (transactionId: string) => removeTransaction.mutate(transactionId),
+      removeTransaction(transactionId: string): void {
+        void money.remove(transactionId);
+      },
       /** BR-F10: tocar no círculo de uma tarefa a pagar ou a receber pergunta se lança. */
       completePayable(taskId: string): void {
-        const task = tasksQuery.data?.find((candidate) => candidate.id === taskId);
+        const task = tasks.payables?.find((candidate) => candidate.id === taskId);
         if (task !== undefined) void stageChange.changeStage(task, "done");
       },
     },
