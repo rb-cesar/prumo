@@ -1,22 +1,22 @@
 import { act } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { fakeRepositories, renderMoneyHook } from "@/app/pages/money/money.test-helpers";
+import { savedOpeningBalance } from "@/tests/records";
+import { renderHookWithQuery } from "@/tests/render-with-query";
 import { useOpeningBalanceSheet } from "./use-opening-balance-sheet";
 
 async function submit(amountText: string) {
-  const data = fakeRepositories();
   const onClose = vi.fn();
-  const { result } = renderMoneyHook(() => useOpeningBalanceSheet({ onClose }), data);
+  const { result } = renderHookWithQuery(() => useOpeningBalanceSheet({ onClose }));
   act(() => result.current.actions.changeAmount(amountText));
   await act(() => result.current.actions.submit());
-  return { errorText: result.current.view.errorText, onClose, data };
+  return { errorText: result.current.view.errorText, onClose };
 }
 
 describe("useOpeningBalanceSheet (BR-F05)", () => {
   it("aceita zero e fecha", async () => {
-    const { data, onClose } = await submit("0");
+    const { onClose } = await submit("0");
 
-    expect(await data.openingBalance.get()).toBe(0);
+    expect(await savedOpeningBalance()).toBe(0);
     expect(onClose).toHaveBeenCalledOnce();
   });
 

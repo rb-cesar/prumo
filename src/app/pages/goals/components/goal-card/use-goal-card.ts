@@ -1,18 +1,13 @@
 import { useState } from "react";
-import { useServicesController } from "@/controllers/_controller.context";
-import {
-  useContributeToGoalController,
-  useRemoveGoalController,
-} from "@/controllers/goal.controller";
+import { useGoalController } from "@/controllers/goal.controller";
+import { generateId } from "@/helpers/ids";
 import { Money } from "@/helpers/money";
 
 const INVALID_AMOUNT_TEXT = "O valor não parece certo. Use um formato como 120,50.";
 
 /** O aporte e a exclusão em dois passos de uma meta. */
 export function useGoalCard(goalId: string) {
-  const { goalService, generateId } = useServicesController();
-  const contributeToGoal = useContributeToGoalController(goalService);
-  const removeGoal = useRemoveGoalController(goalService);
+  const goals = useGoalController();
   const [amountText, setAmountText] = useState("");
   const [errorText, setErrorText] = useState<string | null>(null);
   const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
@@ -24,7 +19,7 @@ export function useGoalCard(goalId: string) {
       setErrorText(INVALID_AMOUNT_TEXT);
       return;
     }
-    const outcome = await contributeToGoal.mutateAsync({
+    const outcome = await goals.contribute({
       goalId,
       transactionId: generateId(),
       amountInCents,
@@ -39,7 +34,7 @@ export function useGoalCard(goalId: string) {
       changeAmount: setAmountText,
       contribute,
       askRemoval: () => setIsConfirmingRemoval(true),
-      remove: () => removeGoal.mutate(goalId),
+      remove: () => void goals.remove(goalId),
     },
   };
 }

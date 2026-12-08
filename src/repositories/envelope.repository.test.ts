@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TestDatabase } from "../infra/database/test-database";
+import { TestDatabase } from "@/tests/test-database";
 import { SqliteEnvelopeRepository } from "./envelope.repository";
 
 describe("EnvelopeRepository (SQLite em memória)", () => {

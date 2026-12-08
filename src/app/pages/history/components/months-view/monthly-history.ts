@@ -1,10 +1,8 @@
 import type { InsightView } from "@/app/pages/history/components/insight-card";
+import type { HistoryMonths, MonthResult } from "@/controllers/cycle.controller";
 import { describeMonth, shortMonthName } from "@/helpers/day-labels";
 import { monthOf, parseIsoDate } from "@/helpers/iso-date";
 import { Money } from "@/helpers/money";
-import type { Envelope } from "@/schemas/envelope.schema";
-import type { Transaction } from "@/schemas/transaction.schema";
-import { type MonthResult, MonthResultsService } from "@/services/month-results.service";
 
 /** Uma linha da visão Meses: o que entrou, saiu e foi guardado. */
 export type MonthRowView = MonthResult & {
@@ -16,8 +14,6 @@ export type MonthRowView = MonthResult & {
   /** "63%", ou "—" se o mês não teve entrada. */
   rateText: string;
 };
-
-const monthResultsService = new MonthResultsService();
 
 const percentText = (ratio: number) => `${Math.round(ratio * 100)}%`;
 const wholeText = (cents: number) => Money.ofCents(cents).formatWhole();
@@ -50,12 +46,7 @@ function partialMonthNote(results: MonthResult[], today: string): string | null 
   return `* ${name} até o dia ${parseIsoDate(today).getUTCDate()}.`;
 }
 
-function monthInsights(
-  results: MonthResult[],
-  transactions: readonly Transaction[],
-  envelopes: readonly Envelope[],
-): InsightView[] {
-  const saving = monthResultsService.savingSummary(results);
+function monthInsights({ results, saving, overrun }: HistoryMonths): InsightView[] {
   if (saving === null) return [];
 
   const insights: InsightView[] = [
@@ -66,7 +57,6 @@ function monthInsights(
     },
   ];
 
-  const overrun = monthResultsService.envelopeThatMostOverran(results, transactions, envelopes);
   if (overrun !== null) {
     const { envelope, monthsOver } = overrun;
     insights.push({
@@ -78,19 +68,11 @@ function monthInsights(
   return insights;
 }
 
-/**
- * A visão "Meses": os últimos 6 meses a partir do primeiro com lançamento (do mais antigo ao atual),
- * a nota do mês parcial e as frases.
- */
-export function monthsView(
-  transactions: readonly Transaction[],
-  envelopes: readonly Envelope[],
-  today: string,
-): MonthsData {
-  const results = monthResultsService.recent(transactions, today);
+/** A visão "Meses": as linhas, a nota do mês parcial e as frases. */
+export function monthsView(months: HistoryMonths, today: string): MonthsData {
   return {
-    rows: results.map(monthRowView),
-    partialNote: partialMonthNote(results, today),
-    insights: monthInsights(results, transactions, envelopes),
+    rows: months.results.map(monthRowView),
+    partialNote: partialMonthNote(months.results, today),
+    insights: monthInsights(months),
   };
 }

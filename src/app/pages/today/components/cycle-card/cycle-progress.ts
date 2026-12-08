@@ -1,10 +1,4 @@
-import { daysBetween } from "@/helpers/iso-date";
-import type { Task } from "@/schemas/task.schema";
-import { CycleService } from "@/services/cycle.service";
-import { CycleTallyService } from "@/services/cycle-tally.service";
-
-const cycleService = new CycleService();
-const cycleTallyService = new CycleTallyService();
+import type { CycleProgress } from "@/controllers/task.controller";
 
 export type CycleProgressView = {
   /** "22 a 28 nov" */
@@ -19,19 +13,17 @@ export type CycleProgressView = {
   donePercentText: string;
 };
 
-function endsText(today: string, end: string): string {
-  const daysLeft = daysBetween(today, end);
+function endsText(daysLeft: number): string {
   if (daysLeft === 0) return "termina hoje";
   return `termina em ${daysLeft} ${daysLeft === 1 ? "dia" : "dias"}`;
 }
 
 /** O ciclo de hoje: o que já foi concluído e quando termina. */
-export function cycleProgressView(tasks: readonly Task[], today: string): CycleProgressView {
-  const cycle = cycleService.containing(today);
-  const { plannedCount, doneCount, doneRatio } = cycleTallyService.of(tasks, cycle);
+export function cycleProgressView(progress: CycleProgress): CycleProgressView {
+  const { label, daysLeft, plannedCount, doneCount, doneRatio } = progress;
   return {
-    cycleLabel: cycle.label,
-    endsText: endsText(today, cycle.end),
+    cycleLabel: label,
+    endsText: endsText(daysLeft),
     summaryText: `${doneCount} de ${plannedCount}`,
     doneRatio,
     donePercentText: String(Math.round(doneRatio * 100)),

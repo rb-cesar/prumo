@@ -1,92 +1,24 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ServicesProvider } from "@/controllers/_controller.context";
-import { FakePlanDrafter } from "@/infra/chat-engines/fake-plan-drafter";
-import { FixedClock } from "@/infra/fixed-clock";
-import { InMemoryChatRequestRepository } from "@/repositories/chat-request.repository";
-import { InMemoryCycleClosingRepository } from "@/repositories/cycle-closing.repository";
-import { InMemoryCycleReviewRepository } from "@/repositories/cycle-review.repository";
-import { InMemoryEnvelopeRepository } from "@/repositories/envelope.repository";
-import { InMemoryGoalRepository } from "@/repositories/goal.repository";
-import { InMemoryOpeningBalanceRepository } from "@/repositories/opening-balance.repository";
-import { InMemoryTaskRepository } from "@/repositories/task.repository";
-import { InMemoryTransactionRepository } from "@/repositories/transaction.repository";
-import { newCycleReviewSchema } from "@/schemas/cycle-review.schema";
-import { envelopeSchema } from "@/schemas/envelope.schema";
-import type { Task } from "@/schemas/task.schema";
+import { type CycleReview, newCycleReviewSchema } from "@/schemas/cycle-review.schema";
 import { newTransactionSchema, type Transaction } from "@/schemas/transaction.schema";
-import { ChatService } from "@/services/chat.service";
-import { CycleService } from "@/services/cycle.service";
-import { CycleReviewService } from "@/services/cycle-review.service";
-import { CycleSettlementService } from "@/services/cycle-settlement.service";
-import { EnvelopeService } from "@/services/envelope.service";
-import { GoalService } from "@/services/goal.service";
-import { OpeningBalanceService } from "@/services/opening-balance.service";
-import { TaskService } from "@/services/task.service";
-import { TaskStageChangeService } from "@/services/task-stage-change.service";
-import { TransactionService } from "@/services/transaction.service";
+import { freezeDay } from "@/tests/freeze-day";
+import { seedReviews, seedTransactions } from "@/tests/records";
+import { renderWithQuery } from "@/tests/render-with-query";
 import { HistoryPage } from "./history-page";
 
 afterEach(cleanup);
 
 const today = "2026-11-25";
-const groceries = envelopeSchema.parse({
-  id: "groceries",
-  name: "Mercado",
-  budgetInCents: 110000,
-  isFixed: false,
-});
 
-function renderPage({
-  transactions: seed = [] as Transaction[],
-  tasks = [] as Task[],
-  reviews = new InMemoryCycleReviewRepository(),
+async function renderPage({
+  transactions = [] as Transaction[],
+  reviews = [] as CycleReview[],
 } = {}) {
-  const clock = new FixedClock(today);
-  const envelopeRepository = new InMemoryEnvelopeRepository([groceries]);
-  const transactions = new InMemoryTransactionRepository(seed);
-  const openingBalance = new InMemoryOpeningBalanceRepository();
-  const transactionService = new TransactionService(transactions, envelopeRepository, clock);
-  const finance = {
-    transactionService,
-    envelopeService: new EnvelopeService(envelopeRepository),
-    openingBalanceService: new OpeningBalanceService(openingBalance),
-  };
-  const taskRepository = new InMemoryTaskRepository(tasks);
-  const taskService = new TaskService(taskRepository, clock);
-  const fakes = {
-    chatService: new ChatService(
-      new InMemoryChatRequestRepository(),
-      new FakePlanDrafter(),
-      transactionService,
-      taskService,
-      clock,
-      () => "id-1",
-    ),
-    cycleReviewService: new CycleReviewService(reviews, clock),
-    cycleSettlementService: new CycleSettlementService(
-      taskRepository,
-      new InMemoryCycleClosingRepository(),
-      taskService,
-      clock,
-    ),
-    taskService,
-    taskStageChangeService: new TaskStageChangeService(taskRepository, transactionService, clock),
-    ...finance,
-    clock,
-    generateId: () => "new-id",
-  };
-  const goalService = new GoalService(new InMemoryGoalRepository(), transactionService, clock);
-  const services = { ...fakes, goalService };
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
-    <QueryClientProvider client={queryClient}>
-      <ServicesProvider services={services}>
-        <HistoryPage />
-      </ServicesProvider>
-    </QueryClientProvider>,
-  );
+  freezeDay(today);
+  await seedTransactions(transactions);
+  await seedReviews(reviews);
+  renderWithQuery(<HistoryPage />);
 }
 
 function transaction(
@@ -107,13 +39,13 @@ function transaction(
 
 describe("HistoryPage", () => {
   it("sem movimento, a visão Meses avisa que ainda não há nada", async () => {
-    renderPage();
+    await renderPage();
 
     expect(await screen.findByText("Ainda não há movimento")).not.toBeNull();
   });
 
   it("mostra a tabela dos meses com a taxa de guardado e a nota do mês parcial", async () => {
-    renderPage({
+    await renderPage({
       transactions: [
         transaction("a", "income", 6200, "2026-11-05"),
         transaction("b", "saving", 1550, "2026-11-12"),
@@ -127,13 +59,13 @@ describe("HistoryPage", () => {
 
   it("na visão Ciclos mostra o ciclo de hoje e as revisões salvas", async () => {
     const review = newCycleReviewSchema.parse({
-      cycleStart: new CycleService().containing(today).start,
+      cycleStart: "2026-11-22",
       worked: "Planejei na segunda",
       hindered: "",
       changeNext: "",
       savedOn: today,
     });
-    renderPage({ reviews: new InMemoryCycleReviewRepository([review]) });
+    await renderPage({ reviews: [review] });
     fireEvent.click(await screen.findByRole("tab", { name: "Ciclos" }));
 
     expect(screen.getByText("Ciclo 22 a 28 nov")).not.toBeNull();
@@ -143,7 +75,7 @@ describe("HistoryPage", () => {
   });
 
   it("na visão Cronologia lista os lançamentos por dia, com o valor", async () => {
-    renderPage({ transactions: [transaction("a", "expense", 38.4, "2026-11-24")] });
+    await renderPage({ transactions: [transaction("a", "expense", 38.4, "2026-11-24")] });
     fireEvent.click(await screen.findByRole("tab", { name: "Cronologia" }));
 
     expect(screen.getByText("Ontem")).not.toBeNull();

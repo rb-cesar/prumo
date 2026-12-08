@@ -1,13 +1,9 @@
 import { taskDueText } from "@/app/shared/task-due";
+import type { EvaluatedTaskCard } from "@/controllers/chat.controller";
 import { Money } from "@/helpers/money";
 import type { MoneyDirection, TaskPriority, TaskScope } from "@/schemas/task.schema";
-import type { TaskCardProblem, TaskPlan } from "@/schemas/task-plan.schema";
-import { CycleService } from "@/services/cycle.service";
-import { type EvaluatedTaskCard, TaskPlanService } from "@/services/task-plan.service";
+import type { TaskCardProblem } from "@/schemas/task-plan.schema";
 import { backlogNoteText } from "./backlog-note";
-
-const cycleService = new CycleService();
-const taskPlanService = new TaskPlanService(cycleService);
 
 export type TaskCardView = {
   id: string;
@@ -58,7 +54,7 @@ function detailTextOf(isDone: boolean, dueText: string | null, placementText: st
 }
 
 function taskCardView(card: EvaluatedTaskCard, today: string): TaskCardView {
-  const cycleLabel = cycleService.containing(today).label;
+  const { cycleLabel } = card;
   const placementText = card.placement === "cycle" ? `Ciclo ${cycleLabel}` : "Backlog";
   const dueText = card.task === null ? null : (taskDueText(card.task, today) ?? "Sem prazo");
   const amountInCents = card.task?.money?.amountInCents ?? null;
@@ -85,15 +81,12 @@ function taskCardView(card: EvaluatedTaskCard, today: string): TaskCardView {
     isBlocked: card.problem !== null,
     blockingText:
       card.problem === null ? null : `Falta resolver: ${problemText ?? "confira os campos"}.`,
-    backlogNoteText: backlogNoteText(
-      { placement: card.placement, dueDate: card.dueDate === "" ? null : card.dueDate },
-      today,
-    ),
+    backlogNoteText: backlogNoteText(card),
     cycleLabel,
   };
 }
 
 /** Os cartões de tarefa do plano como a tela do Chat os mostra. */
-export function taskCardViews(plan: TaskPlan, today: string): TaskCardView[] {
-  return taskPlanService.evaluatedCards(plan, today).map((card) => taskCardView(card, today));
+export function taskCardViews(cards: readonly EvaluatedTaskCard[], today: string): TaskCardView[] {
+  return cards.map((card) => taskCardView(card, today));
 }

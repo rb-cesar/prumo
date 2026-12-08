@@ -1,35 +1,55 @@
 import { act, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { InMemoryTaskRepository, type TaskRepository } from "@/repositories/task.repository";
-import { newTaskSchema } from "@/schemas/task.schema";
-import {
-  buyGroceries,
-  createFailingRepositories,
-  type FinanceRepositories,
-  fakeRepositories,
-  renderMoneyHook,
-} from "./money.test-helpers";
+import { describe, expect, it, vi } from "vitest";
+import { newTaskSchema, type Task } from "@/schemas/task.schema";
+import { newTransactionSchema, type Transaction } from "@/schemas/transaction.schema";
+import { freezeDay, today } from "@/tests/freeze-day";
+import { seedOpeningBalance, seedTasks, seedTransactions } from "@/tests/records";
+import { renderHookWithQuery } from "@/tests/render-with-query";
+import { testAppDatabase } from "@/tests/test-app-database";
 import { useMoneyPage } from "./use-money-page";
 
-const renderPage = (repositories: FinanceRepositories, tasks?: TaskRepository) =>
-  renderMoneyHook(() => useMoneyPage(), repositories, tasks);
+const buyGroceries = newTransactionSchema.parse({
+  id: "tx-1",
+  kind: "expense",
+  amountInCents: 55000,
+  date: today,
+  description: "Supermercado",
+  envelopeId: "groceries",
+});
+
+type Seed = { transactions?: Transaction[]; openingBalanceInCents?: number; tasks?: Task[] };
+
+/** O banco de teste já vem com os envelopes do app; "Moradia" e "Mercado" são os primeiros. */
+async function renderPage(seed: Seed = {}) {
+  freezeDay();
+  await seedTransactions(seed.transactions ?? []);
+  await seedTasks(seed.tasks ?? []);
+  if (seed.openingBalanceInCents !== undefined) {
+    await seedOpeningBalance(seed.openingBalanceInCents);
+  }
+  return renderHookWithQuery(() => useMoneyPage());
+}
 
 describe("useMoneyPage: os quatro estados", () => {
   it("começa carregando", async () => {
-    const { result } = renderPage(fakeRepositories());
+    const { result } = await renderPage();
 
     expect(result.current.state.status).toBe("loading");
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
   });
 
   it("mostra o erro quando os dados não carregam", async () => {
-    const { result } = renderPage(createFailingRepositories());
+    const failing = vi
+      .spyOn(testAppDatabase, "queryAll")
+      .mockRejectedValue(new Error("banco indisponível"));
+    const { result } = await renderPage();
 
     await waitFor(() => expect(result.current.state.status).toBe("error"));
+    failing.mockRestore();
   });
 
   it("mostra os envelopes, sem erro, mesmo sem nenhum lançamento", async () => {
-    const { result } = renderPage(fakeRepositories());
+    const { result } = await renderPage();
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.view).toMatchObject({
@@ -37,8 +57,11 @@ describe("useMoneyPage: os quatro estados", () => {
       monthName: "novembro",
       dayGroups: [],
       payables: [],
-      envelopes: [{ name: "Moradia" }, { name: "Mercado" }],
     });
+    expect(result.current.view?.envelopes.slice(0, 2)).toMatchObject([
+      { name: "Moradia" },
+      { name: "Mercado" },
+    ]);
   });
 
   it("mostra lançamentos, totais, saldo e tarefas a pagar", async () => {
@@ -47,10 +70,11 @@ describe("useMoneyPage: os quatro estados", () => {
       title: "Pagar a internet",
       money: { amountInCents: 11990, direction: "expense", envelopeId: null },
     });
-    const { result } = renderPage(
-      fakeRepositories({ transactions: [buyGroceries], openingBalanceInCents: 420000 }),
-      new InMemoryTaskRepository([payInternet]),
-    );
+    const { result } = await renderPage({
+      transactions: [buyGroceries],
+      openingBalanceInCents: 420000,
+      tasks: [payInternet],
+    });
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.view).toMatchObject({
@@ -64,21 +88,17 @@ describe("useMoneyPage: os quatro estados", () => {
 
 describe("useMoneyPage: ações e folhas", () => {
   it("exclui um lançamento e o gasto do envelope volta a cair", async () => {
-    const { result } = renderPage(fakeRepositories({ transactions: [buyGroceries] }));
+    const { result } = await renderPage({ transactions: [buyGroceries] });
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
     act(() => result.current.actions.removeTransaction("tx-1"));
 
-    await waitFor(() =>
-      expect(result.current.view).toMatchObject({
-        dayGroups: [],
-        envelopes: [{ name: "Moradia" }, { spentText: "R$ 0" }],
-      }),
-    );
+    await waitFor(() => expect(result.current.view).toMatchObject({ dayGroups: [] }));
+    expect(result.current.view?.envelopes[1]).toMatchObject({ spentText: "R$ 0" });
   });
 
   it("filtra os lançamentos por envelope e limpa tocando de novo", async () => {
-    const { result } = renderPage(fakeRepositories({ transactions: [buyGroceries] }));
+    const { result } = await renderPage({ transactions: [buyGroceries] });
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
     act(() => result.current.controls.toggleEnvelopeFilter("housing"));
@@ -92,7 +112,7 @@ describe("useMoneyPage: ações e folhas", () => {
   });
 
   it("pede o saldo inicial sozinho e, fechado, não pede de novo", async () => {
-    const { result } = renderPage(fakeRepositories());
+    const { result } = await renderPage();
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.view).toMatchObject({ needsOpeningBalance: true });
     expect(result.current.state.openSheet).toEqual({ kind: "opening-balance" });
@@ -103,14 +123,14 @@ describe("useMoneyPage: ações e folhas", () => {
   });
 
   it("não pede o saldo inicial quando ele já foi informado", async () => {
-    const { result } = renderPage(fakeRepositories({ openingBalanceInCents: 0 }));
+    const { result } = await renderPage({ openingBalanceInCents: 0 });
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
     expect(result.current.state.openSheet).toBeNull();
   });
 
   it("mostra no detalhe o lançamento tocado", async () => {
-    const { result } = renderPage(fakeRepositories({ transactions: [buyGroceries] }));
+    const { result } = await renderPage({ transactions: [buyGroceries] });
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
     act(() => result.current.controls.openDetail("tx-1"));

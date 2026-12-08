@@ -2,6 +2,7 @@ import { daysInMonth } from "../helpers/iso-date";
 import type { Envelope } from "../schemas/envelope.schema";
 import type { Transaction } from "../schemas/transaction.schema";
 import { ServiceBase } from "./_service.base";
+import { CycleService } from "./cycle.service";
 import { LedgerService } from "./ledger.service";
 
 /** Em "perto do limite" a partir de 85% do plano, como nos envelopes (BR-F04). */
@@ -12,6 +13,15 @@ export type WeeklySpendingTone = "ok" | "near" | "over";
 /** O plano de gasto semanal do dia a dia. */
 export type WeeklyPlan = Readonly<{ everydayEnvelopeIds: string[]; perWeekInCents: number }>;
 
+/** O gasto do dia a dia no ciclo de hoje contra o plano semanal (BR-H07). */
+export type WeekSpending = Readonly<{
+  spentInCents: number;
+  planInCents: number;
+  /** De 0 a 1, para a barra. */
+  fillRatio: number;
+  tone: WeeklySpendingTone;
+}>;
+
 /**
  * doc/business-rules/history.md, BR-H03: a soma dos envelopes do dia a dia, dividida pelos dias do
  * mês e multiplicada por 7, arredondada para baixo.
@@ -19,9 +29,28 @@ export type WeeklyPlan = Readonly<{ everydayEnvelopeIds: string[]; perWeekInCent
 export class WeeklyPlanService extends ServiceBase {
   private readonly ledgerService: LedgerService;
 
-  constructor(ledgerService = new LedgerService()) {
+  private readonly cycleService: CycleService;
+
+  constructor(ledgerService = new LedgerService(), cycleService = new CycleService()) {
     super();
     this.ledgerService = ledgerService;
+    this.cycleService = cycleService;
+  }
+
+  currentWeekOf(
+    envelopes: readonly Envelope[],
+    transactions: readonly Transaction[],
+    today: string,
+  ): WeekSpending {
+    const cycle = this.cycleService.containing(today);
+    const plan = this.of(envelopes, cycle.start);
+    const spentInCents = this.spentIn(plan, transactions, cycle);
+    return {
+      spentInCents,
+      planInCents: plan.perWeekInCents,
+      fillRatio: this.fillRatioFor(plan, spentInCents),
+      tone: this.toneFor(plan, spentInCents),
+    };
   }
 
   /** `dayInMonth` é um dia do mês a que o plano se refere. */

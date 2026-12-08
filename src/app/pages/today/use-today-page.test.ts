@@ -1,111 +1,41 @@
 import { act, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { renderHookWithServices } from "@/app/render-with-services.test-helpers";
-import { FixedClock } from "@/infra/fixed-clock";
-import { InMemoryCycleClosingRepository } from "@/repositories/cycle-closing.repository";
-import { InMemoryCycleReviewRepository } from "@/repositories/cycle-review.repository";
-import {
-  type EnvelopeRepository,
-  InMemoryEnvelopeRepository,
-} from "@/repositories/envelope.repository";
-import { InMemoryGoalRepository } from "@/repositories/goal.repository";
-import {
-  InMemoryOpeningBalanceRepository,
-  type OpeningBalanceRepository,
-} from "@/repositories/opening-balance.repository";
-import { InMemoryTaskRepository, type TaskRepository } from "@/repositories/task.repository";
-import {
-  InMemoryTransactionRepository,
-  type TransactionRepository,
-} from "@/repositories/transaction.repository";
-import { envelopeSchema } from "@/schemas/envelope.schema";
+import { describe, expect, it, vi } from "vitest";
 import type { Goal } from "@/schemas/goal.schema";
-import { newTaskSchema } from "@/schemas/task.schema";
+import { newTaskSchema, type Task } from "@/schemas/task.schema";
 import { newTransactionSchema, type Transaction } from "@/schemas/transaction.schema";
-import { CycleService } from "@/services/cycle.service";
-import { CycleReviewService } from "@/services/cycle-review.service";
-import { CycleSettlementService } from "@/services/cycle-settlement.service";
-import { EnvelopeService } from "@/services/envelope.service";
-import { GoalService } from "@/services/goal.service";
-import { OpeningBalanceService } from "@/services/opening-balance.service";
-import { TaskService } from "@/services/task.service";
-import { TaskStageChangeService } from "@/services/task-stage-change.service";
-import { TransactionService } from "@/services/transaction.service";
+import { freezeDay, today } from "@/tests/freeze-day";
+import {
+  savedClosings,
+  savedTasks,
+  seedGoals,
+  seedOpeningBalance,
+  seedTasks,
+  seedTransactions,
+} from "@/tests/records";
+import { renderHookWithQuery } from "@/tests/render-with-query";
+import { testAppDatabase } from "@/tests/test-app-database";
 import { useTodayPage } from "./use-today-page";
 
-const today = "2026-11-13";
-const currentCycle = new CycleService().containing(today);
+/** O domingo em que o ciclo de hoje começa. */
+const cycleStart = "2026-11-08";
 
-const groceries = envelopeSchema.parse({
-  id: "groceries",
-  name: "Mercado",
-  budgetInCents: 110000,
-  isFixed: false,
-});
-
-/** Onde o teste olha o que foi gravado. */
-type FinanceRepositories = {
-  transactions: TransactionRepository;
-  envelopes: EnvelopeRepository;
-  openingBalance: OpeningBalanceRepository;
+type Seed = {
+  tasks?: Task[];
+  transactions?: Transaction[];
+  openingBalanceInCents?: number;
+  goals?: Goal[];
 };
 
-type FinanceSeed = { transactions?: Transaction[]; openingBalanceInCents?: number };
-
-function financeServices(repositories: FinanceRepositories, clock: FixedClock) {
-  const transactionService = new TransactionService(
-    repositories.transactions,
-    repositories.envelopes,
-    clock,
-  );
-  return {
-    transactionService,
-    envelopeService: new EnvelopeService(repositories.envelopes),
-    openingBalanceService: new OpeningBalanceService(repositories.openingBalance),
-  };
-}
-
-function renderPageHook(
-  tasks: TaskRepository,
-  repositories: FinanceRepositories = fakeFinance(),
-  goals: Goal[] = [],
-  closings = new InMemoryCycleClosingRepository(),
-) {
-  const clock = new FixedClock(today);
-  const finance = financeServices(repositories, clock);
-  return renderHookWithServices(() => useTodayPage(), {
-    ...finance,
-    cycleReviewService: new CycleReviewService(new InMemoryCycleReviewRepository(), clock),
-    cycleSettlementService: new CycleSettlementService(
-      tasks,
-      closings,
-      new TaskService(tasks, clock),
-      clock,
-    ),
-    taskStageChangeService: new TaskStageChangeService(tasks, finance.transactionService, clock),
-    goalService: new GoalService(
-      new InMemoryGoalRepository(goals),
-      finance.transactionService,
-      clock,
-    ),
-    clock,
-    generateId: () => "new-id",
-  });
-}
-
-function fakeFinance(seed: FinanceSeed = {}) {
-  return {
-    transactions: new InMemoryTransactionRepository(seed.transactions),
-    envelopes: new InMemoryEnvelopeRepository([groceries]),
-    openingBalance: new InMemoryOpeningBalanceRepository(seed.openingBalanceInCents),
-  };
-}
-
-function createFailingTasksRepository(): TaskRepository {
-  const fail = async () => {
-    throw new Error("banco indisponível");
-  };
-  return { list: fail, save: fail, remove: fail };
+/** O banco de teste já vem com os envelopes do app. */
+async function renderPageHook(seed: Seed = {}) {
+  freezeDay();
+  await seedTasks(seed.tasks ?? []);
+  await seedGoals(seed.goals ?? []);
+  await seedTransactions(seed.transactions ?? []);
+  if (seed.openingBalanceInCents !== undefined) {
+    await seedOpeningBalance(seed.openingBalanceInCents);
+  }
+  return renderHookWithQuery(() => useTodayPage());
 }
 
 const buyGroceries = newTransactionSchema.parse({
@@ -126,7 +56,7 @@ const saveForTrip = newTransactionSchema.parse({
 
 describe("useTodayPage: os três estados", () => {
   it("começa carregando e depois mostra o dia", async () => {
-    const { result } = renderPageHook(new InMemoryTaskRepository());
+    const { result } = await renderPageHook();
 
     expect(result.current.state.status).toBe("loading");
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
@@ -134,13 +64,17 @@ describe("useTodayPage: os três estados", () => {
   });
 
   it("mostra o erro quando os dados não carregam", async () => {
-    const { result } = renderPageHook(createFailingTasksRepository());
+    const failing = vi
+      .spyOn(testAppDatabase, "queryAll")
+      .mockRejectedValue(new Error("banco indisponível"));
+    const { result } = await renderPageHook();
 
     await waitFor(() => expect(result.current.state.status).toBe("error"));
+    failing.mockRestore();
   });
 
   it("mostra o dia vazio, sem erro, quando não há tarefas nem lançamentos", async () => {
-    const { result } = renderPageHook(new InMemoryTaskRepository());
+    const { result } = await renderPageHook();
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.view).toMatchObject({
@@ -157,20 +91,19 @@ describe("useTodayPage: o que mostra", () => {
       id: "bill",
       title: "Pagar a internet",
       dueDate: today,
-      cycleStart: currentCycle.start,
+      cycleStart,
       money: { amountInCents: 11990, direction: "expense", envelopeId: null },
     });
     const dueSoon = newTaskSchema.parse({ id: "later", title: "Dentista", dueDate: "2026-11-15" });
-    const finance = fakeFinance({
+    const { result } = await renderPageHook({
+      tasks: [dueToday, dueSoon],
       transactions: [buyGroceries, saveForTrip],
       openingBalanceInCents: 420000,
     });
 
-    const { result } = renderPageHook(new InMemoryTaskRepository([dueToday, dueSoon]), finance);
-
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.view).toMatchObject({
-      hero: { allowanceText: "R$ 55,55" },
+      hero: { allowanceText: "R$ 152,77" },
       stats: {
         accountBalanceText: "R$ 3.500",
         dueSoonText: "R$ 120",
@@ -190,20 +123,18 @@ describe("useTodayPage: o que mostra", () => {
       initialSavedInCents: 0,
       dueDate: "2026-12-13",
     };
-    const finance = fakeFinance({
-      transactions: [
-        newTransactionSchema.parse({
-          id: "tx-9",
-          kind: "saving",
-          amountInCents: 40000,
-          date: today,
-          description: "Aporte: Viagem",
-          goalId: "trip",
-        }),
-      ],
-    });
+    const contribution = [
+      newTransactionSchema.parse({
+        id: "tx-9",
+        kind: "saving",
+        amountInCents: 40000,
+        date: today,
+        description: "Aporte: Viagem",
+        goalId: "trip",
+      }),
+    ];
 
-    const { result } = renderPageHook(new InMemoryTaskRepository(), finance, [trip]);
+    const { result } = await renderPageHook({ transactions: contribution, goals: [trip] });
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.view).toMatchObject({
@@ -212,36 +143,33 @@ describe("useTodayPage: o que mostra", () => {
   });
 
   it("sem metas, a meta em foco avisa que não há nenhuma", async () => {
-    const { result } = renderPageHook(new InMemoryTaskRepository());
+    const { result } = await renderPageHook();
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.view).toMatchObject({ focusGoal: { status: "no-goals" } });
   });
 
   it("sem saldo inicial, não inventa saldo em conta", async () => {
-    const { result } = renderPageHook(new InMemoryTaskRepository());
+    const { result } = await renderPageHook();
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.view).toMatchObject({ stats: { accountBalanceText: "—" } });
   });
 
   it("devolve ao backlog, gravando, o que sobrou de um ciclo que acabou, e anota o fechamento", async () => {
-    const lastWeek = new CycleService().containing("2026-11-03");
+    const lastWeekStart = "2026-11-01";
     const leftover = newTaskSchema.parse({
       id: "old",
       title: "Sobrou",
-      cycleStart: lastWeek.start,
+      cycleStart: lastWeekStart,
       stage: "doing",
     });
-    const tasks = new InMemoryTaskRepository([leftover]);
-    const closings = new InMemoryCycleClosingRepository();
-
-    const { result } = renderPageHook(tasks, fakeFinance(), [], closings);
+    const { result } = await renderPageHook({ tasks: [leftover] });
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.view).toMatchObject({ focusRows: [] });
-    expect((await tasks.list())[0]?.cycleStart).toBeNull();
-    expect(await closings.list()).toEqual([{ cycleStart: lastWeek.start, plannedCount: 1 }]);
+    expect((await savedTasks())[0]?.cycleStart).toBeNull();
+    expect(await savedClosings()).toEqual([{ cycleStart: lastWeekStart, plannedCount: 1 }]);
   });
 });
 
@@ -251,9 +179,9 @@ describe("useTodayPage: concluir", () => {
       id: "a",
       title: "Ligar",
       dueDate: today,
-      cycleStart: currentCycle.start,
+      cycleStart,
     });
-    const { result } = renderPageHook(new InMemoryTaskRepository([task]));
+    const { result } = await renderPageHook({ tasks: [task] });
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
     act(() => result.current.actions.completeTask("a"));
@@ -271,10 +199,10 @@ describe("useTodayPage: concluir", () => {
       id: "bill",
       title: "Pagar",
       dueDate: today,
-      cycleStart: currentCycle.start,
+      cycleStart,
       money: { amountInCents: 5000, direction: "expense", envelopeId: "groceries" },
     });
-    const { result } = renderPageHook(new InMemoryTaskRepository([task]));
+    const { result } = await renderPageHook({ tasks: [task] });
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
     act(() => result.current.actions.completeTask("bill"));

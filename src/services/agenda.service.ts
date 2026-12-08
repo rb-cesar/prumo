@@ -8,12 +8,19 @@ const UPCOMING_WINDOW_IN_DAYS = 7;
 /** O que pede atenção no dia e o que vence na semana. Só tarefas abertas. */
 export type Agenda = Readonly<{
   /** Para hoje: com prazo vencido ou de hoje, mais as que estão em Fazendo. Por prazo. */
-  focusTasks: Task[];
+  focusTasks: DatedTask[];
   /** Com prazo nos próximos 7 dias, sem repetir as de "Para hoje". Por prazo. */
   upcomingTasks: Task[];
   /** A pagar em 7 dias: gastos com prazo vencido ou dentro da janela, somados. */
   amountDueSoonInCents: number;
 }>;
+
+/** A tarefa com o atraso dela já calculado, como as listas a mostram. */
+export type DatedTask = Task &
+  Readonly<{
+    /** Dias de atraso; `null` se não está atrasada. */
+    overdueDays: number | null;
+  }>;
 
 /** Por prazo; as sem prazo por último. */
 function byDueDate(first: Task, second: Task): number {
@@ -29,7 +36,10 @@ export class AgendaService extends ServiceBase {
     const isUpcoming = (task: Task) =>
       task.dueDate !== null && task.dueDate > today && this.isDueSoon(task.dueDate, today);
     return {
-      focusTasks: openTasks.filter(isInFocus).sort(byDueDate),
+      focusTasks: openTasks
+        .filter(isInFocus)
+        .sort(byDueDate)
+        .map((task) => this.dated(task, today)),
       upcomingTasks: openTasks
         .filter((task) => isUpcoming(task) && !isInFocus(task))
         .sort(byDueDate),
@@ -39,6 +49,10 @@ export class AgendaService extends ServiceBase {
         )
         .reduce((total, task) => total + (task.money?.amountInCents ?? 0), 0),
     };
+  }
+
+  dated(task: Task, today: string): DatedTask {
+    return { ...task, overdueDays: this.overdueDays(task, today) };
   }
 
   /** Prazo vencido ou dentro dos próximos 7 dias. Serve também para um prazo solto, sem tarefa. */

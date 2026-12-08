@@ -2,27 +2,30 @@
  * Os hooks de finanças: pedem aos services e deixam as consultas em dia.
  */
 
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { handleError } from "../helpers/handle-error";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import { SystemClock } from "../infra/system-clock";
 import type { Envelope } from "../schemas/envelope.schema";
 import type { OpeningBalanceRefusal } from "../schemas/opening-balance.schema";
 import type { Transaction, TransactionRefusal } from "../schemas/transaction.schema";
-import type { EnvelopeService } from "../services/envelope.service";
-import type { OpeningBalanceService } from "../services/opening-balance.service";
-import type {
-  ExpenseRequest,
-  IncomeRequest,
+import { EnvelopeService } from "../services/envelope.service";
+import { FinanceBoardService } from "../services/finance-board.service";
+import { OpeningBalanceService } from "../services/opening-balance.service";
+import {
+  type ExpenseRequest,
+  type IncomeRequest,
   TransactionService,
 } from "../services/transaction.service";
+import { useWriteController } from "./_controller.base";
+
+export type { EverydayBudget, SpendingPace } from "../services/everyday-budget.service";
+export type { EnvelopeSummary, FinanceBoard } from "../services/finance-board.service";
+export type { EnvelopeStatus } from "../services/ledger.service";
+export type { WeeklySpendingTone, WeekSpending } from "../services/weekly-plan.service";
+
+const financeBoardService = new FinanceBoardService();
+const clock = new SystemClock();
 
 export const transactionKeys = { all: ["transactions"] as const };
-
-/** Os services de onde saem os dados de finanças. */
-export type FinanceServices = {
-  transactionService: TransactionService;
-  envelopeService: EnvelopeService;
-  openingBalanceService: OpeningBalanceService;
-};
 
 /** Tudo o que as contas de finanças leem: envelopes, lançamentos e saldo inicial. */
 export type FinanceSnapshot = {
@@ -32,15 +35,15 @@ export type FinanceSnapshot = {
   openingBalanceInCents: number | null;
 };
 
+const transactionService = new TransactionService();
+const envelopeService = new EnvelopeService();
+const openingBalanceService = new OpeningBalanceService();
+
 /**
  * A consulta de finanças: as telas leem e a folha de concluir tarefa busca com a mesma chave, então
  * um lançamento novo atualiza todas.
  */
-export function financeSnapshotQuery({
-  transactionService,
-  envelopeService,
-  openingBalanceService,
-}: FinanceServices) {
+export function financeSnapshotQuery() {
   return queryOptions({
     queryKey: transactionKeys.all,
     queryFn: async (): Promise<FinanceSnapshot> => {
@@ -54,43 +57,35 @@ export function financeSnapshotQuery({
   });
 }
 
-export function useFinanceSnapshotController(services: FinanceServices) {
-  return useQuery(financeSnapshotQuery(services));
-}
+/** `envelopeFilterId` é o envelope que filtra a lista de lançamentos. */
+export function useTransactionController(envelopeFilterId: string | null = null) {
+  const write = useWriteController();
+  const financeQuery = useQuery(financeSnapshotQuery());
+  const status = financeQuery.isPending ? "loading" : financeQuery.isError ? "error" : "ready";
 
-/** Um pedido que grava: a recusa volta como resultado; só o que deu certo atualiza as telas. */
-function useFinanceWriteController<Input, Reason extends string>(
-  write: (input: Input) => Promise<unknown>,
-) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: Input) => handleError<unknown, Reason>(() => write(input)),
-    onSuccess: async (outcome) => {
-      if (outcome.ok) await queryClient.invalidateQueries({ queryKey: transactionKeys.all });
-    },
-  });
-}
-
-export function useCreateExpenseController(transactionService: TransactionService) {
-  return useFinanceWriteController<ExpenseRequest, TransactionRefusal>((request) =>
-    transactionService.createExpense(request),
-  );
-}
-
-export function useCreateIncomeController(transactionService: TransactionService) {
-  return useFinanceWriteController<IncomeRequest, TransactionRefusal>((request) =>
-    transactionService.createIncome(request),
-  );
-}
-
-export function useRemoveTransactionController(transactionService: TransactionService) {
-  return useFinanceWriteController<string, never>((transactionId) =>
-    transactionService.remove(transactionId),
-  );
-}
-
-export function useSaveOpeningBalanceController(openingBalanceService: OpeningBalanceService) {
-  return useFinanceWriteController<number, OpeningBalanceRefusal>((amountInCents) =>
-    openingBalanceService.save(amountInCents),
-  );
+  return {
+    status,
+    /** `null` enquanto carrega ou se não carregou. */
+    board:
+      status === "ready" && financeQuery.data !== undefined
+        ? financeBoardService.boardOf(financeQuery.data, clock.today(), envelopeFilterId)
+        : null,
+    createExpense: (request: ExpenseRequest) =>
+      write<TransactionRefusal>(
+        () => transactionService.createExpense(request),
+        transactionKeys.all,
+      ),
+    createIncome: (request: IncomeRequest) =>
+      write<TransactionRefusal>(
+        () => transactionService.createIncome(request),
+        transactionKeys.all,
+      ),
+    remove: (transactionId: string) =>
+      write<never>(() => transactionService.remove(transactionId), transactionKeys.all),
+    saveOpeningBalance: (amountInCents: number) =>
+      write<OpeningBalanceRefusal>(
+        () => openingBalanceService.save(amountInCents),
+        transactionKeys.all,
+      ),
+  };
 }

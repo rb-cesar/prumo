@@ -1,49 +1,60 @@
 /*
- * Os hooks de metas: pedem ao service e deixam as consultas em dia.
+ * O que as telas pedem sobre metas (ADR 0010): o quadro já calculado e o que se faz com uma meta.
  */
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { handleError } from "../helpers/handle-error";
-import type { GoalRefusal, NewGoalInput } from "../schemas/goal.schema";
+import { useQuery } from "@tanstack/react-query";
+import { SystemClock } from "../infra/system-clock";
+import type { GoalHorizon, GoalRefusal, NewGoalInput } from "../schemas/goal.schema";
 import type { TransactionRefusal } from "../schemas/transaction.schema";
-import type { Contribution, GoalService } from "../services/goal.service";
-import { transactionKeys } from "./transaction.controller";
+import { type Contribution, GoalService } from "../services/goal.service";
+import { GoalListService } from "../services/goal-list.service";
+import { useWriteController } from "./_controller.base";
+import { financeSnapshotQuery, transactionKeys } from "./transaction.controller";
+
+export type { GoalBoard, GoalFocus, GoalSummary } from "../services/goal-list.service";
+export type { PaceSuggestion } from "../services/required-pace.service";
+
+const goalService = new GoalService();
+const goalListService = new GoalListService();
+const clock = new SystemClock();
 
 export const goalKeys = { all: ["goals"] as const };
 
 /** O aporte também pode ser recusado pelas regras do lançamento. */
 export type ContributionRefusal = GoalRefusal | TransactionRefusal;
 
-export function useGoalListController(goalService: GoalService) {
-  return useQuery({ queryKey: goalKeys.all, queryFn: () => goalService.list() });
-}
+/** `chosenHorizon` é a aba escolhida; sem escolha, vale a inicial (BR-M06). */
+export function useGoalController(chosenHorizon: GoalHorizon | null = null) {
+  const write = useWriteController();
+  const goalsQuery = useQuery({ queryKey: goalKeys.all, queryFn: () => goalService.list() });
+  const financeQuery = useQuery(financeSnapshotQuery());
 
-export function useCreateGoalController(goalService: GoalService) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: NewGoalInput) =>
-      handleError<unknown, GoalRefusal>(() => goalService.create(input)),
-    onSuccess: async (outcome) => {
-      if (outcome.ok) await queryClient.invalidateQueries({ queryKey: goalKeys.all });
-    },
-  });
-}
+  const isPending = goalsQuery.isPending || financeQuery.isPending;
+  const isError = goalsQuery.isError || financeQuery.isError;
+  const status = isPending ? "loading" : isError ? "error" : "ready";
 
-export function useContributeToGoalController(goalService: GoalService) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (contribution: Contribution) =>
-      handleError<void, ContributionRefusal>(() => goalService.contribute(contribution)),
-    onSuccess: async (outcome) => {
-      if (outcome.ok) await queryClient.invalidateQueries({ queryKey: transactionKeys.all });
-    },
-  });
-}
-
-export function useRemoveGoalController(goalService: GoalService) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (goalId: string) => goalService.remove(goalId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: goalKeys.all }),
-  });
+  return {
+    status,
+    /** `null` enquanto carrega ou se não carregou. */
+    board:
+      status === "ready" && goalsQuery.data !== undefined && financeQuery.data !== undefined
+        ? goalListService.boardOf(
+            goalsQuery.data,
+            financeQuery.data.transactions,
+            clock.today(),
+            chosenHorizon,
+          )
+        : null,
+    /** BR-M08: a meta em foco; `null` até carregar. */
+    focus:
+      status === "ready" && goalsQuery.data !== undefined && financeQuery.data !== undefined
+        ? goalListService.focusOf(goalsQuery.data, financeQuery.data.transactions, clock.today())
+        : null,
+    create: (input: NewGoalInput) =>
+      write<GoalRefusal>(() => goalService.create(input), goalKeys.all),
+    /** O aporte é um lançamento: quem muda é o financeiro. */
+    contribute: (contribution: Contribution) =>
+      write<ContributionRefusal>(() => goalService.contribute(contribution), transactionKeys.all),
+    remove: (goalId: string) => write<never>(() => goalService.remove(goalId), goalKeys.all),
+  };
 }

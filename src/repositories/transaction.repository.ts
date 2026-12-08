@@ -1,5 +1,7 @@
 import type { Clock } from "../infra/clock";
+import { appDatabase } from "../infra/database/app-database";
 import type { SqlDatabase } from "../infra/database/sql-database";
+import { SystemClock } from "../infra/system-clock";
 import { type Transaction, transactionRowSchema } from "../schemas/transaction.schema";
 
 /** A ponte entre o app e os lançamentos guardados: gastos, entradas e aportes. */
@@ -18,7 +20,7 @@ export class SqliteTransactionRepository implements TransactionRepository {
   private readonly database: SqlDatabase;
   private readonly clock: Clock;
 
-  constructor(database: SqlDatabase, clock: Clock) {
+  constructor(database: SqlDatabase = appDatabase, clock: Clock = new SystemClock()) {
     this.database = database;
     this.clock = clock;
   }

@@ -76,3 +76,21 @@ describe("GoalProgressService: guardado (BR-M02)", () => {
     expect(progressOf(goal, []).isCompleted).toBe(true);
   });
 });
+
+describe("GoalProgressService: proporção e prazo", () => {
+  it("a proporção do guardado vai de 0 a 1", () => {
+    const goal = goalDueIn(100);
+
+    expect(progressOf(goal, []).ratio).toBe(0);
+    expect(progressOf(goal, [contribution(125000)]).ratio).toBe(0.25);
+    expect(progressOf(goal, [contribution(900000)]).ratio).toBe(1);
+  });
+
+  it("conta os dias até o prazo, negativos quando já venceu", () => {
+    const service = new GoalProgressService();
+
+    expect([-3, 0, 304].map((days) => service.daysLeft(goalDueIn(days), today))).toEqual([
+      -3, 0, 304,
+    ]);
+  });
+});

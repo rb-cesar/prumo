@@ -1,15 +1,10 @@
 import { useState } from "react";
-import type { PendingCompletion } from "@/controllers/task-stage-change.controller";
+import type {
+  CompletionEffect,
+  EnvelopeStatus,
+  PendingCompletion,
+} from "@/controllers/task-stage-change.controller";
 import { Money } from "@/helpers/money";
-import { type EnvelopeStatus, LedgerService } from "@/services/ledger.service";
-import {
-  type CompletionContext,
-  type TaskCompletion,
-  TaskCompletionService,
-} from "@/services/task-completion.service";
-
-const ledgerService = new LedgerService();
-const taskCompletionService = new TaskCompletionService(ledgerService);
 
 /** O que a folha mostra do efeito do lançamento, antes de a pessoa decidir. */
 export type CompletionPreview =
@@ -23,13 +18,7 @@ export type CompletionPreview =
       status: EnvelopeStatus;
     };
 
-export function completionPreview(
-  completion: TaskCompletion,
-  context: CompletionContext,
-  envelopeId: string | null,
-  today: string,
-): CompletionPreview | null {
-  const effect = taskCompletionService.effectOn(completion, context, envelopeId, today);
+export function completionPreview(effect: CompletionEffect | null): CompletionPreview | null {
   if (effect === null) return null;
   if (effect.kind === "income") {
     return {
@@ -39,23 +28,23 @@ export function completionPreview(
     };
   }
 
-  const { envelope, spentAfterInCents } = effect;
+  const { envelope, spentAfterInCents, status } = effect;
   return {
     kind: "expense",
     envelopeName: envelope.name,
     afterText: `${Money.ofCents(spentAfterInCents).formatWhole()} de ${Money.ofCents(envelope.budgetInCents).formatWhole()}`,
     fillRatio: Math.min(1, spentAfterInCents / envelope.budgetInCents),
-    status: ledgerService.envelopeStatus(envelope, spentAfterInCents),
+    status,
   };
 }
 
-export function useCompleteTaskSheet(pending: PendingCompletion, today: string) {
-  const { completion, context, envelopeOptions } = pending;
+export function useCompleteTaskSheet(pending: PendingCompletion) {
+  const { completion, effectOf, envelopeOptions } = pending;
   const needsEnvelopeChoice = !completion.isIncome && completion.envelopeIdFromTask === null;
   const [chosenEnvelopeId, setChosenEnvelopeId] = useState<string | null>(
     needsEnvelopeChoice ? (envelopeOptions[0]?.id ?? null) : null,
   );
-  const preview = completionPreview(completion, context, chosenEnvelopeId, today);
+  const preview = completionPreview(effectOf(chosenEnvelopeId));
   const amountText = Money.ofCents(completion.amountInCents).format();
 
   return {

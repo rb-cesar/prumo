@@ -1,11 +1,8 @@
 import { useState } from "react";
-import { useServicesController } from "@/controllers/_controller.context";
-import { useCreateTaskController } from "@/controllers/task.controller";
+import { useTaskController } from "@/controllers/task.controller";
+import { generateId } from "@/helpers/ids";
 import { Money } from "@/helpers/money";
 import type { MoneyDirection, TaskPriority, TaskRefusal, TaskScope } from "@/schemas/task.schema";
-import { CycleService } from "@/services/cycle.service";
-
-const cycleService = new CycleService();
 
 /** O que a pessoa preenche ao adicionar uma tarefa. */
 export type NewTaskForm = {
@@ -41,12 +38,9 @@ function describeFailure(reason: TaskRefusal | "amount-not-a-number"): string {
 }
 
 export function useAddTaskSheet({ onClose }: { onClose: () => void }) {
-  const { taskService, clock, generateId } = useServicesController();
-  const createTask = useCreateTaskController(taskService);
+  const tasks = useTaskController();
   const [form, setForm] = useState<NewTaskForm>(EMPTY_FORM);
   const [errorText, setErrorText] = useState<string | null>(null);
-
-  const cycleLabel = cycleService.containing(clock.today()).label;
 
   async function submit(): Promise<void> {
     const wantsMoney = form.amountText.trim() !== "";
@@ -57,7 +51,7 @@ export function useAddTaskSheet({ onClose }: { onClose: () => void }) {
       return;
     }
 
-    const outcome = await createTask.mutateAsync({
+    const outcome = await tasks.create({
       id: generateId(),
       title: form.title,
       priority: form.priority,
@@ -81,7 +75,7 @@ export function useAddTaskSheet({ onClose }: { onClose: () => void }) {
       /** Sem prazo não há horário. */
       isTimeDisabled: form.dueDate === "",
       placementOptions: [
-        { value: "cycle" as const, label: `Ciclo ${cycleLabel}` },
+        { value: "cycle" as const, label: `Ciclo ${tasks.cycleLabel}` },
         { value: "backlog" as const, label: "Backlog" },
       ],
     },
