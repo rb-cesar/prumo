@@ -1,9 +1,8 @@
 import { transactionRowView } from "@/app/shared/transaction-row";
+import type { HistoryEvent, HistoryTimeline } from "@/controllers/cycle.controller";
 import { describeDay } from "@/helpers/day-labels";
 import type { Envelope } from "@/schemas/envelope.schema";
-import type { Task } from "@/schemas/task.schema";
-import type { Transaction, TransactionKind } from "@/schemas/transaction.schema";
-import { type HistoryEvent, HistoryEventsService } from "@/services/history-events.service";
+import type { TransactionKind } from "@/schemas/transaction.schema";
 
 export type TimelineRowView = {
   id: string;
@@ -20,8 +19,6 @@ export type TimelineRowView = {
 export type TimelineDayGroup = { dayText: string; rows: TimelineRowView[] };
 
 export type TimelineData = { groups: TimelineDayGroup[]; hasMore: boolean };
-
-const historyEventsService = new HistoryEventsService();
 
 function timelineRowView(event: HistoryEvent, envelopes: readonly Envelope[]): TimelineRowView {
   if (event.source === "task") {
@@ -45,18 +42,11 @@ function timelineRowView(event: HistoryEvent, envelopes: readonly Envelope[]): T
   };
 }
 
-/** A cronologia: os `limit` eventos mais recentes, agrupados por dia, e se há mais. */
-export function timelineView(
-  transactions: readonly Transaction[],
-  envelopes: readonly Envelope[],
-  tasks: readonly Task[],
-  today: string,
-  limit: number,
-): TimelineData {
-  const events = historyEventsService.of(transactions, tasks);
+/** A cronologia: os eventos recebidos, agrupados por dia, e se há mais. */
+export function timelineView(timeline: HistoryTimeline, today: string): TimelineData {
   const groups: Array<TimelineDayGroup & { date: string }> = [];
-  for (const event of events.slice(0, limit)) {
-    const row = timelineRowView(event, envelopes);
+  for (const event of timeline.events) {
+    const row = timelineRowView(event, timeline.envelopes);
     const lastGroup = groups.at(-1);
     if (lastGroup?.date === event.date) lastGroup.rows.push(row);
     else {
@@ -65,6 +55,6 @@ export function timelineView(
   }
   return {
     groups: groups.map(({ dayText, rows }) => ({ dayText, rows })),
-    hasMore: events.length > limit,
+    hasMore: timeline.hasMore,
   };
 }

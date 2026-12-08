@@ -6,6 +6,7 @@ import { SqliteGoalRepository } from "@/repositories/goal.repository";
 import { SqliteOpeningBalanceRepository } from "@/repositories/opening-balance.repository";
 import { SqliteTaskRepository } from "@/repositories/task.repository";
 import { SqliteTransactionRepository } from "@/repositories/transaction.repository";
+import type { CycleReview } from "@/schemas/cycle-review.schema";
 import type { Goal } from "@/schemas/goal.schema";
 import type { Task } from "@/schemas/task.schema";
 import type { Transaction } from "@/schemas/transaction.schema";
@@ -30,6 +31,11 @@ export async function seedOpeningBalance(amountInCents: number): Promise<void> {
 }
 
 export const savedOpeningBalance = () => new SqliteOpeningBalanceRepository().get();
+
+export async function seedReviews(reviews: readonly CycleReview[]): Promise<void> {
+  const repository = new SqliteCycleReviewRepository();
+  for (const review of reviews) await repository.save(review);
+}
 
 export const savedClosings = () => new SqliteCycleClosingRepository().list();
 

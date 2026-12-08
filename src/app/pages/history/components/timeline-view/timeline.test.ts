@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { HistoryEvent } from "@/controllers/cycle.controller";
 import { envelopeSchema } from "@/schemas/envelope.schema";
 import { newTaskSchema } from "@/schemas/task.schema";
 import { newTransactionSchema } from "@/schemas/transaction.schema";
@@ -32,19 +33,28 @@ const oldSaving = newTransactionSchema.parse({
   description: "Aporte: Viagem",
 });
 
-function doneTask(id: string, title: string, doneOn: string) {
-  return newTaskSchema.parse({ id, title, stage: "done", doneDate: doneOn });
+function doneTask(id: string, title: string, doneOn: string): HistoryEvent {
+  const task = newTaskSchema.parse({ id, title, stage: "done", doneDate: doneOn });
+  return { source: "task", date: doneOn, task };
 }
 
+const spent = (transaction: typeof bakery): HistoryEvent => ({
+  source: "transaction",
+  date: transaction.date,
+  transaction,
+});
+
+const viewOf = (events: HistoryEvent[], hasMore = false) =>
+  timelineView({ events, hasMore, envelopes }, today);
+
 describe("timelineView (BR-H05)", () => {
-  it("mistura lançamentos e tarefas concluídas, do mais novo para o mais antigo, por dia", () => {
-    const { groups } = timelineView(
-      [oldSaving, bakery, freelance],
-      envelopes,
-      [doneTask("report", "Entregar o relatório", "2026-11-25")],
-      today,
-      10,
-    );
+  it("escreve cada evento e agrupa por dia, na ordem recebida", () => {
+    const { groups } = viewOf([
+      doneTask("report", "Entregar o relatório", "2026-11-25"),
+      spent(bakery),
+      spent(freelance),
+      spent(oldSaving),
+    ]);
 
     expect(groups).toEqual([
       {
@@ -82,7 +92,7 @@ describe("timelineView (BR-H05)", () => {
     ]);
   });
 
-  it("a tarefa que gerou um lançamento aparece só pelo lançamento, com a marca", () => {
+  it("marca o lançamento que veio de uma tarefa", () => {
     const fromTask = newTransactionSchema.parse({
       id: "tx-from-task",
       kind: "expense",
@@ -93,36 +103,10 @@ describe("timelineView (BR-H05)", () => {
       taskId: "medicine",
     });
 
-    const { groups } = timelineView(
-      [fromTask],
-      envelopes,
-      [doneTask("medicine", "Comprar remédios", "2026-11-23")],
-      today,
-      10,
-    );
-
-    expect(groups.flatMap((group) => group.rows)).toEqual([
-      expect.objectContaining({ isFromTask: true }),
-    ]);
+    expect(viewOf([spent(fromTask)]).groups[0]?.rows[0]?.isFromTask).toBe(true);
   });
 
-  it("ignora tarefa que não está concluída", () => {
-    const open = newTaskSchema.parse({ id: "open", title: "Aberta" });
-
-    expect(timelineView([], envelopes, [open], today, 10)).toEqual({ groups: [], hasMore: false });
-  });
-
-  it("devolve só os eventos mais recentes pedidos e diz que há mais", () => {
-    const { groups, hasMore } = timelineView(
-      [oldSaving, bakery, freelance],
-      envelopes,
-      [],
-      today,
-      2,
-    );
-
-    expect(groups.flatMap((group) => group.rows)).toHaveLength(2);
-    expect(groups.map((group) => group.dayText)).toEqual(["Ontem"]);
-    expect(hasMore).toBe(true);
+  it("repassa se há mais eventos", () => {
+    expect(viewOf([], true)).toEqual({ groups: [], hasMore: true });
   });
 });
