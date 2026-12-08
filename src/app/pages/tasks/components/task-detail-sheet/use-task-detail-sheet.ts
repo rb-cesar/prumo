@@ -1,18 +1,8 @@
 import { useState } from "react";
 import { taskDueText } from "@/app/shared/task-due";
-import { useServicesController } from "@/controllers/_controller.context";
-import {
-  useMoveTaskToBacklogController,
-  useRemoveTaskController,
-  useSettledTasksController,
-} from "@/controllers/task.controller";
+import { type DatedTask, type TaskDetail, useTaskController } from "@/controllers/task.controller";
 import { Money } from "@/helpers/money";
-import type { Task, TaskPriority, TaskStage } from "@/schemas/task.schema";
-import { AgendaService } from "@/services/agenda.service";
-import { CycleService } from "@/services/cycle.service";
-
-const agendaService = new AgendaService();
-const cycleService = new CycleService();
+import type { TaskPriority, TaskStage } from "@/schemas/task.schema";
 
 const PRIORITY_NAMES: Record<TaskPriority, string> = {
   high: "Alta",
@@ -31,24 +21,20 @@ export type TaskDetailView = {
   canMoveToBacklog: boolean;
 };
 
-function dueRowText(task: Task, today: string): string {
+function dueRowText(task: DatedTask, today: string): string {
   const dueText = taskDueText(task, today);
   if (dueText === null) return "Sem prazo";
-  return agendaService.isOverdue(task, today) ? `${dueText} (atrasada)` : dueText;
+  return task.overdueDays === null ? dueText : `${dueText} (atrasada)`;
 }
 
 /** Tudo o que a folha de detalhes mostra. */
-export function taskDetailView(task: Task, today: string): TaskDetailView {
-  const isInBacklog = task.cycleStart === null;
+export function taskDetailView(detail: TaskDetail, today: string): TaskDetailView {
+  const { task, cycleLabel, currentCycleLabel } = detail;
+  const isInBacklog = cycleLabel === null;
   const rows: TaskDetailView["rows"] = [
     ["Prazo", dueRowText(task, today)],
     ["Prioridade", PRIORITY_NAMES[task.priority]],
-    [
-      "Onde está",
-      task.cycleStart === null
-        ? "Backlog"
-        : `Ciclo ${cycleService.startingOn(task.cycleStart).label}`,
-    ],
+    ["Onde está", cycleLabel === null ? "Backlog" : `Ciclo ${cycleLabel}`],
   ];
   if (task.money !== null) {
     const directionText = task.money.direction === "income" ? "a receber" : "a pagar";
@@ -64,28 +50,28 @@ export function taskDetailView(task: Task, today: string): TaskDetailView {
       { value: "done", label: "Feito" },
     ],
     rows,
-    pullText: isInBacklog ? `Puxar para o ciclo ${cycleService.containing(today).label}` : null,
+    pullText: isInBacklog ? `Puxar para o ciclo ${currentCycleLabel}` : null,
     canMoveToBacklog: !isInBacklog && task.stage !== "done",
   };
 }
 
 export function useTaskDetailSheet(taskId: string) {
-  const { cycleSettlementService, taskService, clock } = useServicesController();
-  const tasksQuery = useSettledTasksController(cycleSettlementService);
-  const moveToBacklog = useMoveTaskToBacklogController(taskService);
-  const removeTask = useRemoveTaskController(taskService);
+  const tasks = useTaskController();
   const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
 
-  const task = tasksQuery.data?.find((candidate) => candidate.id === taskId);
+  const detail = tasks.detailOf(taskId);
 
   return {
     /** `null` quando a tarefa não existe mais. */
-    view:
-      task === undefined ? null : { ...taskDetailView(task, clock.today()), isConfirmingRemoval },
+    view: detail === null ? null : { ...taskDetailView(detail, tasks.today), isConfirmingRemoval },
     actions: {
-      moveToBacklog: () => moveToBacklog.mutate(taskId),
+      moveToBacklog(): void {
+        void tasks.moveToBacklog(taskId);
+      },
       askRemoval: () => setIsConfirmingRemoval(true),
-      remove: () => removeTask.mutate(taskId),
+      remove(): void {
+        void tasks.remove(taskId);
+      },
     },
   };
 }

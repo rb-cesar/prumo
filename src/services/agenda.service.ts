@@ -15,6 +15,13 @@ export type Agenda = Readonly<{
   amountDueSoonInCents: number;
 }>;
 
+/** A tarefa com o atraso dela já calculado, como as listas a mostram. */
+export type DatedTask = Task &
+  Readonly<{
+    /** Dias de atraso; `null` se não está atrasada. */
+    overdueDays: number | null;
+  }>;
+
 /** Por prazo; as sem prazo por último. */
 function byDueDate(first: Task, second: Task): number {
   return (first.dueDate ?? "9").localeCompare(second.dueDate ?? "9");
@@ -39,6 +46,10 @@ export class AgendaService extends ServiceBase {
         )
         .reduce((total, task) => total + (task.money?.amountInCents ?? 0), 0),
     };
+  }
+
+  dated(task: Task, today: string): DatedTask {
+    return { ...task, overdueDays: this.overdueDays(task, today) };
   }
 
   /** Prazo vencido ou dentro dos próximos 7 dias. Serve também para um prazo solto, sem tarefa. */

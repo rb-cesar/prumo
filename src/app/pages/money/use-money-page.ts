@@ -140,7 +140,6 @@ export function useMoneyPage() {
         ? null
         : {
             pending: stageChange.pending,
-            today,
             choose: stageChange.confirm,
             cancel: stageChange.cancel,
           },

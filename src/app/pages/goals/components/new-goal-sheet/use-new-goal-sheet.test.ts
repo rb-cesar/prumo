@@ -1,6 +1,7 @@
 import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { freezeDay, savedGoals } from "@/tests/goals";
+import { freezeDay } from "@/tests/freeze-day";
+import { savedGoals } from "@/tests/records";
 import { renderHookWithQuery } from "@/tests/render-with-query";
 import { type NewGoalForm, useNewGoalSheet } from "./use-new-goal-sheet";
 

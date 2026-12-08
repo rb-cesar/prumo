@@ -162,7 +162,6 @@ export function MoneyPage() {
       {completion === null ? null : (
         <CompleteTaskSheet
           pending={completion.pending}
-          today={completion.today}
           onChoose={completion.choose}
           onCancel={completion.cancel}
         />
