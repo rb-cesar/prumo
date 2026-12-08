@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FixedClock } from "../infra/fixed-clock";
+import { FixedClock } from "@/tests/fixed-clock";
 import { InMemoryEnvelopeRepository } from "../repositories/envelope.repository";
 import { InMemoryTaskRepository } from "../repositories/task.repository";
 import { InMemoryTransactionRepository } from "../repositories/transaction.repository";

@@ -1,12 +1,12 @@
 import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { renderHookWithServices } from "@/app/render-with-services.test-helpers";
-import { FixedClock } from "@/infra/fixed-clock";
 import { InMemoryEnvelopeRepository } from "@/repositories/envelope.repository";
 import { InMemoryGoalRepository } from "@/repositories/goal.repository";
 import { InMemoryTransactionRepository } from "@/repositories/transaction.repository";
 import { GoalService } from "@/services/goal.service";
 import { TransactionService } from "@/services/transaction.service";
+import { FixedClock } from "@/tests/fixed-clock";
+import { renderHookWithServices } from "@/tests/render-with-services";
 import { type NewGoalForm, useNewGoalSheet } from "./use-new-goal-sheet";
 
 const filledForm: NewGoalForm = {

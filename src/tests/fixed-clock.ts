@@ -1,4 +1,4 @@
-import type { Clock } from "./clock";
+import type { Clock } from "@/infra/clock";
 
 /** Relógio parado em um dia, para testes. */
 export class FixedClock implements Clock {

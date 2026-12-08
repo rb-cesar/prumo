@@ -1,5 +1,7 @@
 import type { Clock } from "../infra/clock";
+import { appDatabase } from "../infra/database/app-database";
 import type { SqlDatabase } from "../infra/database/sql-database";
+import { SystemClock } from "../infra/system-clock";
 import { type Goal, goalRowSchema } from "../schemas/goal.schema";
 
 /** A ponte entre o app e as metas guardadas. O guardado não está aqui: sai dos aportes. */
@@ -14,7 +16,7 @@ export class SqliteGoalRepository implements GoalRepository {
   private readonly database: SqlDatabase;
   private readonly clock: Clock;
 
-  constructor(database: SqlDatabase, clock: Clock) {
+  constructor(database: SqlDatabase = appDatabase, clock: Clock = new SystemClock()) {
     this.database = database;
     this.clock = clock;
   }

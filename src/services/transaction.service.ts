@@ -1,7 +1,14 @@
 import { NotFoundError } from "../helpers/application-error";
 import type { Clock } from "../infra/clock";
-import type { EnvelopeRepository } from "../repositories/envelope.repository";
-import type { TransactionRepository } from "../repositories/transaction.repository";
+import { SystemClock } from "../infra/system-clock";
+import {
+  type EnvelopeRepository,
+  SqliteEnvelopeRepository,
+} from "../repositories/envelope.repository";
+import {
+  SqliteTransactionRepository,
+  type TransactionRepository,
+} from "../repositories/transaction.repository";
 import { newTransactionSchema, type Transaction } from "../schemas/transaction.schema";
 import { ServiceBase } from "./_service.base";
 
@@ -25,9 +32,9 @@ export class TransactionService extends ServiceBase {
   private readonly clock: Clock;
 
   constructor(
-    transactionRepository: TransactionRepository,
-    envelopeRepository: EnvelopeRepository,
-    clock: Clock,
+    transactionRepository: TransactionRepository = new SqliteTransactionRepository(),
+    envelopeRepository: EnvelopeRepository = new SqliteEnvelopeRepository(),
+    clock: Clock = new SystemClock(),
   ) {
     super();
     this.transactionRepository = transactionRepository;

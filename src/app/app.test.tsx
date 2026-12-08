@@ -3,7 +3,6 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ServicesProvider } from "@/controllers/_controller.context";
 import { FakePlanDrafter } from "@/infra/chat-engines/fake-plan-drafter";
-import { FixedClock } from "@/infra/fixed-clock";
 import { InMemoryChatRequestRepository } from "@/repositories/chat-request.repository";
 import { InMemoryCycleClosingRepository } from "@/repositories/cycle-closing.repository";
 import { InMemoryCycleReviewRepository } from "@/repositories/cycle-review.repository";
@@ -21,6 +20,7 @@ import { OpeningBalanceService } from "@/services/opening-balance.service";
 import { TaskService } from "@/services/task.service";
 import { TaskStageChangeService } from "@/services/task-stage-change.service";
 import { TransactionService } from "@/services/transaction.service";
+import { FixedClock } from "@/tests/fixed-clock";
 import { App } from "./app";
 
 afterEach(cleanup);

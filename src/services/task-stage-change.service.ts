@@ -1,11 +1,12 @@
 import { NotFoundError } from "../helpers/application-error";
 import type { Clock } from "../infra/clock";
-import type { TaskRepository } from "../repositories/task.repository";
+import { SystemClock } from "../infra/system-clock";
+import { SqliteTaskRepository, type TaskRepository } from "../repositories/task.repository";
 import { type Task, type TaskStage, taskSchema } from "../schemas/task.schema";
 import type { Transaction } from "../schemas/transaction.schema";
 import { ServiceBase } from "./_service.base";
 import { type TaskCompletion, TaskCompletionService } from "./task-completion.service";
-import type { TransactionService } from "./transaction.service";
+import { TransactionService } from "./transaction.service";
 
 /** Lançar junto com a conclusão. O id do lançamento vem de quem pede, como no gasto. */
 export type StagePosting = { transactionId: string; envelopeId: string | null };
@@ -24,9 +25,9 @@ export class TaskStageChangeService extends ServiceBase {
   private readonly taskCompletionService: TaskCompletionService;
 
   constructor(
-    taskRepository: TaskRepository,
-    transactionService: TransactionService,
-    clock: Clock,
+    taskRepository: TaskRepository = new SqliteTaskRepository(),
+    transactionService: TransactionService = new TransactionService(),
+    clock: Clock = new SystemClock(),
     taskCompletionService = new TaskCompletionService(),
   ) {
     super();
