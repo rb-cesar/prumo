@@ -327,3 +327,25 @@ describe("TaskPlanService: o que vai para a gravação", () => {
     expect(taskPlanService.confirmedTasks(plan, today)).toEqual([]);
   });
 });
+
+describe("TaskPlanService: o que o cartão sabe do prazo", () => {
+  const checked = (change: { dueDate?: string; placement?: "cycle" | "backlog" }) => {
+    const born = planOf(drafted());
+    return firstCard(taskPlanService.change(born, "task-1", change, today));
+  };
+
+  it("sem prazo ou com prazo longe, não aparece em Hoje por causa dele", () => {
+    expect(checked({ dueDate: "" }).isDueSoon).toBe(false);
+    expect(checked({ dueDate: "2026-12-10" }).isDueSoon).toBe(false);
+    expect(checked({ dueDate: "2027-01-15" }).isDueSoon).toBe(false);
+  });
+
+  it("com prazo dentro de 7 dias ou vencido, aparece", () => {
+    expect(checked({ dueDate: "2026-12-09" }).isDueSoon).toBe(true);
+    expect(checked({ dueDate: "2026-11-20" }).isDueSoon).toBe(true);
+  });
+
+  it("diz o ciclo em que a tarefa entra", () => {
+    expect(checked({}).cycleLabel).toBe("29 nov a 5 dez");
+  });
+});
