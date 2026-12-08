@@ -1,7 +1,5 @@
 import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { renderHookWithServices } from "@/app/render-with-services.test-helpers";
-import { FixedClock } from "@/infra/fixed-clock";
 import { InMemoryEnvelopeRepository } from "@/repositories/envelope.repository";
 import { type GoalRepository, InMemoryGoalRepository } from "@/repositories/goal.repository";
 import { InMemoryOpeningBalanceRepository } from "@/repositories/opening-balance.repository";
@@ -13,6 +11,8 @@ import { GoalService } from "@/services/goal.service";
 import { OpeningBalanceService } from "@/services/opening-balance.service";
 import { RequiredPaceService } from "@/services/required-pace.service";
 import { TransactionService } from "@/services/transaction.service";
+import { FixedClock } from "@/tests/fixed-clock";
+import { renderHookWithServices } from "@/tests/render-with-services";
 import { goalsPageView, paceText, useGoalsPage } from "./use-goals-page";
 
 const today = "2026-11-13";

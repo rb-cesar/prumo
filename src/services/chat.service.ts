@@ -1,7 +1,12 @@
-import type { IdGenerator } from "../helpers/ids";
+import { type IdGenerator, generateId as newDeviceId } from "../helpers/ids";
 import type { PlanDrafter } from "../infra/chat-engines/plan-drafter";
+import { PlanDrafterFactory } from "../infra/chat-engines/plan-drafter-factory";
 import type { Clock } from "../infra/clock";
-import type { ChatRequestRepository } from "../repositories/chat-request.repository";
+import { SystemClock } from "../infra/system-clock";
+import {
+  type ChatRequestRepository,
+  SqliteChatRequestRepository,
+} from "../repositories/chat-request.repository";
 import type { ChatReview, PlanDrafterEngine } from "../schemas/chat-request.schema";
 import type {
   DraftedExpense,
@@ -14,9 +19,9 @@ import { ServiceBase } from "./_service.base";
 import type { PlanContext } from "./card-alerts.service";
 import { type ConfirmedExpense, ExpensePlanService } from "./expense-plan.service";
 import { PhraseService } from "./phrase.service";
-import type { TaskService } from "./task.service";
+import { TaskService } from "./task.service";
 import { type ConfirmedTask, TaskPlanService } from "./task-plan.service";
-import type { TransactionService } from "./transaction.service";
+import { TransactionService } from "./transaction.service";
 
 /** Uma frase que virou cartões: liga o registro dela no histórico aos cartões do plano. */
 export type PlannedRequest = { requestId: string; cardIds: string[] };
@@ -75,12 +80,12 @@ export class ChatService extends ServiceBase {
   private readonly taskPlanService: TaskPlanService;
 
   constructor(
-    chatRequestRepository: ChatRequestRepository,
-    planDrafter: PlanDrafter,
-    transactionService: TransactionService,
-    taskService: TaskService,
-    clock: Clock,
-    generateId: IdGenerator,
+    chatRequestRepository: ChatRequestRepository = new SqliteChatRequestRepository(),
+    planDrafter: PlanDrafter = new PlanDrafterFactory().create(),
+    transactionService: TransactionService = new TransactionService(),
+    taskService: TaskService = new TaskService(),
+    clock: Clock = new SystemClock(),
+    generateId: IdGenerator = newDeviceId,
     phraseService = new PhraseService(),
     expensePlanService = new ExpensePlanService(),
     taskPlanService = new TaskPlanService(),

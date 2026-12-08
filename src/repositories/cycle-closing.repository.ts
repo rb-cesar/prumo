@@ -1,5 +1,7 @@
 import type { Clock } from "../infra/clock";
+import { appDatabase } from "../infra/database/app-database";
 import type { SqlDatabase } from "../infra/database/sql-database";
+import { SystemClock } from "../infra/system-clock";
 import { type CycleClosing, cycleClosingRowSchema } from "../schemas/cycle-closing.schema";
 
 /** A ponte entre o app e os fechamentos dos ciclos. */
@@ -13,7 +15,7 @@ export class SqliteCycleClosingRepository implements CycleClosingRepository {
   private readonly database: SqlDatabase;
   private readonly clock: Clock;
 
-  constructor(database: SqlDatabase, clock: Clock) {
+  constructor(database: SqlDatabase = appDatabase, clock: Clock = new SystemClock()) {
     this.database = database;
     this.clock = clock;
   }

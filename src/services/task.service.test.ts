@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FixedClock } from "../infra/fixed-clock";
+import { FixedClock } from "@/tests/fixed-clock";
 import { InMemoryTaskRepository, type TaskRepository } from "../repositories/task.repository";
 import { type NewTaskInput, newTaskSchema } from "../schemas/task.schema";
 import { taskCatalog } from "../schemas/task-catalog.schema";

@@ -1,10 +1,11 @@
 import { NotFoundError, ValidationError } from "../helpers/application-error";
 import { daysBetween } from "../helpers/iso-date";
 import type { Clock } from "../infra/clock";
-import type { GoalRepository } from "../repositories/goal.repository";
+import { SystemClock } from "../infra/system-clock";
+import { type GoalRepository, SqliteGoalRepository } from "../repositories/goal.repository";
 import { type Goal, type NewGoalInput, newGoalSchema } from "../schemas/goal.schema";
 import { ServiceBase } from "./_service.base";
-import type { TransactionService } from "./transaction.service";
+import { TransactionService } from "./transaction.service";
 
 /** Um aporte numa meta. O id do lançamento vem de quem pede. */
 export type Contribution = { goalId: string; transactionId: string; amountInCents: number };
@@ -16,9 +17,9 @@ export class GoalService extends ServiceBase {
   private readonly clock: Clock;
 
   constructor(
-    goalRepository: GoalRepository,
-    transactionService: TransactionService,
-    clock: Clock,
+    goalRepository: GoalRepository = new SqliteGoalRepository(),
+    transactionService: TransactionService = new TransactionService(),
+    clock: Clock = new SystemClock(),
   ) {
     super();
     this.goalRepository = goalRepository;

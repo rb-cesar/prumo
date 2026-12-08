@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FixedClock } from "../infra/fixed-clock";
+import { FixedClock } from "@/tests/fixed-clock";
 import { InMemoryCycleReviewRepository } from "../repositories/cycle-review.repository";
 import { parseWith } from "../schemas/_schema.base";
 import { cycleReviewSchema } from "../schemas/cycle-review.schema";

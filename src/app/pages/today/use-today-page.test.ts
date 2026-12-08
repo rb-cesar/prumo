@@ -1,7 +1,5 @@
 import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { renderHookWithServices } from "@/app/render-with-services.test-helpers";
-import { FixedClock } from "@/infra/fixed-clock";
 import { InMemoryCycleClosingRepository } from "@/repositories/cycle-closing.repository";
 import { InMemoryCycleReviewRepository } from "@/repositories/cycle-review.repository";
 import {
@@ -31,6 +29,8 @@ import { OpeningBalanceService } from "@/services/opening-balance.service";
 import { TaskService } from "@/services/task.service";
 import { TaskStageChangeService } from "@/services/task-stage-change.service";
 import { TransactionService } from "@/services/transaction.service";
+import { FixedClock } from "@/tests/fixed-clock";
+import { renderHookWithServices } from "@/tests/render-with-services";
 import { useTodayPage } from "./use-today-page";
 
 const today = "2026-11-13";

@@ -1,5 +1,3 @@
-import { renderHookWithServices } from "@/app/render-with-services.test-helpers";
-import { FixedClock } from "@/infra/fixed-clock";
 import {
   type EnvelopeRepository,
   InMemoryEnvelopeRepository,
@@ -20,6 +18,8 @@ import { OpeningBalanceService } from "@/services/opening-balance.service";
 import { TaskService } from "@/services/task.service";
 import { TaskStageChangeService } from "@/services/task-stage-change.service";
 import { TransactionService } from "@/services/transaction.service";
+import { FixedClock } from "@/tests/fixed-clock";
+import { renderHookWithServices } from "@/tests/render-with-services";
 
 export const today = "2026-11-13";
 

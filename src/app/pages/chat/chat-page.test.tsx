@@ -6,7 +6,6 @@ import { ServicesProvider } from "@/controllers/_controller.context";
 import { FakePlanDrafter } from "@/infra/chat-engines/fake-plan-drafter";
 import type { PlanDrafter } from "@/infra/chat-engines/plan-drafter";
 import { RulesPlanDrafter } from "@/infra/chat-engines/rules-plan-drafter";
-import { FixedClock } from "@/infra/fixed-clock";
 import {
   type ChatRequestRepository,
   InMemoryChatRequestRepository,
@@ -31,6 +30,7 @@ import { OpeningBalanceService } from "@/services/opening-balance.service";
 import { TaskService } from "@/services/task.service";
 import { TaskStageChangeService } from "@/services/task-stage-change.service";
 import { TransactionService } from "@/services/transaction.service";
+import { FixedClock } from "@/tests/fixed-clock";
 import { ChatPage } from "./chat-page";
 
 afterEach(cleanup);

@@ -1,5 +1,9 @@
 import type { Clock } from "../infra/clock";
-import type { CycleReviewRepository } from "../repositories/cycle-review.repository";
+import { SystemClock } from "../infra/system-clock";
+import {
+  type CycleReviewRepository,
+  SqliteCycleReviewRepository,
+} from "../repositories/cycle-review.repository";
 import { type CycleReview, newCycleReviewSchema } from "../schemas/cycle-review.schema";
 import { ServiceBase } from "./_service.base";
 import { CycleService } from "./cycle.service";
@@ -14,8 +18,8 @@ export class CycleReviewService extends ServiceBase {
   private readonly cycleService: CycleService;
 
   constructor(
-    cycleReviewRepository: CycleReviewRepository,
-    clock: Clock,
+    cycleReviewRepository: CycleReviewRepository = new SqliteCycleReviewRepository(),
+    clock: Clock = new SystemClock(),
     cycleService = new CycleService(),
   ) {
     super();

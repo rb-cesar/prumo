@@ -1,6 +1,7 @@
 import { NotFoundError, ValidationError } from "../helpers/application-error";
 import type { Clock } from "../infra/clock";
-import type { TaskRepository } from "../repositories/task.repository";
+import { SystemClock } from "../infra/system-clock";
+import { SqliteTaskRepository, type TaskRepository } from "../repositories/task.repository";
 import {
   newTaskSchema,
   type Task,
@@ -32,7 +33,11 @@ export class TaskService extends ServiceBase {
   private readonly clock: Clock;
   private readonly cycleService: CycleService;
 
-  constructor(taskRepository: TaskRepository, clock: Clock, cycleService = new CycleService()) {
+  constructor(
+    taskRepository: TaskRepository = new SqliteTaskRepository(),
+    clock: Clock = new SystemClock(),
+    cycleService = new CycleService(),
+  ) {
     super();
     this.taskRepository = taskRepository;
     this.clock = clock;

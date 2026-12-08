@@ -1,3 +1,4 @@
+import { appDatabase } from "../infra/database/app-database";
 import type { SqlDatabase } from "../infra/database/sql-database";
 import { type Envelope, envelopeRowSchema } from "../schemas/envelope.schema";
 
@@ -9,7 +10,7 @@ export type EnvelopeRepository = {
 export class SqliteEnvelopeRepository implements EnvelopeRepository {
   private readonly database: SqlDatabase;
 
-  constructor(database: SqlDatabase) {
+  constructor(database: SqlDatabase = appDatabase) {
     this.database = database;
   }
 

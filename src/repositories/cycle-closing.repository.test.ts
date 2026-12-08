@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { FixedClock } from "@/tests/fixed-clock";
+import { TestDatabase } from "@/tests/test-database";
 import { addDays, parseIsoDate } from "../helpers/iso-date";
 import { bundledMigrations } from "../infra/database/bundled-migrations";
 import { MigrationRunner } from "../infra/database/migration-runner";
-import { TestDatabase } from "../infra/database/test-database";
-import { FixedClock } from "../infra/fixed-clock";
 import { newTaskSchema } from "../schemas/task.schema";
 import {
   type CycleClosingRepository,
