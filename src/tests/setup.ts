@@ -1,6 +1,6 @@
 /* Preparação de todos os testes: ninguém abre o banco do aparelho. */
 
-import { beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
 import { testAppDatabase } from "./test-app-database";
 
 vi.mock("@/infra/database/app-database", async () => {
@@ -9,3 +9,7 @@ vi.mock("@/infra/database/app-database", async () => {
 });
 
 beforeEach(() => testAppDatabase.reset());
+/** Quem simula a data não precisa lembrar de desfazer. */
+afterEach(() => {
+  vi.useRealTimers();
+});

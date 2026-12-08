@@ -6,8 +6,10 @@ import {
 import type { Goal } from "@/schemas/goal.schema";
 import type { Transaction } from "@/schemas/transaction.schema";
 import { GoalListService } from "@/services/goal-list.service";
+import { GoalProgressService } from "@/services/goal-progress.service";
 
 const goalListService = new GoalListService();
+const goalProgressService = new GoalProgressService();
 
 /** O que o cartão "Meta em foco" mostra. */
 export type FocusGoalView =
@@ -42,6 +44,6 @@ export function focusGoalView(
     percentText: goalPercentText(nearest),
     ratio: nearest.ratio,
     savedText: goalSavedText(nearest),
-    timeLeftText: goalTimeLeftText(nearest, today),
+    timeLeftText: goalTimeLeftText(goalProgressService.daysLeft(nearest.goal, today)),
   };
 }
