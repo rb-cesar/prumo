@@ -90,3 +90,47 @@ describe("WeeklyPlanService.spentIn", () => {
     );
   });
 });
+
+describe("WeeklyPlanService.currentWeekOf (BR-H07)", () => {
+  // Plano semanal: (1.100 + 400) ÷ 30 × 7 = R$ 350.
+  const envelopes = [
+    envelope("housing", 2200, true),
+    envelope("groceries", 1100),
+    envelope("leisure", 400),
+  ];
+  const expense = (id: string, envelopeId: string, reais: number, date: string) =>
+    newTransactionSchema.parse({
+      id,
+      kind: "expense",
+      amountInCents: reais * 100,
+      date,
+      description: "Gasto",
+      envelopeId,
+    });
+  const weekOf = (...transactions: ReturnType<typeof expense>[]) =>
+    service.currentWeekOf(envelopes, transactions, "2026-11-25");
+
+  it("soma o dia a dia do ciclo de hoje e compara com o plano semanal", () => {
+    const week = weekOf(
+      expense("a", "groceries", 200, "2026-11-22"),
+      expense("b", "leisure", 100, "2026-11-24"),
+    );
+
+    expect(week).toEqual({
+      spentInCents: 30000,
+      planInCents: 35000,
+      fillRatio: 300 / 350,
+      tone: "near",
+    });
+  });
+
+  it("não conta moradia, nem gasto de outra semana", () => {
+    const week = weekOf(
+      expense("a", "housing", 900, "2026-11-23"),
+      expense("b", "groceries", 500, "2026-11-21"),
+      expense("c", "groceries", 50, "2026-11-23"),
+    );
+
+    expect([week.spentInCents, week.tone]).toEqual([5000, "ok"]);
+  });
+});

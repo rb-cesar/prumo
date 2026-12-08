@@ -19,7 +19,12 @@ type OpenSheet =
   | null;
 
 /** BR-F05: o que entrou, saiu e foi guardado no mês, e o saldo em conta. */
-export function monthSummaryView(board: FinanceBoard) {
+export function monthSummaryView(
+  board: Pick<
+    FinanceBoard,
+    "incomeInCents" | "expenseInCents" | "savedInCents" | "accountBalanceInCents"
+  >,
+) {
   const whole = (cents: number) => Money.ofCents(cents).formatWhole();
   return {
     incomeText: whole(board.incomeInCents),

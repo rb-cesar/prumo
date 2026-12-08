@@ -2,7 +2,13 @@ import { monthOf } from "../helpers/iso-date";
 import type { Envelope } from "../schemas/envelope.schema";
 import type { Transaction, TransactionKind } from "../schemas/transaction.schema";
 import { ServiceBase } from "./_service.base";
+import {
+  type EverydayBudget,
+  EverydayBudgetService,
+  type SpendingPace,
+} from "./everyday-budget.service";
 import { type EnvelopeStatus, LedgerService } from "./ledger.service";
+import { WeeklyPlanService, type WeekSpending } from "./weekly-plan.service";
 
 /** Um envelope no mês. */
 export type EnvelopeSummary = Readonly<{
@@ -25,6 +31,10 @@ export type FinanceBoard = Readonly<{
   /** A pessoa ainda não informou o saldo inicial. */
   needsOpeningBalance: boolean;
   envelopes: EnvelopeSummary[];
+  /** BR-F06 a BR-F08: quanto dá para gastar hoje e o ritmo do mês. */
+  everyday: EverydayBudget;
+  pace: SpendingPace;
+  week: WeekSpending;
   /** Do mais novo para o mais antigo, só os do envelope escolhido quando há um. */
   transactions: Transaction[];
 }>;
@@ -40,9 +50,18 @@ export type FinanceRecords = {
 export class FinanceBoardService extends ServiceBase {
   private readonly ledgerService: LedgerService;
 
-  constructor(ledgerService = new LedgerService()) {
+  private readonly everydayBudgetService: EverydayBudgetService;
+  private readonly weeklyPlanService: WeeklyPlanService;
+
+  constructor(
+    ledgerService = new LedgerService(),
+    everydayBudgetService = new EverydayBudgetService(),
+    weeklyPlanService = new WeeklyPlanService(),
+  ) {
     super();
     this.ledgerService = ledgerService;
+    this.everydayBudgetService = everydayBudgetService;
+    this.weeklyPlanService = weeklyPlanService;
   }
 
   boardOf(records: FinanceRecords, today: string, envelopeFilterId: string | null): FinanceBoard {
@@ -55,6 +74,7 @@ export class FinanceBoardService extends ServiceBase {
       envelopeFilterId === null
         ? transactions
         : this.ledgerService.ofEnvelope(transactions, envelopeFilterId);
+    const everyday = this.everydayBudgetService.of(envelopes, transactions, today);
     return {
       today,
       incomeInCents: totalOf("income"),
@@ -66,6 +86,9 @@ export class FinanceBoardService extends ServiceBase {
       ),
       needsOpeningBalance: openingBalanceInCents === null,
       envelopes: envelopes.map((envelope) => this.envelopeIn(envelope, transactions, month)),
+      everyday,
+      pace: this.everydayBudgetService.paceOn(everyday, today),
+      week: this.weeklyPlanService.currentWeekOf(envelopes, transactions, today),
       transactions: [...shown].sort((first, second) => second.date.localeCompare(first.date)),
     };
   }

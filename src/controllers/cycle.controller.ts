@@ -2,28 +2,38 @@
  * Os hooks de ciclos: as revisões e o histórico das semanas.
  */
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { handleError } from "../helpers/handle-error";
+import { useQuery } from "@tanstack/react-query";
+import { SystemClock } from "../infra/system-clock";
 import type { CycleReviewRefusal } from "../schemas/cycle-review.schema";
-import type { CycleReviewService, ReviewAnswers } from "../services/cycle-review.service";
+import { CycleReviewService, type ReviewAnswers } from "../services/cycle-review.service";
 import type { CycleSettlementService } from "../services/cycle-settlement.service";
+import { useWriteController } from "./_controller.base";
 import { taskKeys } from "./task.controller";
 
 export const cycleKeys = { reviews: ["cycles", "reviews"] as const };
 
-export function useCycleReviewListController(cycleReviewService: CycleReviewService) {
-  return useQuery({ queryKey: cycleKeys.reviews, queryFn: () => cycleReviewService.list() });
-}
+const ownReviewService = new CycleReviewService();
+const clock = new SystemClock();
 
-export function useSaveCycleReviewController(cycleReviewService: CycleReviewService) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (answers: ReviewAnswers) =>
-      handleError<unknown, CycleReviewRefusal>(() => cycleReviewService.save(answers)),
-    onSuccess: async (outcome) => {
-      if (outcome.ok) await queryClient.invalidateQueries({ queryKey: cycleKeys.reviews });
-    },
+export function useCycleController() {
+  const write = useWriteController();
+  const reviewsQuery = useQuery({
+    queryKey: cycleKeys.reviews,
+    queryFn: () => ownReviewService.list(),
   });
+  const status = reviewsQuery.isPending ? "loading" : reviewsQuery.isError ? "error" : "ready";
+
+  return {
+    status,
+    /** BR-H06: o ciclo de hoje já tem revisão salva. */
+    isCurrentCycleReviewed: ownReviewService.hasReviewOfCycle(
+      reviewsQuery.data ?? [],
+      clock.today(),
+    ),
+    /** BR-H06: revisa o ciclo de hoje. */
+    saveReview: (answers: ReviewAnswers) =>
+      write<CycleReviewRefusal>(() => ownReviewService.save(answers), cycleKeys.reviews),
+  };
 }
 
 export type CycleHistoryServices = {

@@ -32,6 +32,12 @@ export class CycleReviewService extends ServiceBase {
     return this.cycleReviewRepository.list();
   }
 
+  /** BR-H06: o ciclo de hoje já tem revisão salva. */
+  hasReviewOfCycle(reviews: readonly CycleReview[], today: string): boolean {
+    const { start } = this.cycleService.containing(today);
+    return reviews.some((review) => review.cycleStart === start);
+  }
+
   /** BR-H06: revisa o ciclo de hoje; pelo menos uma resposta, e as em branco viram "—". */
   async save(answers: ReviewAnswers): Promise<CycleReview> {
     const today = this.clock.today();

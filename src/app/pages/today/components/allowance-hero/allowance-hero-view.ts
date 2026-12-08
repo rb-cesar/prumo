@@ -1,7 +1,5 @@
+import type { EverydayBudget, SpendingPace } from "@/controllers/transaction.controller";
 import { Money } from "@/helpers/money";
-import { type EverydayBudget, EverydayBudgetService } from "@/services/everyday-budget.service";
-
-const everydayBudgetService = new EverydayBudgetService();
 
 export type AllowanceHeroView = {
   allowanceText: string;
@@ -18,8 +16,7 @@ export type AllowanceHeroView = {
 const toWholePercent = (ratio: number) => Math.round(ratio * 100);
 
 /** O painel "Pode gastar hoje": o valor, o que sobra e o ritmo de gasto contra o do mês. */
-export function allowanceHeroView(budget: EverydayBudget, today: string): AllowanceHeroView {
-  const pace = everydayBudgetService.paceOn(budget, today);
+export function allowanceHeroView(budget: EverydayBudget, pace: SpendingPace): AllowanceHeroView {
   const spentText = `${toWholePercent(pace.spentRatio)}%`;
   const elapsedText = `${toWholePercent(pace.monthElapsedRatio)}%`;
   const daysText = `${budget.daysLeftInMonth} ${budget.daysLeftInMonth === 1 ? "dia" : "dias"}`;

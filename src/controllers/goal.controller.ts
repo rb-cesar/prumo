@@ -11,7 +11,7 @@ import { GoalListService } from "../services/goal-list.service";
 import { useWriteController } from "./_controller.base";
 import { financeSnapshotQuery, transactionKeys } from "./transaction.controller";
 
-export type { GoalBoard, GoalSummary } from "../services/goal-list.service";
+export type { GoalBoard, GoalFocus, GoalSummary } from "../services/goal-list.service";
 export type { PaceSuggestion } from "../services/required-pace.service";
 
 const goalService = new GoalService();
@@ -22,11 +22,6 @@ export const goalKeys = { all: ["goals"] as const };
 
 /** O aporte também pode ser recusado pelas regras do lançamento. */
 export type ContributionRefusal = GoalRefusal | TransactionRefusal;
-
-/** As metas guardadas, para a tela Hoje, que ainda passa o service. */
-export function useGoalListController(service: GoalService) {
-  return useQuery({ queryKey: goalKeys.all, queryFn: () => service.list() });
-}
 
 /** `chosenHorizon` é a aba escolhida; sem escolha, vale a inicial (BR-M06). */
 export function useGoalController(chosenHorizon: GoalHorizon | null = null) {
@@ -49,6 +44,11 @@ export function useGoalController(chosenHorizon: GoalHorizon | null = null) {
             clock.today(),
             chosenHorizon,
           )
+        : null,
+    /** BR-M08: a meta em foco; `null` até carregar. */
+    focus:
+      status === "ready" && goalsQuery.data !== undefined && financeQuery.data !== undefined
+        ? goalListService.focusOf(goalsQuery.data, financeQuery.data.transactions, clock.today())
         : null,
     create: (input: NewGoalInput) =>
       write<GoalRefusal>(() => goalService.create(input), goalKeys.all),
