@@ -1,18 +1,7 @@
 import type { InsightView } from "@/app/pages/history/components/insight-card";
+import type { HistoryCycles, WeeklySpendingTone } from "@/controllers/cycle.controller";
 import { describeDay } from "@/helpers/day-labels";
 import { Money } from "@/helpers/money";
-import type { CycleReview } from "@/schemas/cycle-review.schema";
-import { CycleService } from "@/services/cycle.service";
-import {
-  type CycleResult,
-  type CycleResultsInput,
-  CycleResultsService,
-} from "@/services/cycle-results.service";
-import { WeeklyPlanService, type WeeklySpendingTone } from "@/services/weekly-plan.service";
-
-const cycleService = new CycleService();
-const cycleResultsService = new CycleResultsService();
-const weeklyPlanService = new WeeklyPlanService();
 
 export type CycleRowView = {
   /** O domingo que começa o ciclo. */
@@ -40,8 +29,6 @@ export type ReviewView = {
   changeNext: string;
 };
 
-export type CycleHistoryInput = CycleResultsInput & { reviews: readonly CycleReview[] };
-
 export type CyclesData = {
   /** O ciclo de hoje primeiro, depois os fechados do mais novo para o mais antigo. */
   rows: CycleRowView[];
@@ -52,8 +39,7 @@ export type CyclesData = {
   weeklyPlanText: string;
 };
 
-function cycleRowView(result: CycleResult, input: CycleHistoryInput): CycleRowView {
-  const plan = weeklyPlanService.of(input.envelopes, result.cycle.start);
+function cycleRowView(result: HistoryCycles["results"][number]): CycleRowView {
   const doneRatio = result.plannedCount === 0 ? 0 : result.doneCount / result.plannedCount;
   return {
     cycleStart: result.cycle.start,
@@ -63,13 +49,12 @@ function cycleRowView(result: CycleResult, input: CycleHistoryInput): CycleRowVi
     doneRatio,
     isAllDone: result.plannedCount > 0 && result.doneCount === result.plannedCount,
     spentText: Money.ofCents(result.spentInCents).formatWhole(),
-    spentRatio: weeklyPlanService.fillRatioFor(plan, result.spentInCents),
-    spentTone: weeklyPlanService.toneFor(plan, result.spentInCents),
+    spentRatio: result.spentRatio,
+    spentTone: result.spentTone,
   };
 }
 
-function cycleInsights(results: CycleResult[]): InsightView[] {
-  const summary = cycleResultsService.closedSummary(results);
+function cycleInsights(summary: HistoryCycles["summary"]): InsightView[] {
   if (summary === null) return [];
 
   const insights: InsightView[] = [
@@ -90,26 +75,22 @@ function cycleInsights(results: CycleResult[]): InsightView[] {
   return insights;
 }
 
-function reviewViews(input: CycleHistoryInput): ReviewView[] {
-  return [...input.reviews]
-    .sort((first, second) => second.cycleStart.localeCompare(first.cycleStart))
-    .map((review) => ({
-      cycleStart: review.cycleStart,
-      title: `Revisão do ciclo ${cycleService.startingOn(review.cycleStart).label} · ${describeDay(review.savedOn, input.today).toLowerCase()}`,
-      worked: review.worked,
-      hindered: review.hindered,
-      changeNext: review.changeNext,
-    }));
+function reviewViews(reviews: HistoryCycles["reviews"], today: string): ReviewView[] {
+  return reviews.map(({ review, cycleLabel }) => ({
+    cycleStart: review.cycleStart,
+    title: `Revisão do ciclo ${cycleLabel} · ${describeDay(review.savedOn, today).toLowerCase()}`,
+    worked: review.worked,
+    hindered: review.hindered,
+    changeNext: review.changeNext,
+  }));
 }
 
 /** A visão "Ciclos": linhas, frases, revisões e o plano da semana. */
-export function cyclesView(input: CycleHistoryInput): CyclesData {
-  const results = cycleResultsService.of(input);
-  const plan = weeklyPlanService.of(input.envelopes, input.today);
+export function cyclesView(cycles: HistoryCycles, today: string): CyclesData {
   return {
-    rows: results.map((result) => cycleRowView(result, input)),
-    insights: cycleInsights(results),
-    reviews: reviewViews(input),
-    weeklyPlanText: `Plano do dia a dia: ${Money.ofCents(plan.perWeekInCents).formatWhole()} por semana, fora moradia.`,
+    rows: cycles.results.map(cycleRowView),
+    insights: cycleInsights(cycles.summary),
+    reviews: reviewViews(cycles.reviews, today),
+    weeklyPlanText: `Plano do dia a dia: ${Money.ofCents(cycles.weeklyPlanInCents).formatWhole()} por semana, fora moradia.`,
   };
 }

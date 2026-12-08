@@ -1,73 +1,27 @@
 import { act, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { InMemoryCycleClosingRepository } from "@/repositories/cycle-closing.repository";
-import { InMemoryCycleReviewRepository } from "@/repositories/cycle-review.repository";
-import { InMemoryEnvelopeRepository } from "@/repositories/envelope.repository";
-import { InMemoryOpeningBalanceRepository } from "@/repositories/opening-balance.repository";
-import { InMemoryTaskRepository, type TaskRepository } from "@/repositories/task.repository";
-import { InMemoryTransactionRepository } from "@/repositories/transaction.repository";
-import { newCycleReviewSchema } from "@/schemas/cycle-review.schema";
-import { envelopeSchema } from "@/schemas/envelope.schema";
-import { newTaskSchema } from "@/schemas/task.schema";
+import { describe, expect, it, vi } from "vitest";
+import { type CycleReview, newCycleReviewSchema } from "@/schemas/cycle-review.schema";
+import { newTaskSchema, type Task } from "@/schemas/task.schema";
 import { newTransactionSchema, type Transaction } from "@/schemas/transaction.schema";
-import { CycleService } from "@/services/cycle.service";
-import { CycleReviewService } from "@/services/cycle-review.service";
-import { CycleSettlementService } from "@/services/cycle-settlement.service";
-import { EnvelopeService } from "@/services/envelope.service";
-import { OpeningBalanceService } from "@/services/opening-balance.service";
-import { TaskService } from "@/services/task.service";
-import { TransactionService } from "@/services/transaction.service";
-import { FixedClock } from "@/tests/fixed-clock";
-import { renderHookWithServices } from "@/tests/render-with-services";
+import { freezeDay } from "@/tests/freeze-day";
+import { seedReviews, seedTasks, seedTransactions } from "@/tests/records";
+import { renderHookWithQuery } from "@/tests/render-with-query";
+import { testAppDatabase } from "@/tests/test-app-database";
 import { useHistoryPage } from "./use-history-page";
 
 const today = "2026-11-25";
-const currentCycle = new CycleService().containing(today);
-const lastWeek = new CycleService().containing("2026-11-18");
+/** Os domingos em que o ciclo de hoje e o anterior começam. */
+const currentCycleStart = "2026-11-22";
+const lastWeekStart = "2026-11-15";
 
-const groceries = envelopeSchema.parse({
-  id: "groceries",
-  name: "Mercado",
-  budgetInCents: 110000,
-  isFixed: false,
-});
+type Seed = { tasks?: Task[]; reviews?: CycleReview[]; transactions?: Transaction[] };
 
-function renderPageHook({
-  tasks = new InMemoryTaskRepository(),
-  reviews = new InMemoryCycleReviewRepository(),
-  transactions = [] as Transaction[],
-}: {
-  tasks?: TaskRepository;
-  reviews?: InMemoryCycleReviewRepository;
-  transactions?: Transaction[];
-} = {}) {
-  const clock = new FixedClock(today);
-  const envelopeRepository = new InMemoryEnvelopeRepository([groceries]);
-  const transactionService = new TransactionService(
-    new InMemoryTransactionRepository(transactions),
-    envelopeRepository,
-    clock,
-  );
-  return renderHookWithServices(() => useHistoryPage(), {
-    cycleReviewService: new CycleReviewService(reviews, clock),
-    cycleSettlementService: new CycleSettlementService(
-      tasks,
-      new InMemoryCycleClosingRepository(),
-      new TaskService(tasks, clock),
-      clock,
-    ),
-    transactionService,
-    envelopeService: new EnvelopeService(envelopeRepository),
-    openingBalanceService: new OpeningBalanceService(new InMemoryOpeningBalanceRepository()),
-    clock,
-  });
-}
-
-function createFailingTasksRepository(): TaskRepository {
-  const fail = async () => {
-    throw new Error("banco indisponível");
-  };
-  return { list: fail, save: fail, remove: fail };
+async function renderPageHook(seed: Seed = {}) {
+  freezeDay(today);
+  await seedTasks(seed.tasks ?? []);
+  await seedReviews(seed.reviews ?? []);
+  await seedTransactions(seed.transactions ?? []);
+  return renderHookWithQuery(() => useHistoryPage());
 }
 
 function groceriesSpending(id: string, date: string) {
@@ -83,7 +37,7 @@ function groceriesSpending(id: string, date: string) {
 
 describe("useHistoryPage: os três estados", () => {
   it("começa carregando e depois abre na visão Meses", async () => {
-    const { result } = renderPageHook();
+    const { result } = await renderPageHook();
 
     expect(result.current.state.status).toBe("loading");
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
@@ -91,13 +45,17 @@ describe("useHistoryPage: os três estados", () => {
   });
 
   it("mostra o erro quando os dados não carregam", async () => {
-    const { result } = renderPageHook({ tasks: createFailingTasksRepository() });
+    const failing = vi
+      .spyOn(testAppDatabase, "queryAll")
+      .mockRejectedValue(new Error("banco indisponível"));
+    const { result } = await renderPageHook();
 
     await waitFor(() => expect(result.current.state.status).toBe("error"));
+    failing.mockRestore();
   });
 
   it("histórico vazio: sem meses, só o ciclo de hoje, sem cronologia", async () => {
-    const { result } = renderPageHook();
+    const { result } = await renderPageHook();
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.view).toMatchObject({
@@ -110,18 +68,18 @@ describe("useHistoryPage: os três estados", () => {
 
 describe("useHistoryPage: o que mostra", () => {
   it("anota o fechamento do ciclo que acabou e o mostra na lista de ciclos", async () => {
-    const tasks = new InMemoryTaskRepository([
+    const tasks = [
       newTaskSchema.parse({
         id: "a",
         title: "A",
-        cycleStart: lastWeek.start,
+        cycleStart: lastWeekStart,
         stage: "done",
         doneDate: "2026-11-19",
       }),
-      newTaskSchema.parse({ id: "b", title: "B", cycleStart: lastWeek.start }),
-    ]);
+      newTaskSchema.parse({ id: "b", title: "B", cycleStart: lastWeekStart }),
+    ];
 
-    const { result } = renderPageHook({ tasks });
+    const { result } = await renderPageHook({ tasks });
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.view).toMatchObject({
@@ -136,14 +94,14 @@ describe("useHistoryPage: o que mostra", () => {
 
   it("junta os meses, as revisões e a cronologia", async () => {
     const review = newCycleReviewSchema.parse({
-      cycleStart: currentCycle.start,
+      cycleStart: currentCycleStart,
       worked: "Planejei",
       hindered: "",
       changeNext: "",
       savedOn: today,
     });
-    const { result } = renderPageHook({
-      reviews: new InMemoryCycleReviewRepository([review]),
+    const { result } = await renderPageHook({
+      reviews: [review],
       transactions: [groceriesSpending("tx-1", "2026-11-20")],
     });
 
@@ -161,7 +119,7 @@ describe("useHistoryPage: o que mostra", () => {
 
 describe("useHistoryPage: controles", () => {
   it("troca a visão", async () => {
-    const { result } = renderPageHook();
+    const { result } = await renderPageHook();
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
     act(() => result.current.controls.selectTab("timeline"));
@@ -173,7 +131,7 @@ describe("useHistoryPage: controles", () => {
     const manySpendings = Array.from({ length: 45 }, (_, index) =>
       groceriesSpending(`tx-${index}`, "2026-11-20"),
     );
-    const { result } = renderPageHook({ transactions: manySpendings });
+    const { result } = await renderPageHook({ transactions: manySpendings });
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     const shown = () => ({
       count: result.current.view?.timeline.groups.flatMap((group) => group.rows).length,
