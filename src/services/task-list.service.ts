@@ -94,6 +94,13 @@ export class TaskListService extends ServiceBase {
     return [...tasks];
   }
 
+  /** BR-F10: as abertas que têm valor, por prazo; as sem prazo por último. */
+  openWithMoney(tasks: readonly Task[]): Task[] {
+    return tasks
+      .filter((task) => task.stage !== "done" && task.money !== null)
+      .sort((first, second) => (first.dueDate ?? "9").localeCompare(second.dueDate ?? "9"));
+  }
+
   /** BR-T05: por prazo (sem prazo por último) e, no empate, por prioridade. */
   inListOrder(tasks: readonly Task[]): Task[] {
     return [...tasks].sort((first, second) => {

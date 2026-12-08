@@ -28,8 +28,6 @@ const clock = new SystemClock();
 /** Quem lê e quem grava usam as mesmas chaves. Todas caem junto quando `all` é invalidada. */
 export const taskKeys = {
   all: ["tasks"] as const,
-  /** As tarefas que a tela de finanças lê. */
-  withMoney: ["tasks", "with-money"] as const,
   /** As tarefas que a tela Hoje lê. */
   forToday: ["tasks", "for-today"] as const,
   /** As tarefas, os fechamentos e as revisões que a tela Histórico lê. */
@@ -39,11 +37,6 @@ export const taskKeys = {
 /** As tarefas acertadas, para a tela Hoje, que ainda passa o service. */
 export function useTodayTasksController(service: CycleSettlementService) {
   return useQuery({ queryKey: taskKeys.forToday, queryFn: () => service.settleEndedCycles() });
-}
-
-/** As tarefas como estão guardadas, para a tela de finanças, que ainda passa o service. */
-export function useTaskListController(service: TaskService) {
-  return useQuery({ queryKey: taskKeys.withMoney, queryFn: () => service.list() });
 }
 
 const FIRST_CHOICE: TaskChoice = { scope: "cycle", stage: "todo", filter: "all" };
@@ -71,6 +64,9 @@ export function useTaskController(choice: TaskChoice = FIRST_CHOICE) {
       status === "ready" && tasks !== undefined
         ? taskListService.boardOf(tasks, today, choice)
         : null,
+    /** BR-F10: o que há a pagar e a receber; `null` enquanto carrega ou se não carregou. */
+    payables:
+      status === "ready" && tasks !== undefined ? taskListService.openWithMoney(tasks) : null,
     /** `null` se a tarefa não existe ou ainda não carregou. */
     detailOf: (taskId: string) =>
       tasks === undefined ? null : taskListService.detailOf(tasks, taskId, today),

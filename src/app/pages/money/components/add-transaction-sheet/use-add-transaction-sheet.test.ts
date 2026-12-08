@@ -1,16 +1,17 @@
 import { act } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { fakeRepositories, renderMoneyHook, today } from "@/app/pages/money/money.test-helpers";
+import { freezeDay, today } from "@/tests/freeze-day";
+import { savedTransactions } from "@/tests/records";
+import { renderHookWithQuery } from "@/tests/render-with-query";
 import { type NewTransactionForm, useAddTransactionSheet } from "./use-add-transaction-sheet";
 
 const envelopeOptions = [{ id: "groceries", name: "Mercado" }];
 
 async function submit(form: Partial<NewTransactionForm>) {
-  const data = fakeRepositories();
+  freezeDay();
   const onClose = vi.fn();
-  const { result } = renderMoneyHook(
-    () => useAddTransactionSheet({ envelopeOptions, onClose }),
-    data,
+  const { result } = renderHookWithQuery(() =>
+    useAddTransactionSheet({ envelopeOptions, onClose }),
   );
   act(() => {
     for (const [field, value] of Object.entries(form)) {
@@ -21,7 +22,7 @@ async function submit(form: Partial<NewTransactionForm>) {
   return {
     errorText: result.current.view.errorText,
     onClose,
-    saved: await data.transactions.list(),
+    saved: await savedTransactions(),
   };
 }
 
@@ -30,7 +31,7 @@ describe("useAddTransactionSheet", () => {
     const { saved, onClose } = await submit({ amountText: "42,90", description: "Almoço" });
 
     expect(saved[0]).toEqual({
-      id: "new-1",
+      id: expect.any(String),
       kind: "expense",
       amountInCents: 4290,
       date: today,

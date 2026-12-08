@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { EnvelopeStatus } from "@/controllers/transaction.controller";
 import { envelopeSchema } from "@/schemas/envelope.schema";
-import { newTransactionSchema } from "@/schemas/transaction.schema";
 import { envelopeRowView } from "./envelope-row-view";
-
-const month = "2026-11";
 
 const groceries = envelopeSchema.parse({
   id: "groceries",
@@ -12,20 +10,15 @@ const groceries = envelopeSchema.parse({
   isFixed: false,
 });
 
-function expense(id: string, envelopeId: string, amountInCents: number) {
-  return newTransactionSchema.parse({
-    id,
-    kind: "expense",
-    amountInCents,
-    date: "2026-11-13",
-    description: id,
-    envelopeId,
-  });
+/** A linha de Mercado com o gasto e a situação que o controller calcularia. */
+function rowOf(spentInCents: number, status: EnvelopeStatus) {
+  const remainingInCents = groceries.budgetInCents - spentInCents;
+  return envelopeRowView({ envelope: groceries, spentInCents, remainingInCents, status });
 }
 
 describe("envelopeRowView (BR-F04)", () => {
   it("mostra quanto resta e a barra proporcional", () => {
-    const view = envelopeRowView(groceries, [expense("a", "groceries", 55000)], month);
+    const view = rowOf(55000, "ok");
 
     expect(view).toMatchObject({
       spentText: "R$ 550",
@@ -37,20 +30,20 @@ describe("envelopeRowView (BR-F04)", () => {
   });
 
   it("avisa quando está perto do limite", () => {
-    const view = envelopeRowView(groceries, [expense("a", "groceries", 95000)], month);
+    const view = rowOf(95000, "near-limit");
 
     expect(view.statusChip).toEqual({ text: "Restam R$ 150,00", tone: "near" });
   });
 
   it("mostra o excesso, positivo, quando estoura, com a barra cheia", () => {
-    const view = envelopeRowView(groceries, [expense("a", "groceries", 113500)], month);
+    const view = rowOf(113500, "over-budget");
 
     expect(view.statusChip).toEqual({ text: "Estourou R$ 35,00", tone: "neg" });
     expect(view.fillRatio).toBe(1);
   });
 
   it("gastar exatamente o valor deixa R$ 0,00 sem estouro", () => {
-    const view = envelopeRowView(groceries, [expense("a", "groceries", 110000)], month);
+    const view = rowOf(110000, "near-limit");
 
     expect(view.statusChip).toEqual({ text: "Restam R$ 0,00", tone: "near" });
   });
