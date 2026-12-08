@@ -4,8 +4,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { generateId, type IdGenerator } from "../helpers/ids";
-import type { Clock } from "../infra/clock";
+import { generateId } from "../helpers/ids";
 import { SystemClock } from "../infra/system-clock";
 import type { Task, TaskStage } from "../schemas/task.schema";
 import {
@@ -17,7 +16,6 @@ import {
 import { TaskStageChangeService } from "../services/task-stage-change.service";
 import { taskKeys } from "./task.controller";
 import {
-  type FinanceServices,
   type FinanceSnapshot,
   financeSnapshotQuery,
   transactionKeys,
@@ -26,16 +24,9 @@ import {
 export type { EnvelopeStatus } from "../services/ledger.service";
 export type { CompletionEffect } from "../services/task-completion.service";
 
-/** O que as telas que ainda não migraram (Finanças e Hoje) passam. */
-export type TaskStageChangeDeps = FinanceServices & {
-  taskStageChangeService: TaskStageChangeService;
-  clock: Clock;
-  generateId: IdGenerator;
-};
-
-const ownStageChangeService = new TaskStageChangeService();
+const stageChangeService = new TaskStageChangeService();
 const taskCompletionService = new TaskCompletionService();
-const ownClock = new SystemClock();
+const clock = new SystemClock();
 
 /** A pergunta aberta: "lançar no financeiro?". Guarda a tarefa e o que a folha precisa mostrar. */
 export type PendingCompletion = {
@@ -65,17 +56,16 @@ function contextOf(snapshot: FinanceSnapshot): CompletionContext {
  * Guarda a pergunta aberta (o service diz quando há o que perguntar) e pede a mudança. Ao terminar,
  * atualiza as consultas das tarefas e do financeiro, então uma tela atualiza a outra.
  */
-export function useTaskStageChangeController(deps?: TaskStageChangeDeps) {
-  const stageChangeService = deps?.taskStageChangeService ?? ownStageChangeService;
-  const clock = deps?.clock ?? ownClock;
-  const newId = deps?.generateId ?? generateId;
+export function useTaskStageChangeController() {
   const queryClient = useQueryClient();
   const [pending, setPending] = useState<PendingCompletion | null>(null);
 
   const applyStageChange = useMutation({
     mutationFn: ({ task, stage, choice }: StageRequest) => {
       const posting =
-        choice?.kind === "post" ? { transactionId: newId(), envelopeId: choice.envelopeId } : null;
+        choice?.kind === "post"
+          ? { transactionId: generateId(), envelopeId: choice.envelopeId }
+          : null;
       return stageChangeService.change({ taskId: task.id, stage, posting });
     },
     onSuccess: () =>
@@ -93,7 +83,7 @@ export function useTaskStageChangeController(deps?: TaskStageChangeDeps) {
       return;
     }
 
-    const snapshot = await queryClient.fetchQuery({ ...financeSnapshotQuery(deps), staleTime: 0 });
+    const snapshot = await queryClient.fetchQuery({ ...financeSnapshotQuery(), staleTime: 0 });
     const context = contextOf(snapshot);
     setPending({
       task,

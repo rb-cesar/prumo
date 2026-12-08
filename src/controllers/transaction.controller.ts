@@ -27,13 +27,6 @@ const clock = new SystemClock();
 
 export const transactionKeys = { all: ["transactions"] as const };
 
-/** Os services de onde saem os dados de finanças. */
-export type FinanceServices = {
-  transactionService: TransactionService;
-  envelopeService: EnvelopeService;
-  openingBalanceService: OpeningBalanceService;
-};
-
 /** Tudo o que as contas de finanças leem: envelopes, lançamentos e saldo inicial. */
 export type FinanceSnapshot = {
   envelopes: Envelope[];
@@ -42,22 +35,15 @@ export type FinanceSnapshot = {
   openingBalanceInCents: number | null;
 };
 
-/** Os services deste controller (ADR 0010). Quem ainda não migrou passa os seus. */
-const ownServices: FinanceServices = {
-  transactionService: new TransactionService(),
-  envelopeService: new EnvelopeService(),
-  openingBalanceService: new OpeningBalanceService(),
-};
+const transactionService = new TransactionService();
+const envelopeService = new EnvelopeService();
+const openingBalanceService = new OpeningBalanceService();
 
 /**
  * A consulta de finanças: as telas leem e a folha de concluir tarefa busca com a mesma chave, então
  * um lançamento novo atualiza todas.
  */
-export function financeSnapshotQuery({
-  transactionService,
-  envelopeService,
-  openingBalanceService,
-}: FinanceServices = ownServices) {
+export function financeSnapshotQuery() {
   return queryOptions({
     queryKey: transactionKeys.all,
     queryFn: async (): Promise<FinanceSnapshot> => {
@@ -76,7 +62,6 @@ export function useTransactionController(envelopeFilterId: string | null = null)
   const write = useWriteController();
   const financeQuery = useQuery(financeSnapshotQuery());
   const status = financeQuery.isPending ? "loading" : financeQuery.isError ? "error" : "ready";
-  const { transactionService, openingBalanceService } = ownServices;
 
   return {
     status,

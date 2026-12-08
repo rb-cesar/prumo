@@ -1,7 +1,7 @@
 # 0007 — Arquitetura em camadas
 
 - **Data:** 2026-12-04
-- **Status:** aceita. Substitui os ADRs 0005 e 0006; no 0003, a regra em classe de domínio; no 0004, as actions como peça própria. Os lugares do front-end são os do ADR 0008. As pastas e os hooks de cada tela são os do ADR 0009.
+- **Status:** aceita. Substitui os ADRs 0005 e 0006; no 0003, a regra em classe de domínio; no 0004, as actions como peça própria. Os lugares do front-end são os do ADR 0008. As pastas e os hooks de cada tela são os do ADR 0009. O que a tela pode importar é do ADR 0010.
 - **Referências:** `doc/standards/PADRAO-NUCLEO.md` §2, §3.6, §8.4 e §8.5; `doc/standards/PADRAO-FRONTEND.md` §6 e §12; o projeto `product-catalog-node`, do dono do produto, usado como molde
 
 ## Contexto
