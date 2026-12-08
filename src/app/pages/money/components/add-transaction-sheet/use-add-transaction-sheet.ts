@@ -1,9 +1,6 @@
 import { useState } from "react";
-import { useServicesController } from "@/controllers/_controller.context";
-import {
-  useCreateExpenseController,
-  useCreateIncomeController,
-} from "@/controllers/transaction.controller";
+import { useTransactionController } from "@/controllers/transaction.controller";
+import { generateId } from "@/helpers/ids";
 import { Money } from "@/helpers/money";
 import type { TransactionRefusal } from "@/schemas/transaction.schema";
 
@@ -29,9 +26,7 @@ function describeFailure(reason: TransactionRefusal | "amount-not-a-number"): st
 type AddTransactionSheetOptions = { envelopeOptions: EnvelopeOption[]; onClose: () => void };
 
 export function useAddTransactionSheet({ envelopeOptions, onClose }: AddTransactionSheetOptions) {
-  const { transactionService, generateId } = useServicesController();
-  const createExpense = useCreateExpenseController(transactionService);
-  const createIncome = useCreateIncomeController(transactionService);
+  const money = useTransactionController();
   const [form, setForm] = useState<NewTransactionForm>({
     kind: "expense",
     amountText: "",
@@ -59,11 +54,11 @@ export function useAddTransactionSheet({ envelopeOptions, onClose }: AddTransact
         const request = { id: generateId(), amountInCents, description: form.description };
         const outcome =
           form.kind === "expense"
-            ? await createExpense.mutateAsync({
+            ? await money.createExpense({
                 ...request,
                 envelopeId: form.envelopeId === "" ? null : form.envelopeId,
               })
-            : await createIncome.mutateAsync(request);
+            : await money.createIncome(request);
         if (outcome.ok) onClose();
         else setErrorText(describeFailure(outcome.reason));
       },

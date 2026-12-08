@@ -1,7 +1,8 @@
 import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { renderTasksHook } from "@/app/pages/tasks/tasks.test-helpers";
-import { InMemoryTaskRepository, type TaskRepository } from "@/repositories/task.repository";
+import { freezeDay } from "@/tests/freeze-day";
+import { savedTasks } from "@/tests/records";
+import { renderHookWithQuery } from "@/tests/render-with-query";
 import { type NewTaskForm, useAddTaskSheet } from "./use-add-task-sheet";
 
 const filledForm = {
@@ -15,12 +16,10 @@ const filledForm = {
 } as const satisfies NewTaskForm;
 
 /** Preenche a folha e toca em Salvar. */
-async function submitSheet(
-  form: NewTaskForm,
-  tasks: TaskRepository = new InMemoryTaskRepository(),
-) {
+async function submitSheet(form: NewTaskForm) {
+  freezeDay();
   const onClose = vi.fn();
-  const { result } = renderTasksHook(() => useAddTaskSheet({ onClose }), tasks);
+  const { result } = renderHookWithQuery(() => useAddTaskSheet({ onClose }));
   act(() => {
     for (const field of Object.keys(form) as Array<keyof NewTaskForm>) {
       result.current.actions.change(field, form[field]);
@@ -32,20 +31,16 @@ async function submitSheet(
 
 describe("useAddTaskSheet", () => {
   it("cria uma tarefa no ciclo com valor a pagar e fecha a folha", async () => {
-    const tasks = new InMemoryTaskRepository();
-
-    const { onClose } = await submitSheet({ ...filledForm, amountText: "119,90" }, tasks);
+    const { onClose } = await submitSheet({ ...filledForm, amountText: "119,90" });
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect((await tasks.list())[0]?.money?.amountInCents).toBe(11990);
+    expect((await savedTasks())[0]?.money?.amountInCents).toBe(11990);
   });
 
   it("cria uma tarefa com prazo e horário", async () => {
-    const tasks = new InMemoryTaskRepository();
+    await submitSheet({ ...filledForm, dueDate: "2026-11-14", dueTime: "20:30" });
 
-    await submitSheet({ ...filledForm, dueDate: "2026-11-14", dueTime: "20:30" }, tasks);
-
-    expect((await tasks.list())[0]).toMatchObject({ dueDate: "2026-11-14", dueTime: "20:30" });
+    expect((await savedTasks())[0]).toMatchObject({ dueDate: "2026-11-14", dueTime: "20:30" });
   });
 
   it.each([
@@ -62,20 +57,15 @@ describe("useAddTaskSheet", () => {
     ],
     ["com horário sem prazo", { dueTime: "20:30" }, "Escolha um prazo para usar o horário."],
   ])("recusa criar %s, avisa o motivo e não fecha", async (_case, change, message) => {
-    const tasks = new InMemoryTaskRepository();
-
-    const { result, onClose } = await submitSheet({ ...filledForm, ...change }, tasks);
+    const { result, onClose } = await submitSheet({ ...filledForm, ...change });
 
     expect(result.current.view.errorText).toBe(message);
     expect(onClose).not.toHaveBeenCalled();
-    expect(await tasks.list()).toEqual([]);
+    expect(await savedTasks()).toEqual([]);
   });
 
   it("apagar o prazo apaga o horário e trava o campo", () => {
-    const { result } = renderTasksHook(
-      () => useAddTaskSheet({ onClose: () => {} }),
-      new InMemoryTaskRepository(),
-    );
+    const { result } = renderHookWithQuery(() => useAddTaskSheet({ onClose: () => {} }));
     act(() => {
       result.current.actions.changeDueDate("2026-11-14");
       result.current.actions.change("dueTime", "20:30");

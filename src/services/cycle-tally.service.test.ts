@@ -33,3 +33,23 @@ describe("CycleTallyService", () => {
     expect(cycleTallyService.of([], cycle).doneRatio).toBe(0);
   });
 });
+
+describe("CycleTallyService.currentOf", () => {
+  it("conta o ciclo de hoje, ignorando o backlog e outros ciclos, e os dias que faltam", () => {
+    const tasks = [
+      newTaskSchema.parse({ id: "a", title: "aberta", cycleStart: cycle.start }),
+      newTaskSchema.parse({ id: "b", title: "feita", cycleStart: cycle.start, ...done }),
+      newTaskSchema.parse({ id: "c", title: "de outro ciclo", cycleStart: previousCycle.start }),
+      newTaskSchema.parse({ id: "d", title: "no backlog" }),
+    ];
+
+    expect(cycleTallyService.currentOf(tasks, "2026-11-13")).toEqual({
+      label: "8 a 14 nov",
+      daysLeft: 1,
+      plannedCount: 2,
+      doneCount: 1,
+      doneRatio: 0.5,
+    });
+    expect(cycleTallyService.currentOf([], "2026-11-14").daysLeft).toBe(0);
+  });
+});

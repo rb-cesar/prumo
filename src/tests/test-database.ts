@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
-import { bundledMigrations } from "./bundled-migrations";
-import { type Migration, MigrationRunner } from "./migration-runner";
-import type { SqlDatabase, SqlValue } from "./sql-database";
+import { bundledMigrations } from "@/infra/database/bundled-migrations";
+import { type Migration, MigrationRunner } from "@/infra/database/migration-runner";
+import type { SqlDatabase, SqlValue } from "@/infra/database/sql-database";
 
 /** SQLite real, em memória, com as mesmas migrações do app. Só para testes. */
 export class TestDatabase implements SqlDatabase {

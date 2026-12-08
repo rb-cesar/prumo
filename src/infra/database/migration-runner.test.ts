@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { TestDatabase } from "@/tests/test-database";
 import { MigrationRunner } from "./migration-runner";
-import { TestDatabase } from "./test-database";
 
 const createItemsTable = { name: "0001-create-items.sql", sql: "CREATE TABLE items (id INTEGER)" };
 const addLabelColumn = {

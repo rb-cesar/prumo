@@ -1,11 +1,15 @@
 import type { Clock } from "../infra/clock";
-import type { CycleClosingRepository } from "../repositories/cycle-closing.repository";
-import type { TaskRepository } from "../repositories/task.repository";
+import { SystemClock } from "../infra/system-clock";
+import {
+  type CycleClosingRepository,
+  SqliteCycleClosingRepository,
+} from "../repositories/cycle-closing.repository";
+import { SqliteTaskRepository, type TaskRepository } from "../repositories/task.repository";
 import type { CycleClosing } from "../schemas/cycle-closing.schema";
 import type { Task } from "../schemas/task.schema";
 import { ServiceBase } from "./_service.base";
 import { type Cycle, CycleService } from "./cycle.service";
-import type { TaskService } from "./task.service";
+import { TaskService } from "./task.service";
 
 /** Um ciclo que acabou e quantas tarefas ele tinha, concluídas ou não. */
 export type EndedCycle = { cycleStart: string; plannedCount: number };
@@ -28,10 +32,10 @@ export class CycleSettlementService extends ServiceBase {
   private readonly cycleService: CycleService;
 
   constructor(
-    taskRepository: TaskRepository,
-    cycleClosingRepository: CycleClosingRepository,
-    taskService: TaskService,
-    clock: Clock,
+    taskRepository: TaskRepository = new SqliteTaskRepository(),
+    cycleClosingRepository: CycleClosingRepository = new SqliteCycleClosingRepository(),
+    taskService: TaskService = new TaskService(),
+    clock: Clock = new SystemClock(),
     cycleService = new CycleService(),
   ) {
     super();

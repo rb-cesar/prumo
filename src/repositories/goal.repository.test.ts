@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { TestDatabase } from "../infra/database/test-database";
-import { FixedClock } from "../infra/fixed-clock";
+import { FixedClock } from "@/tests/fixed-clock";
+import { TestDatabase } from "@/tests/test-database";
 import { SqliteTransactionRepository } from "../repositories/transaction.repository";
 import type { Goal } from "../schemas/goal.schema";
 import { newTransactionSchema } from "../schemas/transaction.schema";

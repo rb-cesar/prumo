@@ -1,4 +1,7 @@
-import type { EnvelopeRepository } from "../repositories/envelope.repository";
+import {
+  type EnvelopeRepository,
+  SqliteEnvelopeRepository,
+} from "../repositories/envelope.repository";
 import type { Envelope } from "../schemas/envelope.schema";
 import { ServiceBase } from "./_service.base";
 
@@ -6,7 +9,7 @@ import { ServiceBase } from "./_service.base";
 export class EnvelopeService extends ServiceBase {
   private readonly envelopeRepository: EnvelopeRepository;
 
-  constructor(envelopeRepository: EnvelopeRepository) {
+  constructor(envelopeRepository: EnvelopeRepository = new SqliteEnvelopeRepository()) {
     super();
     this.envelopeRepository = envelopeRepository;
   }

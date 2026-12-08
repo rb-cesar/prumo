@@ -3,7 +3,7 @@ import type { Envelope } from "../schemas/envelope.schema";
 import type { MoneyDirection, Task } from "../schemas/task.schema";
 import { newTransactionSchema, type Transaction } from "../schemas/transaction.schema";
 import { ServiceBase } from "./_service.base";
-import { LedgerService } from "./ledger.service";
+import { type EnvelopeStatus, LedgerService } from "./ledger.service";
 
 /** O que concluir uma tarefa com valor pode lançar no financeiro. Só existe para tarefa com valor. */
 export type TaskCompletion = Readonly<{
@@ -19,7 +19,7 @@ export type TaskCompletion = Readonly<{
 /** O efeito que o lançamento teria, para a pessoa ver antes de decidir. */
 export type CompletionEffect =
   | { kind: "income"; balanceNowInCents: number; balanceAfterInCents: number }
-  | { kind: "expense"; envelope: Envelope; spentAfterInCents: number };
+  | { kind: "expense"; envelope: Envelope; spentAfterInCents: number; status: EnvelopeStatus };
 
 /** Onde estão as contas do financeiro, para calcular o efeito de lançar. */
 export type CompletionContext = {
@@ -99,6 +99,7 @@ export class TaskCompletionService extends ServiceBase {
     const spentAfterInCents =
       this.ledgerService.spentInEnvelope(context.transactions, envelope.id, monthOf(today)) +
       amountInCents;
-    return { kind: "expense", envelope, spentAfterInCents };
+    const status = this.ledgerService.envelopeStatus(envelope, spentAfterInCents);
+    return { kind: "expense", envelope, spentAfterInCents, status };
   }
 }

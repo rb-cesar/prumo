@@ -1,9 +1,5 @@
+import type { AttentionAlert, BlockingAlert, EvaluatedCard } from "@/controllers/chat.controller";
 import { Money } from "@/helpers/money";
-import type { ExpensePlan } from "@/schemas/expense-plan.schema";
-import type { AttentionAlert, BlockingAlert, PlanContext } from "@/services/card-alerts.service";
-import { type EvaluatedCard, ExpensePlanService } from "@/services/expense-plan.service";
-
-const expensePlanService = new ExpensePlanService();
 
 export type ExpenseCardView = {
   id: string;
@@ -49,14 +45,14 @@ function describeAttentionAlert(alert: AttentionAlert): string {
   return "Já há um gasto de hoje com este valor neste envelope.";
 }
 
-function expenseCardView(card: EvaluatedCard, context: PlanContext): ExpenseCardView {
-  const envelope = context.envelopes.find((candidate) => candidate.id === card.envelopeId);
-  const isSuggestion = envelope !== undefined && card.envelopeId === card.suggestedEnvelopeId;
+function expenseCardView(card: EvaluatedCard): ExpenseCardView {
+  const { envelope } = card;
+  const isSuggestion = envelope !== null && card.envelopeId === card.suggestedEnvelopeId;
   const envelopeText =
-    envelope === undefined ? "" : `${envelope.name}${isSuggestion ? " (sugestão)" : ""} · `;
+    envelope === null ? "" : `${envelope.name}${isSuggestion ? " (sugestão)" : ""} · `;
 
   let afterSavingText: string | null = null;
-  if (envelope !== undefined && card.envelopeTotalAfterInCents !== null) {
+  if (envelope !== null && card.envelopeTotalAfterInCents !== null) {
     const totalText = Money.ofCents(card.envelopeTotalAfterInCents).formatWhole();
     const budgetText = Money.ofCents(envelope.budgetInCents).formatWhole();
     afterSavingText = `Depois de gravar: ${envelope.name} ${totalText} de ${budgetText}.`;
@@ -87,8 +83,6 @@ function expenseCardView(card: EvaluatedCard, context: PlanContext): ExpenseCard
 }
 
 /** Os cartões do plano como a tela do Chat os mostra. */
-export function expenseCardViews(plan: ExpensePlan, context: PlanContext): ExpenseCardView[] {
-  return expensePlanService
-    .evaluatedCards(plan, context)
-    .map((card) => expenseCardView(card, context));
+export function expenseCardViews(cards: readonly EvaluatedCard[]): ExpenseCardView[] {
+  return cards.map(expenseCardView);
 }

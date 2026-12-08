@@ -1,15 +1,14 @@
 import { useState } from "react";
 import { type TaskChipView, taskChips } from "@/app/shared/task-chips";
-import { useServicesController } from "@/controllers/_controller.context";
-import { usePullTaskController, useSettledTasksController } from "@/controllers/task.controller";
+import {
+  type DatedTask,
+  type TaskBoard,
+  type TaskFilter,
+  useTaskController,
+} from "@/controllers/task.controller";
 import { useTaskStageChangeController } from "@/controllers/task-stage-change.controller";
 import { Money } from "@/helpers/money";
 import type { MoneyDirection, Task, TaskScope, TaskStage } from "@/schemas/task.schema";
-import { CycleService } from "@/services/cycle.service";
-import { type TaskFilter, TaskListService } from "@/services/task-list.service";
-
-const cycleService = new CycleService();
-const taskListService = new TaskListService();
 
 export type TaskRowView = {
   id: string;
@@ -48,7 +47,7 @@ function moneyLabel(direction: MoneyDirection, isDone: boolean): string {
 }
 
 /** Tudo o que a linha de uma tarefa mostra. A linha só desenha. */
-export function taskRowView(task: Task, today: string): TaskRowView {
+export function taskRowView(task: DatedTask, today: string): TaskRowView {
   const isDone = task.stage === "done";
   return {
     id: task.id,
@@ -68,56 +67,39 @@ export function taskRowView(task: Task, today: string): TaskRowView {
   };
 }
 
+/** `board` já vem com as contas e só com as tarefas escolhidas. */
+export function tasksPageView(board: TaskBoard, scope: TaskScope, stage: TaskStage): TasksPageView {
+  return {
+    cycleLabel: board.cycleLabel,
+    counts: board.counts,
+    rows: board.tasks.map((task) => taskRowView(task, board.today)),
+    emptyText: EMPTY_TEXTS[scope === "backlog" ? "backlog" : stage],
+  };
+}
+
 export function useTasksPage() {
-  const services = useServicesController();
-  const stageChange = useTaskStageChangeController(services);
-  const pullTask = usePullTaskController(services.taskService);
-  const tasksQuery = useSettledTasksController(services.cycleSettlementService);
   const [scope, setScope] = useState<TaskScope>("cycle");
   const [stage, setStage] = useState<TaskStage>("todo");
   const [filter, setFilter] = useState<TaskFilter>("all");
   const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
+  const tasks = useTaskController({ scope, stage, filter });
+  const stageChange = useTaskStageChangeController();
 
-  const today = services.clock.today();
-  const status = tasksQuery.isPending ? "loading" : tasksQuery.isError ? "error" : "ready";
-  const allTasks = tasksQuery.data ?? [];
-
-  function buildView(): TasksPageView {
-    const currentCycle = cycleService.containing(today);
-    const inCycle = taskListService.inCycle(allTasks, currentCycle);
-    const inBacklog = taskListService.inBacklog(allTasks);
-    const shownTasks = scope === "cycle" ? taskListService.inStage(inCycle, stage) : inBacklog;
-    const listed = taskListService.inListOrder(taskListService.matching(shownTasks, filter));
-    return {
-      cycleLabel: currentCycle.label,
-      counts: {
-        cycle: inCycle.length,
-        backlog: inBacklog.length,
-        todo: taskListService.inStage(inCycle, "todo").length,
-        doing: taskListService.inStage(inCycle, "doing").length,
-        done: taskListService.inStage(inCycle, "done").length,
-      },
-      rows: listed.map((task) => taskRowView(task, today)),
-      emptyText: EMPTY_TEXTS[scope === "backlog" ? "backlog" : stage],
-    };
-  }
-
-  function changeStage(taskId: string, wantedStage: (task: Task) => TaskStage): void {
-    const task = allTasks.find((candidate) => candidate.id === taskId);
-    if (task !== undefined) void stageChange.changeStage(task, wantedStage(task));
+  function withTask(taskId: string, run: (task: Task) => Promise<void>): void {
+    const detail = tasks.detailOf(taskId);
+    if (detail !== null) void run(detail.task);
   }
 
   return {
-    state: { status, scope, stage, filter, openSheet },
+    state: { status: tasks.status, scope, stage, filter, openSheet },
     /** `null` enquanto carrega ou se não carregou. */
-    view: status === "ready" ? buildView() : null,
+    view: tasks.board === null ? null : tasksPageView(tasks.board, scope, stage),
     /** A pergunta "lançar no financeiro?" quando se conclui uma tarefa com valor. */
     completion:
       stageChange.pending === null
         ? null
         : {
             pending: stageChange.pending,
-            today,
             choose: stageChange.confirm,
             cancel: stageChange.cancel,
           },
@@ -130,10 +112,12 @@ export function useTasksPage() {
       closeSheet: () => setOpenSheet(null),
     },
     actions: {
-      toggleDone: (taskId: string) =>
-        changeStage(taskId, (task) => services.taskStageChangeService.toggledStage(task)),
-      moveToStage: (taskId: string, wanted: TaskStage) => changeStage(taskId, () => wanted),
-      pullToCycle: (taskId: string) => pullTask.mutate(taskId),
+      toggleDone: (taskId: string) => withTask(taskId, stageChange.toggleDone),
+      moveToStage: (taskId: string, wanted: TaskStage) =>
+        withTask(taskId, (task) => stageChange.changeStage(task, wanted)),
+      pullToCycle(taskId: string): void {
+        void tasks.pullToCycle(taskId);
+      },
     },
   };
 }

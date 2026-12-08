@@ -1,12 +1,8 @@
 import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { renderHookWithServices } from "@/app/render-with-services.test-helpers";
-import { FixedClock } from "@/infra/fixed-clock";
-import { InMemoryEnvelopeRepository } from "@/repositories/envelope.repository";
-import { InMemoryGoalRepository } from "@/repositories/goal.repository";
-import { InMemoryTransactionRepository } from "@/repositories/transaction.repository";
-import { GoalService } from "@/services/goal.service";
-import { TransactionService } from "@/services/transaction.service";
+import { freezeDay } from "@/tests/freeze-day";
+import { savedGoals } from "@/tests/records";
+import { renderHookWithQuery } from "@/tests/render-with-query";
 import { type NewGoalForm, useNewGoalSheet } from "./use-new-goal-sheet";
 
 const filledForm: NewGoalForm = {
@@ -18,35 +14,26 @@ const filledForm: NewGoalForm = {
 
 /** Preenche a folha e toca em Salvar. */
 async function submitSheet(form: NewGoalForm) {
-  const clock = new FixedClock("2026-11-13");
-  const goals = new InMemoryGoalRepository();
-  const transactionService = new TransactionService(
-    new InMemoryTransactionRepository(),
-    new InMemoryEnvelopeRepository(),
-    clock,
-  );
+  freezeDay();
   const onClose = vi.fn();
-  const { result } = renderHookWithServices(() => useNewGoalSheet({ onClose }), {
-    goalService: new GoalService(goals, transactionService, clock),
-    generateId: () => "new-id",
-  });
+  const { result } = renderHookWithQuery(() => useNewGoalSheet({ onClose }));
   act(() => {
     for (const field of Object.keys(form) as Array<keyof NewGoalForm>) {
       result.current.actions.change(field, form[field]);
     }
   });
   await act(() => result.current.actions.submit());
-  return { result, goals, onClose };
+  return { result, onClose };
 }
 
 describe("useNewGoalSheet", () => {
   it("cria a meta e fecha a folha", async () => {
-    const { goals, onClose } = await submitSheet(filledForm);
+    const { onClose } = await submitSheet(filledForm);
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(await goals.list()).toEqual([
+    expect(await savedGoals()).toEqual([
       {
-        id: "new-id",
+        id: expect.any(String),
         title: "Notebook",
         targetInCents: 400000,
         initialSavedInCents: 0,
@@ -56,9 +43,9 @@ describe("useNewGoalSheet", () => {
   });
 
   it("guarda o valor que a pessoa já tem", async () => {
-    const { goals } = await submitSheet({ ...filledForm, initialSavedText: "1.500,50" });
+    await submitSheet({ ...filledForm, initialSavedText: "1.500,50" });
 
-    expect((await goals.list())[0]?.initialSavedInCents).toBe(150050);
+    expect((await savedGoals())[0]?.initialSavedInCents).toBe(150050);
   });
 
   it.each([
@@ -69,10 +56,10 @@ describe("useNewGoalSheet", () => {
     ["prazo vazio", { dueDate: "" }, "Escolha o prazo da meta."],
     ["prazo no passado", { dueDate: "2026-11-12" }, "O prazo precisa ser hoje ou depois."],
   ])("recusa %s, avisa e não grava nada", async (_name, change, message) => {
-    const { result, goals, onClose } = await submitSheet({ ...filledForm, ...change });
+    const { result, onClose } = await submitSheet({ ...filledForm, ...change });
 
     expect(result.current.view.errorText).toContain(message);
     expect(onClose).not.toHaveBeenCalled();
-    expect(await goals.list()).toEqual([]);
+    expect(await savedGoals()).toEqual([]);
   });
 });

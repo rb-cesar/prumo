@@ -1,9 +1,5 @@
+import type { EnvelopeStatus, EnvelopeSummary } from "@/controllers/transaction.controller";
 import { Money } from "@/helpers/money";
-import type { Envelope } from "@/schemas/envelope.schema";
-import type { Transaction } from "@/schemas/transaction.schema";
-import { type EnvelopeStatus, LedgerService } from "@/services/ledger.service";
-
-const ledgerService = new LedgerService();
 
 export type ChipView = { text: string; tone: "neg" | "near" | null };
 
@@ -20,14 +16,8 @@ export type EnvelopeRowView = {
 };
 
 /** BR-F04: a linha de um envelope, com o gasto do mês, a barra e a situação. */
-export function envelopeRowView(
-  envelope: Envelope,
-  transactions: readonly Transaction[],
-  month: string,
-): EnvelopeRowView {
-  const spentInCents = ledgerService.spentInEnvelope(transactions, envelope.id, month);
-  const status = ledgerService.envelopeStatus(envelope, spentInCents);
-  const remainingInCents = ledgerService.remainingInEnvelope(envelope, spentInCents);
+export function envelopeRowView(summary: EnvelopeSummary): EnvelopeRowView {
+  const { envelope, spentInCents, remainingInCents, status } = summary;
   const statusChip: ChipView =
     status === "over-budget"
       ? { text: `Estourou ${Money.ofCents(-remainingInCents).format()}`, tone: "neg" }

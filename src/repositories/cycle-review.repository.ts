@@ -1,5 +1,7 @@
 import type { Clock } from "../infra/clock";
+import { appDatabase } from "../infra/database/app-database";
 import type { SqlDatabase } from "../infra/database/sql-database";
+import { SystemClock } from "../infra/system-clock";
 import { type CycleReview, cycleReviewRowSchema } from "../schemas/cycle-review.schema";
 
 /** A ponte entre o app e as revisões dos ciclos. */
@@ -12,7 +14,7 @@ export class SqliteCycleReviewRepository implements CycleReviewRepository {
   private readonly database: SqlDatabase;
   private readonly clock: Clock;
 
-  constructor(database: SqlDatabase, clock: Clock) {
+  constructor(database: SqlDatabase = appDatabase, clock: Clock = new SystemClock()) {
     this.database = database;
     this.clock = clock;
   }

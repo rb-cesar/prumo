@@ -1,4 +1,7 @@
-import type { OpeningBalanceRepository } from "../repositories/opening-balance.repository";
+import {
+  type OpeningBalanceRepository,
+  SqliteOpeningBalanceRepository,
+} from "../repositories/opening-balance.repository";
 import { openingBalanceSchema } from "../schemas/opening-balance.schema";
 import { ServiceBase } from "./_service.base";
 
@@ -6,7 +9,9 @@ import { ServiceBase } from "./_service.base";
 export class OpeningBalanceService extends ServiceBase {
   private readonly openingBalanceRepository: OpeningBalanceRepository;
 
-  constructor(openingBalanceRepository: OpeningBalanceRepository) {
+  constructor(
+    openingBalanceRepository: OpeningBalanceRepository = new SqliteOpeningBalanceRepository(),
+  ) {
     super();
     this.openingBalanceRepository = openingBalanceRepository;
   }
