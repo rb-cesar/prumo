@@ -1,6 +1,6 @@
 import type { Config } from "tailwindcss";
 
-/** Cores e formas vêm de `src/styles/tokens.css` (variáveis CSS), então os dois temas funcionam sem `dark:`. */
+/** Cores e formas vêm de `src/app/styles/tokens.css` (variáveis CSS), então os dois temas funcionam sem `dark:`. */
 const colorTokenNames = [
   "bg",
   "surface",
