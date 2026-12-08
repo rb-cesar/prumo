@@ -5,13 +5,16 @@
 import { useQuery } from "@tanstack/react-query";
 import { SystemClock } from "../infra/system-clock";
 import type { TaskRefusal } from "../schemas/task.schema";
+import { AgendaService } from "../services/agenda.service";
 import { CycleService } from "../services/cycle.service";
 import { CycleSettlementService } from "../services/cycle-settlement.service";
+import { CycleTallyService } from "../services/cycle-tally.service";
 import { type TaskRequest, TaskService } from "../services/task.service";
 import { type TaskChoice, TaskListService } from "../services/task-list.service";
 import { useWriteController } from "./_controller.base";
 
-export type { DatedTask } from "../services/agenda.service";
+export type { Agenda, DatedTask } from "../services/agenda.service";
+export type { CycleProgress } from "../services/cycle-tally.service";
 export type {
   TaskBoard,
   TaskChoice,
@@ -23,21 +26,16 @@ const taskService = new TaskService();
 const taskListService = new TaskListService();
 const cycleSettlementService = new CycleSettlementService();
 const cycleService = new CycleService();
+const cycleTallyService = new CycleTallyService();
+const agendaService = new AgendaService();
 const clock = new SystemClock();
 
 /** Quem lê e quem grava usam as mesmas chaves. Todas caem junto quando `all` é invalidada. */
 export const taskKeys = {
   all: ["tasks"] as const,
-  /** As tarefas que a tela Hoje lê. */
-  forToday: ["tasks", "for-today"] as const,
   /** As tarefas, os fechamentos e as revisões que a tela Histórico lê. */
   forHistory: ["tasks", "for-history"] as const,
 };
-
-/** As tarefas acertadas, para a tela Hoje, que ainda passa o service. */
-export function useTodayTasksController(service: CycleSettlementService) {
-  return useQuery({ queryKey: taskKeys.forToday, queryFn: () => service.settleEndedCycles() });
-}
 
 const FIRST_CHOICE: TaskChoice = { scope: "cycle", stage: "todo", filter: "all" };
 
@@ -64,6 +62,11 @@ export function useTaskController(choice: TaskChoice = FIRST_CHOICE) {
       status === "ready" && tasks !== undefined
         ? taskListService.boardOf(tasks, today, choice)
         : null,
+    /** O que pede atenção hoje e o que vence na semana; `null` até carregar. */
+    agenda: status === "ready" && tasks !== undefined ? agendaService.of(tasks, today) : null,
+    /** O andamento do ciclo de hoje; `null` até carregar. */
+    cycleProgress:
+      status === "ready" && tasks !== undefined ? cycleTallyService.currentOf(tasks, today) : null,
     /** BR-F10: o que há a pagar e a receber; `null` enquanto carrega ou se não carregou. */
     payables:
       status === "ready" && tasks !== undefined ? taskListService.openWithMoney(tasks) : null,

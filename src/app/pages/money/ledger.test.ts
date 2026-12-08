@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { FinanceBoard } from "@/controllers/transaction.controller";
 import { envelopeSchema } from "@/schemas/envelope.schema";
 import { newTransactionSchema } from "@/schemas/transaction.schema";
 import { monthSummaryView, transactionDayGroups } from "./use-money-page";
@@ -44,15 +43,11 @@ function saving(id: string, amountInCents: number, date = today) {
 }
 
 describe("Finanças: resumo do mês (BR-F05)", () => {
-  const board: FinanceBoard = {
-    today,
+  const board = {
     incomeInCents: 620000,
     expenseInCents: 165000,
     savedInCents: 60000,
     accountBalanceInCents: 420000,
-    needsOpeningBalance: false,
-    envelopes: [],
-    transactions: [],
   };
 
   it("mostra o mês em reais inteiros e o saldo com centavos", () => {

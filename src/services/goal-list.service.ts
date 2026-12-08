@@ -18,6 +18,12 @@ export type GoalSummary = GoalProgress & {
 /** O quadro de metas de um dia: a aba mostrada e as metas dela. */
 export type GoalBoard = { today: string; horizon: GoalHorizon; goals: GoalSummary[] };
 
+/** A meta em foco (BR-M08), ou por que não há uma. */
+export type GoalFocus =
+  | { status: "no-goals" }
+  | { status: "all-completed" }
+  | { status: "in-focus"; goal: GoalSummary };
+
 /** As escolhas feitas sobre as metas, cada uma com o quanto já foi guardado. */
 export class GoalListService extends ServiceBase {
   private readonly goalProgressService: GoalProgressService;
@@ -49,6 +55,14 @@ export class GoalListService extends ServiceBase {
         this.summaryOf(progress, today),
       ),
     };
+  }
+
+  focusOf(goals: readonly Goal[], transactions: readonly Transaction[], today: string): GoalFocus {
+    const progresses = this.progressesOf(goals, transactions);
+    if (progresses.length === 0) return { status: "no-goals" };
+    const nearest = this.nextToComplete(progresses);
+    if (nearest === null) return { status: "all-completed" };
+    return { status: "in-focus", goal: this.summaryOf(nearest, today) };
   }
 
   progressesOf(goals: readonly Goal[], transactions: readonly Transaction[]): GoalProgress[] {

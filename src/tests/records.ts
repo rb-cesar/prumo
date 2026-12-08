@@ -1,5 +1,7 @@
 /* Grava e lê registros no banco de teste, pelos mesmos repositórios do app. */
 
+import { SqliteCycleClosingRepository } from "@/repositories/cycle-closing.repository";
+import { SqliteCycleReviewRepository } from "@/repositories/cycle-review.repository";
 import { SqliteGoalRepository } from "@/repositories/goal.repository";
 import { SqliteOpeningBalanceRepository } from "@/repositories/opening-balance.repository";
 import { SqliteTaskRepository } from "@/repositories/task.repository";
@@ -28,6 +30,10 @@ export async function seedOpeningBalance(amountInCents: number): Promise<void> {
 }
 
 export const savedOpeningBalance = () => new SqliteOpeningBalanceRepository().get();
+
+export const savedClosings = () => new SqliteCycleClosingRepository().list();
+
+export const savedReviews = () => new SqliteCycleReviewRepository().list();
 
 export const savedGoals = () => new SqliteGoalRepository().list();
 

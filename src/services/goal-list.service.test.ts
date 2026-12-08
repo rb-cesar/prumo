@@ -76,3 +76,25 @@ describe("GoalListService.boardOf: o que se sabe de cada meta", () => {
     });
   });
 });
+
+describe("GoalListService.focusOf (BR-M08)", () => {
+  const finished = (goal: Goal): Goal => ({ ...goal, initialSavedInCents: goal.targetInCents });
+  const focusedId = (goals: Goal[]) => {
+    const focus = service.focusOf(goals, [], today);
+    return focus.status === "in-focus" ? focus.goal.goal.id : focus.status;
+  };
+
+  it("sem nenhuma meta, diz que não há metas", () => {
+    expect(focusedId([])).toBe("no-goals");
+  });
+
+  it("escolhe a não concluída com o prazo mais próximo, mesmo vencida", () => {
+    expect(focusedId([goalDueIn("far", 200), goalDueIn("near", 30)])).toBe("near");
+    expect(focusedId([goalDueIn("open", 100), goalDueIn("late", -10)])).toBe("late");
+    expect(focusedId([finished(goalDueIn("done", 5)), goalDueIn("open", 100)])).toBe("open");
+  });
+
+  it("com todas concluídas, avisa", () => {
+    expect(focusedId([finished(goalDueIn("done", 5))])).toBe("all-completed");
+  });
+});

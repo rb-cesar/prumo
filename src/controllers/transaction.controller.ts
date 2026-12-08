@@ -17,8 +17,10 @@ import {
 } from "../services/transaction.service";
 import { useWriteController } from "./_controller.base";
 
+export type { EverydayBudget, SpendingPace } from "../services/everyday-budget.service";
 export type { EnvelopeSummary, FinanceBoard } from "../services/finance-board.service";
 export type { EnvelopeStatus } from "../services/ledger.service";
+export type { WeeklySpendingTone, WeekSpending } from "../services/weekly-plan.service";
 
 const financeBoardService = new FinanceBoardService();
 const clock = new SystemClock();
