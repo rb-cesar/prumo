@@ -7,11 +7,11 @@ import { handleError } from "../helpers/handle-error";
 import type { Envelope } from "../schemas/envelope.schema";
 import type { OpeningBalanceRefusal } from "../schemas/opening-balance.schema";
 import type { Transaction, TransactionRefusal } from "../schemas/transaction.schema";
-import type { EnvelopeService } from "../services/envelope.service";
-import type { OpeningBalanceService } from "../services/opening-balance.service";
-import type {
-  ExpenseRequest,
-  IncomeRequest,
+import { EnvelopeService } from "../services/envelope.service";
+import { OpeningBalanceService } from "../services/opening-balance.service";
+import {
+  type ExpenseRequest,
+  type IncomeRequest,
   TransactionService,
 } from "../services/transaction.service";
 
@@ -32,6 +32,13 @@ export type FinanceSnapshot = {
   openingBalanceInCents: number | null;
 };
 
+/** Os services deste controller (ADR 0010). Quem ainda não migrou passa os seus. */
+const ownServices: FinanceServices = {
+  transactionService: new TransactionService(),
+  envelopeService: new EnvelopeService(),
+  openingBalanceService: new OpeningBalanceService(),
+};
+
 /**
  * A consulta de finanças: as telas leem e a folha de concluir tarefa busca com a mesma chave, então
  * um lançamento novo atualiza todas.
@@ -40,7 +47,7 @@ export function financeSnapshotQuery({
   transactionService,
   envelopeService,
   openingBalanceService,
-}: FinanceServices) {
+}: FinanceServices = ownServices) {
   return queryOptions({
     queryKey: transactionKeys.all,
     queryFn: async (): Promise<FinanceSnapshot> => {

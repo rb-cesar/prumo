@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useServicesController } from "@/controllers/_controller.context";
-import { useCreateGoalController } from "@/controllers/goal.controller";
+import { useGoalController } from "@/controllers/goal.controller";
+import { generateId } from "@/helpers/ids";
 import { Money } from "@/helpers/money";
 import type { GoalRefusal } from "@/schemas/goal.schema";
 
@@ -32,8 +32,7 @@ function describeFailure(reason: Refusal): string {
 }
 
 export function useNewGoalSheet({ onClose }: { onClose: () => void }) {
-  const { goalService, generateId } = useServicesController();
-  const createGoal = useCreateGoalController(goalService);
+  const goals = useGoalController();
   const [form, setForm] = useState<NewGoalForm>(EMPTY_FORM);
   const [errorText, setErrorText] = useState<string | null>(null);
 
@@ -50,7 +49,7 @@ export function useNewGoalSheet({ onClose }: { onClose: () => void }) {
       setErrorText(describeFailure("initial-saved-not-a-number"));
       return;
     }
-    const outcome = await createGoal.mutateAsync({
+    const outcome = await goals.create({
       id: generateId(),
       title: form.title,
       targetInCents,

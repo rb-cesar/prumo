@@ -1,18 +1,13 @@
 import { useState } from "react";
 import { goalDueText, goalPercentText, goalSavedText } from "@/app/shared/goal-progress-display";
-import { useServicesController } from "@/controllers/_controller.context";
-import { useGoalListController } from "@/controllers/goal.controller";
-import { useFinanceSnapshotController } from "@/controllers/transaction.controller";
+import {
+  type GoalBoard,
+  type GoalSummary,
+  type PaceSuggestion,
+  useGoalController,
+} from "@/controllers/goal.controller";
 import { Money } from "@/helpers/money";
-import type { Goal, GoalHorizon } from "@/schemas/goal.schema";
-import type { Transaction } from "@/schemas/transaction.schema";
-import { GoalListService } from "@/services/goal-list.service";
-import { type GoalProgress, GoalProgressService } from "@/services/goal-progress.service";
-import { type PaceSuggestion, RequiredPaceService } from "@/services/required-pace.service";
-
-const goalListService = new GoalListService();
-const goalProgressService = new GoalProgressService();
-const requiredPaceService = new RequiredPaceService();
+import type { GoalHorizon } from "@/schemas/goal.schema";
 
 const PERIOD_TEXTS = { week: "por semana", month: "por mês" } as const;
 
@@ -42,64 +37,33 @@ export function paceText(suggestion: PaceSuggestion | null): string | null {
   return `${amountText} ${PERIOD_TEXTS[suggestion.period]}`;
 }
 
-function goalCardView(progress: GoalProgress, today: string): GoalCardView {
-  const pace = requiredPaceService.suggestionFor(
-    progress.remainingInCents,
-    goalProgressService.daysLeft(progress.goal, today),
-  );
+function goalCardView(summary: GoalSummary, today: string): GoalCardView {
   return {
-    id: progress.goal.id,
-    title: progress.goal.title,
-    dueText: goalDueText(progress, today),
-    percentText: goalPercentText(progress),
-    ratio: progress.ratio,
-    isCompleted: progress.isCompleted,
-    savedText: goalSavedText(progress),
-    paceText: paceText(pace),
+    id: summary.goal.id,
+    title: summary.goal.title,
+    dueText: goalDueText(summary, today),
+    percentText: goalPercentText(summary),
+    ratio: summary.ratio,
+    isCompleted: summary.isCompleted,
+    savedText: goalSavedText(summary),
+    paceText: paceText(summary.pace),
   };
 }
 
-/** A aba que abre (ou a escolhida) e os cartões dela, com o prazo mais próximo primeiro. */
-export function goalsPageView(
-  goals: Goal[],
-  transactions: Transaction[],
-  today: string,
-  chosenHorizon: GoalHorizon | null,
-): GoalsPageView {
-  const progresses = goalListService.progressesOf(goals, transactions);
-  const horizon = chosenHorizon ?? goalListService.initialHorizon(progresses, today);
-  return {
-    horizon,
-    cards: goalListService
-      .ofHorizon(progresses, horizon, today)
-      .map((progress) => goalCardView(progress, today)),
-  };
+export function goalsPageView({ today, horizon, goals }: GoalBoard): GoalsPageView {
+  return { horizon, cards: goals.map((summary) => goalCardView(summary, today)) };
 }
 
 export function useGoalsPage() {
-  const services = useServicesController();
-  const goalsQuery = useGoalListController(services.goalService);
-  const financeQuery = useFinanceSnapshotController(services);
   const [chosenHorizon, setChosenHorizon] = useState<GoalHorizon | null>(null);
   const [expandedGoalId, setExpandedGoalId] = useState<string | null>(null);
   const [isNewGoalOpen, setIsNewGoalOpen] = useState(false);
-
-  const isPending = goalsQuery.isPending || financeQuery.isPending;
-  const isError = goalsQuery.isError || financeQuery.isError;
-  const status = isPending ? "loading" : isError ? "error" : "ready";
+  const goals = useGoalController(chosenHorizon);
 
   return {
-    state: { status, expandedGoalId, isNewGoalOpen },
+    state: { status: goals.status, expandedGoalId, isNewGoalOpen },
     /** `null` enquanto carrega ou se não carregou. */
-    view:
-      status === "ready" && goalsQuery.data !== undefined && financeQuery.data !== undefined
-        ? goalsPageView(
-            goalsQuery.data,
-            financeQuery.data.transactions,
-            services.clock.today(),
-            chosenHorizon,
-          )
-        : null,
+    view: goals.board === null ? null : goalsPageView(goals.board),
     controls: {
       selectHorizon: setChosenHorizon,
       toggleGoal: (goalId: string) =>

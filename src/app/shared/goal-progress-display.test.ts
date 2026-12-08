@@ -34,8 +34,10 @@ function contribution(amountInCents: number, goalId: string | null = "trip") {
   });
 }
 
-const progressOf = (goal: Goal, transactions: Transaction[] = []) =>
-  new GoalProgressService().of(goal, transactions);
+const progressOf = (goal: Goal, transactions: Transaction[] = []) => {
+  const service = new GoalProgressService();
+  return { ...service.of(goal, transactions), daysLeft: service.daysLeft(goal, today) };
+};
 
 describe("textos da meta: guardado", () => {
   it("mostra quanto foi guardado do alvo", () => {
@@ -64,7 +66,7 @@ describe("textos da meta: prazo (BR-M05)", () => {
     [60, "faltam 2 meses"],
     [304, "faltam 10 meses"],
   ])("com prazo em %s dias diz %s", (days, text) => {
-    expect(goalTimeLeftText(progressOf(goalDueIn(days)), today)).toBe(text);
+    expect(goalTimeLeftText(progressOf(goalDueIn(days)).daysLeft)).toBe(text);
   });
 
   it("junta o dia do prazo e o que falta", () => {
