@@ -2,13 +2,13 @@
  * O que as telas pedem sobre metas (ADR 0010): o quadro já calculado e o que se faz com uma meta.
  */
 
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { handleError } from "../helpers/handle-error";
+import { useQuery } from "@tanstack/react-query";
 import { SystemClock } from "../infra/system-clock";
 import type { GoalHorizon, GoalRefusal, NewGoalInput } from "../schemas/goal.schema";
 import type { TransactionRefusal } from "../schemas/transaction.schema";
 import { type Contribution, GoalService } from "../services/goal.service";
 import { GoalListService } from "../services/goal-list.service";
+import { useWriteController } from "./_controller.base";
 import { financeSnapshotQuery, transactionKeys } from "./transaction.controller";
 
 export type { GoalBoard, GoalSummary } from "../services/goal-list.service";
@@ -30,23 +30,13 @@ export function useGoalListController(service: GoalService) {
 
 /** `chosenHorizon` é a aba escolhida; sem escolha, vale a inicial (BR-M06). */
 export function useGoalController(chosenHorizon: GoalHorizon | null = null) {
-  const queryClient = useQueryClient();
+  const write = useWriteController();
   const goalsQuery = useQuery({ queryKey: goalKeys.all, queryFn: () => goalService.list() });
   const financeQuery = useQuery(financeSnapshotQuery());
 
   const isPending = goalsQuery.isPending || financeQuery.isPending;
   const isError = goalsQuery.isError || financeQuery.isError;
   const status = isPending ? "loading" : isError ? "error" : "ready";
-
-  /** Grava e atualiza as consultas. O pedido recusado volta como `{ ok: false, reason }`. */
-  async function write<Reason extends string>(
-    work: () => Promise<unknown>,
-    queryKey: readonly string[],
-  ) {
-    const outcome = await handleError<unknown, Reason>(work);
-    if (outcome.ok) await queryClient.invalidateQueries({ queryKey });
-    return outcome;
-  }
 
   return {
     status,

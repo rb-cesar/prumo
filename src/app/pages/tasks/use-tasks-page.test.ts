@@ -1,35 +1,35 @@
 import { act, waitFor } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { InMemoryTaskRepository, type TaskRepository } from "@/repositories/task.repository";
+import { describe, expect, it, vi } from "vitest";
+import type { DatedTask } from "@/controllers/task.controller";
 import { type NewTaskInput, newTaskSchema, type Task } from "@/schemas/task.schema";
-import { CycleService } from "@/services/cycle.service";
-import { renderTasksHook, today } from "./tasks.test-helpers";
+import { freezeDay, today } from "@/tests/freeze-day";
+import { savedTasks, seedTasks } from "@/tests/records";
+import { renderHookWithQuery } from "@/tests/render-with-query";
+import { testAppDatabase } from "@/tests/test-app-database";
 import { taskRowView, useTasksPage } from "./use-tasks-page";
 
-const currentCycle = new CycleService().containing(today);
+/** O domingo em que o ciclo de hoje começa. */
+const cycleStart = "2026-11-08";
 
-function renderPageHook(tasks: TaskRepository) {
-  return renderTasksHook(() => useTasksPage(), tasks);
+async function renderPageHook(tasks: Task[] = []) {
+  freezeDay();
+  await seedTasks(tasks);
+  return renderHookWithQuery(() => useTasksPage());
 }
 
-function createFailingTasksRepository(): TaskRepository {
-  const fail = async () => {
-    throw new Error("banco indisponível");
-  };
-  return { list: fail, save: fail, remove: fail };
-}
-
-function makeTask(overrides: Partial<NewTaskInput> = {}): Task {
-  return newTaskSchema.parse({ id: "task-1", title: "Pagar conta de luz", ...overrides });
+function makeTask(
+  overrides: Partial<NewTaskInput> = {},
+  overdueDays: number | null = null,
+): DatedTask {
+  const task = newTaskSchema.parse({ id: "task-1", title: "Pagar conta de luz", ...overrides });
+  return { ...task, overdueDays };
 }
 
 describe("useTasksPage", () => {
   it("começa carregando e depois mostra as tarefas do ciclo", async () => {
-    const tasks = new InMemoryTaskRepository([
-      newTaskSchema.parse({ id: "a", title: "Pagar conta de luz", cycleStart: currentCycle.start }),
+    const { result } = await renderPageHook([
+      newTaskSchema.parse({ id: "a", title: "Pagar conta de luz", cycleStart }),
     ]);
-
-    const { result } = renderPageHook(tasks);
 
     expect(result.current.state.status).toBe("loading");
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
@@ -40,40 +40,41 @@ describe("useTasksPage", () => {
   });
 
   it("mostra o erro quando a lista não carrega", async () => {
-    const { result } = renderPageHook(createFailingTasksRepository());
+    const failing = vi
+      .spyOn(testAppDatabase, "queryAll")
+      .mockRejectedValue(new Error("banco indisponível"));
+    const { result } = await renderPageHook();
 
     await waitFor(() => expect(result.current.state.status).toBe("error"));
+    failing.mockRestore();
   });
 
   it("mostra a lista vazia, sem erro, quando não há tarefas", async () => {
-    const { result } = renderPageHook(new InMemoryTaskRepository());
+    const { result } = await renderPageHook();
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.view).toMatchObject({ rows: [], counts: { cycle: 0, backlog: 0 } });
   });
 
   it("devolve ao backlog, na carga, o que sobrou de um ciclo que acabou", async () => {
-    const lastWeek = new CycleService().containing("2026-11-03");
     const leftover = newTaskSchema.parse({
       id: "old",
       title: "Sobrou",
-      cycleStart: lastWeek.start,
+      cycleStart: "2026-11-01",
       stage: "doing",
     });
-    const tasks = new InMemoryTaskRepository([leftover]);
 
-    const { result } = renderPageHook(tasks);
+    const { result } = await renderPageHook([leftover]);
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.view).toMatchObject({ counts: { cycle: 0, backlog: 1 } });
-    expect((await tasks.list())[0]?.cycleStart).toBeNull();
+    expect((await savedTasks())[0]?.cycleStart).toBeNull();
   });
 
   it("conclui a tarefa ao tocar no círculo", async () => {
-    const tasks = new InMemoryTaskRepository([
-      newTaskSchema.parse({ id: "a", title: "Pagar", cycleStart: currentCycle.start }),
+    const { result } = await renderPageHook([
+      newTaskSchema.parse({ id: "a", title: "Pagar", cycleStart }),
     ]);
-    const { result } = renderPageHook(tasks);
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
     act(() => result.current.actions.toggleDone("a"));
@@ -84,8 +85,7 @@ describe("useTasksPage", () => {
   });
 
   it("puxa uma tarefa do backlog para o ciclo", async () => {
-    const tasks = new InMemoryTaskRepository([newTaskSchema.parse({ id: "a", title: "Pagar" })]);
-    const { result } = renderPageHook(tasks);
+    const { result } = await renderPageHook([newTaskSchema.parse({ id: "a", title: "Pagar" })]);
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
     act(() => result.current.actions.pullToCycle("a"));
@@ -96,7 +96,7 @@ describe("useTasksPage", () => {
   });
 
   it("abre e fecha a folha de detalhes de uma tarefa", async () => {
-    const { result } = renderPageHook(new InMemoryTaskRepository());
+    const { result } = await renderPageHook();
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
 
     act(() => result.current.controls.openDetail("a"));
@@ -109,11 +109,14 @@ describe("useTasksPage", () => {
 
 describe("taskRowView", () => {
   it("mostra o atraso, a prioridade alta e o valor a pagar", () => {
-    const late = makeTask({
-      dueDate: "2026-11-11",
-      priority: "high",
-      money: { amountInCents: 18740, direction: "expense", envelopeId: null },
-    });
+    const late = makeTask(
+      {
+        dueDate: "2026-11-11",
+        priority: "high",
+        money: { amountInCents: 18740, direction: "expense", envelopeId: null },
+      },
+      2,
+    );
 
     const view = taskRowView(late, today);
 
@@ -132,7 +135,7 @@ describe("taskRowView", () => {
 
   it("mostra o horário junto do dia, e não no atraso", () => {
     const todayAtNight = makeTask({ dueDate: today, dueTime: "20:30" });
-    const late = makeTask({ dueDate: "2026-11-11", dueTime: "09:00" });
+    const late = makeTask({ dueDate: "2026-11-11", dueTime: "09:00" }, 2);
 
     expect(taskRowView(todayAtNight, today).chips).toEqual([
       { text: "Hoje · 20:30", tone: "near" },

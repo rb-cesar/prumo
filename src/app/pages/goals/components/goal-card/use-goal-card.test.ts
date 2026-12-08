@@ -1,6 +1,8 @@
 import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { dentist, freezeDay, savedGoals, savedTransactions, seedGoals, today } from "@/tests/goals";
+import { freezeDay, today } from "@/tests/freeze-day";
+import { dentist } from "@/tests/goals";
+import { savedGoals, savedTransactions, seedGoals } from "@/tests/records";
 import { renderHookWithQuery } from "@/tests/render-with-query";
 import { useGoalCard } from "./use-goal-card";
 

@@ -67,7 +67,7 @@ export function todayAgendaView(tasks: readonly Task[], today: string) {
         id: task.id,
         title: task.title,
         stage: task.stage,
-        chips: taskChips(task, today),
+        chips: taskChips(agendaService.dated(task, today), today),
         money: focusMoneyOf(task),
       }),
     ),
@@ -167,7 +167,6 @@ export function useTodayPage() {
         ? null
         : {
             pending: stageChange.pending,
-            today,
             choose: stageChange.confirm,
             cancel: stageChange.cancel,
           },

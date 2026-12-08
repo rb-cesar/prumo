@@ -106,3 +106,54 @@ describe("TaskListService.inListOrder", () => {
     ]);
   });
 });
+
+describe("TaskListService.boardOf", () => {
+  const cycleTask = newTaskSchema.parse({
+    id: "luz",
+    title: "Luz",
+    cycleStart: "2026-11-08",
+    dueDate: "2026-11-11",
+  });
+  const doneTask = newTaskSchema.parse({
+    id: "feira",
+    title: "Feira",
+    cycleStart: "2026-11-08",
+    stage: "done",
+    doneDate: "2026-11-12",
+  });
+  const backlogTask = newTaskSchema.parse({ id: "passaporte", title: "Passaporte" });
+  const tasks = [cycleTask, doneTask, backlogTask];
+  const choice = { scope: "cycle", stage: "todo", filter: "all" } as const;
+
+  it("conta o ciclo e o backlog e lista só o que foi escolhido, com o atraso", () => {
+    const board = new TaskListService().boardOf(tasks, "2026-11-13", choice);
+
+    expect(board).toMatchObject({
+      today: "2026-11-13",
+      cycleLabel: "8 a 14 nov",
+      counts: { cycle: 2, backlog: 1, todo: 1, doing: 0, done: 1 },
+      tasks: [{ id: "luz", overdueDays: 2 }],
+    });
+  });
+
+  it("no backlog, ignora a etapa", () => {
+    const board = new TaskListService().boardOf(tasks, "2026-11-13", {
+      ...choice,
+      scope: "backlog",
+      stage: "done",
+    });
+
+    expect(board.tasks.map((task) => task.id)).toEqual(["passaporte"]);
+  });
+
+  it("diz o ciclo em que a tarefa aberta nos detalhes está", () => {
+    const service = new TaskListService();
+
+    expect(service.detailOf(tasks, "luz", "2026-11-16")).toMatchObject({
+      cycleLabel: "8 a 14 nov",
+      currentCycleLabel: "15 a 21 nov",
+    });
+    expect(service.detailOf(tasks, "passaporte", "2026-11-13")?.cycleLabel).toBeNull();
+    expect(service.detailOf(tasks, "sumiu", "2026-11-13")).toBeNull();
+  });
+});

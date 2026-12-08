@@ -4,8 +4,8 @@ import { Segmented } from "@/app/components/segmented";
 import { AddTaskSheet } from "@/app/pages/tasks/components/add-task-sheet";
 import { TaskDetailSheet } from "@/app/pages/tasks/components/task-detail-sheet";
 import { TaskRow } from "@/app/pages/tasks/components/task-row";
+import type { TaskFilter } from "@/controllers/task.controller";
 import type { TaskScope } from "@/schemas/task.schema";
-import type { TaskFilter } from "@/services/task-list.service";
 import { useTasksPage } from "./use-tasks-page";
 
 const FILTER_OPTIONS: Array<{ value: TaskFilter; label: string }> = [
@@ -139,7 +139,6 @@ export function TasksPage() {
       {completion === null ? null : (
         <CompleteTaskSheet
           pending={completion.pending}
-          today={completion.today}
           onChoose={completion.choose}
           onCancel={completion.cancel}
         />
