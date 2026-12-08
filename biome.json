@@ -19,7 +19,7 @@
   "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } },
   "overrides": [
     {
-      "includes": ["src/styles/*.css"],
+      "includes": ["src/app/styles/*.css"],
       "linter": {
         "rules": {
           "suspicious": { "noUnknownAtRules": "off" },
@@ -29,7 +29,12 @@
       }
     },
     {
-      "includes": ["src/pages/*/views/**"],
+      "includes": [
+        "src/app/pages/**/*.ts",
+        "!src/app/pages/**/use-*.ts",
+        "!src/app/pages/**/*.test-helpers.ts",
+        "src/app/shared/**"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -64,7 +69,7 @@
                 },
                 "patterns": [
                   {
-                    "group": ["**/controllers/**", "**/pages/**", "**/routes/**"],
+                    "group": ["**/controllers/**", "**/app/**"],
                     "message": "service não conhece controllers nem telas"
                   }
                 ]
@@ -90,7 +95,7 @@
                 },
                 "patterns": [
                   {
-                    "group": ["**/services/**", "**/controllers/**", "**/pages/**", "**/routes/**"],
+                    "group": ["**/services/**", "**/controllers/**", "**/app/**"],
                     "message": "repository não conhece services, controllers nem telas"
                   }
                 ]
@@ -120,8 +125,7 @@
                       "**/services/**",
                       "**/repositories/**",
                       "**/controllers/**",
-                      "**/pages/**",
-                      "**/routes/**"
+                      "**/app/**"
                     ],
                     "message": "schema só usa helpers"
                   }
@@ -153,8 +157,7 @@
                       "**/services/**",
                       "**/repositories/**",
                       "**/controllers/**",
-                      "**/pages/**",
-                      "**/routes/**"
+                      "**/app/**"
                     ],
                     "message": "helper não conhece as camadas do app"
                   }
