@@ -1,7 +1,7 @@
 # 0010 — Os controllers são a API das telas
 
 - **Data:** 2026-12-08
-- **Status:** aceita, em implantação pela tela de Metas. Substitui, no ADR 0007, "para contas, a tela chama o
+- **Status:** aceita. Substitui, no ADR 0007, "para contas, a tela chama o
   service direto" e um hook de controller por operação; no 0009, `useServicesController()` nos hooks das telas.
 - **Referências:** ADR 0007; ADR 0009; `doc/standards/PADRAO-FRONTEND.md` §6.10
 
@@ -35,11 +35,11 @@ schemas/ e helpers/: de todos
 
 - O apoio dos testes fica em `src/tests/`. Os testes continuam ao lado do código.
 - Teste de service entrega as dependências pelo construtor.
-- Teste de tela usa um SQLite em memória: `src/tests/setup.ts` troca o banco do app com `vi.mock`.
+- Teste de tela usa um SQLite em memória e um motor de chat de mentira: `src/tests/setup.ts` troca o banco do
+  app e a fábrica do motor com `vi.mock`.
 
 ## Consequências
 
-- O contexto dos services, `useServicesController` e a lista do `main.tsx` saem quando a última tela migrar. Até
-  lá, os dois jeitos convivem.
-- Os testes de tela são reescritos junto com a tela.
+- Saíram o contexto dos services, `useServicesController` e a lista de services do `main.tsx`.
+- Os testes de regra que estavam junto das telas passaram para `services/`.
 - O banco guardado, o comportamento das telas e o texto enviado ao modelo não mudam.

@@ -29,32 +29,7 @@
       }
     },
     {
-      "includes": [
-        "src/app/pages/**/*.ts",
-        "!src/app/pages/**/use-*.ts",
-        "!src/app/pages/**/*.test-helpers.ts",
-        "src/app/shared/**"
-      ],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "paths": {
-                  "react": "esta camada é código puro: não importa React (R1, §3.6)",
-                  "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
-                  "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
-                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["src/app/pages/goals/**"],
+      "includes": ["src/app/**"],
       "linter": {
         "rules": {
           "style": {
@@ -63,12 +38,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": [
-                      "**/services/**",
-                      "**/repositories/**",
-                      "**/infra/**",
-                      "**/_controller.context"
-                    ],
+                    "group": ["**/services/**", "**/repositories/**", "**/infra/**"],
                     "message": "a tela só usa controllers, schemas e helpers (ADR 0010)"
                   }
                 ]
@@ -79,7 +49,7 @@
       }
     },
     {
-      "includes": ["src/app/pages/goals/**/*.ts", "!src/app/pages/goals/**/use-*.ts"],
+      "includes": ["src/app/pages/**/*.ts", "!src/app/pages/**/use-*.ts", "src/app/shared/**"],
       "linter": {
         "rules": {
           "style": {
@@ -94,12 +64,7 @@
                 },
                 "patterns": [
                   {
-                    "group": [
-                      "**/services/**",
-                      "**/repositories/**",
-                      "**/infra/**",
-                      "**/_controller.context"
-                    ],
+                    "group": ["**/services/**", "**/repositories/**", "**/infra/**"],
                     "message": "a tela só usa controllers, schemas e helpers (ADR 0010)"
                   }
                 ]
