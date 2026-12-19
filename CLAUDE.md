@@ -1,6 +1,8 @@
 # Prumo
 
-App mobile único de tarefas e finanças pessoais, 100% local (React + Vite + Capacitor + SQLite).
+App mobile único de tarefas e finanças pessoais (React + Vite + Capacitor + SQLite), em monorepo: o app fica em
+`apps/mobile/`. **Está ganhando um back-end, em etapas:** `doc/adr/0011-back-end-e-monorepo.md`. Um assunto que ainda não
+passou para a API segue o resumo abaixo; o que passou, e toda peça nova da API, segue o ADR 0011.
 Decisões de stack: `doc/adr/0001-stack-e-estrutura.md`. Arquitetura em camadas: `doc/adr/0007-arquitetura-em-camadas.md`; pastas do front-end: `doc/adr/0008-front-end-em-app.md`; telas e componentes: `doc/adr/0009-componentes-com-hook-proprio.md`; o que a tela pode importar: `doc/adr/0010-controllers-como-api-das-telas.md`. Protótipo visual: `prumo.html` (110 KB, ~30 mil tokens): **não abra, nem em parte, a menos que o dono peça.** Se pedir, leia só o trecho da tela em questão. A regra vale só para este arquivo local, não para o artefato publicado.
 Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pura, testes).
 
@@ -8,7 +10,7 @@ Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pur
 
 - O padrão **deste projeto** é a cópia em `doc/standards/`: entrada `README.md`, e valem
   `PADRAO-NUCLEO.md` e `PADRAO-FRONTEND.md`. **Não leia `C:\Dev` nem `D:\Dev`.**
-- Não há `PADRAO-BACKEND.md` (não há servidor). Citações a §3.1–§3.5 e §4 apontam para ele: ignore, o texto
+- Não há `PADRAO-BACKEND.md`: a API segue o ADR 0011. Citações a §3.1–§3.5 e §4 apontam para ele: ignore, o texto
   local basta.
 - Divergir da cópia é decisão registrada num ADR em `doc/adr/`. O ADR registra a decisão; **não precisa
   justificar por que ela difere do padrão**.
@@ -34,8 +36,11 @@ Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pur
 
 ### Resumo do dia a dia
 
-Resumo; se divergir de `doc/standards/`, vale a cópia, **menos no que os ADRs 0007 a 0010 mudaram**. Entre
-parênteses, a seção do porquê.
+Resumo; se divergir de `doc/standards/`, vale a cópia, **menos no que os ADRs 0007 a 0011 mudaram**. Entre
+parênteses, a seção do porquê. Os caminhos partem de `apps/mobile/src/`.
+
+- **Comandos, na raiz:** `pnpm dev`, `pnpm check` (lint, tipos e testes) e `pnpm build`. Os do Capacitor rodam em
+  `apps/mobile`.
 
 - **Camadas:** tela → hook da página ou do componente → controller → service → repository → `infra/database/`.
   `app/` importa só `controllers/`, `schemas/` e `helpers/`: a tela não faz contas, informa a escolha e recebe o
@@ -60,7 +65,7 @@ parênteses, a seção do porquê.
   React) ou `app/shared/` (sem React); página nunca importa de outra página (§6.3).
 - `helpers/` não conhece camada nenhuma. Na `infra/` (`database/`, `chat-engines/`), o que tem comportamento é
   classe. O que a IA pode pedir está nos `<assunto>-catalog.schema.ts` (`doc/design/pedidos.md`).
-- Apoio dos testes em `src/tests/`: o banco e o motor do chat de mentira já entram pelo `setup.ts` (ADR 0010).
+- Apoio dos testes em `tests/`: o banco e o motor do chat de mentira já entram pelo `setup.ts` (ADR 0010).
 - `index.ts` só em pasta de componente. Tipo mora ao lado de quem o produz, com `import type` (§6.8, §6.9).
 - `state.status` é `loading | error | ready`, e `view` só existe em `ready` (ADR 0009).
 - Dinheiro em centavos (`amountInCents`), datas `AAAA-MM-DD`, ids gerados no aparelho, `updatedAt` e

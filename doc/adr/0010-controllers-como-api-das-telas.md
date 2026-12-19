@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-08
 - **Status:** aceita. Substitui, no ADR 0007, "para contas, a tela chama o
-  service direto" e um hook de controller por operação; no 0009, `useServicesController()` nos hooks das telas.
+  service direto" e um hook de controller por operação; no 0009, `useServicesController()` nos hooks das telas. Pelo ADR 0011, `controllers/` vira `queries/` no app, com cada assunto que passa para a API.
 - **Referências:** ADR 0007; ADR 0009; `doc/standards/PADRAO-FRONTEND.md` §6.10
 
 ## Contexto

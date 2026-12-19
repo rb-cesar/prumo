@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   describeToday,
   userMessage,
-} from "../../../doc/experiments/ia-local/gastos/treino/calendario.mjs";
+} from "../../../../../doc/experiments/ia-local/gastos/treino/calendario.mjs";
 import { describeFullDate } from "../../helpers/day-labels";
 import { ModelPrompt } from "./model-prompt";
 

@@ -5,8 +5,8 @@
     "ignoreUnknown": false,
     "includes": [
       "**",
-      "!android",
-      "!dist",
+      "!apps/mobile/android",
+      "!**/dist",
       "!pnpm-lock.yaml",
       "!**/*.md",
       "!doc/design/chat-canvas"
@@ -19,7 +19,7 @@
   "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } },
   "overrides": [
     {
-      "includes": ["src/app/styles/*.css"],
+      "includes": ["apps/mobile/src/app/styles/*.css"],
       "linter": {
         "rules": {
           "suspicious": { "noUnknownAtRules": "off" },
@@ -29,7 +29,7 @@
       }
     },
     {
-      "includes": ["src/app/**"],
+      "includes": ["apps/mobile/src/app/**"],
       "linter": {
         "rules": {
           "style": {
@@ -49,7 +49,11 @@
       }
     },
     {
-      "includes": ["src/app/pages/**/*.ts", "!src/app/pages/**/use-*.ts", "src/app/shared/**"],
+      "includes": [
+        "apps/mobile/src/app/pages/**/*.ts",
+        "!apps/mobile/src/app/pages/**/use-*.ts",
+        "apps/mobile/src/app/shared/**"
+      ],
       "linter": {
         "rules": {
           "style": {
@@ -75,7 +79,7 @@
       }
     },
     {
-      "includes": ["src/services/**"],
+      "includes": ["apps/mobile/src/services/**"],
       "linter": {
         "rules": {
           "style": {
@@ -101,7 +105,7 @@
       }
     },
     {
-      "includes": ["src/repositories/**"],
+      "includes": ["apps/mobile/src/repositories/**"],
       "linter": {
         "rules": {
           "style": {
@@ -127,7 +131,7 @@
       }
     },
     {
-      "includes": ["src/schemas/**"],
+      "includes": ["apps/mobile/src/schemas/**"],
       "linter": {
         "rules": {
           "style": {
@@ -158,7 +162,7 @@
       }
     },
     {
-      "includes": ["src/helpers/**"],
+      "includes": ["apps/mobile/src/helpers/**"],
       "linter": {
         "rules": {
           "style": {

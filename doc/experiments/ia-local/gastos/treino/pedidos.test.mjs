@@ -10,7 +10,10 @@ import { isInsideFolder, readChatRequests } from "./pedidos.mjs";
 const folder = mkdtempSync(join(tmpdir(), "prumo-pedidos-"));
 after(() => rmSync(folder, { recursive: true, force: true }));
 
-const migrationFile = new URL("../../../../../migrations/0006-chat-requests.sql", import.meta.url);
+const migrationFile = new URL(
+  "../../../../../apps/mobile/migrations/0006-chat-requests.sql",
+  import.meta.url,
+);
 
 /** Um banco com a tabela que o app cria, com os pedidos dados. */
 function databaseWith(name, rows) {

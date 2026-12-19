@@ -1,6 +1,7 @@
 # Prumo
 
-App mobile único de tarefas e finanças pessoais, 100% local (React + Vite + Capacitor + SQLite).
+App mobile único de tarefas e finanças pessoais (React + Vite + Capacitor + SQLite). Hoje ele roda inteiro no
+celular; um back-end próprio está sendo construído, em etapas (`doc/adr/0011-back-end-e-monorepo.md`).
 Este arquivo é o **guia geral do projeto**: diz o que existe e onde fica. As instruções para a IA estão
 no `CLAUDE.md`.
 
@@ -39,7 +40,7 @@ Capturas do app no Android, com dados de exemplo.
 
 | Onde | O que é |
 |---|---|
-| `src/` | o código, em camadas; a árvore está em `doc/adr/0007-arquitetura-em-camadas.md` |
+| `apps/mobile/` | o app: código em camadas (`src/`), migrações do banco e projeto Android; a árvore está em `doc/adr/0007-arquitetura-em-camadas.md` |
 | `doc/adr/` | decisões de stack e estrutura (o `0001` é o ponto de partida) |
 | `doc/standards/` | o padrão de desenvolvimento; o guia está em `doc/standards/README.md` |
 | `doc/business-rules/` | regras de negócio, do dono do produto |
@@ -48,14 +49,14 @@ Capturas do app no Android, com dados de exemplo.
 
 ## Como rodar e testar
 
-Precisa de Node 24 e pnpm 10.
+Precisa de Node 24 e pnpm 10. Os comandos rodam na raiz do projeto.
 
 ```bash
 pnpm install
 pnpm dev          # abre o app no navegador
 pnpm check        # lint + tipos + testes
 pnpm test:watch   # testes em modo contínuo
-pnpm build        # gera dist/
+pnpm build        # gera apps/mobile/dist/
 ```
 
 ### Android
@@ -64,8 +65,10 @@ Precisa do JDK 21 (`JAVA_HOME`) e do Android SDK (`ANDROID_HOME`, com a platafor
 gera um projeto que exige Java 21; o JDK 17 não serve.
 
 ```bash
-pnpm build && pnpm exec cap sync android   # copia dist/ para o projeto Android
-cd android && ./gradlew assembleDebug      # gera o APK de teste
+pnpm build
+cd apps/mobile
+pnpm exec cap sync android              # copia dist/ para o projeto Android
+cd android && ./gradlew assembleDebug   # gera o APK de teste
 ```
 
 ## Licença

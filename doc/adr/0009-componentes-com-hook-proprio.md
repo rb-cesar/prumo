@@ -1,7 +1,7 @@
 # 0009 — Componente com hook próprio
 
 - **Data:** 2026-12-06
-- **Status:** aceita. Substitui, nos ADRs 0007 e 0008, as pastas `views/` e `hooks/` das telas, o "sem `index.ts`" para pastas de componente e o trecho sobre React no lint do front-end; no 0003, as classes de exibição. O `useServicesController()` saiu pelo ADR 0010.
+- **Status:** aceita. Substitui, nos ADRs 0007 e 0008, as pastas `views/` e `hooks/` das telas, o "sem `index.ts`" para pastas de componente e o trecho sobre React no lint do front-end; no 0003, as classes de exibição. O `useServicesController()` saiu pelo ADR 0010. O ADR 0011 acrescenta os níveis de `app/components/`, o Compound Component e os arquivos `.mapper.ts`, com cada tela que passa para a API.
 - **Referências:** ADR 0007; ADR 0008; `doc/standards/PADRAO-FRONTEND.md` §6 e §12; `doc/standards/PADRAO-NUCLEO.md` §3.6
 
 ## Contexto

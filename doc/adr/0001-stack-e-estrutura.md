@@ -1,7 +1,7 @@
 # 0001 — Stack e estrutura do Prumo
 
 - **Data:** 2026-11-13
-- **Status:** proposta, revisada em 2026-11-13 com o padrão já dividido em quatro arquivos
+- **Status:** proposta. O ADR 0011 troca o "sem backend" e o SQLite no aparelho por uma API, em etapas. Revisada em 2026-11-13 com o padrão já dividido em quatro arquivos
   (domínio em classes, `data/` com TanStack Query, `domain/` como pasta quando passa do gatilho)
 - **Referências:** `doc/standards/PADRAO-DESENVOLVIMENTO.md` (entrada; cópia do projeto, de
   2026-11-13) e, nele, `PADRAO-NUCLEO.md`
