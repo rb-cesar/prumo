@@ -25,3 +25,17 @@ export class NotFoundError<Reason extends string = string> extends ApplicationEr
     super(reason);
   }
 }
+
+/** A API não respondeu, ou falhou ao responder. */
+export class ApiUnavailableError extends ApplicationError<"api-unavailable"> {
+  constructor() {
+    super("api-unavailable");
+  }
+}
+
+/** A API não aceitou a chave de acesso. */
+export class AccessDeniedError extends ApplicationError<"invalid-access-key"> {
+  constructor() {
+    super("invalid-access-key");
+  }
+}

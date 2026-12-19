@@ -59,7 +59,9 @@ apps/
       controllers/      <assunto>.controller.ts
       services/         <responsabilidade>.service.ts
       repositories/     <dado>.repository.ts
+      models/           <dado>.model.ts: o retrato de cada tabela
       mappers/          <dado>.mapper.ts
+      schemas/          só o que o app nunca vê, como a chave guardada
       helpers/          application-error.ts
       infra/            config.ts, database/, chat-engines/, clock.ts, system-clock.ts
       commands/         o que se roda no PC: migrações e chaves de acesso
@@ -93,20 +95,32 @@ raiz; os do Capacitor, em `apps/mobile`.
 | **Controller** | Confere o pedido, chama o service e responde | Regra de negócio, acesso ao banco |
 | **Service** | Aplica as regras | SQL, conhecer o Hono |
 | **Repository** | Lê e grava, com SQL | Regra de negócio |
-| **Mapper** (API) | Converte a linha do banco na tarefa, e o contrário | Regra de negócio, `updated_at` e `deleted_at` |
+| **Model** (API) | Representa uma tabela, com os nomes dela (`target_in_cents`) | Regra de negócio |
+| **Mapper** (API) | Converte a model no formato do código (`targetInCents`), e o contrário | Regra de negócio, `updated_at` e `deleted_at` |
 
 - **Rota e controller ficam em arquivos separados:** `.post("/tasks", ...taskController.create)`. O `create` é feito
   com o `createHandlers` do Hono, que guarda a conferência e a função.
+- **A conferência do pedido** é o `validateRequest(parte, schema)`, em `middlewares/`: a recusa sai como
+  `422 { reason }`, com o motivo do primeiro problema. Um JSON quebrado é `400`.
+- **Gravar não devolve dados:** responde `201` ou `204`, e o app lê a lista de novo.
+- **O id vem do aparelho e não muda ao tentar de novo.** Se a resposta se perder no caminho, repetir o pedido não cria
+  outro registro.
 - **O endereço é conferido pelo TypeScript:** o app usa o cliente do Hono e importa da API só os tipos das rotas.
 - **Os hooks do app terminam em `Queries`** (`useTaskQueries`), e servem também para gravar.
 
-### Dados: schema e mapper
+### Dados: schema, model e mapper
 
-- **O schema (Zod) é a validação e gera o tipo** do que entra e do que sai (`CreateTaskRequest`, `TaskResponse`).
+- **O schema (Zod) é a validação e gera o tipo** do que entra e do que sai (`Goal`, `GoalListResponse`).
   Fica em `packages/shared` porque valida nos dois lados: no app, para a pessoa ver o erro na hora; na API, porque
   um pedido pode chegar sem passar pelo app.
-- **O mapper é uma classe da API**, com `fromDatabase` e `toDatabase`. Guarda também o formato da linha. Só o
-  repository o chama. O saldo inicial é um número só e não precisa de mapper.
+- **O mapper é uma classe da API**, com `fromDatabase` e `toDatabase`. Só o repository o chama. O saldo inicial é um
+  número só e não precisa de mapper.
+- **A model é o retrato da tabela:** uma por tabela, em Zod, com os mesmos nomes das colunas. Só o repository e o mapper
+  a conhecem.
+- **Cada método do mapper converte e confere o resultado:** `fromDatabase` com o `parse` do schema, `toDatabase` com o da
+  model. Uma coluna esquecida no SQL é pega na leitura.
+- **Um schema só por dado:** a `goalSchema` confere o pedido de criar e o que vem do banco. Regra que depende do dia, como
+  o prazo no passado, fica no service.
 - O mapper não é só do banco: pode ganhar outras conversões do mesmo dado quando elas aparecerem.
 - **O que se confere:** a entrada, pelo schema; a leitura do banco, pelo mapper. A resposta ao app é garantida só
   pelos tipos.
@@ -130,6 +144,11 @@ raiz; os do Capacitor, em `apps/mobile`.
 - A chave é criada por um comando no PC, que a mostra uma única vez. Se for perdida, cancela-se e cria-se outra.
 - Nem a chave nem o hash vão para o Git: o repositório é público.
 - Cada aparelho tem só uma chave ativa, e o banco garante isso.
+- `GET /access` só responde a quem tem a chave certa: é como a tela de acesso confere a que foi colada. Se a chave em uso
+  for recusada (`401`), o app a esquece e volta para essa tela.
+- No Android, a chave fica cifrada pelo plugin `@aparajita/capacitor-secure-storage`. No navegador, usado só para
+  desenvolver, ela fica sem proteção.
+- A API aceita pedidos de qualquer origem (CORS): quem protege é a chave, que uma página de outra pessoa não tem.
 - **Toda tabela liga o RLS, sem nenhuma permissão.** O Supabase publica as tabelas numa API própria, e isso fecha essa
   porta. Um teste confere todas.
 
@@ -210,6 +229,9 @@ apps/mobile/src/app/
 | Chave de acesso | Zustand, `access.store.ts`; quem a guarda no aparelho é o `access-key-storage.ts` |
 | Conversa aberta, texto em digitação e plano não confirmado | Zustand, `chat.store.ts` |
 
+- **Sem resposta da API**, por falta de internet ou falha dela, o motivo é `api-unavailable`: a tela avisa, mantém o que
+  foi digitado e deixa tentar de novo.
+- **O que veio da API vale por 30 segundos** sem perguntar de novo. Gravar atualiza na hora.
 - O Zustand fica só nesses dois casos. **O que vem da API nunca é copiado para ele.**
 - `stores/` fica ao lado de `queries/`, fora de `app/`, porque o `api-client` também usa a chave.
 
@@ -221,7 +243,7 @@ Convertem a resposta da API no que a tela desenha (`toView`) e o formulário no 
 ```ts
 function toView(goal: GoalResponse): GoalCardView { ... }
 
-function toRequest(form: NewGoalForm): CreateGoalRequest { ... }
+function toRequest(goalId: string, form: NewGoalForm): Goal { ... }
 
 export const goalMapper = { toView, toRequest };
 ```
@@ -284,7 +306,7 @@ A IA só é publicada na etapa 7.
 ### O "hoje"
 
 A API usa o fuso da pessoa para saber que dia é. O servidor costuma estar em UTC e, depois das 21h no Brasil, já
-estaria no dia seguinte.
+estaria no dia seguinte. O fuso vem de `TIME_ZONE`; sem ela, vale o de São Paulo.
 
 ### Testes
 
@@ -313,6 +335,17 @@ As etapas 1 a 5 são feitas e testadas no PC, sem cadastro em hospedagem.
    regra ficar num lugar só.
 3. **Backup.** Fica para depois, sem prioridade: por enquanto os dados não são importantes. O Supabase grátis não faz.
 
+## Durante a etapa 4
+
+- **A API de cada assunto vem primeiro; as telas mudam juntas no fim.** Finanças, Hoje e Histórico misturam lançamentos
+  com tarefas, e concluir uma tarefa pode lançar um valor: com metade dos dados em cada banco, a conta sairia errada.
+- **Finanças já está na API:** `GET /finances`, `POST /transactions`, `DELETE /transactions/:transactionId` e
+  `PUT /opening-balance`. O app ainda não usa esses endereços.
+- Até as telas mudarem, as contas de finanças existem nos dois lados. As do app saem junto com o SQLite.
+- Até lá, **o aporte numa meta não desconta do saldo em conta nem entra no "Guardado no mês"** das telas: ele já está no
+  banco novo, e elas ainda leem o do aparelho.
+- A coluna da tarefa em `transactions` entra com a tabela de tarefas.
+
 ## Consequências
 
 - **Sem internet, o app não funciona**, nem para registrar um gasto.
@@ -330,8 +363,7 @@ As etapas 1 a 5 são feitas e testadas no PC, sem cadastro em hospedagem.
 - **Antes de trocar o app no celular**, exportar o histórico dos pedidos do chat, separado para o próximo treino: ele
   está no banco do aparelho.
 
-## A confirmar na etapa 3
+## Confirmado na etapa 3
 
-- `createHandlers` dentro de uma classe, junto do cliente do Hono, mantém os tipos: conferido na etapa 2, com o
-  `GET /health`. Falta conferir com um pedido que leva dados e passa pelo `zValidator`. Se os tipos se perderem, o molde é
-  revisto antes dos outros assuntos.
+- `createHandlers` dentro de uma classe, com o `validateRequest` e o cliente do Hono, mantém os tipos do pedido e da
+  resposta. Um teste da API falha ao conferir os tipos se isso se perder.

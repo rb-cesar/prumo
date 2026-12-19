@@ -1,5 +1,5 @@
-import { CompleteTaskSheet } from "@/app/components/complete-task-sheet";
-import { Icon } from "@/app/components/icon";
+import { Icon } from "@/app/components/atoms/icon";
+import { CompleteTaskSheet } from "@/app/components/organisms/complete-task-sheet";
 import { AddTransactionSheet } from "@/app/pages/money/components/add-transaction-sheet";
 import { EnvelopeRow } from "@/app/pages/money/components/envelope-row";
 import { OpeningBalanceSheet } from "@/app/pages/money/components/opening-balance-sheet";

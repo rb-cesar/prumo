@@ -6,14 +6,20 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/app";
+import { wakeApi } from "./infra/api-client";
 import { appDatabase } from "./infra/database/app-database";
+import { useAccessStore } from "./stores/access.store";
 
-/** Abre o banco antes de desenhar o app: se ele não abrir, a pessoa é avisada. */
+/** Sem internet, o pedido falha na hora, e a tela avisa; quando ela volta, o app pergunta de novo. */
+const queryDefaults = { retry: false, networkMode: "always", refetchOnReconnect: true } as const;
+
+/** Abre o banco e busca a chave antes de desenhar o app: se algo não abrir, a pessoa é avisada. */
 async function start(rootElement: HTMLElement): Promise<void> {
   const root = createRoot(rootElement);
+  wakeApi();
   try {
-    await appDatabase.open();
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await Promise.all([appDatabase.open(), useAccessStore.getState().load()]);
+    const queryClient = new QueryClient({ defaultOptions: { queries: queryDefaults } });
 
     root.render(
       <StrictMode>

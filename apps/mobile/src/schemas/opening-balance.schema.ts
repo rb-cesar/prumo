@@ -1,7 +1,7 @@
 /** Saldo inicial da conta (doc/business-rules/finances.md, BR-F05). */
 
+import { nonNegativeCentsSchema } from "@prumo/shared/schemas/_schema.base";
 import { z } from "zod";
-import { nonNegativeCentsSchema } from "./_schema.base";
 
 /** Em centavos: pode ser zero, nunca negativo. */
 export const openingBalanceSchema = nonNegativeCentsSchema("invalid-amount");

@@ -16,10 +16,11 @@ const REFUSAL_TEXTS: Record<AccessKeyRefusal, string> = {
 const [action, ...nameParts] = process.argv.slice(2);
 const deviceName = nameParts.join(" ");
 
-const database = connectDatabase(readConfig(process.env).databaseUrl);
+const config = readConfig(process.env);
+const database = connectDatabase(config.databaseUrl);
 const accessKeyService = new AccessKeyService(
   new PostgresAccessKeyRepository(database, new AccessKeyMapper()),
-  new SystemClock(),
+  new SystemClock(config.timeZone),
 );
 
 try {

@@ -1,7 +1,11 @@
 /** Lançamento (doc/business-rules/finances.md, BR-F03). */
 
+import {
+  isoDateSchema,
+  positiveCentsSchema,
+  requiredTextSchema,
+} from "@prumo/shared/schemas/_schema.base";
 import { z } from "zod";
-import { isoDateSchema, positiveCentsSchema, requiredTextSchema } from "./_schema.base";
 
 /** Gasto, entrada, ou aporte (dinheiro guardado numa meta; só a tela de metas cria). */
 const transactionKindSchema = z.enum(["expense", "income", "saving"]);

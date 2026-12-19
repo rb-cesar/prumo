@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Icon } from "@/app/components/icon";
+import { Icon } from "@/app/components/atoms/icon";
 import type { ExpenseCardChange } from "@/schemas/expense-plan.schema";
 import type { ExpenseCardView } from "./expense-cards";
 

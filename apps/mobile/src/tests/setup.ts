@@ -1,7 +1,9 @@
-/* Preparação de todos os testes: ninguém abre o banco do aparelho nem o modelo do chat. */
+/* Preparação de todos os testes: ninguém abre o banco do aparelho, a API nem o modelo do chat. */
 
 import { afterEach, beforeEach, vi } from "vitest";
+import { useAccessStore } from "@/stores/access.store";
 import { testPlanDrafter } from "./chat-engine";
+import { fakeApi } from "./fake-api";
 import { testAppDatabase } from "./test-app-database";
 
 vi.mock("@/infra/database/app-database", async () => {
@@ -20,7 +22,14 @@ vi.mock("@/infra/chat-engines/plan-drafter-factory", async () => {
   };
 });
 
+/** A chave dos testes: quem testa a entrada no app a tira. */
+const testAccessKey = "prumo_teste";
+
 beforeEach(() => {
+  vi.stubGlobal("fetch", fakeApi.fetch);
+  fakeApi.reset();
+  localStorage.clear();
+  useAccessStore.setState({ accessKey: testAccessKey, wasRejected: false });
   testAppDatabase.reset();
   testPlanDrafter.reset();
 });

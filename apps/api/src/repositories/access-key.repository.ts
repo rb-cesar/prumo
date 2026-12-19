@@ -1,5 +1,7 @@
 import type { Database } from "../infra/database/database.ts";
-import type { AccessKey, AccessKeyMapper } from "../mappers/access-key.mapper.ts";
+import type { AccessKeyMapper } from "../mappers/access-key.mapper.ts";
+import type { AccessKeyModel } from "../models/access-key.model.ts";
+import type { AccessKey } from "../schemas/access-key.schema.ts";
 
 /** A ponte com as chaves guardadas. Só devolve as que ainda valem. */
 export type AccessKeyRepository = {
@@ -18,7 +20,7 @@ export class PostgresAccessKeyRepository implements AccessKeyRepository {
   }
 
   async findActiveByHash(keyHash: string): Promise<AccessKey | null> {
-    const [row] = await this.database`
+    const [row] = await this.database<AccessKeyModel[]>`
       SELECT id, key_hash, device_name, created_at, revoked_at
         FROM access_keys
        WHERE key_hash = ${keyHash} AND revoked_at IS NULL
@@ -27,7 +29,7 @@ export class PostgresAccessKeyRepository implements AccessKeyRepository {
   }
 
   async findActiveByDevice(deviceName: string): Promise<AccessKey | null> {
-    const [row] = await this.database`
+    const [row] = await this.database<AccessKeyModel[]>`
       SELECT id, key_hash, device_name, created_at, revoked_at
         FROM access_keys
        WHERE device_name = ${deviceName} AND revoked_at IS NULL

@@ -1,18 +1,22 @@
 import type { Clock } from "../infra/clock.ts";
 
-/** Um relógio parado, que o teste adianta quando precisa. */
+/** Um relógio parado num dia, que o teste muda quando precisa. */
 export class FixedClock implements Clock {
-  private instant: Date;
+  private day: string;
 
-  constructor(isoInstant = "2026-12-19T12:00:00.000Z") {
-    this.instant = new Date(isoInstant);
+  constructor(day = "2026-12-19") {
+    this.day = day;
   }
 
   now(): Date {
-    return this.instant;
+    return new Date(`${this.day}T12:00:00.000Z`);
   }
 
-  moveTo(isoInstant: string): void {
-    this.instant = new Date(isoInstant);
+  today(): string {
+    return this.day;
+  }
+
+  moveTo(day: string): void {
+    this.day = day;
   }
 }

@@ -1,4 +1,4 @@
-import { Icon } from "@/app/components/icon";
+import { Icon } from "@/app/components/atoms/icon";
 
 /** A barra do alto, com fundo próprio e a seta de voltar à esquerda do título (chat.md, BR-C12). */
 export function ChatHeader({ onBack }: { onBack: () => void }) {

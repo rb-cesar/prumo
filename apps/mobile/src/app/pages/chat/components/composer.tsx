@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { Icon } from "@/app/components/icon";
+import { Icon } from "@/app/components/atoms/icon";
 
 type ComposerProps = {
   placeholder: string;

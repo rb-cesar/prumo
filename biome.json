@@ -38,8 +38,13 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/services/**", "**/repositories/**", "**/infra/**"],
-                    "message": "a tela só usa controllers, schemas e helpers (ADR 0010)"
+                    "group": [
+                      "**/services/**",
+                      "**/repositories/**",
+                      "**/infra/**",
+                      "@prumo/api/**"
+                    ],
+                    "message": "a tela só usa queries, stores, controllers, schemas e helpers (ADRs 0010 e 0011)"
                   }
                 ]
               }
@@ -68,8 +73,40 @@
                 },
                 "patterns": [
                   {
-                    "group": ["**/services/**", "**/repositories/**", "**/infra/**"],
-                    "message": "a tela só usa controllers, schemas e helpers (ADR 0010)"
+                    "group": [
+                      "**/services/**",
+                      "**/repositories/**",
+                      "**/infra/**",
+                      "@prumo/api/**"
+                    ],
+                    "message": "a tela só usa queries, stores, controllers, schemas e helpers (ADRs 0010 e 0011)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/mobile/src/queries/**", "apps/mobile/src/stores/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/app/**",
+                      "**/controllers/**",
+                      "**/services/**",
+                      "**/repositories/**",
+                      "**/infra/database/**",
+                      "@prumo/api/**"
+                    ],
+                    "message": "query e store só falam com a API, pelo api-client (ADR 0011)"
                   }
                 ]
               }
@@ -131,7 +168,7 @@
       }
     },
     {
-      "includes": ["apps/mobile/src/schemas/**"],
+      "includes": ["apps/mobile/src/schemas/**", "packages/shared/src/schemas/**"],
       "linter": {
         "rules": {
           "style": {
@@ -212,9 +249,10 @@
                       "**/routes/**",
                       "**/controllers/**",
                       "**/middlewares/**",
+                      "**/models/**",
                       "**/infra/database/**"
                     ],
-                    "message": "service não conhece rotas, controllers nem o banco (ADR 0011)"
+                    "message": "service não conhece rotas, controllers, models nem o banco (ADR 0011)"
                   }
                 ]
               }
@@ -270,7 +308,12 @@
                 },
                 "patterns": [
                   {
-                    "group": ["**/repositories/**", "**/mappers/**", "**/infra/database/**"],
+                    "group": [
+                      "**/repositories/**",
+                      "**/mappers/**",
+                      "**/models/**",
+                      "**/infra/database/**"
+                    ],
                     "message": "rota, controller e middleware chegam ao banco só pelo service (ADR 0011)"
                   }
                 ]

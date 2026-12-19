@@ -1,13 +1,13 @@
 import { act, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { Goal } from "@/schemas/goal.schema";
 import { newTaskSchema, type Task } from "@/schemas/task.schema";
 import { newTransactionSchema, type Transaction } from "@/schemas/transaction.schema";
+import { fakeApi } from "@/tests/fake-api";
 import { freezeDay, today } from "@/tests/freeze-day";
+import { trip } from "@/tests/goals";
 import {
   savedClosings,
   savedTasks,
-  seedGoals,
   seedOpeningBalance,
   seedTasks,
   seedTransactions,
@@ -23,14 +23,12 @@ type Seed = {
   tasks?: Task[];
   transactions?: Transaction[];
   openingBalanceInCents?: number;
-  goals?: Goal[];
 };
 
 /** O banco de teste já vem com os envelopes do app. */
 async function renderPageHook(seed: Seed = {}) {
   freezeDay();
   await seedTasks(seed.tasks ?? []);
-  await seedGoals(seed.goals ?? []);
   await seedTransactions(seed.transactions ?? []);
   if (seed.openingBalanceInCents !== undefined) {
     await seedOpeningBalance(seed.openingBalanceInCents);
@@ -115,30 +113,13 @@ describe("useTodayPage: o que mostra", () => {
     });
   });
 
-  it("mostra a meta em foco com o aporte que já foi feito", async () => {
-    const trip: Goal = {
-      id: "trip",
-      title: "Viagem",
-      targetInCents: 100000,
-      initialSavedInCents: 0,
-      dueDate: "2026-12-13",
-    };
-    const contribution = [
-      newTransactionSchema.parse({
-        id: "tx-9",
-        kind: "saving",
-        amountInCents: 40000,
-        date: today,
-        description: "Aporte: Viagem",
-        goalId: "trip",
-      }),
-    ];
-
-    const { result } = await renderPageHook({ transactions: contribution, goals: [trip] });
+  it("mostra a meta em foco que a API indicou", async () => {
+    fakeApi.hasGoals([trip]);
+    const { result } = await renderPageHook();
 
     await waitFor(() => expect(result.current.state.status).toBe("ready"));
     expect(result.current.view).toMatchObject({
-      focusGoal: { status: "in-focus", title: "Viagem", percentText: "40%" },
+      focusGoal: { status: "in-focus", title: "Viagem de julho", percentText: "36%" },
     });
   });
 

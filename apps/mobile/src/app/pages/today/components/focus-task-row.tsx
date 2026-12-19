@@ -1,4 +1,4 @@
-import { Icon } from "@/app/components/icon";
+import { Icon } from "@/app/components/atoms/icon";
 import type { FocusRowView } from "@/app/pages/today/use-today-page";
 
 type FocusTaskRowProps = {

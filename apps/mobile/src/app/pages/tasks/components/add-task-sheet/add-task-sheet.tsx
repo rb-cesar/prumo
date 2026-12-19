@@ -1,5 +1,5 @@
-import { BottomSheet } from "@/app/components/bottom-sheet";
-import { Segmented } from "@/app/components/segmented";
+import { BottomSheet } from "@/app/components/molecules/bottom-sheet";
+import { Segmented } from "@/app/components/molecules/segmented";
 import { type NewTaskForm, useAddTaskSheet } from "./use-add-task-sheet";
 
 export function AddTaskSheet({ onClose }: { onClose: () => void }) {
@@ -7,7 +7,8 @@ export function AddTaskSheet({ onClose }: { onClose: () => void }) {
   const { form } = view;
 
   return (
-    <BottomSheet title="Nova tarefa" onClose={onClose}>
+    <BottomSheet onClose={onClose}>
+      <BottomSheet.Title>Nova tarefa</BottomSheet.Title>
       <div className="field">
         <label className="field-label" htmlFor="new-task-title">
           O que precisa ser feito?

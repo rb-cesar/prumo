@@ -4,6 +4,9 @@
   "version": "0.0.0",
   "license": "GPL-3.0-only",
   "type": "module",
+  "exports": {
+    "./app": "./src/app.ts"
+  },
   "scripts": {
     "dev": "node --env-file-if-exists=.env --watch src/main.ts",
     "start": "node src/main.ts",
@@ -15,6 +18,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.13",
+    "@hono/zod-validator": "^0.9.1",
     "@prumo/shared": "workspace:*",
     "hono": "^5.0.3",
     "postgres": "^4.3.0",

@@ -1,5 +1,5 @@
 import { addDays } from "@prumo/shared/helpers/iso-date";
-import { timeOfDaySchema } from "../schemas/_schema.base";
+import { timeOfDaySchema } from "@prumo/shared/schemas/_schema.base";
 import type { TaskScope } from "../schemas/task.schema";
 import { ServiceBase } from "./_service.base";
 import { CycleService } from "./cycle.service";

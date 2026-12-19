@@ -1,5 +1,5 @@
-import { BottomSheet } from "@/app/components/bottom-sheet";
-import { Segmented } from "@/app/components/segmented";
+import { BottomSheet } from "@/app/components/molecules/bottom-sheet";
+import { Segmented } from "@/app/components/molecules/segmented";
 import type { TaskStage } from "@/schemas/task.schema";
 import { useTaskDetailSheet } from "./use-task-detail-sheet";
 
@@ -21,7 +21,8 @@ export function TaskDetailSheet({
   if (view === null) return null;
 
   return (
-    <BottomSheet title={view.title} onClose={onClose}>
+    <BottomSheet onClose={onClose}>
+      <BottomSheet.Title>{view.title}</BottomSheet.Title>
       <Segmented
         kind="choice"
         label="Etapa"

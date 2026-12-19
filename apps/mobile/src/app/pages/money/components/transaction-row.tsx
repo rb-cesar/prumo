@@ -1,4 +1,4 @@
-import { Icon } from "@/app/components/icon";
+import { Icon } from "@/app/components/atoms/icon";
 import type { TransactionRowView } from "@/app/shared/transaction-row";
 
 type TransactionRowProps = { row: TransactionRowView; onOpen: (transactionId: string) => void };

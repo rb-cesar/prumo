@@ -4,20 +4,13 @@ import { onTestFinished, vi } from "vitest";
 import { SqliteChatRequestRepository } from "@/repositories/chat-request.repository";
 import { SqliteCycleClosingRepository } from "@/repositories/cycle-closing.repository";
 import { SqliteCycleReviewRepository } from "@/repositories/cycle-review.repository";
-import { SqliteGoalRepository } from "@/repositories/goal.repository";
 import { SqliteOpeningBalanceRepository } from "@/repositories/opening-balance.repository";
 import { SqliteTaskRepository } from "@/repositories/task.repository";
 import { SqliteTransactionRepository } from "@/repositories/transaction.repository";
 import type { CycleReview } from "@/schemas/cycle-review.schema";
-import type { Goal } from "@/schemas/goal.schema";
 import type { Task } from "@/schemas/task.schema";
 import type { Transaction } from "@/schemas/transaction.schema";
 import { testAppDatabase } from "./test-app-database";
-
-export async function seedGoals(goals: readonly Goal[]): Promise<void> {
-  const repository = new SqliteGoalRepository();
-  for (const goal of goals) await repository.save(goal);
-}
 
 export async function seedTasks(tasks: readonly Task[]): Promise<void> {
   const repository = new SqliteTaskRepository();
@@ -43,8 +36,6 @@ export async function seedReviews(reviews: readonly CycleReview[]): Promise<void
 export const savedClosings = () => new SqliteCycleClosingRepository().list();
 
 export const savedReviews = () => new SqliteCycleReviewRepository().list();
-
-export const savedGoals = () => new SqliteGoalRepository().list();
 
 export const savedTasks = () => new SqliteTaskRepository().list();
 

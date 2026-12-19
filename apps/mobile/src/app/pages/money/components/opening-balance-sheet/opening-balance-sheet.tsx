@@ -1,11 +1,12 @@
-import { BottomSheet } from "@/app/components/bottom-sheet";
+import { BottomSheet } from "@/app/components/molecules/bottom-sheet";
 import { useOpeningBalanceSheet } from "./use-opening-balance-sheet";
 
 export function OpeningBalanceSheet({ onClose }: { onClose: () => void }) {
   const { view, actions } = useOpeningBalanceSheet({ onClose });
 
   return (
-    <BottomSheet title="Saldo inicial" onClose={onClose}>
+    <BottomSheet onClose={onClose}>
+      <BottomSheet.Title>Saldo inicial</BottomSheet.Title>
       <p className="muted">
         Quanto você tem na conta hoje? É o ponto de partida: daqui em diante o saldo acompanha o que
         você lançar.

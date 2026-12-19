@@ -130,7 +130,9 @@ describe("TasksPage", () => {
     await waitFor(() => {
       const openSheets = screen.getAllByRole("dialog");
       const topSheet = openSheets[openSheets.length - 1];
-      expect(topSheet?.getAttribute("aria-label")).toBe("Concluir e lançar no financeiro?");
+      expect(topSheet).toBe(
+        screen.getByRole("dialog", { name: "Concluir e lançar no financeiro?" }),
+      );
     });
   });
 

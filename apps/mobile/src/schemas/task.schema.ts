@@ -1,13 +1,13 @@
 /** Tarefa (doc/business-rules/tasks.md, BR-T01 a BR-T10). */
 
-import { z } from "zod";
 import {
   cycleStartSchema,
   isoDateSchema,
   positiveCentsSchema,
   requiredTextSchema,
   timeOfDaySchema,
-} from "./_schema.base";
+} from "@prumo/shared/schemas/_schema.base";
+import { z } from "zod";
 
 const taskStageSchema = z.enum(["todo", "doing", "done"]);
 const taskPrioritySchema = z.enum(["high", "medium", "low"]);

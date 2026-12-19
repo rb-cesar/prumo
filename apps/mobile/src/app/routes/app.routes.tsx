@@ -1,5 +1,5 @@
 import { Outlet, Route, Routes } from "react-router-dom";
-import { TabBar } from "@/app/components/tab-bar";
+import { TabBar } from "@/app/components/organisms/tab-bar";
 import { ChatPage } from "@/app/pages/chat/chat-page";
 import { GoalsPage } from "@/app/pages/goals/goals-page";
 import { HistoryPage } from "@/app/pages/history/history-page";

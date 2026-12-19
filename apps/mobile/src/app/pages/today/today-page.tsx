@@ -1,4 +1,4 @@
-import { CompleteTaskSheet } from "@/app/components/complete-task-sheet";
+import { CompleteTaskSheet } from "@/app/components/organisms/complete-task-sheet";
 import { AllowanceHero } from "@/app/pages/today/components/allowance-hero";
 import { CycleCard } from "@/app/pages/today/components/cycle-card";
 import { FocusGoalCard } from "@/app/pages/today/components/focus-goal-card";

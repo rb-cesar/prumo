@@ -4,14 +4,14 @@ import { Money } from "@prumo/shared/helpers/money";
 import { useState } from "react";
 import { allowanceHeroView } from "@/app/pages/today/components/allowance-hero";
 import { cycleProgressView, weeklySpendingView } from "@/app/pages/today/components/cycle-card";
-import { focusGoalView } from "@/app/pages/today/components/focus-goal-card";
+import { focusGoalCardMapper } from "@/app/pages/today/components/focus-goal-card";
 import { type TaskChipView, taskChips } from "@/app/shared/task-chips";
 import { taskDueText } from "@/app/shared/task-due";
 import { useCycleController } from "@/controllers/cycle.controller";
-import { useGoalController } from "@/controllers/goal.controller";
 import { type Agenda, useTaskController } from "@/controllers/task.controller";
 import { useTaskStageChangeController } from "@/controllers/task-stage-change.controller";
 import { useTransactionController } from "@/controllers/transaction.controller";
+import { useGoalQueries } from "@/queries/goal.queries";
 import type { MoneyDirection, Task, TaskStage } from "@/schemas/task.schema";
 
 /** A linha de "Para hoje": a tarefa com círculo para concluir. */
@@ -79,7 +79,7 @@ export function useTodayPage() {
   // e anota o fechamento dele.
   const tasks = useTaskController();
   const money = useTransactionController();
-  const goals = useGoalController();
+  const goals = useGoalQueries();
   const cycles = useCycleController();
   const stageChange = useTaskStageChangeController();
   const [isReviewOpen, setIsReviewOpen] = useState(false);
@@ -94,7 +94,7 @@ export function useTodayPage() {
   function buildView() {
     const { board } = money;
     const { agenda, cycleProgress } = tasks;
-    if (board === null || agenda === null || cycleProgress === null || goals.focus === null) {
+    if (board === null || agenda === null || cycleProgress === null || goals.list === null) {
       return null;
     }
     const { today } = board;
@@ -122,7 +122,7 @@ export function useTodayPage() {
         isReviewed: cycles.isCurrentCycleReviewed,
       },
       upcomingRows: agendaView.upcomingRows,
-      focusGoal: focusGoalView(goals.focus),
+      focusGoal: focusGoalCardMapper.toView(goals.list.focus),
       /** O resumo do ciclo, em cima das perguntas da revisão (BR-H06). */
       reviewSummary: {
         cycleLabel: progress.cycleLabel,

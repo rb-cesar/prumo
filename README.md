@@ -55,7 +55,7 @@ Precisa de Node 24 e pnpm 10. Os comandos rodam na raiz do projeto.
 
 ```bash
 pnpm install
-pnpm dev          # abre o app no navegador
+pnpm dev          # abre o app no navegador; precisa da API ligada e de uma chave (veja abaixo)
 pnpm check        # lint + tipos + testes
 pnpm test:watch   # testes em modo contínuo
 pnpm build        # gera apps/mobile/dist/
@@ -73,6 +73,9 @@ pnpm api:dev                             # liga a API em http://localhost:3000
 pnpm api:key create "Meu celular"        # cria a chave de um aparelho e a mostra uma única vez
 pnpm api:key revoke "Meu celular"        # cancela a chave
 ```
+
+O app procura a API em `http://localhost:3000`. Para usar outro endereço, defina `VITE_API_URL` ao rodar ou gerar o app.
+Por ora só Metas vem da API; os outros assuntos continuam no banco do aparelho.
 
 ### Android
 

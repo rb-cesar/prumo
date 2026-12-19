@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BottomSheet } from "@/app/components/bottom-sheet";
+import { BottomSheet } from "@/app/components/molecules/bottom-sheet";
 import type { TransactionRowView } from "@/app/shared/transaction-row";
 
 type TransactionDetailSheetProps = {
@@ -12,7 +12,8 @@ export function TransactionDetailSheet({ row, onRemove, onClose }: TransactionDe
   const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
 
   return (
-    <BottomSheet title={row.description} onClose={onClose}>
+    <BottomSheet onClose={onClose}>
+      <BottomSheet.Title>{row.description}</BottomSheet.Title>
       <dl className="detail-grid">
         <dt>Valor</dt>
         <dd>{row.signedAmountText}</dd>

@@ -1,5 +1,5 @@
-import { BottomSheet } from "@/app/components/bottom-sheet";
-import { Segmented } from "@/app/components/segmented";
+import { BottomSheet } from "@/app/components/molecules/bottom-sheet";
+import { Segmented } from "@/app/components/molecules/segmented";
 import { type EnvelopeOption, useAddTransactionSheet } from "./use-add-transaction-sheet";
 
 type AddTransactionSheetProps = { envelopeOptions: EnvelopeOption[]; onClose: () => void };
@@ -9,7 +9,8 @@ export function AddTransactionSheet({ envelopeOptions, onClose }: AddTransaction
   const { form } = view;
 
   return (
-    <BottomSheet title="Novo lançamento" onClose={onClose}>
+    <BottomSheet onClose={onClose}>
+      <BottomSheet.Title>Novo lançamento</BottomSheet.Title>
       <Segmented
         kind="choice"
         label="Tipo do lançamento"

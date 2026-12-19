@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { type AccessKey, AccessKeyMapper } from "../mappers/access-key.mapper.ts";
+import { AccessKeyMapper } from "../mappers/access-key.mapper.ts";
+import type { AccessKey } from "../schemas/access-key.schema.ts";
 import { createTestDatabase, type TestDatabase } from "../tests/test-database.ts";
 import {
   type AccessKeyRepository,

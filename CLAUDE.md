@@ -42,8 +42,13 @@ parênteses, a seção do porquê. Os caminhos partem de `apps/mobile/src/`.
 - **Comandos, na raiz:** `pnpm dev`, `pnpm check` (lint, tipos e testes) e `pnpm build`. Os do Capacitor rodam em
   `apps/mobile`. Os da API começam com `pnpm api:` (README); os testes dela precisam do Docker ligado.
 
+- **Metas já passou para a API e é o molde dos próximos assuntos** (ADR 0011). Na API: `routes/`, `controllers/`,
+  `services/`, `repositories/`, `models/` (a tabela) e `mappers/` de `goal`. No app: `queries/goal.queries.ts`, `pages/goals/` com os
+  `.mapper.ts` (um objeto exportado só) e as peças em `components/atoms`, `molecules` e `organisms`. Os pedidos e as
+  respostas ficam em `packages/shared/src/schemas/`. Nos testes de tela, a API é a `tests/fake-api.ts`.
+  **O resto deste resumo vale para os assuntos que ainda não passaram.**
 - **Camadas:** tela → hook da página ou do componente → controller → service → repository → `infra/database/`.
-  `app/` importa só `controllers/`, `schemas/` e `helpers/`: a tela não faz contas, informa a escolha e recebe o
+  `app/` importa só `queries/`, `stores/`, `controllers/`, `schemas/` e `helpers/`: a tela não faz contas, informa a escolha e recebe o
   resultado, e os tipos que usa saem do controller. O lint barra o resto (ADR 0010).
 - O front-end fica em `app/`; `controllers/` e as outras camadas ficam fora dele.
 - Em `app/pages/<tela>/`: `<tela>-page.tsx` só desenha; `use-<tela>-page.ts`, ao lado, cuida do estado da tela e

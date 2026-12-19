@@ -1,4 +1,4 @@
-import { BottomSheet } from "@/app/components/bottom-sheet";
+import { BottomSheet } from "@/app/components/molecules/bottom-sheet";
 import { type ReviewForm, useReviewSheet } from "./use-review-sheet";
 
 type ReviewSheetProps = {
@@ -25,7 +25,8 @@ export function ReviewSheet({ summary, onClose }: ReviewSheetProps) {
   const { view, actions } = useReviewSheet({ onClose });
 
   return (
-    <BottomSheet title={`Revisão do ciclo ${summary.cycleLabel}`} onClose={onClose}>
+    <BottomSheet onClose={onClose}>
+      <BottomSheet.Title>{`Revisão do ciclo ${summary.cycleLabel}`}</BottomSheet.Title>
       <div className="preview-box">
         <div className="goal-line">
           <span>Tarefas concluídas</span>

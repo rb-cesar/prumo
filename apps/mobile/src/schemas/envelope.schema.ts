@@ -1,7 +1,7 @@
 /** Envelope (doc/business-rules/finances.md, BR-F01). */
 
+import { positiveCentsSchema, requiredTextSchema } from "@prumo/shared/schemas/_schema.base";
 import { z } from "zod";
-import { positiveCentsSchema, requiredTextSchema } from "./_schema.base";
 
 /** O gasto do mês vem dos lançamentos, nunca é guardado no envelope. */
 export const envelopeSchema = z.object({

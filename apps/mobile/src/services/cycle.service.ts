@@ -1,5 +1,5 @@
 import { addDays, parseIsoDate } from "@prumo/shared/helpers/iso-date";
-import { cycleStartSchema } from "../schemas/_schema.base";
+import { cycleStartSchema } from "@prumo/shared/schemas/_schema.base";
 import { ServiceBase } from "./_service.base";
 
 const MONTH_NAMES_SHORT = [

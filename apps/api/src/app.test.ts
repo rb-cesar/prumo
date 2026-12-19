@@ -1,18 +1,11 @@
 import { hc } from "hono/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type AppType, createApp } from "./app.ts";
-import { HealthController } from "./controllers/health.controller.ts";
+import type { AppType } from "./app.ts";
 import { NotFoundError, ValidationError } from "./helpers/application-error.ts";
-import { InMemoryAccessKeyRepository } from "./repositories/access-key.repository.ts";
-import { AccessKeyService } from "./services/access-key.service.ts";
-import { FixedClock } from "./tests/fixed-clock.ts";
+import { createTestApp } from "./tests/test-app.ts";
 
 async function setUp() {
-  const accessKeyService = new AccessKeyService(
-    new InMemoryAccessKeyRepository(),
-    new FixedClock(),
-  );
-  const app = createApp({ accessKeyService, healthController: new HealthController() });
+  const { app, accessKeyService, key } = await createTestApp();
   // Endereços só destes testes: os de verdade chegam com cada assunto.
   app.get("/private", (context) => context.json({ ok: true }));
   app.get("/refused", () => {
@@ -24,7 +17,6 @@ async function setUp() {
   app.get("/broken", () => {
     throw new Error("senha do banco: 123");
   });
-  const key = await accessKeyService.create("Celular");
   const get = (path: string, authorization?: string) =>
     app.request(path, authorization === undefined ? {} : { headers: { authorization } });
   return { app, accessKeyService, key, get };
@@ -87,5 +79,26 @@ describe("API", () => {
     const response = await get("/broken", `Bearer ${key}`);
     expect([response.status, await response.json()]).toEqual([500, { reason: "unexpected-error" }]);
     expect(log).toHaveBeenCalledOnce();
+  });
+
+  it("/access confirma a chave certa e recusa a errada", async () => {
+    const { key, get } = await setUp();
+    expect((await get("/access", `Bearer ${key}`)).status).toBe(204);
+    expect((await get("/access", "Bearer prumo_errada")).status).toBe(401);
+  });
+
+  it("deixa o app chamar de outra origem, e a recusa também chega legível", async () => {
+    const { app, get } = await setUp();
+    const asked = await app.request("/goals", {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://localhost",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "authorization,content-type",
+      },
+    });
+    expect(asked.status).toBe(204);
+    expect(asked.headers.get("Access-Control-Allow-Headers")).toBe("authorization,content-type");
+    expect((await get("/goals")).headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 });

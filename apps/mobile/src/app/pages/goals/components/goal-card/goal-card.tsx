@@ -1,4 +1,7 @@
-import type { GoalCardView } from "@/app/pages/goals/use-goals-page";
+import { Button } from "@/app/components/atoms/button";
+import { FormError } from "@/app/components/atoms/form-error";
+import { Input } from "@/app/components/atoms/input";
+import type { GoalCardView } from "./goal-card.mapper";
 import { useGoalCard } from "./use-goal-card";
 
 const SHORTCUT_AMOUNTS = [50, 100, 200] as const;
@@ -11,7 +14,7 @@ type GoalCardProps = {
 
 /** Uma meta: título, prazo, progresso e, aberta, o aporte e a exclusão em dois passos. */
 export function GoalCard({ card, isExpanded, onToggle }: GoalCardProps) {
-  const { view, actions } = useGoalCard(card.id);
+  const { state, view, actions } = useGoalCard(card.id);
 
   return (
     <article className="card goal">
@@ -52,15 +55,11 @@ export function GoalCard({ card, isExpanded, onToggle }: GoalCardProps) {
           <label className="field-label" htmlFor={`contribution-${card.id}`}>
             Guardar agora (sai do saldo em conta)
           </label>
-          <input
-            className="input numeric"
+          <Input
             id={`contribution-${card.id}`}
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="0,00"
+            isMoney
             value={view.amountText}
-            onChange={(event) => actions.changeAmount(event.target.value)}
+            onChange={actions.changeAmount}
           />
           <div className="contribute">
             {SHORTCUT_AMOUNTS.map((shortcutAmount) => (
@@ -73,26 +72,18 @@ export function GoalCard({ card, isExpanded, onToggle }: GoalCardProps) {
               </button>
             ))}
           </div>
-          {view.errorText === null ? null : (
-            <p className="form-error" role="alert">
-              {view.errorText}
-            </p>
-          )}
-          <button className="btn btn-primary btn-block" type="button" onClick={actions.contribute}>
+          <FormError text={view.errorText} />
+          <Button variant="primary" disabled={state.isWriting} onClick={actions.contribute}>
             Guardar
-          </button>
+          </Button>
           {view.isConfirmingRemoval ? (
-            <button className="btn btn-danger btn-block" type="button" onClick={actions.remove}>
+            <Button variant="danger" disabled={state.isWriting} onClick={actions.remove}>
               Confirmar exclusão
-            </button>
+            </Button>
           ) : (
-            <button
-              className="btn btn-block bg-transparent text-neg-ink"
-              type="button"
-              onClick={actions.askRemoval}
-            >
+            <Button variant="ghost" onClick={actions.askRemoval}>
               Excluir meta
-            </button>
+            </Button>
           )}
         </div>
       ) : null}

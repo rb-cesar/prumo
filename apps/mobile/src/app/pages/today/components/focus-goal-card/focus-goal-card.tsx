@@ -1,4 +1,4 @@
-import type { FocusGoalView } from "./focus-goal";
+import type { FocusGoalView } from "./focus-goal-card.mapper";
 
 export function FocusGoalCard({ goal }: { goal: FocusGoalView }) {
   return (

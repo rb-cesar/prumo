@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { Icon } from "@/app/components/icon";
+import { Icon } from "@/app/components/atoms/icon";
 import type { MoneyDirection, TaskPriority, TaskScope } from "@/schemas/task.schema";
 import type { TaskCardChange } from "@/schemas/task-plan.schema";
 import type { TaskCardView } from "./task-cards";

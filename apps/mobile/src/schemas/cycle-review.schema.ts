@@ -1,7 +1,7 @@
 /** Revisão do ciclo (doc/business-rules/history.md, BR-H06). */
 
+import { cycleStartSchema, isoDateSchema } from "@prumo/shared/schemas/_schema.base";
 import { z } from "zod";
-import { cycleStartSchema, isoDateSchema } from "./_schema.base";
 
 /** O que fica gravado numa resposta que a pessoa deixou em branco. */
 const BLANK_ANSWER = "—";

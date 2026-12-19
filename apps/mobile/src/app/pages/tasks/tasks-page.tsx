@@ -1,6 +1,6 @@
-import { CompleteTaskSheet } from "@/app/components/complete-task-sheet";
-import { Icon } from "@/app/components/icon";
-import { Segmented } from "@/app/components/segmented";
+import { Icon } from "@/app/components/atoms/icon";
+import { Segmented } from "@/app/components/molecules/segmented";
+import { CompleteTaskSheet } from "@/app/components/organisms/complete-task-sheet";
 import { AddTaskSheet } from "@/app/pages/tasks/components/add-task-sheet";
 import { TaskDetailSheet } from "@/app/pages/tasks/components/task-detail-sheet";
 import { TaskRow } from "@/app/pages/tasks/components/task-row";

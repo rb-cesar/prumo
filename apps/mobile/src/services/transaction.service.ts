@@ -22,9 +22,6 @@ export type ExpenseRequest = {
 
 export type IncomeRequest = Omit<ExpenseRequest, "envelopeId">;
 
-/** Um aporte: sai do saldo e fica ligado à meta. */
-export type SavingRequest = IncomeRequest & { goalId: string };
-
 /** Os lançamentos guardados e o que se faz com eles. É o único caminho para gravar um. */
 export class TransactionService extends ServiceBase {
   private readonly transactionRepository: TransactionRepository;
@@ -64,10 +61,6 @@ export class TransactionService extends ServiceBase {
     return this.saved(this.ofToday({ ...request, kind: "income" }));
   }
 
-  async createSaving(request: SavingRequest): Promise<Transaction> {
-    return this.saved(this.ofToday({ ...request, kind: "saving" }));
-  }
-
   /** Grava um lançamento já montado, como o que uma tarefa concluída gera. */
   async record(transaction: Transaction): Promise<void> {
     await this.transactionRepository.save(transaction);
@@ -87,7 +80,6 @@ export class TransactionService extends ServiceBase {
     request: IncomeRequest & {
       kind: Transaction["kind"];
       envelopeId?: string | null;
-      goalId?: string;
     },
   ): Transaction {
     return this.parse(newTransactionSchema, { ...request, date: this.clock.today() });
