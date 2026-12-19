@@ -53,6 +53,7 @@ apps/
   api/                  o back-end
     src/
       main.ts           monta as peças e liga o servidor
+      app.ts            junta as rotas e diz quais pedem a chave
       routes/           <assunto>.routes.ts
       middlewares/      chave de acesso e erros
       controllers/      <assunto>.controller.ts
@@ -60,9 +61,11 @@ apps/
       repositories/     <dado>.repository.ts
       mappers/          <dado>.mapper.ts
       helpers/          application-error.ts
-      infra/            database/, chat-engines/, clock.ts, system-clock.ts
+      infra/            config.ts, database/, chat-engines/, clock.ts, system-clock.ts
+      commands/         o que se roda no PC: migrações e chaves de acesso
       tests/
     migrations/         os arquivos .sql, em Postgres
+    compose.yaml        o Postgres de desenvolvimento, no Docker
     Dockerfile
   ai/                   a receita do serviço da IA: Dockerfile e README
 packages/
@@ -75,6 +78,10 @@ doc/
 
 O arquivo do modelo (812 MB) não entra no Git. Os comandos do dia a dia (`pnpm dev`, `pnpm check`, `pnpm build`) rodam na
 raiz; os do Capacitor, em `apps/mobile`.
+
+- **A API e o `packages/shared` não têm etapa de build:** o Node 24 roda o TypeScript direto. Por isso os dois importam com
+  a extensão (`./clock.ts`) e não usam sintaxe que precise ser convertida.
+- O pacote compartilhado se importa pelo arquivo (`@prumo/shared/helpers/money`), sem `index.ts`.
 
 ### Quem faz o quê
 
@@ -100,6 +107,7 @@ raiz; os do Capacitor, em `apps/mobile`.
   um pedido pode chegar sem passar pelo app.
 - **O mapper é uma classe da API**, com `fromDatabase` e `toDatabase`. Guarda também o formato da linha. Só o
   repository o chama. O saldo inicial é um número só e não precisa de mapper.
+- O mapper não é só do banco: pode ganhar outras conversões do mesmo dado quando elas aparecerem.
 - **O que se confere:** a entrada, pelo schema; a leitura do banco, pelo mapper. A resposta ao app é garantida só
   pelos tipos.
 - Não há pastas `dtos/` nem `entities/`.
@@ -121,6 +129,9 @@ raiz; os do Capacitor, em `apps/mobile`.
 - O app envia a chave em todo pedido; um middleware confere pelo service e recusa o que não bater.
 - A chave é criada por um comando no PC, que a mostra uma única vez. Se for perdida, cancela-se e cria-se outra.
 - Nem a chave nem o hash vão para o Git: o repositório é público.
+- Cada aparelho tem só uma chave ativa, e o banco garante isso.
+- **Toda tabela liga o RLS, sem nenhuma permissão.** O Supabase publica as tabelas numa API própria, e isso fecha essa
+  porta. Um teste confere todas.
 
 ### A API da IA
 
@@ -321,5 +332,6 @@ As etapas 1 a 5 são feitas e testadas no PC, sem cadastro em hospedagem.
 
 ## A confirmar na etapa 3
 
-- `createHandlers` dentro de uma classe, junto do cliente do Hono, ainda não foi testado. Se os tipos se perderem, o
-  molde é revisto antes dos outros assuntos.
+- `createHandlers` dentro de uma classe, junto do cliente do Hono, mantém os tipos: conferido na etapa 2, com o
+  `GET /health`. Falta conferir com um pedido que leva dados e passa pelo `zValidator`. Se os tipos se perderem, o molde é
+  revisto antes dos outros assuntos.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { generateId } from "./ids";
+import { generateId } from "./ids.ts";
 
 describe("generateId", () => {
   it("gera ids diferentes a cada chamada", () => {

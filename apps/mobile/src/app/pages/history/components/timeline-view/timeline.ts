@@ -1,6 +1,6 @@
+import { describeDay } from "@prumo/shared/helpers/day-labels";
 import { transactionRowView } from "@/app/shared/transaction-row";
 import type { HistoryEvent, HistoryTimeline } from "@/controllers/cycle.controller";
-import { describeDay } from "@/helpers/day-labels";
 import type { Envelope } from "@/schemas/envelope.schema";
 import type { TransactionKind } from "@/schemas/transaction.schema";
 

@@ -1,4 +1,4 @@
-import { daysInMonth, monthOf, parseIsoDate } from "../helpers/iso-date";
+import { daysInMonth, monthOf, parseIsoDate } from "@prumo/shared/helpers/iso-date";
 import type { Envelope } from "../schemas/envelope.schema";
 import type { Transaction } from "../schemas/transaction.schema";
 import { ServiceBase } from "./_service.base";

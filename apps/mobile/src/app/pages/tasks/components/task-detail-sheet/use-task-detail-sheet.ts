@@ -1,7 +1,7 @@
+import { Money } from "@prumo/shared/helpers/money";
 import { useState } from "react";
 import { taskDueText } from "@/app/shared/task-due";
 import { type DatedTask, type TaskDetail, useTaskController } from "@/controllers/task.controller";
-import { Money } from "@/helpers/money";
 import type { TaskPriority, TaskStage } from "@/schemas/task.schema";
 
 const PRIORITY_NAMES: Record<TaskPriority, string> = {

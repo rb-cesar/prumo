@@ -1,4 +1,4 @@
-import { daysBetween } from "../helpers/iso-date";
+import { daysBetween } from "@prumo/shared/helpers/iso-date";
 import type { Goal } from "../schemas/goal.schema";
 import type { Transaction } from "../schemas/transaction.schema";
 import { ServiceBase } from "./_service.base";

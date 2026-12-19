@@ -1,7 +1,7 @@
+import { describeDay } from "@prumo/shared/helpers/day-labels";
+import { Money } from "@prumo/shared/helpers/money";
 import type { InsightView } from "@/app/pages/history/components/insight-card";
 import type { HistoryCycles, WeeklySpendingTone } from "@/controllers/cycle.controller";
-import { describeDay } from "@/helpers/day-labels";
-import { Money } from "@/helpers/money";
 
 export type CycleRowView = {
   /** O domingo que começa o ciclo. */

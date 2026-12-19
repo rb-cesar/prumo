@@ -1,3 +1,4 @@
+import { Money } from "@prumo/shared/helpers/money";
 import { useState } from "react";
 import { type TaskChipView, taskChips } from "@/app/shared/task-chips";
 import {
@@ -7,7 +8,6 @@ import {
   useTaskController,
 } from "@/controllers/task.controller";
 import { useTaskStageChangeController } from "@/controllers/task-stage-change.controller";
-import { Money } from "@/helpers/money";
 import type { MoneyDirection, Task, TaskScope, TaskStage } from "@/schemas/task.schema";
 
 export type TaskRowView = {

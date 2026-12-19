@@ -1,4 +1,4 @@
-import { Money } from "@/helpers/money";
+import { Money } from "@prumo/shared/helpers/money";
 import type { Envelope } from "@/schemas/envelope.schema";
 import type { Transaction, TransactionKind } from "@/schemas/transaction.schema";
 

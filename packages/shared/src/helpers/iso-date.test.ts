@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysInMonth, monthOf } from "./iso-date";
+import { daysInMonth, monthOf } from "./iso-date.ts";
 
 describe("monthOf", () => {
   it("devolve o ano e o mês do dia", () => {

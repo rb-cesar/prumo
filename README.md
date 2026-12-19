@@ -41,6 +41,8 @@ Capturas do app no Android, com dados de exemplo.
 | Onde | O que é |
 |---|---|
 | `apps/mobile/` | o app: código em camadas (`src/`), migrações do banco e projeto Android; a árvore está em `doc/adr/0007-arquitetura-em-camadas.md` |
+| `apps/api/` | a API, em construção: código (`src/`) e migrações do Postgres |
+| `packages/shared/` | o que o app e a API usam: dinheiro, datas e ids |
 | `doc/adr/` | decisões de stack e estrutura (o `0001` é o ponto de partida) |
 | `doc/standards/` | o padrão de desenvolvimento; o guia está em `doc/standards/README.md` |
 | `doc/business-rules/` | regras de negócio, do dono do produto |
@@ -57,6 +59,19 @@ pnpm dev          # abre o app no navegador
 pnpm check        # lint + tipos + testes
 pnpm test:watch   # testes em modo contínuo
 pnpm build        # gera apps/mobile/dist/
+```
+
+### API
+
+Precisa do Docker ligado, para o Postgres de desenvolvimento. Os testes da API também o usam.
+
+```bash
+cp apps/api/.env.example apps/api/.env   # só na primeira vez
+pnpm api:db                              # liga o banco
+pnpm api:migrate                         # aplica as migrações que faltam
+pnpm api:dev                             # liga a API em http://localhost:3000
+pnpm api:key create "Meu celular"        # cria a chave de um aparelho e a mostra uma única vez
+pnpm api:key revoke "Meu celular"        # cancela a chave
 ```
 
 ### Android

@@ -1,7 +1,7 @@
+import { generateId } from "@prumo/shared/helpers/ids";
+import { Money } from "@prumo/shared/helpers/money";
 import { useState } from "react";
 import { useTaskController } from "@/controllers/task.controller";
-import { generateId } from "@/helpers/ids";
-import { Money } from "@/helpers/money";
 import type { MoneyDirection, TaskPriority, TaskRefusal, TaskScope } from "@/schemas/task.schema";
 
 /** O que a pessoa preenche ao adicionar uma tarefa. */

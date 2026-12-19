@@ -1,5 +1,5 @@
+import { Money } from "@prumo/shared/helpers/money";
 import { ValidationError } from "../helpers/application-error";
-import { Money } from "../helpers/money";
 import {
   newTaskSchema,
   type Task,

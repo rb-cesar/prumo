@@ -1,5 +1,5 @@
+import { Money } from "@prumo/shared/helpers/money";
 import type { EnvelopeStatus, EnvelopeSummary } from "@/controllers/transaction.controller";
-import { Money } from "@/helpers/money";
 
 export type ChipView = { text: string; tone: "neg" | "near" | null };
 

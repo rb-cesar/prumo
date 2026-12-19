@@ -1,5 +1,5 @@
+import { Money } from "@prumo/shared/helpers/money";
 import { taskDueText } from "@/app/shared/task-due";
-import { Money } from "@/helpers/money";
 import type { Task } from "@/schemas/task.schema";
 
 export type PayableRowView = {

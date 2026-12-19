@@ -1,6 +1,6 @@
+import { Money } from "@prumo/shared/helpers/money";
 import { taskDueText } from "@/app/shared/task-due";
 import type { EvaluatedTaskCard } from "@/controllers/chat.controller";
-import { Money } from "@/helpers/money";
 import type { MoneyDirection, TaskPriority, TaskScope } from "@/schemas/task.schema";
 import type { TaskCardProblem } from "@/schemas/task-plan.schema";
 import { backlogNoteText } from "./backlog-note";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeDay, describeFullDate, describeMonth, monthName } from "./day-labels";
+import { describeDay, describeFullDate, describeMonth, monthName } from "./day-labels.ts";
 
 const today = "2026-11-13";
 

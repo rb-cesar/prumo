@@ -1,7 +1,7 @@
+import { generateId } from "@prumo/shared/helpers/ids";
+import { Money } from "@prumo/shared/helpers/money";
 import { useState } from "react";
 import { useGoalController } from "@/controllers/goal.controller";
-import { generateId } from "@/helpers/ids";
-import { Money } from "@/helpers/money";
 
 const INVALID_AMOUNT_TEXT = "O valor não parece certo. Use um formato como 120,50.";
 

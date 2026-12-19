@@ -162,7 +162,7 @@
       }
     },
     {
-      "includes": ["apps/mobile/src/helpers/**"],
+      "includes": ["apps/mobile/src/helpers/**", "packages/shared/src/helpers/**"],
       "linter": {
         "rules": {
           "style": {
@@ -185,6 +185,93 @@
                       "**/app/**"
                     ],
                     "message": "helper não conhece as camadas do app"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/api/src/services/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "hono": "só rotas, controllers e middlewares conhecem o Hono (ADR 0011)",
+                  "hono/factory": "só rotas, controllers e middlewares conhecem o Hono (ADR 0011)",
+                  "postgres": "só a infra conhece o driver do banco (ADR 0011)"
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "**/routes/**",
+                      "**/controllers/**",
+                      "**/middlewares/**",
+                      "**/infra/database/**"
+                    ],
+                    "message": "service não conhece rotas, controllers nem o banco (ADR 0011)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/api/src/repositories/**", "apps/api/src/mappers/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "hono": "só rotas, controllers e middlewares conhecem o Hono (ADR 0011)",
+                  "hono/factory": "só rotas, controllers e middlewares conhecem o Hono (ADR 0011)",
+                  "postgres": "só a infra conhece o driver do banco (ADR 0011)"
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "**/routes/**",
+                      "**/controllers/**",
+                      "**/middlewares/**",
+                      "**/services/**"
+                    ],
+                    "message": "repository e mapper não conhecem services nem o que vem antes deles (ADR 0011)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/api/src/routes/**",
+        "apps/api/src/controllers/**",
+        "apps/api/src/middlewares/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "postgres": "só a infra conhece o driver do banco (ADR 0011)"
+                },
+                "patterns": [
+                  {
+                    "group": ["**/repositories/**", "**/mappers/**", "**/infra/database/**"],
+                    "message": "rota, controller e middleware chegam ao banco só pelo service (ADR 0011)"
                   }
                 ]
               }

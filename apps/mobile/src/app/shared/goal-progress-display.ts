@@ -1,6 +1,6 @@
+import { describeDay } from "@prumo/shared/helpers/day-labels";
+import { Money } from "@prumo/shared/helpers/money";
 import type { GoalSummary } from "@/controllers/goal.controller";
-import { describeDay } from "@/helpers/day-labels";
-import { Money } from "@/helpers/money";
 
 /* Os textos de uma meta, usados pelas telas de metas e Hoje. */
 

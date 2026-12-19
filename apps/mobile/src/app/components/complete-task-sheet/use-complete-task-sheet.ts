@@ -1,10 +1,10 @@
+import { Money } from "@prumo/shared/helpers/money";
 import { useState } from "react";
 import type {
   CompletionEffect,
   EnvelopeStatus,
   PendingCompletion,
 } from "@/controllers/task-stage-change.controller";
-import { Money } from "@/helpers/money";
 
 /** O que a folha mostra do efeito do lançamento, antes de a pessoa decidir. */
 export type CompletionPreview =

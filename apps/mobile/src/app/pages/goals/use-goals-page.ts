@@ -1,3 +1,4 @@
+import { Money } from "@prumo/shared/helpers/money";
 import { useState } from "react";
 import { goalDueText, goalPercentText, goalSavedText } from "@/app/shared/goal-progress-display";
 import {
@@ -6,7 +7,6 @@ import {
   type PaceSuggestion,
   useGoalController,
 } from "@/controllers/goal.controller";
-import { Money } from "@/helpers/money";
 import type { GoalHorizon } from "@/schemas/goal.schema";
 
 const PERIOD_TEXTS = { week: "por semana", month: "por mês" } as const;

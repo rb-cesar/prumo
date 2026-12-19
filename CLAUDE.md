@@ -40,7 +40,7 @@ Resumo; se divergir de `doc/standards/`, vale a cópia, **menos no que os ADRs 0
 parênteses, a seção do porquê. Os caminhos partem de `apps/mobile/src/`.
 
 - **Comandos, na raiz:** `pnpm dev`, `pnpm check` (lint, tipos e testes) e `pnpm build`. Os do Capacitor rodam em
-  `apps/mobile`.
+  `apps/mobile`. Os da API começam com `pnpm api:` (README); os testes dela precisam do Docker ligado.
 
 - **Camadas:** tela → hook da página ou do componente → controller → service → repository → `infra/database/`.
   `app/` importa só `controllers/`, `schemas/` e `helpers/`: a tela não faz contas, informa a escolha e recebe o
@@ -63,7 +63,7 @@ parênteses, a seção do porquê. Os caminhos partem de `apps/mobile/src/`.
 - Sem subpastas em `controllers/`, `services/`, `repositories/` e `schemas/`; o nome do arquivo diz a camada.
 - Exibição em funções, junto de quem usa. Peça usada por mais de uma tela vai para `app/components/` (com
   React) ou `app/shared/` (sem React); página nunca importa de outra página (§6.3).
-- `helpers/` não conhece camada nenhuma. Na `infra/` (`database/`, `chat-engines/`), o que tem comportamento é
+- `helpers/` não conhece camada nenhuma; dinheiro, datas e ids vêm de `@prumo/shared/helpers/`. Na `infra/` (`database/`, `chat-engines/`), o que tem comportamento é
   classe. O que a IA pode pedir está nos `<assunto>-catalog.schema.ts` (`doc/design/pedidos.md`).
 - Apoio dos testes em `tests/`: o banco e o motor do chat de mentira já entram pelo `setup.ts` (ADR 0010).
 - `index.ts` só em pasta de componente. Tipo mora ao lado de quem o produz, com `import type` (§6.8, §6.9).

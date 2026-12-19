@@ -1,7 +1,7 @@
+import { generateId } from "@prumo/shared/helpers/ids";
+import { Money } from "@prumo/shared/helpers/money";
 import { useState } from "react";
 import { useGoalController } from "@/controllers/goal.controller";
-import { generateId } from "@/helpers/ids";
-import { Money } from "@/helpers/money";
 import type { GoalRefusal } from "@/schemas/goal.schema";
 
 /** O que a pessoa preenche ao criar uma meta. */

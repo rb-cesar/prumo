@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Money } from "./money";
+import { Money } from "./money.ts";
 
 describe("Money: mostrar", () => {
   it("formata centavos em reais", () => {

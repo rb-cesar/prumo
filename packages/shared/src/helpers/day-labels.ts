@@ -1,5 +1,5 @@
 /** Nomes de dias e meses em português, para telas que falam de datas. Regra pura: "hoje" entra por parâmetro. */
-import { daysBetween, parseIsoDate } from "./iso-date";
+import { daysBetween, parseIsoDate } from "./iso-date.ts";
 
 const WEEKDAY_NAMES_SHORT = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const WEEKDAY_NAMES_LONG = [

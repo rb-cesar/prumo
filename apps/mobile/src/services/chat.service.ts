@@ -1,4 +1,4 @@
-import { type IdGenerator, generateId as newDeviceId } from "../helpers/ids";
+import { type IdGenerator, generateId as newDeviceId } from "@prumo/shared/helpers/ids";
 import type { PlanDrafter } from "../infra/chat-engines/plan-drafter";
 import { PlanDrafterFactory } from "../infra/chat-engines/plan-drafter-factory";
 import type { Clock } from "../infra/clock";

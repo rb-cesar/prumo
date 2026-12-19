@@ -1,4 +1,4 @@
-import { describeDay } from "@/helpers/day-labels";
+import { describeDay } from "@prumo/shared/helpers/day-labels";
 import type { Task } from "@/schemas/task.schema";
 
 /**

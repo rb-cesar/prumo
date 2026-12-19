@@ -1,4 +1,4 @@
-import { describeFullDate } from "../../helpers/day-labels";
+import { describeFullDate } from "@prumo/shared/helpers/day-labels";
 import instructionsFile from "./trained-model-instructions.txt?raw";
 
 const instructions = instructionsFile.trim();

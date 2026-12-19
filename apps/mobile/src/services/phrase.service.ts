@@ -1,4 +1,4 @@
-import { Money } from "../helpers/money";
+import { Money } from "@prumo/shared/helpers/money";
 import { ServiceBase } from "./_service.base";
 
 const OTHER_DAY =

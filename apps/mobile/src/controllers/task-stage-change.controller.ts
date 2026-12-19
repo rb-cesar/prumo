@@ -2,9 +2,9 @@
  * Mudar a etapa de uma tarefa, usado por qualquer tela.
  */
 
+import { generateId } from "@prumo/shared/helpers/ids";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { generateId } from "../helpers/ids";
 import { SystemClock } from "../infra/system-clock";
 import type { Task, TaskStage } from "../schemas/task.schema";
 import {

@@ -1,8 +1,8 @@
+import { Money } from "@prumo/shared/helpers/money";
 import { expenseCardViews } from "@/app/pages/chat/components/expense-card";
 import { savedView } from "@/app/pages/chat/components/saved-notice";
 import { taskCardViews } from "@/app/pages/chat/components/task-card";
 import { type ChatBoard, type ChatNotice, useChatController } from "@/controllers/chat.controller";
-import { Money } from "@/helpers/money";
 import type { PlanDrafterEngine } from "@/schemas/chat-request.schema";
 
 const ENGINE_LABELS: Record<PlanDrafterEngine, string> = {

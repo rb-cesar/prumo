@@ -1,4 +1,4 @@
-import { monthOf } from "../helpers/iso-date";
+import { monthOf } from "@prumo/shared/helpers/iso-date";
 import type { Envelope } from "../schemas/envelope.schema";
 import type { MoneyDirection, Task } from "../schemas/task.schema";
 import { newTransactionSchema, type Transaction } from "../schemas/transaction.schema";

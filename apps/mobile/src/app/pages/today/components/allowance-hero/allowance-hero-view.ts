@@ -1,5 +1,5 @@
+import { Money } from "@prumo/shared/helpers/money";
 import type { EverydayBudget, SpendingPace } from "@/controllers/transaction.controller";
-import { Money } from "@/helpers/money";
 
 export type AllowanceHeroView = {
   allowanceText: string;

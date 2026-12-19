@@ -1,5 +1,5 @@
+import { Money } from "@prumo/shared/helpers/money";
 import type { AttentionAlert, BlockingAlert, EvaluatedCard } from "@/controllers/chat.controller";
-import { Money } from "@/helpers/money";
 
 export type ExpenseCardView = {
   id: string;

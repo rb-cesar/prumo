@@ -1,5 +1,5 @@
+import { Money } from "@prumo/shared/helpers/money";
 import type { ConfirmedPlan } from "@/controllers/chat.controller";
-import { Money } from "@/helpers/money";
 
 /** O que foi gravado, para a pessoa conferir: gastos e tarefas. */
 export type SavedView = { title: string; lines: string[]; undoHint: string };
