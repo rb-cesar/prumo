@@ -1,4 +1,4 @@
-import type { AllowanceHeroView } from "./allowance-hero-view";
+import type { AllowanceHeroView } from "./allowance-hero.mapper";
 
 export function AllowanceHero({ hero }: { hero: AllowanceHeroView }) {
   return (

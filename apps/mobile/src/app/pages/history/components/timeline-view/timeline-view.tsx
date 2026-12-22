@@ -1,5 +1,5 @@
 import { Icon } from "@/app/components/atoms/icon";
-import type { TimelineData } from "./timeline";
+import type { TimelineData } from "./timeline-view.mapper";
 
 type TimelineViewProps = {
   timeline: TimelineData;

@@ -1,32 +1,23 @@
 import { generateId } from "@prumo/shared/helpers/ids";
-import { Money } from "@prumo/shared/helpers/money";
 import { useState } from "react";
-import { useTransactionController } from "@/controllers/transaction.controller";
-import type { TransactionRefusal } from "@/schemas/transaction.schema";
-
-/** O que a pessoa preenche ao registrar um gasto ou uma receita. */
-export type NewTransactionForm = {
-  kind: "expense" | "income";
-  amountText: string;
-  description: string;
-  envelopeId: string;
-};
+import { failureMapper } from "@/app/shared/failure.mapper";
+import { useFinanceQueries } from "@/queries/finance.queries";
+import { addTransactionSheetMapper, type NewTransactionForm } from "./add-transaction-sheet.mapper";
 
 export type EnvelopeOption = { id: string; name: string };
 
-function describeFailure(reason: TransactionRefusal | "amount-not-a-number"): string {
-  if (reason === "amount-not-a-number" || reason === "invalid-amount") {
-    return "O valor não parece certo. Use um formato como 120,50.";
-  }
-  if (reason === "description-required") return "Escreva uma descrição curta.";
-  if (reason === "expense-needs-envelope") return "Escolha o envelope do gasto.";
-  return "Não foi possível salvar o lançamento.";
-}
+const REFUSAL_TEXTS: Record<string, string> = {
+  "invalid-amount": "O valor não parece certo. Use um formato como 120,50.",
+  "description-required": "Escreva uma descrição curta.",
+  "expense-needs-envelope": "Escolha o envelope do gasto.",
+};
 
 type AddTransactionSheetOptions = { envelopeOptions: EnvelopeOption[]; onClose: () => void };
 
 export function useAddTransactionSheet({ envelopeOptions, onClose }: AddTransactionSheetOptions) {
-  const money = useTransactionController();
+  const finances = useFinanceQueries();
+  /** O mesmo enquanto a folha está aberta: tentar de novo não lança duas vezes. */
+  const [transactionId] = useState(generateId);
   const [form, setForm] = useState<NewTransactionForm>({
     kind: "expense",
     amountText: "",
@@ -36,6 +27,7 @@ export function useAddTransactionSheet({ envelopeOptions, onClose }: AddTransact
   const [errorText, setErrorText] = useState<string | null>(null);
 
   return {
+    state: { isWriting: finances.isWriting },
     view: { form, errorText, isExpense: form.kind === "expense" },
     actions: {
       change<Field extends keyof NewTransactionForm>(
@@ -44,23 +36,12 @@ export function useAddTransactionSheet({ envelopeOptions, onClose }: AddTransact
       ) {
         setForm((current) => ({ ...current, [field]: value }));
       },
-      /** BR-F03: a data é sempre a de hoje. */
+      /** BR-F03: a data é sempre a de hoje, dada pela API. */
       async submit(): Promise<void> {
-        const amountInCents = Money.parse(form.amountText)?.cents ?? null;
-        if (amountInCents === null) {
-          setErrorText(describeFailure("amount-not-a-number"));
-          return;
-        }
-        const request = { id: generateId(), amountInCents, description: form.description };
-        const outcome =
-          form.kind === "expense"
-            ? await money.createExpense({
-                ...request,
-                envelopeId: form.envelopeId === "" ? null : form.envelopeId,
-              })
-            : await money.createIncome(request);
+        const request = addTransactionSheetMapper.toRequest(transactionId, form);
+        const outcome = await finances.create(request);
         if (outcome.ok) onClose();
-        else setErrorText(describeFailure(outcome.reason));
+        else setErrorText(REFUSAL_TEXTS[outcome.reason] ?? failureMapper.toText(outcome.reason));
       },
     },
   };

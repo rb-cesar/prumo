@@ -1,7 +1,8 @@
+import type { HistoryResponse, MonthResult } from "@prumo/shared/schemas/history.schema";
 import { describe, expect, it } from "vitest";
-import type { HistoryMonths, MonthResult } from "@/controllers/cycle.controller";
-import { envelopeSchema } from "@/schemas/envelope.schema";
-import { monthsView } from "./monthly-history";
+import { monthsViewMapper } from "./months-view.mapper";
+
+type HistoryMonths = HistoryResponse["months"];
 
 const today = "2026-11-25";
 
@@ -16,11 +17,11 @@ function result(month: string, income: number, expense: number, saved: number): 
 }
 
 const viewOf = (months: Partial<HistoryMonths>) =>
-  monthsView({ results: [], saving: null, overrun: null, ...months }, today);
+  monthsViewMapper.toView({ results: [], saving: null, overrun: null, ...months }, today);
 
 const saving = { closedCount: 3, averageRatio: 0.11, lowestRatio: 0.07, worstMonth: "2026-10" };
 
-describe("monthsView: meses (BR-H01)", () => {
+describe("monthsViewMapper: meses (BR-H01)", () => {
   it("sem meses, não há linhas, nota nem frases", () => {
     expect(viewOf({})).toEqual({ rows: [], partialNote: null, insights: [] });
   });
@@ -52,7 +53,7 @@ describe("monthsView: meses (BR-H01)", () => {
   });
 });
 
-describe("monthsView: frases (BR-H02)", () => {
+describe("monthsViewMapper: frases (BR-H02)", () => {
   it("diz quanto da renda se guarda em média e qual foi o pior mês", () => {
     expect(viewOf({ saving }).insights).toEqual([
       {
@@ -64,12 +65,7 @@ describe("monthsView: frases (BR-H02)", () => {
   });
 
   it("aponta o envelope que mais passou do limite", () => {
-    const leisure = envelopeSchema.parse({
-      id: "leisure",
-      name: "Lazer",
-      budgetInCents: 40000,
-      isFixed: false,
-    });
+    const leisure = { id: "leisure", name: "Lazer", budgetInCents: 40000, isFixed: false };
     const results = ["2026-08", "2026-09", "2026-10", "2026-11"].map((month) =>
       result(month, 100, 0, 0),
     );

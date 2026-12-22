@@ -1,4 +1,6 @@
+import { FormError } from "@/app/components/atoms/form-error";
 import { Icon } from "@/app/components/atoms/icon";
+import { LoadError } from "@/app/components/molecules/load-error";
 import { CompleteTaskSheet } from "@/app/components/organisms/complete-task-sheet";
 import { AddTransactionSheet } from "@/app/pages/money/components/add-transaction-sheet";
 import { EnvelopeRow } from "@/app/pages/money/components/envelope-row";
@@ -9,7 +11,7 @@ import { TransactionRow } from "@/app/pages/money/components/transaction-row";
 import { useMoneyPage } from "./use-money-page";
 
 export function MoneyPage() {
-  const { state, view, completion, controls, actions } = useMoneyPage();
+  const { state, view, question, controls, actions } = useMoneyPage();
   const { openSheet } = state;
   const detailRow = view?.detailRow ?? null;
 
@@ -29,13 +31,10 @@ export function MoneyPage() {
         {state.status === "loading" ? <p className="text-small text-ink-2">Carregando…</p> : null}
 
         {state.status === "error" ? (
-          <div className="card">
-            <div className="empty">
-              <strong>Não foi possível carregar as finanças</strong>
-              Feche e abra o app de novo.
-            </div>
-          </div>
+          <LoadError title="Não foi possível carregar as finanças" onReload={controls.reload} />
         ) : null}
+
+        <FormError text={state.failureText} />
 
         {view === null ? null : (
           <>
@@ -159,13 +158,7 @@ export function MoneyPage() {
         />
       )}
 
-      {completion === null ? null : (
-        <CompleteTaskSheet
-          pending={completion.pending}
-          onChoose={completion.choose}
-          onCancel={completion.cancel}
-        />
-      )}
+      {question === null ? null : <CompleteTaskSheet {...question} />}
 
       {openSheet?.kind === "opening-balance" ? (
         <OpeningBalanceSheet onClose={controls.closeSheet} />

@@ -1,12 +1,13 @@
+import type { HistoryResponse } from "@prumo/shared/schemas/history.schema";
 import { describe, expect, it } from "vitest";
-import type { HistoryCycles } from "@/controllers/cycle.controller";
-import { newCycleReviewSchema } from "@/schemas/cycle-review.schema";
-import { cyclesView } from "./cycle-history";
+import { cyclesViewMapper } from "./cycles-view.mapper";
+
+type HistoryCycles = HistoryResponse["cycles"];
 
 const today = "2026-11-25";
 
 const viewOf = (cycles: Partial<HistoryCycles>) =>
-  cyclesView(
+  cyclesViewMapper.toView(
     { results: [], summary: null, reviews: [], weeklyPlanInCents: 35000, ...cycles },
     today,
   );
@@ -89,15 +90,16 @@ describe("cyclesView: frases (BR-H04)", () => {
 
 describe("cyclesView: revisões (BR-H06)", () => {
   it("diz o ciclo e o dia em que cada uma foi salva", () => {
-    const review = newCycleReviewSchema.parse({
+    const review = {
       cycleStart: "2026-11-15",
+      cycleLabel: "15 a 21 nov",
       worked: "Planejei",
-      hindered: "",
-      changeNext: "",
+      hindered: "—",
+      changeNext: "—",
       savedOn: "2026-11-21",
-    });
+    };
 
-    expect(viewOf({ reviews: [{ review, cycleLabel: "15 a 21 nov" }] }).reviews).toEqual([
+    expect(viewOf({ reviews: [review] }).reviews).toEqual([
       {
         cycleStart: "2026-11-15",
         title: "Revisão do ciclo 15 a 21 nov · sáb, 21 nov",

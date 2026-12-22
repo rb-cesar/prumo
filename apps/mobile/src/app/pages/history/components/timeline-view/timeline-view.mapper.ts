@@ -1,8 +1,10 @@
 import { describeDay } from "@prumo/shared/helpers/day-labels";
-import { transactionRowView } from "@/app/shared/transaction-row";
-import type { HistoryEvent, HistoryTimeline } from "@/controllers/cycle.controller";
-import type { Envelope } from "@/schemas/envelope.schema";
-import type { TransactionKind } from "@/schemas/transaction.schema";
+import type { Envelope } from "@prumo/shared/schemas/envelope.schema";
+import type { HistoryEvent, HistoryResponse } from "@prumo/shared/schemas/history.schema";
+import type { TransactionKind } from "@prumo/shared/schemas/transaction.schema";
+import { transactionMapper } from "@/app/shared/transaction.mapper";
+
+type HistoryTimeline = HistoryResponse["timeline"];
 
 export type TimelineRowView = {
   id: string;
@@ -31,7 +33,7 @@ function timelineRowView(event: HistoryEvent, envelopes: readonly Envelope[]): T
       isFromTask: false,
     };
   }
-  const row = transactionRowView(event.transaction, envelopes);
+  const row = transactionMapper.toRowView(event.transaction, envelopes);
   return {
     id: row.id,
     kind: row.kind,
@@ -43,7 +45,7 @@ function timelineRowView(event: HistoryEvent, envelopes: readonly Envelope[]): T
 }
 
 /** A cronologia: os eventos recebidos, agrupados por dia, e se há mais. */
-export function timelineView(timeline: HistoryTimeline, today: string): TimelineData {
+function toView(timeline: HistoryTimeline, today: string): TimelineData {
   const groups: Array<TimelineDayGroup & { date: string }> = [];
   for (const event of timeline.events) {
     const row = timelineRowView(event, timeline.envelopes);
@@ -58,3 +60,5 @@ export function timelineView(timeline: HistoryTimeline, today: string): Timeline
     hasMore: timeline.hasMore,
   };
 }
+
+export const timelineViewMapper = { toView };

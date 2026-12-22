@@ -1,2 +1,2 @@
-export { monthsView } from "./monthly-history";
 export { MonthsView } from "./months-view";
+export { type MonthsData, monthsViewMapper } from "./months-view.mapper";

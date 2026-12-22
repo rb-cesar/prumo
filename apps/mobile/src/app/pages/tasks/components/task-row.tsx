@@ -1,5 +1,5 @@
 import { Icon } from "@/app/components/atoms/icon";
-import type { TaskRowView } from "@/app/pages/tasks/use-tasks-page";
+import type { TaskRowView } from "@/app/pages/tasks/tasks-page.mapper";
 
 type TaskRowProps = {
   row: TaskRowView;

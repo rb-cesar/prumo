@@ -1,8 +1,7 @@
-import type { CycleProgressView } from "./cycle-progress";
-import type { WeeklySpendingView } from "./weekly-spending";
+import type { CycleCardView } from "./cycle-card.mapper";
 
 type CycleCardProps = {
-  cycle: CycleProgressView & { weeklySpending: WeeklySpendingView; isReviewed: boolean };
+  cycle: CycleCardView;
   onReview: () => void;
 };
 

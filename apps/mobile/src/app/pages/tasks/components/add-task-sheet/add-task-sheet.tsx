@@ -1,9 +1,12 @@
 import { BottomSheet } from "@/app/components/molecules/bottom-sheet";
 import { Segmented } from "@/app/components/molecules/segmented";
-import { type NewTaskForm, useAddTaskSheet } from "./use-add-task-sheet";
+import type { NewTaskForm } from "./add-task-sheet.mapper";
+import { useAddTaskSheet } from "./use-add-task-sheet";
 
-export function AddTaskSheet({ onClose }: { onClose: () => void }) {
-  const { view, actions } = useAddTaskSheet({ onClose });
+type AddTaskSheetProps = { cycleLabel: string; onClose: () => void };
+
+export function AddTaskSheet({ cycleLabel, onClose }: AddTaskSheetProps) {
+  const { state, view, actions } = useAddTaskSheet({ cycleLabel, onClose });
   const { form } = view;
 
   return (
@@ -112,7 +115,12 @@ export function AddTaskSheet({ onClose }: { onClose: () => void }) {
           {view.errorText}
         </p>
       )}
-      <button className="btn btn-primary btn-block" type="button" onClick={actions.submit}>
+      <button
+        className="btn btn-primary btn-block"
+        type="button"
+        disabled={state.isWriting}
+        onClick={actions.submit}
+      >
         Salvar
       </button>
       <button className="btn btn-secondary btn-block" type="button" onClick={onClose}>

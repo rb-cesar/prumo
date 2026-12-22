@@ -1,5 +1,10 @@
+import type { FinanceResponse } from "@prumo/shared/schemas/finance.schema";
 import type { GoalResponse } from "@prumo/shared/schemas/goal.schema";
+import type { ListedTask, TaskBoardResponse } from "@prumo/shared/schemas/task.schema";
+import { financesOf } from "./finances";
 import { goalListOf } from "./goals";
+import { historyOf } from "./history";
+import { taskBoardOf } from "./tasks";
 
 type Answer = { status: number; body?: unknown };
 
@@ -11,11 +16,16 @@ export type ApiRequest = {
   authorization: string | null;
 };
 
-/** O que a API responde quando o teste não diz nada: está no ar, aceita a chave e não tem metas. */
+/** O que a API responde quando o teste não diz nada: está no ar, aceita a chave e não tem dados. */
 const DEFAULT_ANSWERS: Record<string, Answer> = {
   "GET /health": { status: 200, body: { status: "ok" } },
   "GET /access": { status: 204 },
   "GET /goals": { status: 200, body: goalListOf([]) },
+  "GET /tasks": { status: 200, body: taskBoardOf([]) },
+  "GET /finances": { status: 200, body: financesOf() },
+  "GET /history": { status: 200, body: historyOf() },
+  "GET /cycles/current/review": { status: 200, body: { review: null } },
+  "POST /cycles/settle": { status: 204 },
 };
 
 /**
@@ -44,6 +54,14 @@ export class FakeApi {
   /** As metas que `GET /goals` devolve; a primeira fica em foco. */
   hasGoals(goals: GoalResponse[]): void {
     this.answer("GET /goals", 200, goalListOf(goals));
+  }
+
+  hasTasks(tasks: ListedTask[], overrides: Partial<TaskBoardResponse> = {}): void {
+    this.answer("GET /tasks", 200, taskBoardOf(tasks, overrides));
+  }
+
+  hasFinances(overrides: Partial<FinanceResponse>): void {
+    this.answer("GET /finances", 200, financesOf(overrides));
   }
 
   goOffline(isOffline = true): void {

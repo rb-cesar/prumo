@@ -1,3 +1,4 @@
+import { LoadError } from "@/app/components/molecules/load-error";
 import { CyclesView } from "@/app/pages/history/components/cycles-view";
 import { MonthsView } from "@/app/pages/history/components/months-view";
 import { TimelineView } from "@/app/pages/history/components/timeline-view";
@@ -23,12 +24,7 @@ export function HistoryPage() {
         {state.status === "loading" ? <p className="text-small text-ink-2">Carregando…</p> : null}
 
         {state.status === "error" ? (
-          <div className="card">
-            <div className="empty">
-              <strong>Não foi possível carregar o histórico</strong>
-              Feche e abra o app de novo.
-            </div>
-          </div>
+          <LoadError title="Não foi possível carregar o histórico" onReload={controls.reload} />
         ) : null}
 
         {view === null ? null : (

@@ -1,56 +1,35 @@
+import type { HistoryResponse } from "@prumo/shared/schemas/history.schema";
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { type CycleReview, newCycleReviewSchema } from "@/schemas/cycle-review.schema";
-import { newTransactionSchema, type Transaction } from "@/schemas/transaction.schema";
-import { freezeDay } from "@/tests/freeze-day";
-import { seedReviews, seedTransactions } from "@/tests/records";
+import { fakeApi } from "@/tests/fake-api";
+import { transaction } from "@/tests/finances";
+import { historyOf } from "@/tests/history";
 import { renderWithQuery } from "@/tests/render-with-query";
 import { HistoryPage } from "./history-page";
 
 afterEach(cleanup);
 
-const today = "2026-11-25";
-
-async function renderPage({
-  transactions = [] as Transaction[],
-  reviews = [] as CycleReview[],
-} = {}) {
-  freezeDay(today);
-  await seedTransactions(transactions);
-  await seedReviews(reviews);
+function renderPage(history: Partial<HistoryResponse> = {}) {
+  fakeApi.answer("GET /history", 200, historyOf({ today: "2026-11-25", ...history }));
   renderWithQuery(<HistoryPage />);
-}
-
-function transaction(
-  id: string,
-  kind: "income" | "expense" | "saving",
-  reais: number,
-  date: string,
-) {
-  return newTransactionSchema.parse({
-    id,
-    kind,
-    amountInCents: reais * 100,
-    date,
-    description: kind === "income" ? "Salário" : "Movimento",
-    envelopeId: kind === "expense" ? "groceries" : null,
-  });
 }
 
 describe("HistoryPage", () => {
   it("sem movimento, a visão Meses avisa que ainda não há nada", async () => {
-    await renderPage();
+    renderPage();
 
     expect(await screen.findByText("Ainda não há movimento")).not.toBeNull();
   });
 
   it("mostra a tabela dos meses com a taxa de guardado e a nota do mês parcial", async () => {
-    await renderPage({
-      transactions: [
-        transaction("a", "income", 6200, "2026-11-05"),
-        transaction("b", "saving", 1550, "2026-11-12"),
-      ],
-    });
+    const november = {
+      month: "2026-11",
+      isPartial: true,
+      incomeInCents: 620000,
+      expenseInCents: 0,
+      savedInCents: 155000,
+    };
+    renderPage({ months: { results: [november], saving: null, overrun: null } });
 
     expect(await screen.findByText("R$ 6.200")).not.toBeNull();
     expect(screen.getByText("25%")).not.toBeNull();
@@ -58,14 +37,27 @@ describe("HistoryPage", () => {
   });
 
   it("na visão Ciclos mostra o ciclo de hoje e as revisões salvas", async () => {
-    const review = newCycleReviewSchema.parse({
+    const current = {
+      cycle: { start: "2026-11-22", end: "2026-11-28", label: "22 a 28 nov" },
+      isCurrent: true,
+      plannedCount: 0,
+      doneCount: 0,
+      spentInCents: 0,
+      spentRatio: 0,
+      spentTone: "ok" as const,
+    };
+    const review = {
       cycleStart: "2026-11-22",
+      cycleLabel: "22 a 28 nov",
       worked: "Planejei na segunda",
-      hindered: "",
-      changeNext: "",
-      savedOn: today,
+      hindered: "—",
+      changeNext: "—",
+      savedOn: "2026-11-25",
+    };
+    renderPage({
+      cycles: { results: [current], summary: null, reviews: [review], weeklyPlanInCents: 66500 },
     });
-    await renderPage({ reviews: [review] });
+
     fireEvent.click(await screen.findByRole("tab", { name: "Ciclos" }));
 
     expect(screen.getByText("Ciclo 22 a 28 nov")).not.toBeNull();
@@ -75,7 +67,10 @@ describe("HistoryPage", () => {
   });
 
   it("na visão Cronologia lista os lançamentos por dia, com o valor", async () => {
-    await renderPage({ transactions: [transaction("a", "expense", 38.4, "2026-11-24")] });
+    const spending = transaction({ amountInCents: 3840, date: "2026-11-24" });
+    const events = [{ source: "transaction" as const, date: spending.date, transaction: spending }];
+    renderPage({ timeline: { events, hasMore: false, envelopes: [] } });
+
     fireEvent.click(await screen.findByRole("tab", { name: "Cronologia" }));
 
     expect(screen.getByText("Ontem")).not.toBeNull();

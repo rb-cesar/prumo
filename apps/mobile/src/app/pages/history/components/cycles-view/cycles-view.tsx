@@ -1,5 +1,5 @@
 import { InsightCard } from "@/app/pages/history/components/insight-card";
-import type { CycleRowView, CyclesData } from "./cycle-history";
+import type { CycleRowView, CyclesData } from "./cycles-view.mapper";
 
 function CycleRow({ row }: { row: CycleRowView }) {
   return (

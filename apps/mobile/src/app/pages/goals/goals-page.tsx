@@ -1,6 +1,7 @@
 import type { GoalHorizon } from "@prumo/shared/schemas/goal.schema";
 import { Button } from "@/app/components/atoms/button";
 import { Icon } from "@/app/components/atoms/icon";
+import { LoadError } from "@/app/components/molecules/load-error";
 import { PageHeader } from "@/app/components/molecules/page-header";
 import { Segmented } from "@/app/components/molecules/segmented";
 import { GoalCard } from "@/app/pages/goals/components/goal-card";
@@ -31,17 +32,7 @@ export function GoalsPage() {
         {state.status === "loading" ? <p className="text-small text-ink-2">Carregando…</p> : null}
 
         {state.status === "error" ? (
-          <>
-            <div className="card">
-              <div className="empty">
-                <strong>Não foi possível carregar as metas</strong>
-                Confira a internet e tente de novo.
-              </div>
-            </div>
-            <Button variant="secondary" onClick={controls.reload}>
-              Tentar de novo
-            </Button>
-          </>
+          <LoadError title="Não foi possível carregar as metas" onReload={controls.reload} />
         ) : null}
 
         {view === null ? null : (

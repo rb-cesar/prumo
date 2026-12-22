@@ -1,7 +1,10 @@
 import { describeDay } from "@prumo/shared/helpers/day-labels";
 import { Money } from "@prumo/shared/helpers/money";
+import type { WeeklySpendingTone } from "@prumo/shared/schemas/finance.schema";
+import type { HistoryResponse } from "@prumo/shared/schemas/history.schema";
 import type { InsightView } from "@/app/pages/history/components/insight-card";
-import type { HistoryCycles, WeeklySpendingTone } from "@/controllers/cycle.controller";
+
+type HistoryCycles = HistoryResponse["cycles"];
 
 export type CycleRowView = {
   /** O domingo que começa o ciclo. */
@@ -76,7 +79,7 @@ function cycleInsights(summary: HistoryCycles["summary"]): InsightView[] {
 }
 
 function reviewViews(reviews: HistoryCycles["reviews"], today: string): ReviewView[] {
-  return reviews.map(({ review, cycleLabel }) => ({
+  return reviews.map(({ cycleLabel, ...review }) => ({
     cycleStart: review.cycleStart,
     title: `Revisão do ciclo ${cycleLabel} · ${describeDay(review.savedOn, today).toLowerCase()}`,
     worked: review.worked,
@@ -86,7 +89,7 @@ function reviewViews(reviews: HistoryCycles["reviews"], today: string): ReviewVi
 }
 
 /** A visão "Ciclos": linhas, frases, revisões e o plano da semana. */
-export function cyclesView(cycles: HistoryCycles, today: string): CyclesData {
+function toView(cycles: HistoryCycles, today: string): CyclesData {
   return {
     rows: cycles.results.map(cycleRowView),
     insights: cycleInsights(cycles.summary),
@@ -94,3 +97,5 @@ export function cyclesView(cycles: HistoryCycles, today: string): CyclesData {
     weeklyPlanText: `Plano do dia a dia: ${Money.ofCents(cycles.weeklyPlanInCents).formatWhole()} por semana, fora moradia.`,
   };
 }
+
+export const cyclesViewMapper = { toView };

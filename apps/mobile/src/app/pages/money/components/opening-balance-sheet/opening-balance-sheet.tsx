@@ -2,7 +2,7 @@ import { BottomSheet } from "@/app/components/molecules/bottom-sheet";
 import { useOpeningBalanceSheet } from "./use-opening-balance-sheet";
 
 export function OpeningBalanceSheet({ onClose }: { onClose: () => void }) {
-  const { view, actions } = useOpeningBalanceSheet({ onClose });
+  const { state, view, actions } = useOpeningBalanceSheet({ onClose });
 
   return (
     <BottomSheet onClose={onClose}>
@@ -31,7 +31,12 @@ export function OpeningBalanceSheet({ onClose }: { onClose: () => void }) {
           {view.errorText}
         </p>
       )}
-      <button className="btn btn-primary btn-block" type="button" onClick={actions.submit}>
+      <button
+        className="btn btn-primary btn-block"
+        type="button"
+        disabled={state.isWriting}
+        onClick={actions.submit}
+      >
         Salvar
       </button>
       <button className="btn btn-secondary btn-block" type="button" onClick={onClose}>

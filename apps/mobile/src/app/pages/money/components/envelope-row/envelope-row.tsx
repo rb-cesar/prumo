@@ -1,4 +1,4 @@
-import type { EnvelopeRowView } from "./envelope-row-view";
+import type { EnvelopeRowView } from "./envelope-row.mapper";
 
 type EnvelopeRowProps = {
   row: EnvelopeRowView;

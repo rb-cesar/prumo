@@ -1,11 +1,13 @@
+import type { TaskPlacement } from "@prumo/shared/schemas/task.schema";
+import { FormError } from "@/app/components/atoms/form-error";
 import { Icon } from "@/app/components/atoms/icon";
+import { LoadError } from "@/app/components/molecules/load-error";
 import { Segmented } from "@/app/components/molecules/segmented";
 import { CompleteTaskSheet } from "@/app/components/organisms/complete-task-sheet";
 import { AddTaskSheet } from "@/app/pages/tasks/components/add-task-sheet";
 import { TaskDetailSheet } from "@/app/pages/tasks/components/task-detail-sheet";
 import { TaskRow } from "@/app/pages/tasks/components/task-row";
-import type { TaskFilter } from "@/controllers/task.controller";
-import type { TaskScope } from "@/schemas/task.schema";
+import type { TaskFilter } from "./tasks-page.mapper";
 import { useTasksPage } from "./use-tasks-page";
 
 const FILTER_OPTIONS: Array<{ value: TaskFilter; label: string }> = [
@@ -15,7 +17,7 @@ const FILTER_OPTIONS: Array<{ value: TaskFilter; label: string }> = [
 ];
 
 export function TasksPage() {
-  const { state, view, completion, controls, actions } = useTasksPage();
+  const { state, view, question, controls, actions } = useTasksPage();
   const { openSheet } = state;
 
   return (
@@ -34,17 +36,14 @@ export function TasksPage() {
         {state.status === "loading" ? <p className="text-small text-ink-2">Carregando…</p> : null}
 
         {state.status === "error" ? (
-          <div className="card">
-            <div className="empty">
-              <strong>Não foi possível carregar as tarefas</strong>
-              Feche e abra o app de novo.
-            </div>
-          </div>
+          <LoadError title="Não foi possível carregar as tarefas" onReload={controls.reload} />
         ) : null}
+
+        <FormError text={state.failureText} />
 
         {view === null ? null : (
           <>
-            <Segmented<TaskScope>
+            <Segmented<TaskPlacement>
               kind="tabs"
               label="Onde estão as tarefas"
               value={state.scope}
@@ -124,25 +123,23 @@ export function TasksPage() {
         </button>
       )}
 
-      {openSheet?.kind === "add" ? <AddTaskSheet onClose={controls.closeSheet} /> : null}
+      {openSheet?.kind === "add" && view !== null ? (
+        <AddTaskSheet cycleLabel={view.cycleLabel} onClose={controls.closeSheet} />
+      ) : null}
 
-      {openSheet?.kind === "detail" ? (
+      {openSheet?.kind === "detail" && view !== null && view.detail !== null ? (
         <TaskDetailSheet
-          taskId={openSheet.taskId}
+          view={view.detail}
           onChangeStage={(stage) => actions.moveToStage(openSheet.taskId, stage)}
           onPullToCycle={() => actions.pullToCycle(openSheet.taskId)}
+          onMoveToBacklog={() => actions.moveToBacklog(openSheet.taskId)}
+          onRemove={() => actions.remove(openSheet.taskId)}
           onClose={controls.closeSheet}
         />
       ) : null}
 
       {/* Por último de propósito: a folha de concluir abre por cima da de detalhes. */}
-      {completion === null ? null : (
-        <CompleteTaskSheet
-          pending={completion.pending}
-          onChoose={completion.choose}
-          onCancel={completion.cancel}
-        />
-      )}
+      {question === null ? null : <CompleteTaskSheet {...question} />}
     </div>
   );
 }

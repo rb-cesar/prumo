@@ -1,2 +1,2 @@
 export { PayableRow } from "./payable-row";
-export { payableRowViews } from "./payables";
+export { type PayableRowView, payableRowMapper } from "./payable-row.mapper";

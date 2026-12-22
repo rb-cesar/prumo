@@ -1,3 +1,5 @@
+import { FormError } from "@/app/components/atoms/form-error";
+import { LoadError } from "@/app/components/molecules/load-error";
 import { CompleteTaskSheet } from "@/app/components/organisms/complete-task-sheet";
 import { AllowanceHero } from "@/app/pages/today/components/allowance-hero";
 import { CycleCard } from "@/app/pages/today/components/cycle-card";
@@ -7,7 +9,7 @@ import { ReviewSheet } from "@/app/pages/today/components/review-sheet";
 import { useTodayPage } from "./use-today-page";
 
 export function TodayPage() {
-  const { state, view, completion, controls, actions } = useTodayPage();
+  const { state, view, question, controls, actions } = useTodayPage();
 
   return (
     <div className="mx-auto flex min-h-screen max-w-[480px] flex-col">
@@ -25,13 +27,10 @@ export function TodayPage() {
         {state.status === "loading" ? <p className="text-small text-ink-2">Carregando…</p> : null}
 
         {state.status === "error" ? (
-          <div className="card">
-            <div className="empty">
-              <strong>Não foi possível carregar o dia</strong>
-              Feche e abra o app de novo.
-            </div>
-          </div>
+          <LoadError title="Não foi possível carregar o dia" onReload={controls.reload} />
         ) : null}
+
+        <FormError text={state.failureText} />
 
         {view === null ? null : (
           <>
@@ -115,13 +114,7 @@ export function TodayPage() {
         <ReviewSheet summary={view.reviewSummary} onClose={controls.closeReview} />
       ) : null}
 
-      {completion === null ? null : (
-        <CompleteTaskSheet
-          pending={completion.pending}
-          onChoose={completion.choose}
-          onCancel={completion.cancel}
-        />
-      )}
+      {question === null ? null : <CompleteTaskSheet {...question} />}
     </div>
   );
 }

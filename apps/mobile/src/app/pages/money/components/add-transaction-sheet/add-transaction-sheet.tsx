@@ -5,7 +5,7 @@ import { type EnvelopeOption, useAddTransactionSheet } from "./use-add-transacti
 type AddTransactionSheetProps = { envelopeOptions: EnvelopeOption[]; onClose: () => void };
 
 export function AddTransactionSheet({ envelopeOptions, onClose }: AddTransactionSheetProps) {
-  const { view, actions } = useAddTransactionSheet({ envelopeOptions, onClose });
+  const { state, view, actions } = useAddTransactionSheet({ envelopeOptions, onClose });
   const { form } = view;
 
   return (
@@ -75,7 +75,12 @@ export function AddTransactionSheet({ envelopeOptions, onClose }: AddTransaction
           {view.errorText}
         </p>
       )}
-      <button className="btn btn-primary btn-block" type="button" onClick={actions.submit}>
+      <button
+        className="btn btn-primary btn-block"
+        type="button"
+        disabled={state.isWriting}
+        onClick={actions.submit}
+      >
         Salvar
       </button>
       <button className="btn btn-secondary btn-block" type="button" onClick={onClose}>

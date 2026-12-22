@@ -1,24 +1,27 @@
+import type { TaskStageRequest } from "@prumo/shared/schemas/task.schema";
+import { useState } from "react";
 import { BottomSheet } from "@/app/components/molecules/bottom-sheet";
 import { Segmented } from "@/app/components/molecules/segmented";
-import type { TaskStage } from "@/schemas/task.schema";
-import { useTaskDetailSheet } from "./use-task-detail-sheet";
+import type { TaskDetailView } from "./task-detail-sheet.mapper";
 
 type TaskDetailSheetProps = {
-  taskId: string;
-  /** Mudar a etapa e puxar também se fazem na lista: quem sabe é a página. */
-  onChangeStage: (stage: TaskStage) => void;
+  view: TaskDetailView;
+  onChangeStage: (stage: TaskStageRequest["stage"]) => void;
   onPullToCycle: () => void;
+  onMoveToBacklog: () => void;
+  onRemove: () => void;
   onClose: () => void;
 };
 
 export function TaskDetailSheet({
-  taskId,
+  view,
   onChangeStage,
   onPullToCycle,
+  onMoveToBacklog,
+  onRemove,
   onClose,
 }: TaskDetailSheetProps) {
-  const { view, actions } = useTaskDetailSheet(taskId);
-  if (view === null) return null;
+  const [isConfirmingRemoval, setIsConfirmingRemoval] = useState(false);
 
   return (
     <BottomSheet onClose={onClose}>
@@ -55,19 +58,19 @@ export function TaskDetailSheet({
           className="btn btn-secondary btn-block"
           type="button"
           onClick={() => {
-            actions.moveToBacklog();
+            onMoveToBacklog();
             onClose();
           }}
         >
           Mover para o backlog
         </button>
       ) : null}
-      {view.isConfirmingRemoval ? (
+      {isConfirmingRemoval ? (
         <button
           className="btn btn-danger btn-block"
           type="button"
           onClick={() => {
-            actions.remove();
+            onRemove();
             onClose();
           }}
         >
@@ -77,7 +80,7 @@ export function TaskDetailSheet({
         <button
           className="btn btn-block bg-transparent text-neg-ink"
           type="button"
-          onClick={actions.askRemoval}
+          onClick={() => setIsConfirmingRemoval(true)}
         >
           Excluir tarefa
         </button>

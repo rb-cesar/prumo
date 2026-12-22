@@ -1,5 +1,5 @@
 import { Icon } from "@/app/components/atoms/icon";
-import type { FocusRowView } from "@/app/pages/today/use-today-page";
+import type { FocusRowView } from "@/app/pages/today/today-page.mapper";
 
 type FocusTaskRowProps = {
   row: FocusRowView;

@@ -1,5 +1,5 @@
 import { Icon } from "@/app/components/atoms/icon";
-import type { PayableRowView } from "./payables";
+import type { PayableRowView } from "./payable-row.mapper";
 
 type PayableRowProps = { row: PayableRowView; onComplete: (taskId: string) => void };
 

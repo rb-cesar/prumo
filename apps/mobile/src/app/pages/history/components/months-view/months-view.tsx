@@ -1,6 +1,6 @@
 import { InsightCard } from "@/app/pages/history/components/insight-card";
 import { MonthlyChart } from "./monthly-chart";
-import type { MonthsData } from "./monthly-history";
+import type { MonthsData } from "./months-view.mapper";
 
 export function MonthsView({ months }: { months: MonthsData }) {
   if (months.rows.length === 0) {

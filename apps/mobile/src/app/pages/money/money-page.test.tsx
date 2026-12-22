@@ -1,77 +1,29 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { newTaskSchema, type Task } from "@/schemas/task.schema";
-import { newTransactionSchema, type Transaction } from "@/schemas/transaction.schema";
-import { freezeDay, today } from "@/tests/freeze-day";
-import {
-  savedOpeningBalance,
-  seedOpeningBalance,
-  seedTasks,
-  seedTransactions,
-} from "@/tests/records";
+import { fakeApi } from "@/tests/fake-api";
+import { transaction } from "@/tests/finances";
 import { renderWithQuery } from "@/tests/render-with-query";
+import { backlogTask, expenseCompletion } from "@/tests/tasks";
 import { MoneyPage } from "./money-page";
 
 afterEach(cleanup);
 
-/** O banco de teste já vem com os envelopes do app, entre eles "Mercado" (`groceries`). */
-async function renderPage(
-  seed: { transactions?: Transaction[]; openingBalanceInCents?: number; tasks?: Task[] } = {},
-) {
-  freezeDay();
-  await seedTransactions(seed.transactions ?? []);
-  await seedTasks(seed.tasks ?? []);
-  if (seed.openingBalanceInCents !== undefined) {
-    await seedOpeningBalance(seed.openingBalanceInCents);
-  }
-  renderWithQuery(<MoneyPage />);
+const bill = backlogTask({
+  money: { amountInCents: 18420, direction: "expense", envelopeId: "groceries" },
+});
+
+async function openAddSheet() {
+  fireEvent.click(await screen.findByRole("button", { name: "Adicionar" }));
+  return within(screen.getByRole("dialog"));
 }
 
-const buyGroceries = newTransactionSchema.parse({
-  id: "tx-1",
-  kind: "expense",
-  amountInCents: 14160,
-  date: today,
-  description: "Mercado do bairro",
-  envelopeId: "groceries",
-});
-
-describe("MoneyPage: concluir uma tarefa a pagar", () => {
-  const electricityBill = newTaskSchema.parse({
-    id: "luz",
-    title: "Pagar conta de luz",
-    money: { amountInCents: 18740, direction: "expense", envelopeId: "groceries" },
-  });
-
-  it("lança o gasto, tira a tarefa de 'a pagar' e marca o lançamento como de uma tarefa", async () => {
-    await renderPage({ openingBalanceInCents: 0, tasks: [electricityBill] });
-
-    fireEvent.click(await screen.findByRole("button", { name: "Concluir: Pagar conta de luz" }));
-    fireEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", { name: "Lançar e concluir" }),
-    );
-
-    expect(await screen.findByText("de uma tarefa")).not.toBeNull();
-    expect(screen.getByText("Nada a pagar ou receber")).not.toBeNull();
-    expect(screen.getByText("− R$ 187,40")).not.toBeNull();
-  });
-
-  it("'Só concluir' tira de 'a pagar' sem criar lançamento", async () => {
-    await renderPage({ openingBalanceInCents: 0, tasks: [electricityBill] });
-
-    fireEvent.click(await screen.findByRole("button", { name: "Concluir: Pagar conta de luz" }));
-    fireEvent.click(
-      within(await screen.findByRole("dialog")).getByRole("button", { name: "Só concluir" }),
-    );
-
-    expect(await screen.findByText("Nada a pagar ou receber")).not.toBeNull();
-    expect(screen.getByText("Nenhum lançamento")).not.toBeNull();
-  });
-});
+function fill(sheet: ReturnType<typeof within>, label: string, value: string) {
+  fireEvent.change(sheet.getByLabelText(label), { target: { value } });
+}
 
 describe("MoneyPage", () => {
   it("mostra o mês, os envelopes e explica quando não há lançamentos", async () => {
-    await renderPage({ openingBalanceInCents: 0 });
+    renderWithQuery(<MoneyPage />);
 
     expect(await screen.findByText("Novembro de 2026")).not.toBeNull();
     expect(screen.getByText("Envelopes de novembro")).not.toBeNull();
@@ -79,66 +31,114 @@ describe("MoneyPage", () => {
     expect(screen.getByText("Nenhum lançamento")).not.toBeNull();
   });
 
-  it("pede o saldo inicial na primeira vez e guarda o que for informado", async () => {
-    await renderPage();
+  it("concluir uma tarefa a pagar pergunta e, se lançar, tira de 'a pagar'", async () => {
+    fakeApi.hasTasks([bill]);
+    fakeApi.answer("GET /tasks/task-1/completion", 200, { completion: expenseCompletion() });
+    fakeApi.answer("PUT /tasks/task-1/stage", 204);
+    renderWithQuery(<MoneyPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Concluir: Pagar conta de luz" }));
+    const sheet = within(await screen.findByRole("dialog"));
+    fakeApi.hasTasks([]);
+    fakeApi.hasFinances({ transactions: [transaction({ taskId: "task-1" })] });
 
+    fireEvent.click(sheet.getByRole("button", { name: "Lançar e concluir" }));
+
+    expect(await screen.findByText("de uma tarefa")).not.toBeNull();
+    expect(screen.getByText("Nada a pagar ou receber")).not.toBeNull();
+  });
+
+  it("pede o saldo inicial na primeira vez e manda o que for informado", async () => {
+    fakeApi.hasFinances({ needsOpeningBalance: true });
+    fakeApi.answer("PUT /opening-balance", 204);
+    renderWithQuery(<MoneyPage />);
     const sheet = within(await screen.findByRole("dialog", { name: "Saldo inicial" }));
-    fireEvent.change(sheet.getByLabelText("Saldo hoje"), { target: { value: "4200" } });
+    fill(sheet, "Saldo hoje", "4200");
+
     fireEvent.click(sheet.getByRole("button", { name: "Salvar" }));
 
-    await waitFor(async () => expect(await savedOpeningBalance()).toBe(420000));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByText("R$ 4.200,00")).not.toBeNull();
+    expect(fakeApi.requestsTo("PUT /opening-balance")).toMatchObject([
+      { body: { amountInCents: 420000 } },
+    ]);
+  });
+
+  it("recusa um saldo que não é número", async () => {
+    fakeApi.hasFinances({ needsOpeningBalance: true });
+    renderWithQuery(<MoneyPage />);
+    const sheet = within(await screen.findByRole("dialog"));
+    fill(sheet, "Saldo hoje", "abc");
+
+    fireEvent.click(sheet.getByRole("button", { name: "Salvar" }));
+
+    expect((await sheet.findByRole("alert")).textContent).toContain("4.200,00");
+    expect(fakeApi.requestsTo("PUT /opening-balance")).toEqual([]);
   });
 
   it("deixa fechar o pedido de saldo com Agora não", async () => {
-    await renderPage();
+    fakeApi.hasFinances({ needsOpeningBalance: true });
+    renderWithQuery(<MoneyPage />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Agora não" }));
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("button", { name: "informar saldo inicial" })).not.toBeNull();
   });
 
-  it("registra um gasto pela folha Adicionar", async () => {
-    await renderPage({ openingBalanceInCents: 0 });
-    fireEvent.click(await screen.findByRole("button", { name: "Adicionar" }));
+  it("registra um gasto no primeiro envelope", async () => {
+    fakeApi.answer("POST /transactions", 201);
+    renderWithQuery(<MoneyPage />);
+    const sheet = await openAddSheet();
+    fill(sheet, "Valor", "42,90");
+    fill(sheet, "Descrição", "Almoço");
 
-    fireEvent.change(screen.getByLabelText("Valor"), { target: { value: "42,90" } });
-    fireEvent.change(screen.getByLabelText("Descrição"), { target: { value: "Almoço" } });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(sheet.getByRole("button", { name: "Salvar" }));
 
-    expect(await screen.findByText("Almoço")).not.toBeNull();
-    expect(screen.getByText("− R$ 42,90")).not.toBeNull();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(fakeApi.requestsTo("POST /transactions")).toMatchObject([
+      { body: { kind: "expense", amountInCents: 4290, envelopeId: "housing" } },
+    ]);
   });
 
-  it("avisa quando a descrição está vazia", async () => {
-    await renderPage({ openingBalanceInCents: 0 });
-    fireEvent.click(await screen.findByRole("button", { name: "Adicionar" }));
-    fireEvent.change(screen.getByLabelText("Valor"), { target: { value: "10" } });
+  it.each([
+    ["sem descrição", "10", "", "Escreva uma descrição curta."],
+    ["com valor que não é número", "abc", "Café", "O valor não parece certo."],
+  ])("não manda um lançamento %s", async (_case, amount, description, message) => {
+    renderWithQuery(<MoneyPage />);
+    const sheet = await openAddSheet();
+    fill(sheet, "Valor", amount);
+    fill(sheet, "Descrição", description);
 
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(sheet.getByRole("button", { name: "Salvar" }));
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Escreva uma descrição curta.");
+    expect((await sheet.findByRole("alert")).textContent).toContain(message);
+    expect(fakeApi.requestsTo("POST /transactions")).toEqual([]);
+  });
+
+  it("sem internet, mantém o que foi digitado", async () => {
+    renderWithQuery(<MoneyPage />);
+    const sheet = await openAddSheet();
+    fill(sheet, "Valor", "10");
+    fill(sheet, "Descrição", "Café");
+    fakeApi.goOffline();
+
+    fireEvent.click(sheet.getByRole("button", { name: "Salvar" }));
+
+    expect((await sheet.findByRole("alert")).textContent).toContain("Confira a internet");
+    expect((sheet.getByLabelText("Descrição") as HTMLInputElement).value).toBe("Café");
   });
 
   it("exclui um lançamento em dois passos", async () => {
-    await renderPage({ transactions: [buyGroceries], openingBalanceInCents: 0 });
+    fakeApi.hasFinances({ transactions: [transaction()] });
+    fakeApi.answer("DELETE /transactions/tx-1", 204);
+    renderWithQuery(<MoneyPage />);
     fireEvent.click(await screen.findByText("Mercado do bairro"));
-
     const sheet = within(screen.getByRole("dialog"));
     fireEvent.click(sheet.getByRole("button", { name: "Excluir lançamento" }));
+    fakeApi.hasFinances({ transactions: [] });
+
     fireEvent.click(sheet.getByRole("button", { name: "Confirmar exclusão" }));
 
     await waitFor(() => expect(screen.queryByText("Mercado do bairro")).toBeNull());
-  });
-
-  it("filtra os lançamentos tocando no envelope", async () => {
-    await renderPage({ transactions: [buyGroceries], openingBalanceInCents: 0 });
-    await screen.findByText("Mercado do bairro");
-
-    fireEvent.click(screen.getByRole("button", { name: /^Mercado R/ }));
-
-    expect(await screen.findByText("Mostrando Mercado · limpar")).not.toBeNull();
+    expect(fakeApi.requestsTo("DELETE /transactions/tx-1")).toHaveLength(1);
   });
 });

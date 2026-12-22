@@ -1,2 +1,2 @@
 export { AllowanceHero } from "./allowance-hero";
-export { allowanceHeroView } from "./allowance-hero-view";
+export { type AllowanceHeroView, allowanceHeroMapper } from "./allowance-hero.mapper";

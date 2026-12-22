@@ -1,8 +1,10 @@
 import { describeMonth, shortMonthName } from "@prumo/shared/helpers/day-labels";
 import { monthOf, parseIsoDate } from "@prumo/shared/helpers/iso-date";
 import { Money } from "@prumo/shared/helpers/money";
+import type { HistoryResponse, MonthResult } from "@prumo/shared/schemas/history.schema";
 import type { InsightView } from "@/app/pages/history/components/insight-card";
-import type { HistoryMonths, MonthResult } from "@/controllers/cycle.controller";
+
+type HistoryMonths = HistoryResponse["months"];
 
 /** Uma linha da visão Meses: o que entrou, saiu e foi guardado. */
 export type MonthRowView = MonthResult & {
@@ -69,10 +71,12 @@ function monthInsights({ results, saving, overrun }: HistoryMonths): InsightView
 }
 
 /** A visão "Meses": as linhas, a nota do mês parcial e as frases. */
-export function monthsView(months: HistoryMonths, today: string): MonthsData {
+function toView(months: HistoryMonths, today: string): MonthsData {
   return {
     rows: months.results.map(monthRowView),
     partialNote: partialMonthNote(months.results, today),
     insights: monthInsights(months),
   };
 }
+
+export const monthsViewMapper = { toView };

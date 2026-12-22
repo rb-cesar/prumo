@@ -1,2 +1,2 @@
 export { EnvelopeRow } from "./envelope-row";
-export { envelopeRowView } from "./envelope-row-view";
+export { type EnvelopeRowView, envelopeRowMapper } from "./envelope-row.mapper";

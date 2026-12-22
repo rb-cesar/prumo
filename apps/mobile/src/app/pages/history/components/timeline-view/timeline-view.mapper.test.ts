@@ -1,51 +1,48 @@
+import type { HistoryEvent } from "@prumo/shared/schemas/history.schema";
+import type { Transaction } from "@prumo/shared/schemas/transaction.schema";
 import { describe, expect, it } from "vitest";
-import type { HistoryEvent } from "@/controllers/cycle.controller";
-import { envelopeSchema } from "@/schemas/envelope.schema";
-import { newTaskSchema } from "@/schemas/task.schema";
-import { newTransactionSchema } from "@/schemas/transaction.schema";
-import { timelineView } from "./timeline";
+import { groceries, transaction } from "@/tests/finances";
+import { listedTask } from "@/tests/tasks";
+import { timelineViewMapper } from "./timeline-view.mapper";
 
 const today = "2026-11-25";
-const envelopes = [
-  envelopeSchema.parse({ id: "groceries", name: "Mercado", budgetInCents: 110000, isFixed: false }),
-];
 
-const bakery = newTransactionSchema.parse({
+const bakery = transaction({
   id: "tx-bakery",
-  kind: "expense",
   amountInCents: 2390,
   date: "2026-11-24",
   description: "Padaria",
-  envelopeId: "groceries",
 });
-const freelance = newTransactionSchema.parse({
+const freelance = transaction({
   id: "tx-freela",
   kind: "income",
+  envelopeId: null,
   amountInCents: 80000,
   date: "2026-11-24",
   description: "Freela",
 });
-const oldSaving = newTransactionSchema.parse({
+const oldSaving = transaction({
   id: "tx-saving",
   kind: "saving",
+  envelopeId: null,
   amountInCents: 30000,
   date: "2026-11-06",
   description: "Aporte: Viagem",
 });
 
 function doneTask(id: string, title: string, doneOn: string): HistoryEvent {
-  const task = newTaskSchema.parse({ id, title, stage: "done", doneDate: doneOn });
+  const task = listedTask({ id, title, stage: "done", doneDate: doneOn });
   return { source: "task", date: doneOn, task };
 }
 
-const spent = (transaction: typeof bakery): HistoryEvent => ({
+const spent = (spending: Transaction): HistoryEvent => ({
   source: "transaction",
-  date: transaction.date,
-  transaction,
+  date: spending.date,
+  transaction: spending,
 });
 
 const viewOf = (events: HistoryEvent[], hasMore = false) =>
-  timelineView({ events, hasMore, envelopes }, today);
+  timelineViewMapper.toView({ events, hasMore, envelopes: [groceries] }, today);
 
 describe("timelineView (BR-H05)", () => {
   it("escreve cada evento e agrupa por dia, na ordem recebida", () => {
@@ -93,15 +90,7 @@ describe("timelineView (BR-H05)", () => {
   });
 
   it("marca o lançamento que veio de uma tarefa", () => {
-    const fromTask = newTransactionSchema.parse({
-      id: "tx-from-task",
-      kind: "expense",
-      amountInCents: 6230,
-      date: "2026-11-23",
-      description: "Comprar remédios",
-      envelopeId: "groceries",
-      taskId: "medicine",
-    });
+    const fromTask = transaction({ id: "tx-from-task", taskId: "medicine" });
 
     expect(viewOf([spent(fromTask)]).groups[0]?.rows[0]?.isFromTask).toBe(true);
   });

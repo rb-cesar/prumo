@@ -1,5 +1,5 @@
 import { Money } from "@prumo/shared/helpers/money";
-import type { EverydayBudget, SpendingPace } from "@/controllers/transaction.controller";
+import type { EverydayBudget, SpendingPace } from "@prumo/shared/schemas/finance.schema";
 
 export type AllowanceHeroView = {
   allowanceText: string;
@@ -16,7 +16,7 @@ export type AllowanceHeroView = {
 const toWholePercent = (ratio: number) => Math.round(ratio * 100);
 
 /** O painel "Pode gastar hoje": o valor, o que sobra e o ritmo de gasto contra o do mês. */
-export function allowanceHeroView(budget: EverydayBudget, pace: SpendingPace): AllowanceHeroView {
+function toView(budget: EverydayBudget, pace: SpendingPace): AllowanceHeroView {
   const spentText = `${toWholePercent(pace.spentRatio)}%`;
   const elapsedText = `${toWholePercent(pace.monthElapsedRatio)}%`;
   const daysText = `${budget.daysLeftInMonth} ${budget.daysLeftInMonth === 1 ? "dia" : "dias"}`;
@@ -33,3 +33,5 @@ export function allowanceHeroView(budget: EverydayBudget, pace: SpendingPace): A
     monthElapsedPercent: toWholePercent(pace.monthElapsedRatio),
   };
 }
+
+export const allowanceHeroMapper = { toView };

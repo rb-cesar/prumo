@@ -1,8 +1,9 @@
-import { Money } from "@prumo/shared/helpers/money";
-import type { Envelope } from "@/schemas/envelope.schema";
-import type { Transaction, TransactionKind } from "@/schemas/transaction.schema";
+/* A linha de um lançamento, como as telas de finanças e de histórico a mostram. */
 
-/** A linha de um lançamento, como as telas de finanças e de histórico a mostram. */
+import { Money } from "@prumo/shared/helpers/money";
+import type { Envelope } from "@prumo/shared/schemas/envelope.schema";
+import type { Transaction, TransactionKind } from "@prumo/shared/schemas/transaction.schema";
+
 export type TransactionRowView = {
   id: string;
   kind: TransactionKind;
@@ -19,10 +20,7 @@ const CATEGORY_WITHOUT_ENVELOPE = {
   expense: "Sem envelope",
 };
 
-export function transactionRowView(
-  transaction: Transaction,
-  envelopes: readonly Envelope[],
-): TransactionRowView {
+function toRowView(transaction: Transaction, envelopes: readonly Envelope[]): TransactionRowView {
   const envelopeName = envelopes.find((envelope) => envelope.id === transaction.envelopeId)?.name;
   const sign = transaction.kind === "income" ? "+" : "−";
   return {
@@ -34,3 +32,5 @@ export function transactionRowView(
     isFromTask: transaction.taskId !== null,
   };
 }
+
+export const transactionMapper = { toRowView };

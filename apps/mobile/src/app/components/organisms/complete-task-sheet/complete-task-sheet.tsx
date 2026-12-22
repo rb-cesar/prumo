@@ -1,12 +1,13 @@
+import type { TaskCompletion } from "@prumo/shared/schemas/task.schema";
+import { FormError } from "@/app/components/atoms/form-error";
 import { BottomSheet } from "@/app/components/molecules/bottom-sheet";
-import type {
-  CompletionChoice,
-  PendingCompletion,
-} from "@/controllers/task-stage-change.controller";
 import { useCompleteTaskSheet } from "./use-complete-task-sheet";
+import type { CompletionChoice } from "./use-task-actions";
 
 type CompleteTaskSheetProps = {
-  pending: PendingCompletion;
+  completion: TaskCompletion;
+  errorText: string | null;
+  isWriting: boolean;
   onChoose: (choice: CompletionChoice) => void;
   onCancel: () => void;
 };
@@ -14,8 +15,14 @@ type CompleteTaskSheetProps = {
 const BAR_TONE_BY_STATUS = { ok: undefined, "near-limit": "near", "over-budget": "over" } as const;
 
 /** "Concluir e lançar no financeiro?": a tarefa tem valor, então a pessoa decide se ele vira lançamento. */
-export function CompleteTaskSheet({ pending, onChoose, onCancel }: CompleteTaskSheetProps) {
-  const { view, actions } = useCompleteTaskSheet(pending);
+export function CompleteTaskSheet({
+  completion,
+  errorText,
+  isWriting,
+  onChoose,
+  onCancel,
+}: CompleteTaskSheetProps) {
+  const { view, actions } = useCompleteTaskSheet(completion);
   const { preview } = view;
 
   return (
@@ -70,10 +77,11 @@ export function CompleteTaskSheet({ pending, onChoose, onCancel }: CompleteTaskS
         </div>
       ) : null}
 
+      <FormError text={errorText} />
       <button
         className="btn btn-primary btn-block"
         type="button"
-        disabled={!view.canPost}
+        disabled={!view.canPost || isWriting}
         onClick={() => onChoose({ kind: "post", envelopeId: view.chosenEnvelopeId })}
       >
         Lançar e concluir
@@ -81,6 +89,7 @@ export function CompleteTaskSheet({ pending, onChoose, onCancel }: CompleteTaskS
       <button
         className="btn btn-secondary btn-block"
         type="button"
+        disabled={isWriting}
         onClick={() => onChoose({ kind: "only-complete" })}
       >
         Só concluir
