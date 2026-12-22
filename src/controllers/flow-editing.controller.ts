@@ -16,6 +16,7 @@ const flowRehearsalService = new FlowRehearsalService();
 
 /** Sempre o mesmo objeto: a tela pode citá-lo num efeito sem repetir o efeito. */
 const editing = {
+  blockTypes: flowEditingService.listBlockTypes(),
   /** O que o editor mostra de um diagrama; `errorByNodeId` vem do último ensaio. */
   inspect: (diagram: FlowDiagram, errorByNodeId: Record<string, string>) =>
     flowInspectionService.inspect(diagram, errorByNodeId),

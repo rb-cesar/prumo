@@ -20,6 +20,20 @@ const ICON_PATHS = {
   chevronRight: '<path d="m9 6 6 6-6 6"/>',
   chat: '<path d="M20 14.5a2.5 2.5 0 0 1-2.5 2.5H9l-5 4V6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5z"/><path d="M8.5 9h7M8.5 12.5h4.5"/>',
   arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  split:
+    '<path d="M12 3.5V8M12 8c0 6-6 4-6 11M12 8c0 6 6 4 6 11M3.5 16.5 6 19l2.5-2.5M15.5 16.5 18 19l2.5-2.5"/>',
+  code: '<path d="M9 7.5 4.5 12 9 16.5M15 7.5l4.5 4.5-4.5 4.5"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4"/>',
+  entry: '<path d="M4 12h10M10 8l4 4-4 4M18 5v14"/>',
+  treatment: '<path d="m12 4 8 8-8 8-8-8z"/>',
+  exit: '<path d="M6 5v14M10 12h10M16 8l4 4-4 4"/>',
+  minus: '<path d="M5 12h14"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  trash: '<path d="M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.5h8.4L17 7M10.5 11v5M13.5 11v5"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+  fit: '<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/>',
+  alert: '<path d="M12 7v6M12 16.8v.1"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 };
 

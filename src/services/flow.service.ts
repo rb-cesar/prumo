@@ -49,10 +49,11 @@ export class FlowService extends ServiceBase {
 
   /**
    * Guarda o diagrama. Um fluxo ligado passa a observar de agora: mudar o horário para um que já
-   * passou não dispara na hora.
+   * passou não dispara na hora. Guardar o mesmo diagrama não muda nada.
    */
   async saveDiagram(flowId: string, diagram: FlowDiagram): Promise<void> {
     const flow = await this.require(flowId);
+    if (JSON.stringify(flow.diagram) === JSON.stringify(diagram)) return;
     const activeSince = flow.activeSince === null ? null : this.now();
     await this.flowRepository.save(this.parse(flowSchema, { ...flow, diagram, activeSince }));
   }

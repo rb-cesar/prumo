@@ -1,0 +1,52 @@
+import { BaseEdge, EdgeLabelRenderer, type EdgeProps, getBezierPath } from "@xyflow/react";
+import { Icon } from "@/app/components/atoms/icon";
+import { useCanvasActions } from "./canvas-actions";
+import type { WireEdge as WireEdgeType } from "./canvas-elements";
+
+/** Largura da faixa em volta da linha que aceita o toque. */
+const TOUCH_WIDTH = 34;
+
+/** A linha entre dois blocos. Tocada, mostra como pôr um bloco no meio ou apagar a ligação. */
+export function WireEdge({ data, ...position }: EdgeProps<WireEdgeType>) {
+  const { insertInEdge, removeEdge } = useCanvasActions();
+  const [path, labelX, labelY] = getBezierPath(position);
+  if (data === undefined) return null;
+  const { edge, mark } = data;
+  return (
+    <>
+      <BaseEdge
+        className="flow-wire"
+        path={path}
+        interactionWidth={TOUCH_WIDTH}
+        data-mark={mark ?? undefined}
+      />
+      {mark === "selected" ? (
+        <EdgeLabelRenderer>
+          <div
+            className="flow-wire-actions nodrag nopan"
+            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
+          >
+            <button
+              className="flow-round-button"
+              type="button"
+              aria-label="Colocar um bloco no meio"
+              data-tone="accent"
+              onClick={() => insertInEdge(edge)}
+            >
+              <Icon name="plus" />
+            </button>
+            <button
+              className="flow-round-button"
+              type="button"
+              aria-label="Apagar a ligação"
+              data-tone="neg"
+              onClick={() => removeEdge(edge)}
+            >
+              <Icon name="trash" />
+            </button>
+          </div>
+        </EdgeLabelRenderer>
+      ) : null}
+    </>
+  );
+}

@@ -1,7 +1,9 @@
 import {
   argumentNamesOf,
+  BLOCKS,
   blockOf,
   bodyWithFields,
+  type FlowBlockFamily,
   type FlowDiagram,
   type FlowEdge,
   type FlowLinkOutcome,
@@ -40,6 +42,11 @@ const SIDE_SHIFT: Record<FlowPort, number> = { out: 0, yes: -104, no: 104 };
 
 /** Mexe no diagrama: cada método devolve outro diagrama, e quem chama guarda. */
 export class FlowEditingService extends ServiceBase {
+  /** Os blocos que existem, na ordem em que aparecem para escolher. */
+  listBlockTypes(): Array<{ type: FlowNodeType; family: FlowBlockFamily }> {
+    return BLOCKS.map(({ type, family }) => ({ type, family }));
+  }
+
   add(diagram: FlowDiagram, type: FlowNodeType, place: BlockPlace): AddedBlock {
     const nodeId = this.nextId(diagram);
     const roomy = place.kind === "between" ? this.withRoomBelow(diagram, place.edge) : diagram;

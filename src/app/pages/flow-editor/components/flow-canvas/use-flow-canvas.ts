@@ -1,0 +1,71 @@
+import { applyNodeChanges, type Connection, type OnConnectEnd, useReactFlow } from "@xyflow/react";
+import { useEffect, useMemo, useState } from "react";
+import type { FlowEdge, FlowNode, FlowPort } from "@/controllers/flow.controller";
+import {
+  type BlockNode,
+  blockNodes,
+  type CanvasBlock,
+  type CanvasEdge,
+  type WireEdge,
+  wireEdges,
+} from "./canvas-elements";
+
+type Position = FlowNode["position"];
+
+export type FlowCanvasProps = {
+  blocks: readonly CanvasBlock[];
+  edges: readonly CanvasEdge[];
+  onTapBlock: (nodeId: string) => void;
+  onTapPort: (nodeId: string, port: FlowPort) => void;
+  onTapEdge: (edge: FlowEdge) => void;
+  onTapPane: () => void;
+  onMoveBlock: (nodeId: string, position: Position) => void;
+  onConnect: (edge: FlowEdge) => void;
+  /** Uma saída arrastada até um lugar vazio. */
+  onDropPort: (from: string, port: FlowPort, position: Position) => void;
+  onInsertInEdge: (edge: FlowEdge) => void;
+  onRemoveEdge: (edge: FlowEdge) => void;
+};
+
+/** A grade em que um bloco solto encaixa. */
+const snap = (value: number) => Math.round(value / 8) * 8;
+
+export function useFlowCanvas(props: FlowCanvasProps) {
+  const { blocks, edges, onTapPort, onInsertInEdge, onRemoveEdge } = props;
+  const { screenToFlowPosition } = useReactFlow();
+  // Enquanto um bloco é arrastado, a posição dele vive só aqui; ao soltar, vai para o diagrama.
+  const [nodes, setNodes] = useState<BlockNode[]>(() => blockNodes(blocks, []));
+
+  useEffect(() => setNodes((current) => blockNodes(blocks, current)), [blocks]);
+
+  const onConnectEnd: OnConnectEnd = (event, { fromNode, fromHandle, toNode }) => {
+    if (fromNode === null || toNode !== null) return;
+    const { clientX, clientY } = "changedTouches" in event ? event.changedTouches[0]! : event;
+    props.onDropPort(
+      fromNode.id,
+      fromHandle.id as FlowPort,
+      screenToFlowPosition({ x: clientX, y: clientY }),
+    );
+  };
+
+  return {
+    view: { nodes, edges: useMemo(() => wireEdges(edges), [edges]) },
+    canvasActions: useMemo(
+      () => ({ tapPort: onTapPort, insertInEdge: onInsertInEdge, removeEdge: onRemoveEdge }),
+      [onTapPort, onInsertInEdge, onRemoveEdge],
+    ),
+    actions: {
+      changeNodes: (changes: Parameters<typeof applyNodeChanges<BlockNode>>[0]) =>
+        setNodes((current) => applyNodeChanges(changes, current)),
+      stopDragging: (_event: unknown, { id, position }: BlockNode) =>
+        props.onMoveBlock(id, { x: snap(position.x), y: snap(position.y) }),
+      tapNode: (_event: unknown, node: BlockNode) => props.onTapBlock(node.id),
+      tapEdge: (_event: unknown, { data }: WireEdge) => {
+        if (data !== undefined) props.onTapEdge(data.edge);
+      },
+      connect: ({ source, sourceHandle, target }: Connection) =>
+        props.onConnect({ from: source, port: sourceHandle as FlowPort, to: target }),
+      onConnectEnd,
+    },
+  };
+}
