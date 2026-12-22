@@ -1,4 +1,9 @@
-import { applyNodeChanges, type Connection, type OnConnectEnd, useReactFlow } from "@xyflow/react";
+import {
+  type Connection,
+  type OnConnectEnd,
+  type OnNodesChange,
+  useReactFlow,
+} from "@xyflow/react";
 import { useEffect, useMemo, useState } from "react";
 import type { FlowEdge, FlowNode, FlowPort } from "@/controllers/flow.controller";
 import {
@@ -38,13 +43,17 @@ export function useFlowCanvas(props: FlowCanvasProps) {
 
   useEffect(() => setNodes((current) => blockNodes(blocks, current)), [blocks]);
 
+  const changeNodes: OnNodesChange<BlockNode> = (changes) =>
+    setNodes((current) => changes.applyTo(current));
+
   const onConnectEnd: OnConnectEnd = (event, { fromNode, fromHandle, toNode }) => {
     if (fromNode === null || toNode !== null) return;
-    const { clientX, clientY } = "changedTouches" in event ? event.changedTouches[0]! : event;
+    const pointer = "changedTouches" in event ? event.changedTouches[0] : event;
+    if (pointer === undefined) return;
     props.onDropPort(
       fromNode.id,
       fromHandle.id as FlowPort,
-      screenToFlowPosition({ x: clientX, y: clientY }),
+      screenToFlowPosition({ x: pointer.clientX, y: pointer.clientY }),
     );
   };
 
@@ -55,8 +64,7 @@ export function useFlowCanvas(props: FlowCanvasProps) {
       [onTapPort, onInsertInEdge, onRemoveEdge],
     ),
     actions: {
-      changeNodes: (changes: Parameters<typeof applyNodeChanges<BlockNode>>[0]) =>
-        setNodes((current) => applyNodeChanges(changes, current)),
+      changeNodes,
       stopDragging: (_event: unknown, { id, position }: BlockNode) =>
         props.onMoveBlock(id, { x: snap(position.x), y: snap(position.y) }),
       tapNode: (_event: unknown, node: BlockNode) => props.onTapBlock(node.id),

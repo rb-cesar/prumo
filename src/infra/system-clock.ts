@@ -1,4 +1,5 @@
-import { type Clock, formatLocalDate } from "./clock";
+import { formatLocalDate } from "../helpers/local-moment";
+import type { Clock } from "./clock";
 
 /** O relógio do aparelho. */
 export class SystemClock implements Clock {

@@ -1,14 +1,14 @@
 import "@xyflow/react/dist/base.css";
 import { Background, BackgroundVariant, ReactFlow } from "@xyflow/react";
 import { BlockNode } from "./block-node";
-import { CanvasActionsProvider } from "./canvas-actions";
 import { CanvasZoom } from "./canvas-zoom";
+import { CanvasActionsProvider } from "./use-canvas-actions";
 import { type FlowCanvasProps, useFlowCanvas } from "./use-flow-canvas";
 import { WireEdge } from "./wire-edge";
 
 const NODE_TYPES = { block: BlockNode };
 const EDGE_TYPES = { wire: WireEdge };
-const FIT_VIEW = { maxZoom: 1, padding: 0.15 };
+const FIT_VIEW = { maxZoom: 1, padding: "8%" } as const;
 
 /**
  * O diagrama, com o React Flow: arrastar, aproximar com dois dedos e ligar os blocos. Precisa de um
@@ -45,7 +45,7 @@ export function FlowCanvas(props: FlowCanvasProps) {
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} />
       </ReactFlow>
-      <CanvasZoom />
+      <CanvasZoom fitOptions={FIT_VIEW} />
     </CanvasActionsProvider>
   );
 }

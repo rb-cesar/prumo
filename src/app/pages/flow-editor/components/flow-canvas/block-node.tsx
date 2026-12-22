@@ -1,7 +1,7 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { BlockCard } from "../block-card";
-import { useCanvasActions } from "./canvas-actions";
 import type { BlockNode as BlockNodeType } from "./canvas-elements";
+import { useCanvasActions } from "./use-canvas-actions";
 
 /** Onde fica cada saída: uma só no meio; as duas de uma decisão, dos lados. */
 const PORT_POSITIONS = { out: "50%", yes: "25%", no: "75%" };

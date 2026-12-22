@@ -1,5 +1,6 @@
 import { ReactFlowProvider } from "@xyflow/react";
 import { Icon } from "@/app/components/atoms/icon";
+import { Notice } from "@/app/components/molecules/notice";
 import { FAMILY_DISPLAYS } from "@/app/shared/flow-block-display";
 import type { FlowBlockFamily } from "@/controllers/flow.controller";
 import { BlockPaletteSheet } from "../block-palette-sheet";
@@ -61,9 +62,7 @@ function EditorScreen(props: FlowEditorProps) {
             <p>Toque em Bloco para escolher o que começa o fluxo.</p>
           </div>
         ) : null}
-        <p className="flow-notice" role="status">
-          {view.noticeText}
-        </p>
+        <Notice text={view.noticeText} />
       </main>
 
       <footer className="flow-footer">

@@ -1,13 +1,33 @@
-import { EmptyCard } from "@/app/components/molecules/empty-card";
+import { Segmented } from "@/app/components/molecules/segmented";
 import { Screen } from "@/app/components/templates/screen";
+import { FlowList } from "./components/flow-list";
+import { RunHistory } from "./components/run-history";
+import { useFlowsPage } from "./use-flows-page";
 
-/** O lugar da automação: a tela de verdade entra com ela. */
 export function FlowsPage() {
+  const { state, view, controls } = useFlowsPage();
   return (
     <Screen>
-      <Screen.Header title="Fluxos" subtitle="nenhum fluxo" />
+      <Screen.Header title="Fluxos" subtitle={view.subtitle} />
       <Screen.Body>
-        <EmptyCard title="Os fluxos vêm aí" hint="Aqui você vai montar o que o app faz sozinho." />
+        <Segmented
+          kind="tabs"
+          label="O que ver"
+          value={state.shownView}
+          onChange={controls.showView}
+          options={[
+            { value: "flows", label: "Fluxos" },
+            { value: "runs", label: "Execuções" },
+          ]}
+        />
+        <Screen.Status status={state.status} />
+        {state.status === "ready" ? (
+          state.shownView === "flows" ? (
+            <FlowList />
+          ) : (
+            <RunHistory />
+          )
+        ) : null}
       </Screen.Body>
     </Screen>
   );

@@ -41,10 +41,7 @@ export function ScriptEditor({ body, script, onChange, onFill }: ScriptEditorPro
     <>
       <div className="code-block">
         <LockedLines>
-          <CodeText
-            code={signatureOf(argumentNames, sampleInput)}
-            argumentNames={argumentNames}
-          />
+          <CodeText code={signatureOf(argumentNames, sampleInput)} argumentNames={argumentNames} />
         </LockedLines>
         <div className="code-body">
           {/* O texto colorido fica embaixo do campo, que é transparente: os dois têm a mesma letra. */}

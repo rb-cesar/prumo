@@ -1,5 +1,6 @@
 import { useReactFlow } from "@xyflow/react";
 import { useCallback, useMemo, useState } from "react";
+import { useNotice } from "@/app/components/molecules/notice";
 import { flowBlockView } from "@/app/shared/flow-block-display";
 import { FLOW_REFUSAL_TEXTS } from "@/app/shared/flow-texts";
 import {
@@ -19,7 +20,6 @@ import {
 import type { Milestone } from "@/schemas/milestone.schema";
 import { canvasBlocks, canvasEdges, type Focus, paletteOf } from "./canvas-view";
 import { useDiagramDraft } from "./use-diagram-draft";
-import { useNotice } from "./use-notice";
 import { useTestLights } from "./use-test-lights";
 
 export type FlowEditorProps = { flow: Flow; milestones: readonly Milestone[] };
@@ -110,12 +110,10 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
       if (problem.nodeId !== null) setFocus({ kind: "block", nodeId: problem.nodeId });
       return;
     }
-    void viewport.fitView({ maxZoom: 1, padding: 0.15, duration: 200 });
+    void viewport.fitView({ maxZoom: 1, padding: "8%", duration: 200 });
     const hasDecision = blocks.some((block) => block.ports.includes("yes"));
     lights.start(rehearsal, () =>
-      notice.say(
-        `Teste concluído${hasDecision ? " pelo caminho do sim" : ""}. Nada foi gravado.`,
-      ),
+      notice.say(`Teste concluído${hasDecision ? " pelo caminho do sim" : ""}. Nada foi gravado.`),
     );
   }
 

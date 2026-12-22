@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { formatLocalDate } from "@/helpers/local-moment";
 import { FixedClock } from "@/tests/fixed-clock";
-import { formatLocalDate } from "./clock";
 
 describe("formatLocalDate", () => {
   it("formata como AAAA-MM-DD com zeros à esquerda", () => {

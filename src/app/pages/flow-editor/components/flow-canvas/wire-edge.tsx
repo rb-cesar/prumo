@@ -1,7 +1,7 @@
 import { BaseEdge, EdgeLabelRenderer, type EdgeProps, getBezierPath } from "@xyflow/react";
 import { Icon } from "@/app/components/atoms/icon";
-import { useCanvasActions } from "./canvas-actions";
 import type { WireEdge as WireEdgeType } from "./canvas-elements";
+import { useCanvasActions } from "./use-canvas-actions";
 
 /** Largura da faixa em volta da linha que aceita o toque. */
 const TOUCH_WIDTH = 34;

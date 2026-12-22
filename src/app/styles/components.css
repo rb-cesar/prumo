@@ -243,6 +243,41 @@
   box-shadow: var(--shadow-segment);
 }
 
+.switch {
+  flex: none;
+  width: 52px;
+  height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  display: grid;
+  place-items: center;
+}
+.switch-track {
+  width: 48px;
+  height: 28px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  background: var(--ink-3);
+}
+.switch-knob {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-round);
+  background: var(--surface);
+}
+.switch[aria-checked="true"] .switch-track {
+  justify-content: flex-end;
+  background: var(--pos);
+}
+.switch[aria-checked="true"][data-paused="true"] .switch-track {
+  background: var(--near);
+}
+.switch:disabled {
+  opacity: 0.6;
+}
+
 /* Barra de progresso */
 .bar {
   height: 8px;
@@ -749,6 +784,10 @@
   font-size: 14px;
   font-weight: 500;
   box-shadow: var(--shadow-toast);
+}
+.toast-notice {
+  padding: 12px 14px;
+  pointer-events: none;
 }
 .toast-action {
   flex: none;

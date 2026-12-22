@@ -84,16 +84,16 @@ export class AutomationService extends ServiceBase implements FlowRunCanceller {
 
   /** A pessoa deu o ok: o passo é dado agora. */
   approve(stepId: string): Promise<void> {
-    return this.answer(() => this.engine.approve(stepId));
+    return this.answer([stepId], (id) => this.engine.approve(id));
   }
 
   refuse(stepId: string): Promise<void> {
-    return this.answer(() => this.engine.refuse(stepId));
+    return this.answer([stepId], (id) => this.engine.refuse(id));
   }
 
-  /** Tenta de novo só o passo que falhou. */
-  retry(stepId: string): Promise<void> {
-    return this.answer(() => this.engine.retry(stepId));
+  /** Tenta de novo só os passos que falharam. */
+  retry(stepIds: readonly string[]): Promise<void> {
+    return this.answer(stepIds, (id) => this.engine.retry(id));
   }
 
   cancelRunsOf(flowId: string): Promise<void> {
@@ -110,10 +110,15 @@ export class AutomationService extends ServiceBase implements FlowRunCanceller {
     }
   }
 
-  private answer(give: () => Promise<StepOutcome>): Promise<void> {
+  private answer(
+    stepIds: readonly string[],
+    give: (stepId: string) => Promise<StepOutcome>,
+  ): Promise<void> {
     return this.queue.add(async () => {
-      const outcome = await give();
-      if (!outcome.ok) throw this.refusalOf(outcome.reason);
+      for (const stepId of stepIds) {
+        const outcome = await give(stepId);
+        if (!outcome.ok) throw this.refusalOf(outcome.reason);
+      }
       await this.engine.advance();
     });
   }

@@ -5,6 +5,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { localDayOf } from "../helpers/local-moment";
 import { SystemClock } from "../infra/system-clock";
 import type { FlowRefusal } from "../schemas/flow.schema";
 import { AutomationService } from "../services/automation.service";
@@ -76,16 +77,23 @@ export function useFlowRunController() {
     queryKey: flowRunKeys.approvals,
     queryFn: () => flowHistoryService.listAwaitingApproval(),
   });
+  const today = clock.today();
+  const recentRuns = recent.data ?? [];
   const answer = (work: () => Promise<void>) =>
     write<FlowRefusal>(work, flowRunKeys.all, taskKeys.all);
 
   return {
     status: recent.isPending ? "loading" : recent.isError ? "error" : "ready",
-    today: clock.today(),
-    recentRuns: recent.data ?? [],
+    today,
+    recentRuns,
+    /** As de hoje que já terminaram, bem ou mal. */
+    finishedToday: recentRuns.filter(
+      ({ run }) =>
+        (run.status === "done" || run.status === "failed") && localDayOf(run.startedAt) === today,
+    ),
     runsAwaitingApproval: approvals.data ?? [],
     approve: (stepId: string) => answer(() => automationService.approve(stepId)),
     refuse: (stepId: string) => answer(() => automationService.refuse(stepId)),
-    retry: (stepId: string) => answer(() => automationService.retry(stepId)),
+    retry: (stepIds: readonly string[]) => answer(() => automationService.retry(stepIds)),
   } as const;
 }
