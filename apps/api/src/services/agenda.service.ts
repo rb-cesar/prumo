@@ -15,8 +15,7 @@ export class AgendaService {
     const openTasks = tasks.filter((task) => task.stage !== "done").sort(byDueDate);
     const isInFocus = (task: Task) =>
       (task.dueDate !== null && task.dueDate <= today) || task.stage === "doing";
-    const isDueSoon = (task: Task) =>
-      task.dueDate !== null && daysBetween(today, task.dueDate) <= UPCOMING_WINDOW_IN_DAYS;
+    const isDueSoon = (task: Task) => this.isDueSoon(task.dueDate, today);
     return {
       focusTaskIds: openTasks.filter(isInFocus).map((task) => task.id),
       upcomingTaskIds: openTasks
@@ -26,6 +25,10 @@ export class AgendaService {
         .filter((task) => task.money?.direction === "expense" && isDueSoon(task))
         .reduce((total, task) => total + (task.money?.amountInCents ?? 0), 0),
     };
+  }
+
+  isDueSoon(dueDate: string | null, today: string): boolean {
+    return dueDate !== null && daysBetween(today, dueDate) <= UPCOMING_WINDOW_IN_DAYS;
   }
 
   /** BR-T04: dias de atraso, ou `null` se não está atrasada. Feita nunca está. */

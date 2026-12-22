@@ -1,6 +1,135 @@
 import { z } from "zod";
+import type { TaskRefusal } from "./task.schema.ts";
+
+export type ChatRefusal = "invalid-id" | "phrase-required" | "invalid-plan" | "nothing-marked";
 
 /** Quem interpreta a frase. */
 export const planDrafterEngineSchema = z.enum(["rules", "trained-model"]);
 
 export type PlanDrafterEngine = z.infer<typeof planDrafterEngineSchema>;
+
+/** Os avisos de "só atenção": a pessoa pode marcar mesmo assim. */
+const attentionKindSchema = z.enum([
+  "another-day",
+  "over-budget",
+  "negative-balance",
+  "duplicate-today",
+]);
+
+const expenseCardSchema = z.object({
+  /** É o id que o lançamento vai ter. */
+  id: z.uuid("invalid-id"),
+  description: z.string(),
+  /** Como está no campo; o valor em centavos sai daqui. */
+  amountText: z.string(),
+  envelopeId: z.string().nullable(),
+  suggestedEnvelopeId: z.string().nullable(),
+  saidAnotherDay: z.boolean(),
+  isMarked: z.boolean(),
+  /** Avisos já vistos ao marcar. Um aviso fora desta lista desmarca o cartão. */
+  seenAttention: z.array(attentionKindSchema),
+  wasUnmarkedByNewAlert: z.boolean(),
+});
+
+const taskCardSchema = z.object({
+  /** É o id que a tarefa vai ter. */
+  id: z.uuid("invalid-id"),
+  /** O que a pessoa disse; não se edita. */
+  sourceText: z.string(),
+  title: z.string(),
+  /** `AAAA-MM-DD`, ou vazio se não há prazo. */
+  dueDate: z.string(),
+  /** `HH:MM`, ou vazio. */
+  dueTime: z.string(),
+  priority: z.enum(["high", "medium", "low"]),
+  placement: z.enum(["cycle", "backlog"]),
+  /** Já feita: grava concluída, hoje, no ciclo atual. */
+  isDone: z.boolean(),
+  amountText: z.string(),
+  direction: z.enum(["expense", "income"]),
+  isMarked: z.boolean(),
+});
+
+/** O plano em conferência. Fica no app, que o manda de volta a cada pedido. */
+export const chatPlanSchema = z.object(
+  {
+    /** Liga cada frase do plano aos cartões que saíram dela. */
+    requests: z.array(
+      z.object({
+        requestId: z.uuid("invalid-id"),
+        phrase: z.string(),
+        cardIds: z.array(z.string()),
+      }),
+    ),
+    expenses: z.array(expenseCardSchema),
+    tasks: z.array(taskCardSchema),
+    /** Os valores ditos que deveriam estar em cartões. */
+    writtenAmounts: z.array(z.number().int()),
+    /** Trechos da última frase que o motor não sabe fazer. */
+    unsupportedPieces: z.array(z.string()),
+  },
+  "invalid-plan",
+);
+
+export type ExpenseCard = Readonly<z.infer<typeof expenseCardSchema>>;
+export type TaskCard = Readonly<z.infer<typeof taskCardSchema>>;
+export type ChatPlan = z.infer<typeof chatPlanSchema>;
+export type ExpensePlan = readonly ExpenseCard[];
+export type TaskPlan = readonly TaskCard[];
+
+const expenseChangeSchema = expenseCardSchema
+  .pick({ description: true, amountText: true, envelopeId: true })
+  .partial();
+
+const taskChangeSchema = taskCardSchema
+  .omit({ id: true, sourceText: true, isMarked: true })
+  .partial();
+
+export type ExpenseCardChange = Partial<
+  Pick<ExpenseCard, "description" | "amountText" | "envelopeId">
+>;
+export type TaskCardChange = Partial<Omit<TaskCard, "id" | "sourceText" | "isMarked">>;
+
+export const chatPlanChangeSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("toggle-expense"), cardId: z.string() }),
+  z.object({ type: z.literal("change-expense"), cardId: z.string(), change: expenseChangeSchema }),
+  z.object({ type: z.literal("toggle-task"), cardId: z.string() }),
+  z.object({ type: z.literal("change-task"), cardId: z.string(), change: taskChangeSchema }),
+]);
+
+export type ChatPlanChange = z.infer<typeof chatPlanChangeSchema>;
+
+/** "Precisa resolver": com um destes, o cartão não pode ser marcado. */
+export type BlockingAlert = "missing-amount" | "missing-description" | "missing-envelope";
+
+export type AttentionAlert =
+  | { kind: "another-day" }
+  | { kind: "over-budget"; envelopeName: string; totalInCents: number; budgetInCents: number }
+  | { kind: "negative-balance"; balanceInCents: number }
+  | { kind: "duplicate-today" };
+
+export type EvaluatedExpenseCard = {
+  id: string;
+  description: string;
+  amountText: string;
+  amountInCents: number | null;
+  envelopeId: string | null;
+  envelope: { id: string; name: string; budgetInCents: number } | null;
+  suggestedEnvelopeId: string | null;
+  isMarked: boolean;
+  wasUnmarkedByNewAlert: boolean;
+  blocking: BlockingAlert[];
+  attention: AttentionAlert[];
+  /** Quanto o envelope terá no mês depois de gravar; só no cartão marcado e com envelope. */
+  envelopeTotalAfterInCents: number | null;
+};
+
+export type TaskCardProblem = TaskRefusal | "amount-not-a-number";
+
+export type EvaluatedTaskCard = TaskCard & {
+  problem: TaskCardProblem | null;
+  /** O prazo faz a tarefa aparecer em Hoje, mesmo no backlog. */
+  isDueSoon: boolean;
+  /** O ciclo em que a tarefa entra se for para o ciclo. */
+  cycleLabel: string;
+};
