@@ -53,6 +53,11 @@ export async function checkAccessKey(accessKey: string): Promise<void> {
   await apiClient.access.$get({}, { headers: { Authorization: bearerOf(accessKey) } });
 }
 
+/** BR-T08 e BR-H08: acerta os ciclos que acabaram. Pedir de novo não muda nada. */
+export async function settleCycles(): Promise<void> {
+  await apiClient.cycles.settle.$post();
+}
+
 /** Acorda a API, que dorme quando fica sem uso. Ninguém espera a resposta. */
 export function wakeApi(): void {
   apiClient.health.$get().catch(() => {});

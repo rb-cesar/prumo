@@ -13,6 +13,8 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "../infra/api-client";
 import { parseWith } from "../schemas/_schema.base";
 import { STALE_TIME_IN_MS, statusOf, useWriteQueries } from "./_queries.base";
+import { financeKeys } from "./finance.queries";
+import { historyKeys } from "./history.queries";
 
 export const goalKeys = { all: ["goals"] as const };
 
@@ -43,6 +45,9 @@ export function useGoalQueries() {
             json: parseWith(contributeToGoalRequestSchema, request),
           }),
         goalKeys.all,
+        // BR-M03: o aporte sai do saldo em conta.
+        financeKeys.all,
+        historyKeys.all,
       ),
     remove: (goalId: string) =>
       write<never>(() => apiClient.goals[":goalId"].$delete({ param: { goalId } }), goalKeys.all),
