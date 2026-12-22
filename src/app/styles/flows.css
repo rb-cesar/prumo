@@ -262,6 +262,10 @@
   stroke: var(--pos);
   stroke-width: 3.5;
 }
+/* Por cima dos blocos: os botões de uma ligação não podem ficar escondidos por eles. */
+.flow-canvas .react-flow__edgelabel-renderer {
+  z-index: 1001;
+}
 .flow-wire-actions {
   position: absolute;
   display: flex;

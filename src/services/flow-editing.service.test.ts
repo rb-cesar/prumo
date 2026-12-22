@@ -23,6 +23,12 @@ describe("FlowEditingService", () => {
     expect(added.diagram.nodes[0]).toMatchObject({ type: "daily", position: { x: 10, y: 20 } });
   });
 
+  it("põe abaixo o bloco solto que cairia em cima de outro", () => {
+    const { diagram } = editing.add(pair, "wait", { kind: "free", position: { x: 20, y: 10 } });
+
+    expect(diagram.nodes[2]?.position).toEqual({ x: 20, y: 442 });
+  });
+
   it("liga o bloco novo ao de cima, abaixo dele", () => {
     const { diagram } = editing.add(pair, "wait", { kind: "after", from: "n1", port: "out" });
 

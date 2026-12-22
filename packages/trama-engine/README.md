@@ -27,7 +27,8 @@ Os arquivos ficam em `src/`:
 1. Crie `src/blocks/<nome>.block.ts` com `defineInput`, `defineTreatment` ou `defineOutput`. O
    `wait.block.ts` é um bom exemplo curto.
 2. Acrescente uma linha em `src/registry.ts`.
-3. Diga como ele aparece na tela em `src/app/shared/flow-block-display.ts`, no app.
+3. Diga como ele aparece na tela em `src/app/shared/flow-block-display.ts` e que frase ele mostra em
+   `flow-block-phrase.ts`, no app. O TypeScript cobra os dois.
 
 Se o bloco precisa de algo novo do mundo de fora (uma agenda, por exemplo), isso vira uma porta em
 `ports.ts`, e quem usa o motor entrega a implementação.

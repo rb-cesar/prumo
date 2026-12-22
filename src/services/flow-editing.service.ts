@@ -54,7 +54,7 @@ export class FlowEditingService extends ServiceBase {
       id: nodeId,
       type,
       asksFirst: false,
-      position: this.freeSpot(roomy, this.positionOf(diagram, place)),
+      position: this.freeSpot(roomy, this.positionOf(diagram, place), place.kind),
       settings: blockOf(type).initialSettings,
     } as FlowNode;
     const withNode = { ...roomy, nodes: [...roomy.nodes, node] };
@@ -143,16 +143,24 @@ export class FlowEditingService extends ServiceBase {
     return { ...diagram, nodes };
   }
 
-  /** O ponto pedido ou, se já há um bloco ali, o primeiro vazio à direita. */
-  private freeSpot(diagram: FlowDiagram, wanted: Position): Position {
-    const isTaken = (x: number) =>
+  /**
+   * O ponto pedido ou, se já há um bloco ali, o primeiro vazio: abaixo para um bloco solto, porque o
+   * fluxo se lê de cima para baixo, e ao lado para um que se liga a outro.
+   */
+  private freeSpot(
+    diagram: FlowDiagram,
+    wanted: Position,
+    placeKind: BlockPlace["kind"],
+  ): Position {
+    const step = placeKind === "free" ? { x: 0, y: ROW_STEP } : { x: COLUMN_STEP, y: 0 };
+    const isTaken = ({ x, y }: Position) =>
       diagram.nodes.some(
         ({ position }) =>
-          Math.abs(position.x - x) < BLOCK_WIDTH && Math.abs(position.y - wanted.y) < ROW_STEP - 40,
+          Math.abs(position.x - x) < BLOCK_WIDTH && Math.abs(position.y - y) < ROW_STEP - 40,
       );
-    let x = wanted.x;
-    while (isTaken(x)) x += COLUMN_STEP;
-    return { x, y: wanted.y };
+    let spot = wanted;
+    while (isTaken(spot)) spot = { x: spot.x + step.x, y: spot.y + step.y };
+    return spot;
   }
 
   /** Ids curtos, que nunca voltam a ser usados enquanto o bloco existir: `n1`, `n2`… */

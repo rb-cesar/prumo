@@ -1,7 +1,7 @@
 # Prumo
 
 App mobile único de tarefas e finanças pessoais, 100% local (React + Vite + Capacitor + SQLite).
-Decisões de stack: `doc/adr/0001-stack-e-estrutura.md`. Arquitetura em camadas: `doc/adr/0007-arquitetura-em-camadas.md`; pastas do front-end: `doc/adr/0008-front-end-em-app.md`; telas e componentes: `doc/adr/0009-componentes-com-hook-proprio.md`; o que a tela pode importar: `doc/adr/0010-controllers-como-api-das-telas.md`; tarefas, finanças e componentes compartilhados: `doc/adr/0011-tarefas-como-issues-e-atomic-design.md`. Protótipo visual: `prumo.html` (110 KB, ~30 mil tokens): **não abra, nem em parte, a menos que o dono peça.** Se pedir, leia só o trecho da tela em questão. A regra vale só para este arquivo local, não para o artefato publicado.
+Decisões de stack: `doc/adr/0001-stack-e-estrutura.md`. Arquitetura em camadas: `doc/adr/0007-arquitetura-em-camadas.md`; pastas do front-end: `doc/adr/0008-front-end-em-app.md`; telas e componentes: `doc/adr/0009-componentes-com-hook-proprio.md`; o que a tela pode importar: `doc/adr/0010-controllers-como-api-das-telas.md`; tarefas, finanças e componentes compartilhados: `doc/adr/0011-tarefas-como-issues-e-atomic-design.md`; fluxos e Trama Engine: `doc/adr/0012-trama-engine-e-fluxos.md`. Protótipo visual: `prumo.html` (110 KB, ~30 mil tokens): **não abra, nem em parte, a menos que o dono peça.** Se pedir, leia só o trecho da tela em questão. A regra vale só para este arquivo local, não para o artefato publicado.
 Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pura, testes).
 
 ## Padrão de desenvolvimento
@@ -67,6 +67,10 @@ parênteses, a seção do porquê.
 - `state.status` é `loading | error | ready`, e `view` só existe em `ready` (ADR 0009).
 - **Tarefa e dinheiro são um registro só:** a tarefa pode ter `money` (receita ou despesa); aberta é a pagar ou a
   receber, fechada é paga ou recebida. Não existe lançamento guardado.
+- **Fluxos:** o motor é o pacote `packages/trama-engine`, sem camadas nem services: blocos, registro e executor
+  (README dele). Só `services/`, `repositories/`, `schemas/`, `infra/` e `controllers/` o importam; a tela não. Bloco
+  novo: um arquivo em `blocks/`, uma linha em `registry.ts` e a exibição em `src/app/shared/flow-block-display.ts` e
+  `flow-block-phrase.ts`. Do n8n não se copia código (ADR 0012).
 - Dinheiro em centavos (`amountInCents`), datas `AAAA-MM-DD`, ids gerados no aparelho, `updatedAt` e
   `deletedAt` em todo registro (§12.4).
 
