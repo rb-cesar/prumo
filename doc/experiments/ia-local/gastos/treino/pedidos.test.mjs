@@ -1,26 +1,35 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { after, test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { isInsideFolder, readChatRequests } from "./pedidos.mjs";
 
 const folder = mkdtempSync(join(tmpdir(), "prumo-pedidos-"));
 after(() => rmSync(folder, { recursive: true, force: true }));
 
-const migrationFile = new URL(
-  "../../../../../apps/mobile/migrations/0006-chat-requests.sql",
-  import.meta.url,
-);
+// A tabela como o app antigo a criava no celular.
+const PHONE_TABLE = `CREATE TABLE chat_requests (
+  id TEXT PRIMARY KEY,
+  phrase TEXT NOT NULL,
+  sent_on TEXT NOT NULL,
+  engine TEXT NOT NULL CHECK (engine IN ('rules', 'trained-model')),
+  envelope_names TEXT NOT NULL,
+  reply TEXT,
+  failure TEXT,
+  outcome TEXT CHECK (outcome IN ('confirmed', 'cancelled')),
+  reviewed_cards TEXT,
+  updated_at TEXT NOT NULL,
+  deleted_at TEXT
+)`;
 
 /** Um banco com a tabela que o app cria, com os pedidos dados. */
 function databaseWith(name, rows) {
   const path = join(folder, name);
   const database = new DatabaseSync(path);
   if (rows !== null) {
-    database.exec(readFileSync(fileURLToPath(migrationFile), "utf8"));
+    database.exec(PHONE_TABLE);
     const insert = database.prepare(
       `INSERT INTO chat_requests (id, phrase, sent_on, engine, envelope_names, reply, failure,
                                   outcome, reviewed_cards, updated_at, deleted_at)
