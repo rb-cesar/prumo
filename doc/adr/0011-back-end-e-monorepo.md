@@ -355,11 +355,20 @@ As etapas 1 a 5 são feitas e testadas no PC, sem cadastro em hospedagem.
 
 ## Durante a etapa 5
 
-- **O chat já está na API:** `POST /chat/messages`, `POST /chat/plan/change`, `/confirm` e `/cancel`, e
+- **O chat já está na API:** `POST /chat/messages`, `POST /chat/plan/check`, `/change`, `/confirm` e `/cancel`, e
   `GET /chat/sessions` e `/chat/sessions/:sessionId`.
 - **Cada ajuste de um cartão é um pedido à API** (o item 2 de Pendente, decidido). O plano em conferência continua no
   app, que o manda inteiro em cada pedido; a API não guarda estado entre pedidos.
 - **A espera pela IA é de 10 segundos** (`AI_TIMEOUT_MS`), a ajustar depois de medir.
+
+## Durante a etapa 6
+
+- **As telas estão todas na API**, e o app não tem mais banco, regras de negócio nem motor de chat. Saíram o SQLite, o
+  plugin da IA e as pastas `controllers/`, `services/`, `repositories/` e `schemas/` do app.
+- **O plano do chat é reconferido** (`/chat/plan/check`) ao voltar para a tela, porque o que foi gravado em outra muda
+  os avisos.
+- **O banco antigo continua no celular** depois de atualizar o app, sem desinstalar. Na versão de teste (debug), o
+  arquivo sai pelo `adb`, o que serve para exportar o histórico dos pedidos do chat.
 
 ## Consequências
 
