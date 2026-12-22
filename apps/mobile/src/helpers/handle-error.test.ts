@@ -12,11 +12,11 @@ describe("handleError", () => {
       throw new ValidationError("title-required");
     });
     const missing = await handleError(async () => {
-      throw new NotFoundError("goal-not-found");
+      throw new NotFoundError("task-not-found");
     });
 
     expect(invalid).toEqual({ ok: false, reason: "title-required" });
-    expect(missing).toEqual({ ok: false, reason: "goal-not-found" });
+    expect(missing).toEqual({ ok: false, reason: "task-not-found" });
   });
 
   it("deixa passar o erro inesperado", async () => {

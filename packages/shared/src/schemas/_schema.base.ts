@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidIsoDate, parseIsoDate } from "../helpers/iso-date.ts";
+import { isValidIsoDate } from "../helpers/iso-date.ts";
 
 /* reason é o motivo devolvido na recusa. */
 
@@ -10,17 +10,6 @@ export const requiredTextSchema = (reason: string) =>
 /** Um dia `AAAA-MM-DD` que existe no calendário. */
 export const isoDateSchema = (reason: string) =>
   z.string({ error: reason }).refine(isValidIsoDate, reason);
-
-/** O domingo que começa um ciclo, `AAAA-MM-DD`. */
-export const cycleStartSchema = z
-  .string({ error: "invalid-date" })
-  .superRefine((value, context) => {
-    if (!isValidIsoDate(value)) {
-      context.addIssue({ code: "custom", message: "invalid-date" });
-    } else if (parseIsoDate(value).getUTCDay() !== 0) {
-      context.addIssue({ code: "custom", message: "cycle-must-start-on-sunday" });
-    }
-  });
 
 /** De 00:00 a 23:59, com dois dígitos em cada parte. */
 const TIME_OF_DAY = /^([01]\d|2[0-3]):[0-5]\d$/;

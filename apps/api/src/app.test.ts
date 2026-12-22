@@ -12,7 +12,7 @@ async function setUp() {
     throw new ValidationError("due-date-in-past");
   });
   app.get("/missing", () => {
-    throw new NotFoundError("goal-not-found");
+    throw new NotFoundError("task-not-found");
   });
   app.get("/broken", () => {
     throw new Error("senha do banco: 123");
@@ -70,7 +70,7 @@ describe("API", () => {
     const refused = await get("/refused", `Bearer ${key}`);
     expect([refused.status, await refused.json()]).toEqual([422, { reason: "due-date-in-past" }]);
     const missing = await get("/missing", `Bearer ${key}`);
-    expect([missing.status, await missing.json()]).toEqual([404, { reason: "goal-not-found" }]);
+    expect([missing.status, await missing.json()]).toEqual([404, { reason: "task-not-found" }]);
   });
 
   it("não conta ao app o detalhe de uma falha inesperada", async () => {
@@ -89,7 +89,7 @@ describe("API", () => {
 
   it("deixa o app chamar de outra origem, e a recusa também chega legível", async () => {
     const { app, get } = await setUp();
-    const asked = await app.request("/goals", {
+    const asked = await app.request("/tasks", {
       method: "OPTIONS",
       headers: {
         Origin: "https://localhost",
@@ -99,6 +99,6 @@ describe("API", () => {
     });
     expect(asked.status).toBe(204);
     expect(asked.headers.get("Access-Control-Allow-Headers")).toBe("authorization,content-type");
-    expect((await get("/goals")).headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect((await get("/tasks")).headers.get("Access-Control-Allow-Origin")).toBe("*");
   });
 });
