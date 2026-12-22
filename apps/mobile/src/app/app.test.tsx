@@ -36,6 +36,16 @@ describe("App", () => {
     expect(useAccessStore.getState().accessKey).toBe(newKey);
   });
 
+  it("Enter no campo também entra", async () => {
+    useAccessStore.setState({ accessKey: null });
+    renderWithQuery(<App />);
+    const field = screen.getByLabelText("Chave de acesso");
+    fireEvent.change(field, { target: { value: newKey } });
+    fireEvent.keyDown(field, { key: "Enter" });
+
+    expect(await screen.findByRole("heading", { name: "Hoje" })).not.toBeNull();
+  });
+
   it("uma chave que não vale fica na tela de acesso, com o aviso", async () => {
     fakeApi.refuse("GET /access", 401, "invalid-access-key");
     await enterWith(newKey);

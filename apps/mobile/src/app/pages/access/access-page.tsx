@@ -24,6 +24,9 @@ export function AccessPage() {
               placeholder="prumo_…"
               value={view.keyText}
               onChange={actions.changeKey}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && !state.isChecking) void actions.enter();
+              }}
             />
           </Field>
           <p className="small muted">
