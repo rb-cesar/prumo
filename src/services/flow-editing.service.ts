@@ -1,5 +1,7 @@
 import {
+  argumentNamesOf,
   blockOf,
+  bodyWithFields,
   type FlowDiagram,
   type FlowEdge,
   type FlowNode,
@@ -10,6 +12,7 @@ import {
   portsOf,
   requireNode,
   starterBody,
+  undeliveredFields,
 } from "trama-engine";
 import { ValidationError } from "../helpers/application-error";
 import { ServiceBase } from "./_service.base";
@@ -73,6 +76,30 @@ export class FlowEditingService extends ServiceBase {
 
   removeEdge(diagram: FlowDiagram, edge: FlowEdge): FlowDiagram {
     return { ...diagram, edges: diagram.edges.filter((other) => !isSameEdge(other, edge)) };
+  }
+
+  /** Põe no `return` do script o que os próximos blocos esperam e ele não entrega. */
+  fillScript(diagram: FlowDiagram, nodeId: string): FlowDiagram {
+    const node = requireNode(diagram, nodeId);
+    if (node.type !== "script") return diagram;
+    const fields = undeliveredFields(diagram, nodeId, node.settings.sampleOutput ?? {});
+    const body = bodyWithFields(node.settings.body, fields, argumentNamesOf(diagram, nodeId));
+    return this.replace(diagram, { ...node, settings: { ...node.settings, body } });
+  }
+
+  /**
+   * Traz para `current` o que os scripts devolveram no ensaio de `rehearsed`. Um script que mudou
+   * enquanto o ensaio rodava fica como está: o próximo ensaio cuida dele.
+   */
+  withSampleOutputs(current: FlowDiagram, rehearsed: FlowDiagram): FlowDiagram {
+    const nodes = current.nodes.map((node) => {
+      const other = rehearsed.nodes.find((candidate) => candidate.id === node.id);
+      if (node.type !== "script" || other?.type !== "script") return node;
+      return node.settings.body === other.settings.body
+        ? { ...node, settings: other.settings }
+        : node;
+    });
+    return { ...current, nodes };
   }
 
   private linkPlaced(diagram: FlowDiagram, node: FlowNode, place: BlockPlace): FlowDiagram {
