@@ -52,7 +52,11 @@ export function useMilestoneFormSheet({ milestone, onClose, onRemoved }: Milesto
       },
       async remove(): Promise<void> {
         if (milestone === undefined) return;
-        await milestones.remove(milestone.id);
+        const outcome = await milestones.remove(milestone.id);
+        if (!outcome.ok) {
+          setErrorText(failureMapper.toText(outcome.reason));
+          return;
+        }
         onClose();
         onRemoved?.();
       },

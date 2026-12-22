@@ -69,7 +69,11 @@ export function useTaskFormSheet({ task, startingWith, onClose, onRemoved }: Tas
       },
       async remove(): Promise<void> {
         if (task === undefined) return;
-        await tasks.remove(task.id);
+        const outcome = await tasks.remove(task.id);
+        if (!outcome.ok) {
+          setErrorText(failureMapper.toText(outcome.reason));
+          return;
+        }
         onClose();
         onRemoved?.();
       },
