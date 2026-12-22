@@ -47,13 +47,15 @@ const spendingPaceSchema = z.object({
   isAhead: z.boolean(),
 });
 
+export const weeklySpendingToneSchema = z.enum(["ok", "near", "over"]);
+
 /** O gasto do dia a dia no ciclo de hoje contra o plano semanal (BR-H07). */
 const weekSpendingSchema = z.object({
   spentInCents: z.number().int(),
   planInCents: z.number().int(),
   /** De 0 a 1, para a barra. */
   fillRatio: z.number(),
-  tone: z.enum(["ok", "near", "over"]),
+  tone: weeklySpendingToneSchema,
 });
 
 export const financeResponseSchema = z.object({
@@ -80,5 +82,5 @@ export type EnvelopeStatus = EnvelopeSummary["status"];
 export type EverydayBudget = z.infer<typeof everydayBudgetSchema>;
 export type SpendingPace = z.infer<typeof spendingPaceSchema>;
 export type WeekSpending = z.infer<typeof weekSpendingSchema>;
-export type WeeklySpendingTone = WeekSpending["tone"];
+export type WeeklySpendingTone = z.infer<typeof weeklySpendingToneSchema>;
 export type FinanceResponse = z.infer<typeof financeResponseSchema>;

@@ -5,6 +5,7 @@ import type { CycleController } from "./controllers/cycle.controller.ts";
 import type { FinanceController } from "./controllers/finance.controller.ts";
 import type { GoalController } from "./controllers/goal.controller.ts";
 import type { HealthController } from "./controllers/health.controller.ts";
+import type { HistoryController } from "./controllers/history.controller.ts";
 import type { TaskController } from "./controllers/task.controller.ts";
 import type { TransactionController } from "./controllers/transaction.controller.ts";
 import { requireAccessKey } from "./middlewares/access-key.middleware.ts";
@@ -14,6 +15,7 @@ import { cycleRoutes } from "./routes/cycle.routes.ts";
 import { financeRoutes } from "./routes/finance.routes.ts";
 import { goalRoutes } from "./routes/goal.routes.ts";
 import { healthRoutes } from "./routes/health.routes.ts";
+import { historyRoutes } from "./routes/history.routes.ts";
 import { taskRoutes } from "./routes/task.routes.ts";
 import { transactionRoutes } from "./routes/transaction.routes.ts";
 import type { AccessKeyService } from "./services/access-key.service.ts";
@@ -30,6 +32,7 @@ export type AppDependencies = {
   transactionController: TransactionController;
   taskController: TaskController;
   cycleController: CycleController;
+  historyController: HistoryController;
 };
 
 /** A ordem importa: tudo depois de requireAccessKey pede a chave. */
@@ -45,7 +48,8 @@ export function createApp(dependencies: AppDependencies) {
     .route("/", financeRoutes(dependencies.financeController))
     .route("/", transactionRoutes(dependencies.transactionController))
     .route("/", taskRoutes(dependencies.taskController))
-    .route("/", cycleRoutes(dependencies.cycleController));
+    .route("/", cycleRoutes(dependencies.cycleController))
+    .route("/", historyRoutes(dependencies.historyController));
 }
 
 /** Usado pelo app para tipar o cliente. */

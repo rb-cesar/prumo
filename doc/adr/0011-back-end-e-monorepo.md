@@ -348,6 +348,8 @@ As etapas 1 a 5 são feitas e testadas no PC, sem cadastro em hospedagem.
   `PUT /tasks/:taskId/placement` e `DELETE /tasks/:taskId`. O lançamento guarda a tarefa que o gerou (`task_id`).
 - **Ciclos já estão na API:** `POST /cycles/settle` (o fechamento, BR-T08 e BR-H08) e `GET` e `PUT`
   `/cycles/current/review` (a revisão do ciclo de hoje). As revisões antigas saem com o histórico.
+- **O Histórico já está na API:** `GET /history?timelineLimit=30` traz os meses, os ciclos, as revisões e a linha do
+  tempo. Com ele, os assuntos da etapa 4 estão todos no back-end.
 - **Sem transação no banco entre tarefa e lançamento:** o lançamento é gravado, ou desfeito, antes da tarefa. Se algo
   falhar no meio, repetir o pedido completa o que faltou.
 

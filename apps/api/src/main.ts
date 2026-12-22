@@ -5,6 +5,7 @@ import { CycleController } from "./controllers/cycle.controller.ts";
 import { FinanceController } from "./controllers/finance.controller.ts";
 import { GoalController } from "./controllers/goal.controller.ts";
 import { HealthController } from "./controllers/health.controller.ts";
+import { HistoryController } from "./controllers/history.controller.ts";
 import { TaskController } from "./controllers/task.controller.ts";
 import { TransactionController } from "./controllers/transaction.controller.ts";
 import { readConfig } from "./infra/config.ts";
@@ -28,6 +29,7 @@ import { PostgresTransactionRepository } from "./repositories/transaction.reposi
 import { AccessKeyService } from "./services/access-key.service.ts";
 import { AgendaService } from "./services/agenda.service.ts";
 import { CycleService } from "./services/cycle.service.ts";
+import { CycleResultsService } from "./services/cycle-results.service.ts";
 import { CycleReviewService } from "./services/cycle-review.service.ts";
 import { CycleSettlementService } from "./services/cycle-settlement.service.ts";
 import { CycleTallyService } from "./services/cycle-tally.service.ts";
@@ -37,7 +39,11 @@ import { FinanceBoardService } from "./services/finance-board.service.ts";
 import { GoalService } from "./services/goal.service.ts";
 import { GoalListService } from "./services/goal-list.service.ts";
 import { GoalProgressService } from "./services/goal-progress.service.ts";
+import { HistoryService } from "./services/history.service.ts";
+import { HistoryBoardService } from "./services/history-board.service.ts";
+import { HistoryEventsService } from "./services/history-events.service.ts";
 import { LedgerService } from "./services/ledger.service.ts";
+import { MonthResultsService } from "./services/month-results.service.ts";
 import { RequiredPaceService } from "./services/required-pace.service.ts";
 import { TaskService } from "./services/task.service.ts";
 import { TaskBoardService } from "./services/task-board.service.ts";
@@ -63,10 +69,11 @@ const goalListService = new GoalListService(new GoalProgressService(), new Requi
 const goalService = new GoalService(goalRepository, transactionRepository, goalListService, clock);
 const ledgerService = new LedgerService();
 const cycleService = new CycleService();
+const weeklyPlanService = new WeeklyPlanService(ledgerService, cycleService);
 const financeBoardService = new FinanceBoardService(
   ledgerService,
   new EverydayBudgetService(ledgerService),
-  new WeeklyPlanService(ledgerService, cycleService),
+  weeklyPlanService,
 );
 const financeService = new FinanceService(
   envelopeRepository,
@@ -98,16 +105,34 @@ const taskStageChangeService = new TaskStageChangeService(
   clock,
 );
 
+const cycleClosingRepository = new PostgresCycleClosingRepository(
+  database,
+  new CycleClosingMapper(),
+);
+const cycleReviewRepository = new PostgresCycleReviewRepository(database, new CycleReviewMapper());
+
 const cycleSettlementService = new CycleSettlementService(
   taskRepository,
-  new PostgresCycleClosingRepository(database, new CycleClosingMapper()),
+  cycleClosingRepository,
   taskService,
   cycleService,
   clock,
 );
-const cycleReviewService = new CycleReviewService(
-  new PostgresCycleReviewRepository(database, new CycleReviewMapper()),
-  cycleService,
+const cycleReviewService = new CycleReviewService(cycleReviewRepository, cycleService, clock);
+
+const historyService = new HistoryService(
+  taskRepository,
+  transactionRepository,
+  envelopeRepository,
+  cycleClosingRepository,
+  cycleReviewRepository,
+  new HistoryBoardService(
+    new MonthResultsService(ledgerService),
+    new CycleResultsService(cycleService, new CycleTallyService(), weeklyPlanService),
+    new HistoryEventsService(),
+    weeklyPlanService,
+    cycleService,
+  ),
   clock,
 );
 
@@ -120,6 +145,7 @@ const app = createApp({
   transactionController: new TransactionController(transactionService),
   taskController: new TaskController(taskService, taskStageChangeService),
   cycleController: new CycleController(cycleSettlementService, cycleReviewService),
+  historyController: new HistoryController(historyService),
 });
 
 const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
