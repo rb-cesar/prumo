@@ -6,7 +6,7 @@ import { useFlowEditingController } from "@/controllers/flow-editing.controller"
 const SETTLE_MILLISECONDS = 400;
 const HISTORY_LIMIT = 40;
 
-type ScriptErrors = Record<string, string>;
+type Rehearsed = Awaited<ReturnType<ReturnType<typeof useFlowEditingController>["rehearse"]>>;
 
 /**
  * O diagrama enquanto a pessoa mexe nele. Cada mudança entra na hora; pouco depois da última, os scripts
@@ -17,31 +17,31 @@ export function useDiagramDraft(flow: Flow) {
   const { saveDiagram } = useFlowController();
   const [diagram, setDiagram] = useState(flow.diagram);
   const [history, setHistory] = useState<FlowDiagram[]>([]);
-  const [errorByNodeId, setErrorByNodeId] = useState<ScriptErrors>({});
+  const [errorByNodeId, setErrorByNodeId] = useState<Rehearsed["errorByNodeId"]>({});
   /** O mais novo, para quem continua depois de uma espera. */
   const latest = useRef(flow.diagram);
-  const settled = useRef<FlowDiagram | null>(null);
+  const settled = useRef<Rehearsed | null>(null);
 
   const adopt = useCallback((next: FlowDiagram) => {
     latest.current = next;
     setDiagram(next);
   }, []);
 
-  /** Ensaia e guarda o que ainda não foi guardado. Devolve o diagrama como ficou. */
-  const settle = useCallback(async () => {
+  /** Ensaia e guarda o que ainda não foi guardado. Devolve o diagrama e os erros como ficaram. */
+  const settle = useCallback(async (): Promise<Rehearsed> => {
     const draft = latest.current;
-    if (draft === settled.current) return draft;
+    if (draft === settled.current?.diagram) return settled.current;
     const rehearsed = await editing.rehearse(draft);
     setErrorByNodeId(rehearsed.errorByNodeId);
     if (latest.current !== draft) {
       // Mudou no meio do ensaio: aproveita o que dá e deixa a mudança nova para a próxima vez.
       adopt(editing.adoptSamples(latest.current, rehearsed.diagram));
-      return latest.current;
+      return { ...rehearsed, diagram: latest.current };
     }
-    settled.current = rehearsed.diagram;
+    settled.current = rehearsed;
     adopt(rehearsed.diagram);
     await saveDiagram(flow.id, rehearsed.diagram);
-    return rehearsed.diagram;
+    return rehearsed;
   }, [editing, saveDiagram, flow.id, adopt]);
 
   const settleLatest = useRef(settle);
@@ -50,7 +50,7 @@ export function useDiagramDraft(flow: Flow) {
   });
 
   useEffect(() => {
-    if (diagram === settled.current) return;
+    if (diagram === settled.current?.diagram) return;
     const timer = setTimeout(() => void settleLatest.current(), SETTLE_MILLISECONDS);
     return () => clearTimeout(timer);
   }, [diagram]);

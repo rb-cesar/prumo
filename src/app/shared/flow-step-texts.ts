@@ -1,0 +1,49 @@
+/* O que uma saída fez e o que ela quer fazer, em palavras. */
+
+import type { RecordedStep } from "@/controllers/automation.controller";
+import type { FlowData } from "@/controllers/flow.controller";
+import { describeDay } from "@/helpers/day-labels";
+import { Money } from "@/helpers/money";
+import { BLOCK_DISPLAYS } from "./flow-block-display";
+
+const quoted = (value: unknown) =>
+  typeof value === "string" && value !== "" ? `“${value}”` : "sem nome";
+
+function moneyText({ valor, tipo }: FlowData): string {
+  return typeof valor === "number" && valor > 0 && typeof tipo === "string"
+    ? `${Money.ofCents(Math.round(valor * 100)).format()} de ${tipo}`
+    : "um valor que não serve";
+}
+
+/** O que a saída fez, com os dados que saíram dela. `null` nos outros blocos. */
+export function resultText({ step, node }: RecordedStep, today: string): string | null {
+  const data = step.output;
+  if (step.status !== "done" || data === null) return null;
+  if (node.type === "create-task") return `Tarefa criada: ${data.titulo}.`;
+  if (node.type === "change-due-date") {
+    return `Prazo mudado para ${describeDay(String(data.prazo), today).toLowerCase()}.`;
+  }
+  return node.type === "notify" ? `Aviso: ${node.settings.text ?? data.titulo}.` : null;
+}
+
+const DUE_DATE_REQUESTS = {
+  tomorrow: () => "amanhã",
+  "in-one-week": () => "daqui a 1 semana",
+  received: (data: FlowData, today: string) => describeDay(String(data.prazo), today).toLowerCase(),
+};
+
+/** O que a saída quer fazer se a pessoa deixar. */
+export function requestText({ step, node }: RecordedStep, today: string): string {
+  const { input } = step;
+  if (node.type === "create-task") {
+    const { title, hasReceivedMoney } = node.settings;
+    const task = `Criar a tarefa ${quoted(title ?? input.titulo)}`;
+    return hasReceivedMoney ? `${task}, com ${moneyText(input)}` : task;
+  }
+  if (node.type === "change-due-date") {
+    const wanted = DUE_DATE_REQUESTS[node.settings.change](input, today);
+    return `Mudar o prazo de ${quoted(input.titulo)} para ${wanted}`;
+  }
+  if (node.type === "notify") return `Avisar: ${quoted(node.settings.text ?? input.titulo)}`;
+  return BLOCK_DISPLAYS[node.type].title;
+}

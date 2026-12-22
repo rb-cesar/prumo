@@ -1,1 +1,1 @@
-export { FlowCanvas } from "./flow-canvas";
+export { FIT_VIEW, FlowCanvas } from "./flow-canvas";

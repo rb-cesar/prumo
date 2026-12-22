@@ -8,7 +8,8 @@ import { WireEdge } from "./wire-edge";
 
 const NODE_TYPES = { block: BlockNode };
 const EDGE_TYPES = { wire: WireEdge };
-const FIT_VIEW = { maxZoom: 1, padding: "8%" } as const;
+/** Como o diagrama inteiro aparece na tela. */
+export const FIT_VIEW = { maxZoom: 1, padding: "8%" } as const;
 
 /**
  * O diagrama, com o React Flow: arrastar, aproximar com dois dedos e ligar os blocos. Precisa de um

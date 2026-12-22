@@ -1,10 +1,10 @@
-import { useReactFlow } from "@xyflow/react";
 import { useCallback, useMemo, useState } from "react";
 import { useNotice } from "@/app/components/molecules/notice";
 import { flowBlockView } from "@/app/shared/flow-block-display";
 import { FLOW_REFUSAL_TEXTS } from "@/app/shared/flow-texts";
 import {
   type Flow,
+  type FlowDiagram,
   type FlowEdge,
   type FlowNode,
   type FlowNodeType,
@@ -12,20 +12,14 @@ import {
   type FlowProblem,
   useFlowController,
 } from "@/controllers/flow.controller";
-import {
-  BLOCK_WIDTH,
-  type BlockPlace,
-  useFlowEditingController,
-} from "@/controllers/flow-editing.controller";
+import { type BlockPlace, useFlowEditingController } from "@/controllers/flow-editing.controller";
 import type { Milestone } from "@/schemas/milestone.schema";
 import { canvasBlocks, canvasEdges, type Focus, paletteOf } from "./canvas-view";
+import { useBlockPlaces } from "./use-block-places";
 import { useDiagramDraft } from "./use-diagram-draft";
-import { useTestLights } from "./use-test-lights";
+import { useFlowTest } from "./use-flow-test";
 
 export type FlowEditorProps = { flow: Flow; milestones: readonly Milestone[] };
-
-/** Onde o bloco tocado fica na tela: no alto, para a folha não o cobrir. */
-const REVEAL_BELOW = 210;
 
 function stateTextOf(isOn: boolean, problem: FlowProblem | null): string {
   if (!isOn) return "Desligado";
@@ -37,8 +31,8 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
   const flows = useFlowController();
   const draft = useDiagramDraft(flow);
   const notice = useNotice();
-  const lights = useTestLights();
-  const viewport = useReactFlow();
+  const flowTest = useFlowTest(notice.say);
+  const places = useBlockPlaces(draft.diagram);
   const [focus, setFocus] = useState<Focus>(null);
 
   const { diagram, errorByNodeId } = draft;
@@ -55,17 +49,15 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
   /** Qualquer coisa que a pessoa faça tira o teste da tela. */
   const focusOn = useCallback(
     (next: Focus) => {
-      lights.clear();
+      flowTest.clear();
       setFocus(next);
     },
-    [lights.clear],
+    [flowTest.clear],
   );
 
   function openNode(node: FlowNode): void {
     focusOn({ kind: "block", nodeId: node.id });
-    const zoom = viewport.getZoom();
-    const { x, y } = node.position;
-    void viewport.setCenter(x + BLOCK_WIDTH / 2, y + REVEAL_BELOW / zoom, { zoom, duration: 200 });
+    places.reveal(node);
   }
 
   function connect(edge: FlowEdge): void {
@@ -82,41 +74,19 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
     if (node !== undefined) openNode(node);
   }
 
-  /** Um bloco solto nasce no meio do que está à vista. */
-  function placeInView(): BlockPlace {
-    const center = viewport.screenToFlowPosition({
-      x: window.innerWidth / 2,
-      y: window.innerHeight / 3,
-    });
-    return {
-      kind: "free",
-      position: { x: Math.round(center.x - BLOCK_WIDTH / 2), y: Math.round(center.y) },
-    };
-  }
-
-  /** A decisão continua pelo "sim" e, se ele já segue, pelo "não". */
-  function placeAfter(nodeId: string, ports: readonly FlowPort[]): BlockPlace {
-    const isFree = (port: FlowPort) =>
-      !diagram.edges.some((edge) => edge.from === nodeId && edge.port === port);
-    return { kind: "after", from: nodeId, port: ports.find(isFree) ?? ports.at(-1) ?? "out" };
+  /** O problema de um bloco aparece na folha dele; o do diagrama, num recado. */
+  function showProblem({ reason, nodeId }: FlowProblem, { nodes }: FlowDiagram): void {
+    const node = nodes.find((candidate) => candidate.id === nodeId);
+    if (node === undefined) notice.say(FLOW_REFUSAL_TEXTS[reason]);
+    else openNode(node);
   }
 
   async function test(): Promise<void> {
     focusOn(null);
-    const settledDiagram = await draft.settle();
-    const { problem, rehearsal, blocks } = editing.inspect(settledDiagram, errorByNodeId);
-    if (problem !== null) {
-      // O problema de um bloco aparece na folha dele.
-      const node = settledDiagram.nodes.find((candidate) => candidate.id === problem.nodeId);
-      if (node === undefined) notice.say(FLOW_REFUSAL_TEXTS[problem.reason]);
-      else openNode(node);
-      return;
-    }
-    void viewport.fitView({ maxZoom: 1, padding: "8%", duration: 200 });
-    const hasDecision = blocks.some((block) => block.ports.includes("yes"));
-    lights.start(rehearsal, () =>
-      notice.say(`Teste concluído${hasDecision ? " pelo caminho do sim" : ""}. Nada foi gravado.`),
-    );
+    const settled = await draft.settle();
+    const ready = editing.inspect(settled.diagram, settled.errorByNodeId);
+    if (ready.problem === null) flowTest.start(ready);
+    else showProblem(ready.problem, settled.diagram);
   }
 
   async function toggleActive(): Promise<void> {
@@ -129,9 +99,9 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
     if (!outcome.ok) notice.say(FLOW_REFUSAL_TEXTS[outcome.reason]);
   }
 
-  const { litIds } = lights;
+  const { litIds } = flowTest;
   return {
-    state: { focus, isTesting: lights.isRunning, canUndo: draft.canUndo },
+    state: { focus, isTesting: flowTest.isRunning, canUndo: draft.canUndo },
     view: {
       isOn,
       isPaused: isOn && inspected.problem !== null,
@@ -166,14 +136,11 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
     controls: {
       close: () => focusOn(null),
       openSettings: () => focusOn({ kind: "settings" }),
-      openPalette: () => focusOn({ kind: "palette", place: placeInView() }),
+      openPalette: () => focusOn({ kind: "palette", place: places.inView() }),
       openPaletteAfter: (nodeId: string, ports: readonly FlowPort[]) =>
-        focusOn({ kind: "palette", place: placeAfter(nodeId, ports) }),
-      openPaletteAt: (from: string, port: FlowPort, { x, y }: FlowNode["position"]) =>
-        focusOn({
-          kind: "palette",
-          place: { kind: "after", from, port, position: { x: x - BLOCK_WIDTH / 2, y } },
-        }),
+        focusOn({ kind: "palette", place: places.after(nodeId, ports) }),
+      openPaletteAt: (from: string, port: FlowPort, position: FlowNode["position"]) =>
+        focusOn({ kind: "palette", place: places.dropped(from, port, position) }),
       openPaletteBetween: useCallback(
         (edge: FlowEdge) => focusOn({ kind: "palette", place: { kind: "between", edge } }),
         [focusOn],

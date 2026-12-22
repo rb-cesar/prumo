@@ -10,7 +10,12 @@ import type {
 } from "@/controllers/flow.controller";
 import type { BlockPlace } from "@/controllers/flow-editing.controller";
 import type { Milestone } from "@/schemas/milestone.schema";
-import type { CanvasBlock, CanvasEdge, CanvasMark } from "../flow-canvas/canvas-elements";
+import {
+  type CanvasBlock,
+  type CanvasEdge,
+  type CanvasMark,
+  wireId,
+} from "../flow-canvas/canvas-elements";
 
 /** Em que a pessoa está mexendo: uma coisa por vez. */
 export type Focus =
@@ -23,9 +28,6 @@ export type Focus =
   | null;
 
 type LitIds = ReadonlySet<string> | null;
-
-const isSame = (first: FlowEdge, second: FlowEdge) =>
-  first.from === second.from && first.port === second.port && first.to === second.to;
 
 function markOf({ node, family }: InspectedBlock, focus: Focus, litIds: LitIds): CanvasMark {
   if (litIds !== null) return litIds.has(node.id) ? "lit" : "dimmed";
@@ -51,7 +53,7 @@ export function canvasBlocks(
 export function canvasEdges({ edges }: FlowDiagram, focus: Focus, litIds: LitIds): CanvasEdge[] {
   return edges.map((edge) => {
     const isLit = litIds?.has(edge.from) && litIds.has(edge.to) && edge.port !== "no";
-    const isSelected = focus?.kind === "edge" && isSame(focus.edge, edge);
+    const isSelected = focus?.kind === "edge" && wireId(focus.edge) === wireId(edge);
     return { edge, mark: isLit ? "lit" : isSelected ? "selected" : null };
   });
 }
