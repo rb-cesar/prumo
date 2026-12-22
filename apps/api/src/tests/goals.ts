@@ -1,5 +1,3 @@
-/* Metas e aportes de exemplo. */
-
 import type { Goal } from "@prumo/shared/schemas/goal.schema";
 import type { Transaction } from "@prumo/shared/schemas/transaction.schema";
 

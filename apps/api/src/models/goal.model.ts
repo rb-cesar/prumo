@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** A tabela `goals`. */
 export const goalModel = z.object({
   id: z.uuid(),
   title: z.string(),

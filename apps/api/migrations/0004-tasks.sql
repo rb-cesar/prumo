@@ -7,7 +7,7 @@ CREATE TABLE tasks (
   due_date date,
   -- Horário do dia, "HH:MM".
   due_time text CHECK (due_time ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
-  -- O domingo que começa o ciclo; vazio é o backlog.
+  -- Domingo do ciclo. Vazio é o backlog.
   cycle_start date CHECK (extract(dow FROM cycle_start) = 0),
   amount_in_cents bigint CHECK (amount_in_cents > 0),
   money_direction text CHECK (money_direction IN ('expense', 'income')),
@@ -15,7 +15,6 @@ CREATE TABLE tasks (
   done_date date,
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
-  -- Vazio enquanto a tarefa existe.
   deleted_at timestamptz,
   CONSTRAINT tasks_time_needs_due_date
     CHECK (due_time IS NULL OR due_date IS NOT NULL),
@@ -31,10 +30,9 @@ CREATE TABLE tasks (
 
 CREATE INDEX tasks_cycle_start ON tasks (cycle_start);
 
--- A tarefa que gerou o lançamento ao ser concluída; vazio se foi digitado à mão.
+-- Preenchido quando o lançamento veio de uma tarefa.
 ALTER TABLE transactions ADD COLUMN task_id uuid REFERENCES tasks (id);
 
 CREATE INDEX transactions_task_id ON transactions (task_id) WHERE task_id IS NOT NULL;
 
--- Fecha a tabela na API própria do Supabase, como em `goals`.
 ALTER TABLE tasks ENABLE ROW LEVEL SECURITY;

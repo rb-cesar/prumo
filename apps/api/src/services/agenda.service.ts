@@ -9,12 +9,8 @@ function byDueDate(first: Task, second: Task): number {
   return (first.dueDate ?? "9").localeCompare(second.dueDate ?? "9");
 }
 
-/** O olhar sobre os prazos a partir de hoje. "Hoje" entra por parâmetro. */
 export class AgendaService {
-  /**
-   * O que pede atenção e o que vence na semana, só entre as abertas. Para hoje: prazo vencido ou de
-   * hoje, mais as que estão em Fazendo. A pagar: gastos vencidos ou com prazo em até 7 dias.
-   */
+  /** Só as abertas. Foco: vencidas, de hoje e em Fazendo. */
   of(tasks: readonly Task[], today: string): TaskBoardResponse["agenda"] {
     const openTasks = tasks.filter((task) => task.stage !== "done").sort(byDueDate);
     const isInFocus = (task: Task) =>

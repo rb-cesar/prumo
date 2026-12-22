@@ -3,16 +3,15 @@ import type { Database } from "../infra/database/database.ts";
 import type { TransactionMapper } from "../mappers/transaction.mapper.ts";
 import type { TransactionModel } from "../models/transaction.model.ts";
 
-/** A ponte com os lançamentos guardados. */
 export type TransactionRepository = {
   /** Todos, na ordem em que foram gravados. */
   list(): Promise<Transaction[]>;
   /** Só os aportes, de todas as metas, inclusive as excluídas. */
   listContributions(): Promise<Transaction[]>;
   save(transaction: Transaction): Promise<void>;
-  /** Só marca como excluído: um pedido repetido não o traz de volta. */
+  /** Exclusão lógica: salvar de novo não o traz de volta. */
   remove(transactionId: string): Promise<void>;
-  /** O mesmo, para o que a tarefa gerou (BR-T03: reabrir desfaz o lançamento). */
+  /** Para quando a tarefa é reaberta (BR-T03). */
   removeOfTask(taskId: string): Promise<void>;
 };
 
@@ -80,7 +79,6 @@ export class PostgresTransactionRepository implements TransactionRepository {
   }
 }
 
-/** Guarda na memória: para os testes. */
 export class InMemoryTransactionRepository implements TransactionRepository {
   private readonly transactionsById = new Map<string, Transaction>();
   private readonly removedIds = new Set<string>();

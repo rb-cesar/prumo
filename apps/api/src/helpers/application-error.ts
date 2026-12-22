@@ -1,7 +1,4 @@
-/**
- * Erro esperado: um pedido que não pode ser atendido, com o motivo nomeado. O app traduz o motivo em
- * texto. Falha inesperada (banco, programação) não é um destes.
- */
+/** Erro esperado, com um motivo que o app traduz em texto. */
 export abstract class ApplicationError<Reason extends string = string> extends Error {
   readonly reason: Reason;
 
@@ -12,7 +9,7 @@ export abstract class ApplicationError<Reason extends string = string> extends E
   }
 }
 
-/** O que foi pedido não vale: o formato está errado ou uma regra não deixa. */
+/** Formato errado ou regra não atendida. */
 export class ValidationError<Reason extends string = string> extends ApplicationError<Reason> {
   constructor(reason: Reason) {
     super(reason);

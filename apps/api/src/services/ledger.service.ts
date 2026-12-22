@@ -6,13 +6,8 @@ import type { Transaction, TransactionKind } from "@prumo/shared/schemas/transac
 /** Em "perto do limite" a partir de 85% do valor gasto. */
 const NEAR_LIMIT_PERCENT = 85;
 
-/**
- * Os recortes e as contas sobre os lançamentos (doc/business-rules/finances.md, BR-F04, BR-F05 e
- * BR-F09). Cada recorte devolve outra lista, na ordem em que os lançamentos foram dados.
- */
+/** BR-F04, BR-F05 e BR-F09 (doc/business-rules/finances.md) */
 export class LedgerService {
-  // ------------------------------------------------------------ recortes
-
   inMonth(transactions: readonly Transaction[], month: string): Transaction[] {
     return transactions.filter((transaction) => monthOf(transaction.date) === month);
   }
@@ -40,8 +35,6 @@ export class LedgerService {
     );
   }
 
-  // ------------------------------------------------------------ contas
-
   totalInCents(transactions: readonly Transaction[]): number {
     return transactions.reduce((total, transaction) => total + transaction.amountInCents, 0);
   }
@@ -52,7 +45,7 @@ export class LedgerService {
     return this.totalInCents(this.ofEnvelope(ofTheMonth, envelopeId));
   }
 
-  /** BR-F05: saldo inicial mais tudo que entrou, menos tudo que saiu e foi guardado, sem reiniciar por mês. */
+  /** BR-F05. Não zera na virada do mês. */
   accountBalanceInCents(
     transactions: readonly Transaction[],
     openingBalanceInCents: number,
@@ -60,8 +53,6 @@ export class LedgerService {
     const totalOf = (kind: TransactionKind) => this.totalInCents(this.ofKind(transactions, kind));
     return openingBalanceInCents + totalOf("income") - totalOf("expense") - totalOf("saving");
   }
-
-  // ------------------------------------------------------------ envelope
 
   /** Quanto ainda cabe no envelope; negativo quando estourou. */
   remainingInEnvelope(envelope: Envelope, spentInCents: number): number {

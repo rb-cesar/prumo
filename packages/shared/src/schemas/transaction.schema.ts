@@ -3,7 +3,6 @@
 import { z } from "zod";
 import { isoDateSchema, positiveCentsSchema, requiredTextSchema } from "./_schema.base.ts";
 
-/** Por que um pedido sobre lançamentos é recusado: a tela traduz o motivo em texto. */
 export type TransactionRefusal =
   | "invalid-id"
   | "invalid-kind"
@@ -32,15 +31,13 @@ export const transactionSchema = z.object({
 export type Transaction = z.infer<typeof transactionSchema>;
 export type TransactionKind = Transaction["kind"];
 
-// ------------------------------------------------------------ pedidos
-
 const requestFieldsSchema = transactionSchema.pick({
   id: true,
   description: true,
   amountInCents: true,
 });
 
-/** Um gasto ou uma entrada. A data não vem no pedido: é sempre hoje, e quem diz é a API (BR-F03). */
+/** A data é sempre hoje (BR-F03). */
 export const createTransactionRequestSchema = z.discriminatedUnion(
   "kind",
   [

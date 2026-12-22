@@ -3,7 +3,7 @@ import type { AccessKeyMapper } from "../mappers/access-key.mapper.ts";
 import type { AccessKeyModel } from "../models/access-key.model.ts";
 import type { AccessKey } from "../schemas/access-key.schema.ts";
 
-/** A ponte com as chaves guardadas. Só devolve as que ainda valem. */
+/** Só devolve chaves não canceladas. */
 export type AccessKeyRepository = {
   findActiveByHash(keyHash: string): Promise<AccessKey | null>;
   findActiveByDevice(deviceName: string): Promise<AccessKey | null>;
@@ -47,7 +47,6 @@ export class PostgresAccessKeyRepository implements AccessKeyRepository {
   }
 }
 
-/** Guarda na memória: para os testes. */
 export class InMemoryAccessKeyRepository implements AccessKeyRepository {
   private readonly accessKeysById = new Map<string, AccessKey>();
 

@@ -38,7 +38,6 @@ import { groceries, housing, leisure } from "./finances.ts";
 import { FixedClock } from "./fixed-clock.ts";
 import { today } from "./goals.ts";
 
-/** A API inteira, com os dados na memória, o relógio parado e uma chave criada. */
 export async function createTestApp() {
   const clock = new FixedClock(today);
   const accessKeyService = new AccessKeyService(new InMemoryAccessKeyRepository(), clock);

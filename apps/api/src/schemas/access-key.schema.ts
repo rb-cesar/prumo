@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Uma chave de acesso guardada. Fica só na API: o app nunca vê o hash. */
+/** O app nunca vê o hash. */
 export const accessKeySchema = z.object({
   id: z.uuid(),
   keyHash: z.string(),

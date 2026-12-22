@@ -1,9 +1,7 @@
 import { z } from "zod";
 import { isValidIsoDate, parseIsoDate } from "../helpers/iso-date.ts";
 
-/*
- * Os formatos que vários schemas usam. `reason` é o motivo que a recusa leva até a tela.
- */
+/* reason é o motivo devolvido na recusa. */
 
 /** Texto que não pode ficar em branco; sai sem os espaços das pontas. */
 export const requiredTextSchema = (reason: string) =>

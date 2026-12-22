@@ -7,13 +7,11 @@ import type { AccessKeyRepository } from "../repositories/access-key.repository.
 const KEY_PREFIX = "prumo_";
 const KEY_BYTES = 32;
 
-/** Por que uma chave não pôde ser criada ou cancelada. */
 export type AccessKeyRefusal =
   | "device-name-required"
   | "device-already-has-key"
   | "access-key-not-found";
 
-/** As chaves que deixam um aparelho usar a API. */
 export class AccessKeyService {
   private readonly accessKeyRepository: AccessKeyRepository;
   private readonly clock: Clock;
@@ -23,7 +21,7 @@ export class AccessKeyService {
     this.clock = clock;
   }
 
-  /** Cria a chave de um aparelho e a devolve. É a única vez que ela aparece: só o hash é guardado. */
+  /** A chave só aparece aqui. No banco fica o hash. */
   async create(deviceName: string): Promise<string> {
     const name = deviceName.trim();
     if (name === "") throw new ValidationError<AccessKeyRefusal>("device-name-required");
@@ -53,7 +51,7 @@ export class AccessKeyService {
     return (await this.accessKeyRepository.findActiveByHash(this.hashOf(key))) !== null;
   }
 
-  /** A chave é longa e aleatória, então um hash rápido basta: não há senha curta para adivinhar. */
+  /** A chave é longa e aleatória, sha-256 basta. */
   private hashOf(key: string): string {
     return createHash("sha256").update(key).digest("hex");
   }

@@ -4,7 +4,6 @@ import {
   accountSettingsModel,
 } from "../models/account-settings.model.ts";
 
-/** A ponte com o saldo inicial guardado. */
 export type OpeningBalanceRepository = {
   /** Em centavos; `null` enquanto a pessoa ainda não informou. */
   get(): Promise<number | null>;
@@ -36,7 +35,6 @@ export class PostgresOpeningBalanceRepository implements OpeningBalanceRepositor
   }
 }
 
-/** Guarda na memória: para os testes. */
 export class InMemoryOpeningBalanceRepository implements OpeningBalanceRepository {
   private amountInCents: number | null = null;
 

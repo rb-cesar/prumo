@@ -5,7 +5,6 @@ import type { FinanceService } from "../services/finance.service.ts";
 
 const factory = createFactory();
 
-/** O que o app pede sobre as finanças como um todo. */
 export class FinanceController {
   private readonly financeService: FinanceService;
 

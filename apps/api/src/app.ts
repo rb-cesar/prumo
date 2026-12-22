@@ -18,7 +18,7 @@ import { taskRoutes } from "./routes/task.routes.ts";
 import { transactionRoutes } from "./routes/transaction.routes.ts";
 import type { AccessKeyService } from "./services/access-key.service.ts";
 
-/** Por quantos segundos o navegador lembra que o app pode chamar a API, sem perguntar de novo. */
+/** Tempo que o navegador guarda a resposta do CORS. */
 const CORS_MAX_AGE_IN_SECONDS = 7200;
 
 export type AppDependencies = {
@@ -32,24 +32,21 @@ export type AppDependencies = {
   cycleController: CycleController;
 };
 
-/** Os endereços da API, na ordem em que valem: o que vem depois de `requireAccessKey` pede a chave. */
+/** A ordem importa: tudo depois de requireAccessKey pede a chave. */
 export function createApp(dependencies: AppDependencies) {
-  return (
-    new Hono()
-      .onError(respondToError)
-      .notFound((context) => context.json({ reason: "route-not-found" }, 404))
-      // Aceita qualquer origem: quem protege é a chave, que uma página de outro não tem.
-      .use(cors({ maxAge: CORS_MAX_AGE_IN_SECONDS }))
-      .route("/", healthRoutes(dependencies.healthController))
-      .use(requireAccessKey(dependencies.accessKeyService))
-      .route("/", accessRoutes(dependencies.accessController))
-      .route("/", goalRoutes(dependencies.goalController))
-      .route("/", financeRoutes(dependencies.financeController))
-      .route("/", transactionRoutes(dependencies.transactionController))
-      .route("/", taskRoutes(dependencies.taskController))
-      .route("/", cycleRoutes(dependencies.cycleController))
-  );
+  return new Hono()
+    .onError(respondToError)
+    .notFound((context) => context.json({ reason: "route-not-found" }, 404))
+    .use(cors({ maxAge: CORS_MAX_AGE_IN_SECONDS }))
+    .route("/", healthRoutes(dependencies.healthController))
+    .use(requireAccessKey(dependencies.accessKeyService))
+    .route("/", accessRoutes(dependencies.accessController))
+    .route("/", goalRoutes(dependencies.goalController))
+    .route("/", financeRoutes(dependencies.financeController))
+    .route("/", transactionRoutes(dependencies.transactionController))
+    .route("/", taskRoutes(dependencies.taskController))
+    .route("/", cycleRoutes(dependencies.cycleController));
 }
 
-/** Os endereços e os formatos, para o cliente do app conferir pelo TypeScript. */
+/** Usado pelo app para tipar o cliente. */
 export type AppType = ReturnType<typeof createApp>;

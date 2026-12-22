@@ -1,7 +1,6 @@
 import type { Task } from "@prumo/shared/schemas/task.schema";
 import type { Cycle } from "./cycle.service.ts";
 
-/** Quantas tarefas estão num ciclo e quantas delas foram concluídas. */
 export type CycleTally = {
   plannedCount: number;
   doneCount: number;
@@ -9,7 +8,6 @@ export type CycleTally = {
   doneRatio: number;
 };
 
-/** A conta das feitas num ciclo. */
 export class CycleTallyService {
   of(tasks: readonly Task[], cycle: Cycle): CycleTally {
     const cycleTasks = tasks.filter((task) => task.cycleStart === cycle.start);

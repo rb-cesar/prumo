@@ -1,6 +1,5 @@
 import type { Clock } from "../infra/clock.ts";
 
-/** Um relógio parado num dia, que o teste muda quando precisa. */
 export class FixedClock implements Clock {
   private day: string;
 

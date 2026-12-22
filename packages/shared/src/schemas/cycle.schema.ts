@@ -3,7 +3,6 @@
 import { z } from "zod";
 import { cycleStartSchema, isoDateSchema } from "./_schema.base.ts";
 
-/** Por que um pedido sobre ciclos é recusado: a tela traduz o motivo em texto. */
 export type CycleReviewRefusal = "review-needs-an-answer";
 
 /** O que fica gravado numa resposta que a pessoa deixou em branco. */
@@ -26,10 +25,7 @@ export const cycleReviewSchema = z.object({
 
 const answerSchema = z.string().trim().default("");
 
-/**
- * Para salvar a revisão do ciclo de hoje: pelo menos uma resposta, e as em branco viram "—". O ciclo
- * e o dia não vêm no pedido: quem sabe que dia é hoje é a API.
- */
+/** Ao menos uma resposta. Ciclo e data são definidos pela API. */
 export const saveCycleReviewRequestSchema = z
   .object({ worked: answerSchema, hindered: answerSchema, changeNext: answerSchema })
   .refine(

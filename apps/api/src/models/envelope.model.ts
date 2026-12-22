@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** A tabela `envelopes`. */
 export const envelopeModel = z.object({
   id: z.string(),
   name: z.string(),

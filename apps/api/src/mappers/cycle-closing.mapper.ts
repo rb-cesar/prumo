@@ -1,7 +1,6 @@
 import { type CycleClosing, cycleClosingSchema } from "@prumo/shared/schemas/cycle.schema";
 import { type CycleClosingModel, cycleClosingModel } from "../models/cycle-closing.model.ts";
 
-/** Converte o fechamento da tabela para o código, e o contrário, conferindo o resultado. */
 export class CycleClosingMapper {
   fromDatabase(model: CycleClosingModel): CycleClosing {
     return cycleClosingSchema.parse({

@@ -1,7 +1,6 @@
 import { type CycleReview, cycleReviewSchema } from "@prumo/shared/schemas/cycle.schema";
 import { type CycleReviewModel, cycleReviewModel } from "../models/cycle-review.model.ts";
 
-/** Converte a revisão da tabela para o código, e o contrário, conferindo o resultado. */
 export class CycleReviewMapper {
   fromDatabase(model: CycleReviewModel): CycleReview {
     return cycleReviewSchema.parse({

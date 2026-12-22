@@ -4,7 +4,7 @@ import type { EverydayBudget, SpendingPace } from "@prumo/shared/schemas/finance
 import type { Transaction } from "@prumo/shared/schemas/transaction.schema";
 import type { LedgerService } from "./ledger.service.ts";
 
-/** BR-F06 a BR-F08: os envelopes que não são fixos, somados, e quanto dá para gastar hoje. */
+/** BR-F06 a BR-F08 */
 export class EverydayBudgetService {
   private readonly ledgerService: LedgerService;
 

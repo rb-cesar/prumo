@@ -26,7 +26,7 @@ beforeEach(async () => {
   await testDatabase.database`TRUNCATE access_keys`;
 });
 
-// As duas versões cumprem o mesmo contrato: a da memória só serve para os testes se agir igual.
+// A versão em memória tem que se comportar como a do Postgres.
 describe.each<[string, () => AccessKeyRepository]>([
   ["Postgres", () => new PostgresAccessKeyRepository(testDatabase.database, new AccessKeyMapper())],
   ["memória", () => new InMemoryAccessKeyRepository()],

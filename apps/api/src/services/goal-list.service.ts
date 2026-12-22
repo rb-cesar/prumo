@@ -13,7 +13,7 @@ import type { RequiredPaceService } from "./required-pace.service.ts";
 /** Até esta quantidade de dias (3 meses) o prazo é curto; depois disso, longo (BR-M06). */
 const LAST_DAY_OF_SHORT_HORIZON = 90;
 
-/** A lista de metas de um dia, com as contas e as escolhas já feitas. */
+/** Metas do dia, já calculadas. */
 export class GoalListService {
   private readonly goalProgressService: GoalProgressService;
   private readonly requiredPaceService: RequiredPaceService;

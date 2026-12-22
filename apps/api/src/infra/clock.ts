@@ -1,4 +1,4 @@
-/** O relógio é externo: entra pelo construtor, e os testes usam um parado. */
+/** Injetado para os testes pararem o tempo. */
 export type Clock = {
   now(): Date;
   /** O dia de hoje para a pessoa, `AAAA-MM-DD`. */

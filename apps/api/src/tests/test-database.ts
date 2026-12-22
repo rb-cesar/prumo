@@ -7,7 +7,7 @@ const serverUrl = process.env.TEST_DATABASE_URL ?? "postgres://prumo:prumo@127.0
 
 export type TestDatabase = { database: Database; drop(): Promise<void> };
 
-/** Um banco vazio, só deste teste, no Postgres de desenvolvimento. `drop` o apaga. */
+/** Banco temporário para o teste. drop() apaga. */
 export async function createEmptyDatabase(): Promise<TestDatabase> {
   const name = `test_${randomUUID().replaceAll("-", "")}`;
   const server = connectDatabase(serverUrl);
@@ -33,7 +33,6 @@ export async function createEmptyDatabase(): Promise<TestDatabase> {
   };
 }
 
-/** Um banco só deste teste, com todas as migrações aplicadas. */
 export async function createTestDatabase(): Promise<TestDatabase> {
   const testDatabase = await createEmptyDatabase();
   await new MigrationRunner(testDatabase.database).run(await readMigrationFiles());

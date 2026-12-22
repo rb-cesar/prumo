@@ -13,7 +13,6 @@ import type { TaskRepository } from "../repositories/task.repository.ts";
 import type { CycleService } from "./cycle.service.ts";
 import type { TaskBoardService } from "./task-board.service.ts";
 
-/** As tarefas guardadas e o que se faz com elas: criar, puxar, mover e apagar. */
 export class TaskService {
   private readonly taskRepository: TaskRepository;
   private readonly envelopeRepository: EnvelopeRepository;
@@ -69,7 +68,7 @@ export class TaskService {
     return this.taskRepository.remove(taskId);
   }
 
-  /** A tarefa como fica no backlog. Fazendo só existe dentro de um ciclo, então volta para A fazer. */
+  /** Fazendo só existe dentro de um ciclo. */
   returnedToBacklog(task: Task): Task {
     if (task.stage === "done") {
       throw new ValidationError<TaskRefusal>("done-task-stays-in-cycle");

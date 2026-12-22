@@ -5,10 +5,9 @@ import type { GoalRepository } from "../repositories/goal.repository.ts";
 import type { TransactionRepository } from "../repositories/transaction.repository.ts";
 import type { GoalListService } from "./goal-list.service.ts";
 
-/** Um aporte numa meta. */
 export type Contribution = { goalId: string; transactionId: string; amountInCents: number };
 
-/** As metas guardadas e o que se faz com elas. É o único caminho para gravar uma meta. */
+/** Metas e aportes. */
 export class GoalService {
   private readonly goalRepository: GoalRepository;
   private readonly transactionRepository: TransactionRepository;

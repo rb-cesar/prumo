@@ -7,7 +7,6 @@ import type { Clock } from "../infra/clock.ts";
 import type { EnvelopeRepository } from "../repositories/envelope.repository.ts";
 import type { TransactionRepository } from "../repositories/transaction.repository.ts";
 
-/** O que se faz com os gastos e as entradas. */
 export class TransactionService {
   private readonly transactionRepository: TransactionRepository;
   private readonly envelopeRepository: EnvelopeRepository;

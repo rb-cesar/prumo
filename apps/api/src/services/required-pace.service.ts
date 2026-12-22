@@ -5,10 +5,7 @@ const DAYS_FROM_WHICH_PACE_IS_MONTHLY = 60;
 const TENTHS_OF_DAY_IN_A_MONTH = 304;
 const CENTS_IN_A_REAL = 100;
 
-/**
- * Quanto guardar por semana ou por mês para chegar ao alvo no prazo (BR-M04). As contas usam só
- * inteiros: a divisão de números inteiros que dá exato não sobra centavo.
- */
+/** BR-M04. Só contas com inteiros, para não sobrar centavo. */
 export class RequiredPaceService {
   /** `null` quando já não falta nada. */
   suggestionFor(remainingInCents: number, daysLeft: number): PaceSuggestion | null {

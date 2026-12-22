@@ -2,7 +2,6 @@ import type { Database } from "./database.ts";
 
 export type Migration = { name: string; sql: string };
 
-/** Leva o banco à versão mais nova, uma migração por vez. */
 export class MigrationRunner {
   private readonly database: Database;
 
@@ -10,10 +9,7 @@ export class MigrationRunner {
     this.database = database;
   }
 
-  /**
-   * Aplica, em ordem de nome, as migrações que faltam, e devolve os nomes delas. Cada uma roda numa
-   * transação: se falhar, nada dela fica no banco.
-   */
+  /** Em ordem de nome, cada uma numa transação. */
   async run(migrations: readonly Migration[]): Promise<string[]> {
     await this.database`
       CREATE TABLE IF NOT EXISTS schema_migrations (

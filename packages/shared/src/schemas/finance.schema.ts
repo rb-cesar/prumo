@@ -1,4 +1,4 @@
-/** As finanças de um dia (doc/business-rules/finances.md), com as contas já feitas pela API. */
+/** Finanças do dia (doc/business-rules/finances.md). */
 
 import { z } from "zod";
 import { nonNegativeCentsSchema } from "./_schema.base.ts";
@@ -7,16 +7,12 @@ import { transactionSchema } from "./transaction.schema.ts";
 
 export type OpeningBalanceRefusal = "invalid-amount";
 
-// ------------------------------------------------------------ pedidos
-
 /** O saldo inicial da conta (BR-F05): pode ser zero, nunca negativo. */
 export const openingBalanceRequestSchema = z.object({
   amountInCents: nonNegativeCentsSchema("invalid-amount"),
 });
 
 export type OpeningBalanceRequest = z.infer<typeof openingBalanceRequestSchema>;
-
-// ------------------------------------------------------------ respostas
 
 export const envelopeStatusSchema = z.enum(["ok", "near-limit", "over-budget"]);
 
@@ -75,7 +71,7 @@ export const financeResponseSchema = z.object({
   everyday: everydayBudgetSchema,
   pace: spendingPaceSchema,
   week: weekSpendingSchema,
-  /** BR-F09: todos, do mais novo para o mais antigo. Filtrar por envelope é com o app. */
+  /** BR-F09: do mais novo ao mais antigo. O filtro é no app. */
   transactions: z.array(transactionSchema),
 });
 

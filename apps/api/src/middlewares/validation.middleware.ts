@@ -3,7 +3,7 @@ import type { ValidationTargets } from "hono";
 import type { ZodType } from "zod";
 import { ValidationError } from "../helpers/application-error.ts";
 
-/** Confere uma parte do pedido pelo schema. A recusa leva o motivo do primeiro problema. */
+/** Recusa com o motivo do primeiro erro. */
 export function validateRequest<Target extends keyof ValidationTargets, Schema extends ZodType>(
   target: Target,
   schema: Schema,

@@ -9,7 +9,6 @@ import type { GoalService } from "../services/goal.service.ts";
 
 const factory = createFactory();
 
-/** O que o app pede sobre metas. */
 export class GoalController {
   private readonly goalService: GoalService;
 

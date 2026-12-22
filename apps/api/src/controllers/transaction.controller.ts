@@ -8,7 +8,6 @@ import type { TransactionService } from "../services/transaction.service.ts";
 
 const factory = createFactory();
 
-/** O que o app pede sobre os lançamentos. */
 export class TransactionController {
   private readonly transactionService: TransactionService;
 

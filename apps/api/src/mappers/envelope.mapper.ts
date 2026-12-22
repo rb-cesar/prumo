@@ -1,7 +1,7 @@
 import { type Envelope, envelopeSchema } from "@prumo/shared/schemas/envelope.schema";
 import type { EnvelopeModel } from "../models/envelope.model.ts";
 
-/** Converte o envelope da tabela para o código, conferindo o resultado. A API ainda não os grava. */
+/** Só leitura: a API ainda não grava envelopes. */
 export class EnvelopeMapper {
   fromDatabase(model: EnvelopeModel): Envelope {
     return envelopeSchema.parse({

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { AppType } from "../app.ts";
 import { createTestApp } from "../tests/test-app.ts";
 
-/* O "hoje" dos testes é 2026-11-13, uma sexta: o ciclo vai de 8 a 14 de novembro. */
+/* Hoje nos testes: 13/11/2026, sexta. Ciclo de 8 a 14. */
 
 const id = "0b8f5d0e-6d3c-4b6e-9a57-0f2a7f6a1c11";
 const transactionId = "c1a7a8f4-6f0b-4b7e-8a51-2f3f0c9d4e33";

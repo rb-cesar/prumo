@@ -3,7 +3,7 @@ import type { AccessKeyService } from "../services/access-key.service.ts";
 
 const BEARER_FORMAT = /^Bearer (\S+)$/;
 
-/** Só deixa passar quem envia uma chave que vale, em `Authorization: Bearer <chave>`. */
+/** Espera Authorization: Bearer <chave>. */
 export function requireAccessKey(accessKeyService: AccessKeyService) {
   return createMiddleware(async (context, next) => {
     const key = BEARER_FORMAT.exec(context.req.header("Authorization") ?? "")?.[1];

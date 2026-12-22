@@ -3,13 +3,12 @@ import type { Database } from "../infra/database/database.ts";
 import type { TaskMapper } from "../mappers/task.mapper.ts";
 import type { TaskModel } from "../models/task.model.ts";
 
-/** A ponte com as tarefas guardadas. */
 export type TaskRepository = {
   /** Todas, na ordem em que foram criadas. */
   list(): Promise<Task[]>;
   findById(taskId: string): Promise<Task | null>;
   save(task: Task): Promise<void>;
-  /** Só marca como excluída: um pedido repetido não a traz de volta. */
+  /** Exclusão lógica: salvar de novo não a traz de volta. */
   remove(taskId: string): Promise<void>;
 };
 
@@ -75,7 +74,6 @@ export class PostgresTaskRepository implements TaskRepository {
   }
 }
 
-/** Guarda na memória: para os testes. */
 export class InMemoryTaskRepository implements TaskRepository {
   private readonly tasksById = new Map<string, Task>();
   private readonly removedIds = new Set<string>();

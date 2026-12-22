@@ -19,7 +19,7 @@ const configSchema = z.object({
 
 export type Config = { databaseUrl: string; port: number; timeZone: string };
 
-/** Lê a configuração. Se algo faltar, a API para ao ligar, dizendo o nome do que falta, nunca o valor. */
+/** Falha na subida dizendo o que falta, sem mostrar o valor. */
 export function readConfig(environment: NodeJS.ProcessEnv): Config {
   const result = configSchema.safeParse(environment);
   if (!result.success) {

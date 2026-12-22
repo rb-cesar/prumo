@@ -7,7 +7,7 @@ import { createTestApp } from "../tests/test-app.ts";
 
 const transactionId = "c1a7a8f4-6f0b-4b7e-8a51-2f3f0c9d4e33";
 
-/** O mesmo cliente que o app usa: os pedidos e as respostas são conferidos pelos tipos. */
+/** Mesmo cliente do app, com os tipos das rotas. */
 async function setUp() {
   const { app, key } = await createTestApp();
   const headers = { Authorization: `Bearer ${key}` };

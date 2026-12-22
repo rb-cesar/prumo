@@ -1,4 +1,4 @@
-# O banco de desenvolvimento e dos testes. Só este PC chega nele, e a senha não serve para mais nada.
+# Banco local, para desenvolver e testar. Só aceita conexão deste PC.
 name: prumo
 services:
   postgres:

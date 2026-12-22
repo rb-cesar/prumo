@@ -1,7 +1,6 @@
 import { type Goal, goalSchema } from "@prumo/shared/schemas/goal.schema";
 import { type GoalModel, goalModel } from "../models/goal.model.ts";
 
-/** Converte a meta da tabela para o código, e o contrário, conferindo o resultado. */
 export class GoalMapper {
   fromDatabase(model: GoalModel): Goal {
     return goalSchema.parse({

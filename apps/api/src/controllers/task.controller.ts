@@ -11,7 +11,6 @@ import type { TaskStageChangeService } from "../services/task-stage-change.servi
 
 const factory = createFactory();
 
-/** O que o app pede sobre tarefas. */
 export class TaskController {
   private readonly taskService: TaskService;
   private readonly taskStageChangeService: TaskStageChangeService;

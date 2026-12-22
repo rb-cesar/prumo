@@ -1,7 +1,6 @@
 import { type AccessKeyModel, accessKeyModel } from "../models/access-key.model.ts";
 import { type AccessKey, accessKeySchema } from "../schemas/access-key.schema.ts";
 
-/** Converte a chave de acesso da tabela para o código, e o contrário, conferindo o resultado. */
 export class AccessKeyMapper {
   fromDatabase(model: AccessKeyModel): AccessKey {
     return accessKeySchema.parse({

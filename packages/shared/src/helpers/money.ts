@@ -1,4 +1,4 @@
-/** Valor em dinheiro, em centavos inteiros: como ler o que a pessoa digitou e como mostrar. Imutável. */
+/** Dinheiro em centavos. */
 export class Money {
   private readonly amountInCents: number;
 

@@ -5,7 +5,6 @@ import type { OpeningBalanceRepository } from "../repositories/opening-balance.r
 import type { TransactionRepository } from "../repositories/transaction.repository.ts";
 import type { FinanceBoardService } from "./finance-board.service.ts";
 
-/** As finanças de hoje e o saldo inicial da conta. */
 export class FinanceService {
   private readonly envelopeRepository: EnvelopeRepository;
   private readonly transactionRepository: TransactionRepository;

@@ -3,14 +3,14 @@
 import { z } from "zod";
 import { positiveCentsSchema, requiredTextSchema } from "./_schema.base.ts";
 
-/** O gasto do mês vem dos lançamentos, nunca é guardado no envelope. */
+/** O gasto do mês não é gravado aqui, vem dos lançamentos. */
 export const envelopeSchema = z.object({
   /** Um nome curto, como `groceries`. */
   id: z.string(),
   name: requiredTextSchema("name-required"),
   /** Valor mensal do envelope. */
   budgetInCents: positiveCentsSchema("invalid-amount"),
-  /** Fixo (aluguel) ou do dia a dia (mercado); só o do dia a dia entra no "pode gastar hoje". */
+  /** Só os não fixos entram no "pode gastar hoje". */
   isFixed: z.boolean(),
 });
 

@@ -6,7 +6,6 @@ import type { Clock } from "../infra/clock.ts";
 import type { CycleReviewRepository } from "../repositories/cycle-review.repository.ts";
 import type { CycleService } from "./cycle.service.ts";
 
-/** As revisões dos ciclos. É o único caminho para gravar uma. */
 export class CycleReviewService {
   private readonly cycleReviewRepository: CycleReviewRepository;
   private readonly cycleService: CycleService;

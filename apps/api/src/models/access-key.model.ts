@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** A tabela `access_keys`. */
 export const accessKeyModel = z.object({
   id: z.uuid(),
   key_hash: z.string(),

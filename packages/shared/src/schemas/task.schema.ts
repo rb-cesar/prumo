@@ -10,7 +10,6 @@ import {
 } from "./_schema.base.ts";
 import { envelopeStatusSchema } from "./finance.schema.ts";
 
-/** Por que um pedido sobre tarefas é recusado: a tela traduz o motivo em texto. */
 export type TaskRefusal =
   | "invalid-id"
   | "title-required"
@@ -58,7 +57,7 @@ const fieldsSchema = z.object({
 
 type DueAndMoney = Pick<z.output<typeof fieldsSchema>, "dueDate" | "dueTime" | "money">;
 
-/** O horário pede um prazo, e só o gasto tem envelope. */
+/** Horário exige prazo, e envelope só em gasto. */
 function checkDueAndMoney({ dueDate, dueTime, money }: DueAndMoney, context: z.RefinementCtx) {
   const refuse = (reason: TaskRefusal) => context.addIssue({ code: "custom", message: reason });
   if (dueTime !== null && dueDate === null) refuse("time-needs-due-date");
@@ -67,7 +66,7 @@ function checkDueAndMoney({ dueDate, dueTime, money }: DueAndMoney, context: z.R
   }
 }
 
-/** O que vale para uma tarefa olhando só para ela. */
+/** Validações que dependem só da própria tarefa. */
 export const taskSchema = fieldsSchema.superRefine((task, context) => {
   checkDueAndMoney(task, context);
   const refuse = (reason: TaskRefusal) => context.addIssue({ code: "custom", message: reason });
@@ -80,14 +79,9 @@ export type TaskStage = Task["stage"];
 export type TaskPriority = Task["priority"];
 export type TaskMoney = z.infer<typeof taskMoneySchema>;
 
-// ------------------------------------------------------------ pedidos
-
 const placementSchema = z.enum(["cycle", "backlog"], "invalid-placement");
 
-/**
- * Uma tarefa nova. A etapa, o ciclo e o dia da conclusão não vêm no pedido: quem sabe que dia é hoje
- * é a API. `done` é "já fiz": nasce concluída, no ciclo atual, seja qual for o `placement`.
- */
+/** Etapa, ciclo e data de conclusão são definidos pela API. done cria já concluída. */
 export const createTaskRequestSchema = fieldsSchema
   .pick({ id: true, title: true })
   .extend({
@@ -102,7 +96,7 @@ export const createTaskRequestSchema = fieldsSchema
 
 export const taskPlacementRequestSchema = z.object({ placement: placementSchema });
 
-/** `posting` nulo: só muda a etapa. O id do lançamento vem do aparelho, como no gasto. */
+/** posting nulo só muda a etapa. */
 export const taskStageRequestSchema = z.object({
   stage: taskStageSchema,
   posting: z
@@ -117,8 +111,6 @@ export const taskAddressSchema = z.object({ taskId: z.uuid("task-not-found") });
 export type TaskPlacement = z.infer<typeof placementSchema>;
 export type CreateTaskRequest = z.infer<typeof createTaskRequestSchema>;
 export type TaskStageRequest = z.infer<typeof taskStageRequestSchema>;
-
-// ------------------------------------------------------------ respostas
 
 const listedTaskSchema = fieldsSchema.extend({
   /** Dias de atraso; `null` se não está atrasada. */
@@ -140,9 +132,9 @@ export const taskBoardResponseSchema = z.object({
     /** Zero no último dia. */
     daysLeft: z.number().int(),
   }),
-  /** Todas, na ordem da lista (BR-T05). O app separa por ciclo, etapa e filtro. */
+  /** Na ordem da lista (BR-T05). */
   tasks: z.array(listedTaskSchema),
-  /** O que pede atenção hoje e o que vence na semana, pelos ids, por prazo. */
+  /** Ids das tarefas, por prazo. */
   agenda: z.object({
     focusTaskIds: z.array(z.string()),
     upcomingTaskIds: z.array(z.string()),
@@ -150,7 +142,7 @@ export const taskBoardResponseSchema = z.object({
   }),
 });
 
-/** A pergunta de "lançar no financeiro?" ao concluir; `completion` nulo: não há o que perguntar. */
+/** completion nulo: nada a perguntar. */
 export const taskCompletionResponseSchema = z.object({
   completion: z
     .object({

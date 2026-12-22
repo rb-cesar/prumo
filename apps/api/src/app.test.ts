@@ -6,7 +6,7 @@ import { createTestApp } from "./tests/test-app.ts";
 
 async function setUp() {
   const { app, accessKeyService, key } = await createTestApp();
-  // Endereços só destes testes: os de verdade chegam com cada assunto.
+  // Endereço só para o teste.
   app.get("/private", (context) => context.json({ ok: true }));
   app.get("/refused", () => {
     throw new ValidationError("due-date-in-past");

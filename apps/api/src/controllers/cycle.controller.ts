@@ -6,7 +6,6 @@ import type { CycleSettlementService } from "../services/cycle-settlement.servic
 
 const factory = createFactory();
 
-/** O que o app pede sobre os ciclos. */
 export class CycleController {
   private readonly cycleSettlementService: CycleSettlementService;
   private readonly cycleReviewService: CycleReviewService;
@@ -19,7 +18,7 @@ export class CycleController {
     this.cycleReviewService = cycleReviewService;
   }
 
-  /** O app pede ao abrir, antes de ler as tarefas: um `GET` não grava. */
+  /** Separado do GET /tasks porque grava. */
   readonly settle = factory.createHandlers(async (context) => {
     await this.cycleSettlementService.settle();
     return context.body(null, 204);

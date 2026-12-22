@@ -6,7 +6,6 @@ import type { CycleTallyService } from "./cycle-tally.service.ts";
 
 const PRIORITY_RANK: Record<TaskPriority, number> = { high: 0, medium: 1, low: 2 };
 
-/** Monta o que as telas mostram das tarefas, já calculado. "Hoje" entra por parâmetro. */
 export class TaskBoardService {
   private readonly cycleService: CycleService;
   private readonly cycleTallyService: CycleTallyService;

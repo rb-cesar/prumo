@@ -27,8 +27,7 @@ export class CycleSettlementService {
   }
 
   /**
-   * Anota quantas tarefas cada ciclo que acabou tinha e devolve ao backlog o que não foi concluído.
-   * Pode ser pedido quantas vezes for: o fechamento é anotado antes, e um anotado não muda.
+   * O fechamento é gravado antes de mexer nas tarefas, para a contagem não mudar se rodar de novo.
    */
   async settle(): Promise<void> {
     const currentCycle = this.cycleService.containing(this.clock.today());

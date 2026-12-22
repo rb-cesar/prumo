@@ -27,7 +27,6 @@ const postgresGoals = () => new PostgresGoalRepository(testDatabase.database, ne
 const postgresTransactions = () =>
   new PostgresTransactionRepository(testDatabase.database, new TransactionMapper());
 
-/** As duas versões de cada repository cumprem o mesmo contrato. */
 type Repositories = { goals: GoalRepository; transactions: TransactionRepository };
 
 describe.each<[string, () => Repositories]>([

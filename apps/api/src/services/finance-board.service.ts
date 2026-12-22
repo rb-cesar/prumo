@@ -6,14 +6,13 @@ import type { EverydayBudgetService } from "./everyday-budget.service.ts";
 import type { LedgerService } from "./ledger.service.ts";
 import type { WeeklyPlanService } from "./weekly-plan.service.ts";
 
-/** Os dados de que as contas partem. */
 export type FinanceRecords = {
   envelopes: readonly Envelope[];
   transactions: readonly Transaction[];
   openingBalanceInCents: number | null;
 };
 
-/** BR-F04, BR-F05 e BR-F09: o resumo do mês, os envelopes e a lista de lançamentos. */
+/** BR-F04, BR-F05 e BR-F09 */
 export class FinanceBoardService {
   private readonly ledgerService: LedgerService;
 

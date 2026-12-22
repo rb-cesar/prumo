@@ -3,7 +3,6 @@ import type { Database } from "../infra/database/database.ts";
 import type { EnvelopeMapper } from "../mappers/envelope.mapper.ts";
 import type { EnvelopeModel } from "../models/envelope.model.ts";
 
-/** A ponte com os envelopes guardados. */
 export type EnvelopeRepository = {
   /** Na ordem em que aparecem na tela. */
   list(): Promise<Envelope[]>;
@@ -29,7 +28,6 @@ export class PostgresEnvelopeRepository implements EnvelopeRepository {
   }
 }
 
-/** Guarda na memória: para os testes. */
 export class InMemoryEnvelopeRepository implements EnvelopeRepository {
   private readonly envelopes: readonly Envelope[];
 

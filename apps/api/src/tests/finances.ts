@@ -1,5 +1,3 @@
-/* Envelopes e lançamentos de exemplo. */
-
 import type { Envelope } from "@prumo/shared/schemas/envelope.schema";
 import type { Transaction } from "@prumo/shared/schemas/transaction.schema";
 import { today } from "./goals.ts";

@@ -1,7 +1,6 @@
 import { type Task, taskSchema } from "@prumo/shared/schemas/task.schema";
 import { type TaskModel, taskModel } from "../models/task.model.ts";
 
-/** Converte a tarefa da tabela para o código, e o contrário, conferindo o resultado. */
 export class TaskMapper {
   fromDatabase(model: TaskModel): Task {
     return taskSchema.parse({
@@ -12,7 +11,7 @@ export class TaskMapper {
       dueDate: model.due_date,
       dueTime: model.due_time,
       cycleStart: model.cycle_start,
-      // O banco garante que o valor e o sentido vêm juntos.
+      // O banco garante valor e sentido juntos.
       money:
         model.amount_in_cents === null
           ? null

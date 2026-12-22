@@ -3,11 +3,10 @@ import type { Database } from "../infra/database/database.ts";
 import type { CycleReviewMapper } from "../mappers/cycle-review.mapper.ts";
 import type { CycleReviewModel } from "../models/cycle-review.model.ts";
 
-/** A ponte com as revisões dos ciclos. */
 export type CycleReviewRepository = {
   /** Do ciclo mais antigo ao mais novo. */
   list(): Promise<CycleReview[]>;
-  /** Uma por ciclo: salvar de novo substitui. */
+  /** Uma por ciclo. */
   save(review: CycleReview): Promise<void>;
 };
 
@@ -46,7 +45,6 @@ export class PostgresCycleReviewRepository implements CycleReviewRepository {
   }
 }
 
-/** Guarda na memória: para os testes. */
 export class InMemoryCycleReviewRepository implements CycleReviewRepository {
   private readonly reviewsByStart = new Map<string, CycleReview>();
 

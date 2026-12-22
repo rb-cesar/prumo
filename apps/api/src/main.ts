@@ -126,7 +126,7 @@ const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
   console.log(`API no ar em http://localhost:${port}`);
 });
 
-/** A hospedagem avisa antes de desligar: termina os pedidos em andamento e solta o banco. */
+/** Termina os pedidos em andamento antes de fechar o banco. */
 function shutDown() {
   server.close(() => void database.end());
 }

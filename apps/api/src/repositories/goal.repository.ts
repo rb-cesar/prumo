@@ -3,13 +3,13 @@ import type { Database } from "../infra/database/database.ts";
 import type { GoalMapper } from "../mappers/goal.mapper.ts";
 import type { GoalModel } from "../models/goal.model.ts";
 
-/** A ponte com as metas guardadas. Não devolve as excluídas. */
+/** Não devolve as excluídas. */
 export type GoalRepository = {
-  /** Sem ordem certa: quem mostra é que ordena. */
+  /** Sem ordem definida. */
   list(): Promise<Goal[]>;
   findById(goalId: string): Promise<Goal | null>;
   save(goal: Goal): Promise<void>;
-  /** Só marca como excluída: os aportes dela continuam nos lançamentos (BR-M07). */
+  /** Exclusão lógica. Os aportes ficam (BR-M07). */
   remove(goalId: string): Promise<void>;
 };
 
@@ -63,7 +63,6 @@ export class PostgresGoalRepository implements GoalRepository {
   }
 }
 
-/** Guarda na memória: para os testes. */
 export class InMemoryGoalRepository implements GoalRepository {
   private readonly goalsById = new Map<string, Goal>();
   private readonly removedIds = new Set<string>();

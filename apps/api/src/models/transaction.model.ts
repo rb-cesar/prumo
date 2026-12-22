@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** A tabela `transactions`. */
 export const transactionModel = z.object({
   id: z.uuid(),
   kind: z.enum(["expense", "income", "saving"]),

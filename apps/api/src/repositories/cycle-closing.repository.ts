@@ -3,11 +3,10 @@ import type { Database } from "../infra/database/database.ts";
 import type { CycleClosingMapper } from "../mappers/cycle-closing.mapper.ts";
 import type { CycleClosingModel } from "../models/cycle-closing.model.ts";
 
-/** A ponte com os fechamentos dos ciclos. */
 export type CycleClosingRepository = {
   /** Do ciclo mais antigo ao mais novo. */
   list(): Promise<CycleClosing[]>;
-  /** Anota os que ainda não existem; nunca sobrescreve um que já está anotado. */
+  /** Não sobrescreve um fechamento já gravado. */
   record(closings: readonly CycleClosing[]): Promise<void>;
 };
 
@@ -42,7 +41,6 @@ export class PostgresCycleClosingRepository implements CycleClosingRepository {
   }
 }
 
-/** Guarda na memória: para os testes. */
 export class InMemoryCycleClosingRepository implements CycleClosingRepository {
   private readonly closingsByStart = new Map<string, CycleClosing>();
 

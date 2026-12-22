@@ -1,4 +1,4 @@
-/** Meta de guardar (doc/business-rules/goals.md): o que o app pede à API e o que ela responde. */
+/** Metas (doc/business-rules/goals.md). */
 
 import { z } from "zod";
 import {
@@ -8,7 +8,6 @@ import {
   requiredTextSchema,
 } from "./_schema.base.ts";
 
-/** Por que um pedido sobre metas é recusado: a tela traduz o motivo em texto. */
 export type GoalRefusal =
   | "invalid-id"
   | "title-required"
@@ -19,12 +18,7 @@ export type GoalRefusal =
   | "invalid-amount"
   | "goal-not-found";
 
-// ------------------------------------------------------------ a meta
-
-/**
- * Uma meta (BR-M01). Confere o pedido de criar e o que vem do banco. O id vem do aparelho: repetir o
- * pedido grava a mesma meta, não outra.
- */
+/** BR-M01. O id vem do aparelho, então repetir o pedido não duplica. */
 export const goalSchema = z.object({
   id: z.uuid("invalid-id"),
   title: requiredTextSchema("title-required"),
@@ -37,8 +31,6 @@ export const goalSchema = z.object({
 
 export type Goal = z.infer<typeof goalSchema>;
 
-// ------------------------------------------------------------ pedidos
-
 /** BR-M03. O id é do lançamento que o aporte gera, e também vem do aparelho. */
 export const contributeToGoalRequestSchema = z.object({
   transactionId: z.uuid("invalid-id"),
@@ -49,8 +41,6 @@ export const contributeToGoalRequestSchema = z.object({
 export const goalAddressSchema = z.object({ goalId: z.uuid("goal-not-found") });
 
 export type ContributeToGoalRequest = z.input<typeof contributeToGoalRequestSchema>;
-
-// ------------------------------------------------------------ respostas
 
 /** Curto prazo é até 3 meses; depois disso, longo (BR-M06). */
 const goalHorizonSchema = z.enum(["short", "long"]);

@@ -1,7 +1,6 @@
 import type { Goal } from "@prumo/shared/schemas/goal.schema";
 import type { Transaction } from "@prumo/shared/schemas/transaction.schema";
 
-/** Quanto de uma meta já foi guardado. */
 export type GoalProgress = {
   savedInCents: number;
   remainingInCents: number;
@@ -10,7 +9,6 @@ export type GoalProgress = {
   ratio: number;
 };
 
-/** A conta do guardado de uma meta. */
 export class GoalProgressService {
   /**
    * BR-M02: valor inicial mais os aportes da meta. Recebe os aportes de todas as metas e separa os
