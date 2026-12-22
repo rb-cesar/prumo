@@ -41,7 +41,8 @@ Capturas do app no Android, com dados de exemplo.
 | Onde | O que é |
 |---|---|
 | `apps/mobile/` | o app: código em camadas (`src/`), migrações do banco e projeto Android; a árvore está em `doc/adr/0007-arquitetura-em-camadas.md` |
-| `apps/api/` | a API, em construção: código (`src/`) e migrações do Postgres |
+| `apps/api/` | a API: código (`src/`) e migrações do Postgres |
+| `apps/ai/` | o serviço da IA do chat |
 | `packages/shared/` | o que o app e a API usam: dinheiro, datas e ids |
 | `doc/adr/` | decisões de stack e estrutura (o `0001` é o ponto de partida) |
 | `doc/standards/` | o padrão de desenvolvimento; o guia está em `doc/standards/README.md` |
