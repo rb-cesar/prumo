@@ -3,14 +3,14 @@ import { useAccessStore } from "@/stores/access.store";
 import { fakeApi } from "@/tests/fake-api";
 import { apiClient, checkAccessKey, wakeApi } from "./api-client";
 
-const getGoals = () => apiClient.goals.$get();
+const getTasks = () => apiClient.tasks.$get();
 
 describe("apiClient", () => {
   it("leva a chave de acesso em todo pedido", async () => {
-    await getGoals();
+    await getTasks();
 
     expect(fakeApi.requests).toMatchObject([
-      { endpoint: "GET /goals", authorization: "Bearer prumo_teste" },
+      { endpoint: "GET /tasks", authorization: "Bearer prumo_teste" },
     ]);
   });
 
@@ -18,17 +18,17 @@ describe("apiClient", () => {
     [422, "ValidationError"],
     [404, "NotFoundError"],
   ])("a recusa %s vira %s, com o motivo da API", async (status, name) => {
-    fakeApi.refuse("GET /goals", status, "some-reason");
+    fakeApi.refuse("GET /tasks", status, "some-reason");
 
-    await expect(getGoals()).rejects.toMatchObject({ name, reason: "some-reason" });
+    await expect(getTasks()).rejects.toMatchObject({ name, reason: "some-reason" });
   });
 
   it("sem internet ou com a API em falha, avisa que ela não respondeu", async () => {
-    fakeApi.answer("GET /goals", 503);
-    await expect(getGoals()).rejects.toMatchObject({ reason: "api-unavailable" });
+    fakeApi.answer("GET /tasks", 503);
+    await expect(getTasks()).rejects.toMatchObject({ reason: "api-unavailable" });
 
     fakeApi.goOffline();
-    await expect(getGoals()).rejects.toMatchObject({ reason: "api-unavailable" });
+    await expect(getTasks()).rejects.toMatchObject({ reason: "api-unavailable" });
     expect(useAccessStore.getState().accessKey).not.toBeNull();
   });
 

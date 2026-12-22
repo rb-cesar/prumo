@@ -1,30 +1,51 @@
-import { NavLink, useLocation } from "react-router-dom";
-import { Icon } from "@/app/components/atoms/icon";
-import { MoreMenu } from "./more-menu";
+import { Link, useLocation } from "react-router-dom";
+import { Icon, type IconName } from "@/app/components/atoms/icon";
 
-const TABS = [
+type Tab = {
+  path: string;
+  label: string;
+  icon: IconName;
+  /** Endereços de outras telas que também são desta aba. */
+  alsoAt?: string;
+};
+
+const TABS_BEFORE_CHAT: readonly Tab[] = [
   { path: "/", label: "Hoje", icon: "today" },
-  { path: "/tasks", label: "Tarefas", icon: "tasks" },
+  { path: "/tasks", label: "Tarefas", icon: "tasks", alsoAt: "/milestones" },
+];
+const TABS_AFTER_CHAT: readonly Tab[] = [
+  { path: "/flows", label: "Fluxos", icon: "flows" },
   { path: "/money", label: "Finanças", icon: "money" },
-  { path: "/chat", label: "Chat", icon: "chat" },
-] as const;
+];
 
-/** Navegação principal, fixa na base. O que precisa estar a um toque tem aba; o resto fica no Mais. */
-export function TabBar() {
+function TabLink({ path, label, icon, alsoAt }: Tab) {
   const { pathname } = useLocation();
+  const isCurrent =
+    pathname === path || (alsoAt !== undefined && pathname.startsWith(`${alsoAt}/`));
+  return (
+    <Link className="tab" to={path} aria-current={isCurrent ? "page" : undefined}>
+      <Icon name={icon} size={22} />
+      {label}
+    </Link>
+  );
+}
 
+/** Navegação principal, fixa na base. O botão do meio abre o chat; a voz entra no lugar dele depois. */
+export function TabBar() {
   return (
     <nav
       className="tabbar fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[480px]"
       aria-label="Seções do app"
     >
-      {TABS.map((tab) => (
-        <NavLink key={tab.path} className="tab" to={tab.path} end>
-          <Icon name={tab.icon} size={22} />
-          {tab.label}
-        </NavLink>
+      {TABS_BEFORE_CHAT.map((tab) => (
+        <TabLink key={tab.path} {...tab} />
       ))}
-      <MoreMenu key={pathname} />
+      <Link className="tab-center" to="/chat" aria-label="Escrever para o Prumo">
+        <Icon name="chat" size={28} />
+      </Link>
+      {TABS_AFTER_CHAT.map((tab) => (
+        <TabLink key={tab.path} {...tab} />
+      ))}
     </nav>
   );
 }

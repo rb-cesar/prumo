@@ -24,11 +24,6 @@ const DIRECTION_OPTIONS: Array<{ value: PlannedTask["direction"]; label: string 
 export function TaskCard({ card, startsOpen, onToggle, onChange }: TaskCardProps) {
   const fieldId = useId();
   const { fields } = card;
-  const placementOptions: Array<{ value: PlannedTask["placement"]; label: string }> = [
-    { value: "cycle", label: `Ciclo ${card.cycleLabel}` },
-    { value: "backlog", label: "Backlog" },
-  ];
-
   return (
     <PlanCard isMarked={card.isMarked} isBlocked={card.isBlocked} startsOpen={startsOpen}>
       <PlanCard.Head
@@ -48,7 +43,6 @@ export function TaskCard({ card, startsOpen, onToggle, onChange }: TaskCardProps
           {card.blockingText}
         </p>
       )}
-      {card.backlogNoteText === null ? null : <p className="small muted">{card.backlogNoteText}</p>}
 
       <PlanCard.Fields>
         <div className="field">
@@ -156,24 +150,6 @@ export function TaskCard({ card, startsOpen, onToggle, onChange }: TaskCardProps
             </button>
           </div>
         </fieldset>
-        {fields.isDone ? null : (
-          <fieldset className="field">
-            <legend className="field-label">Entra em</legend>
-            <div className="chip-row">
-              {placementOptions.map((option) => (
-                <button
-                  key={option.value}
-                  className="filter-chip chat-envelope"
-                  type="button"
-                  aria-pressed={fields.placement === option.value}
-                  onClick={() => onChange(card.id, { placement: option.value })}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        )}
       </PlanCard.Fields>
 
       <PlanCard.Adjust />

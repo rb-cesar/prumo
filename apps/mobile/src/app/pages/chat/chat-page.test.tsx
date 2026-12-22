@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { useChatStore } from "@/stores/chat.store";
-import { chatAnswer, expenseCard, taskCard } from "@/tests/chat";
+import { chatAnswer, expenseCard } from "@/tests/chat";
 import { fakeApi } from "@/tests/fake-api";
 import { renderWithQuery } from "@/tests/render-with-query";
 import { ChatPage } from "./chat-page";
@@ -260,20 +260,6 @@ describe("ChatPage: o plano", () => {
 
     expect((screen.getByLabelText("Valor") as HTMLInputElement).value).toBe("54");
     expect(fakeApi.requestsTo("POST /chat/plan/confirm")).toEqual([]);
-  });
-
-  it("um cartão de tarefa muda de lugar e perde a nota do backlog", async () => {
-    await renderWithPlan(chatAnswer({ tasks: [taskCard()] }));
-    expect(screen.getByText(/Vai para o backlog e não aparece em Hoje/)).not.toBeNull();
-    const moved = chatAnswer({ tasks: [taskCard({ placement: "cycle" })] });
-    fakeApi.answer("POST /chat/plan/change", 200, moved);
-
-    fireEvent.click(screen.getByRole("button", { name: "Ciclo 8 a 14 nov" }));
-
-    await waitFor(() => expect(screen.queryByText(/Vai para o backlog/)).toBeNull());
-    expect(lastBodyOf("POST /chat/plan/change")).toMatchObject({
-      change: { type: "change-task", cardId: "task-1", change: { placement: "cycle" } },
-    });
   });
 
   it("cancelar tira o plano na hora e avisa a API", async () => {

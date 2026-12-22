@@ -1,7 +1,6 @@
 import { Money } from "@prumo/shared/helpers/money";
 import type { EnvelopeStatus, EnvelopeSummary } from "@prumo/shared/schemas/finance.schema";
-
-export type ChipView = { text: string; tone: "neg" | "near" | null };
+import type { ChipView } from "@/app/components/atoms/chip";
 
 export type EnvelopeRowView = {
   id: string;
@@ -16,8 +15,8 @@ export type EnvelopeRowView = {
 };
 
 /** BR-F04: a linha de um envelope, com o gasto do mês, a barra e a situação. */
-function toView(envelope: EnvelopeSummary): EnvelopeRowView {
-  const { spentInCents, remainingInCents, status } = envelope;
+function envelopeRowView(summary: EnvelopeSummary): EnvelopeRowView {
+  const { spentInCents, remainingInCents, status } = summary;
   const statusChip: ChipView =
     status === "over-budget"
       ? { text: `Estourou ${Money.ofCents(-remainingInCents).format()}`, tone: "neg" }
@@ -27,15 +26,15 @@ function toView(envelope: EnvelopeSummary): EnvelopeRowView {
         };
 
   return {
-    id: envelope.id,
-    name: envelope.name,
-    isFixed: envelope.isFixed,
+    id: summary.id,
+    name: summary.name,
+    isFixed: summary.isFixed,
     spentText: Money.ofCents(spentInCents).formatWhole(),
-    budgetText: Money.ofCents(envelope.budgetInCents).formatWhole(),
-    fillRatio: Math.min(1, spentInCents / envelope.budgetInCents),
+    budgetText: Money.ofCents(summary.budgetInCents).formatWhole(),
+    fillRatio: Math.min(1, spentInCents / summary.budgetInCents),
     status,
     statusChip,
   };
 }
 
-export const envelopeRowMapper = { toView };
+export const envelopeRowMapper = { toView: envelopeRowView };

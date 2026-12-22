@@ -1,69 +1,100 @@
 /*
- * O que as telas pedem à API sobre tarefas.
+ * O que as telas pedem à API sobre tarefas. A lista já vem ordenada e com o atraso; aqui só se escolhe
+ * o que cada tela mostra.
  */
 
 import {
   type CreateTaskRequest,
   createTaskRequestSchema,
-  type TaskPlacement,
+  type EditTaskRequest,
+  editTaskRequestSchema,
+  type ListedTask,
   type TaskRefusal,
-  type TaskStageRequest,
 } from "@prumo/shared/schemas/task.schema";
-import { useQuery } from "@tanstack/react-query";
-import { handleError } from "../helpers/handle-error";
+import { queryOptions, useQuery } from "@tanstack/react-query";
+import type { z } from "zod";
+import { localToday } from "../helpers/local-today";
 import { parseWith } from "../helpers/parse-with";
-import { apiClient, settleCycles } from "../infra/api-client";
+import { apiClient } from "../infra/api-client";
 import { STALE_TIME_IN_MS, statusOf, useWriteQueries } from "./_queries.base";
-import { financeKeys } from "./finance.queries";
-import { historyKeys } from "./history.queries";
 
-export const taskKeys = { all: ["tasks"] as const };
+export const taskKeys = {
+  all: ["tasks"] as const,
+  list: ["tasks", "list"] as const,
+  history: (taskId: string) => ["tasks", "history", taskId] as const,
+};
+
+/** Fechar, pagar ou mudar uma tarefa muda o que os milestones e as finanças somam. */
+const CHANGED = [taskKeys.all, ["milestones"], ["finances"]] as const;
+
+export type TaskFilter = "open" | "money" | "high" | "loose" | "closed";
+
+const MATCHES: Record<TaskFilter, (task: ListedTask) => boolean> = {
+  open: (task) => task.status === "open",
+  money: (task) => task.status === "open" && task.money !== null,
+  high: (task) => task.status === "open" && task.priority === "high",
+  loose: (task) => task.status === "open" && task.milestoneId === null,
+  closed: (task) => task.status === "closed",
+};
+
+/** Todas as tarefas. Hoje, Tarefas, o milestone e Finanças leem a mesma consulta. */
+function tasksQuery() {
+  return queryOptions({
+    queryKey: taskKeys.list,
+    queryFn: async () => (await apiClient.tasks.$get()).json(),
+    staleTime: STALE_TIME_IN_MS,
+  });
+}
 
 export function useTaskQueries() {
   const { write, isWriting } = useWriteQueries();
-  const boardQuery = useQuery({
-    queryKey: taskKeys.all,
-    // BR-T08 e BR-H08: os ciclos que acabaram são acertados antes da leitura.
-    queryFn: async () => {
-      await settleCycles();
-      return (await apiClient.tasks.$get()).json();
-    },
-    staleTime: STALE_TIME_IN_MS,
-  });
-  const changed = [taskKeys.all, historyKeys.all];
+  const query = useQuery(tasksQuery());
+  const tasks = query.data?.tasks ?? [];
+  const writeTask = (work: () => Promise<unknown>) => write<TaskRefusal>(work, ...CHANGED);
+  const changeStatus = (taskId: string, status: "open" | "closed") =>
+    writeTask(() =>
+      apiClient.tasks[":taskId"].status.$put({ param: { taskId }, json: { status } }),
+    );
 
   return {
-    status: statusOf(boardQuery),
-    /** `null` enquanto carrega ou se não carregou. */
-    board: boardQuery.data ?? null,
+    status: statusOf(query),
+    /** O dia em que a API fez as contas; antes de carregar, o do aparelho. */
+    today: query.data?.today ?? localToday(),
+    /** Com prazo de hoje ou vencido. */
+    todayTasks: tasks.filter((task) => task.isForToday),
+    matching: (filter: TaskFilter) => tasks.filter(MATCHES[filter]),
+    ofMilestone: (milestoneId: string) => tasks.filter((task) => task.milestoneId === milestoneId),
+    /** `null` se a tarefa não existe ou ainda não carregou. */
+    detailOf: (taskId: string) => tasks.find((task) => task.id === taskId) ?? null,
     isWriting,
-    reload: () => void boardQuery.refetch(),
-    create: (task: CreateTaskRequest) =>
-      write<TaskRefusal>(
-        () => apiClient.tasks.$post({ json: parseWith(createTaskRequestSchema, task) }),
-        ...changed,
+    reload: () => void query.refetch(),
+    create: (request: z.input<typeof createTaskRequestSchema>) =>
+      writeTask(() =>
+        apiClient.tasks.$post({
+          json: parseWith(createTaskRequestSchema, request) as CreateTaskRequest,
+        }),
       ),
-    place: (taskId: string, placement: TaskPlacement) =>
-      write<TaskRefusal>(
-        () => apiClient.tasks[":taskId"].placement.$put({ param: { taskId }, json: { placement } }),
-        ...changed,
+    edit: (taskId: string, request: EditTaskRequest) =>
+      writeTask(() =>
+        apiClient.tasks[":taskId"].$patch({
+          param: { taskId },
+          json: parseWith(editTaskRequestSchema, request),
+        }),
       ),
+    close: (taskId: string) => changeStatus(taskId, "closed"),
+    reopen: (taskId: string) => changeStatus(taskId, "open"),
     remove: (taskId: string) =>
-      write<TaskRefusal>(
-        () => apiClient.tasks[":taskId"].$delete({ param: { taskId } }),
-        ...changed,
-      ),
-    /** BR-T03: o que concluir a tarefa lançaria; `completion` nulo se não há o que perguntar. */
-    readCompletion: (taskId: string) =>
-      handleError(async () =>
-        (await apiClient.tasks[":taskId"].completion.$get({ param: { taskId } })).json(),
-      ),
-    /** Mudar a etapa também mexe no financeiro. */
-    changeStage: (taskId: string, request: TaskStageRequest) =>
-      write<TaskRefusal>(
-        () => apiClient.tasks[":taskId"].stage.$put({ param: { taskId }, json: request }),
-        ...changed,
-        financeKeys.all,
-      ),
+      writeTask(() => apiClient.tasks[":taskId"].$delete({ param: { taskId } })),
   };
+}
+
+/** O que aconteceu com uma tarefa, do mais novo para o mais antigo. */
+export function useTaskHistoryQueries(taskId: string) {
+  const query = useQuery({
+    queryKey: taskKeys.history(taskId),
+    queryFn: async () =>
+      (await apiClient.tasks[":taskId"].events.$get({ param: { taskId } })).json(),
+    staleTime: STALE_TIME_IN_MS,
+  });
+  return { events: query.data?.events ?? [] };
 }

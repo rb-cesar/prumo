@@ -1,89 +1,64 @@
+import { describeMonth } from "@prumo/shared/helpers/day-labels";
+import { Money } from "@prumo/shared/helpers/money";
+import type { FinanceResponse } from "@prumo/shared/schemas/finance.schema";
 import { useState } from "react";
-import { useTaskActions } from "@/app/components/organisms/complete-task-sheet";
-import { failureMapper } from "@/app/shared/failure.mapper";
+import { envelopeRowMapper } from "@/app/pages/money/components/envelope-row";
+import { moneyRowMapper } from "@/app/pages/money/components/money-row";
+import { joinedStatus } from "@/app/shared/screen-status";
 import { useFinanceQueries } from "@/queries/finance.queries";
+import { useMilestoneQueries } from "@/queries/milestone.queries";
 import { useTaskQueries } from "@/queries/task.queries";
 import { moneyPageMapper } from "./money-page.mapper";
 
-type OpenSheet =
-  | { kind: "add" }
-  | { kind: "detail"; transactionId: string }
-  | { kind: "opening-balance" }
-  | null;
-
 export function useMoneyPage() {
   const [envelopeFilterId, setEnvelopeFilterId] = useState<string | null>(null);
-  const [chosenSheet, setChosenSheet] = useState<OpenSheet>(null);
-  const [hasDismissedBalancePrompt, setHasDismissedBalancePrompt] = useState(false);
-  const [removalFailureText, setRemovalFailureText] = useState<string | null>(null);
-  const finances = useFinanceQueries();
+  const [openSheet, setOpenSheet] = useState<"expense" | "opening-balance" | null>(null);
+  const finance = useFinanceQueries();
+  const milestones = useMilestoneQueries();
   const tasks = useTaskQueries();
-  const taskActions = useTaskActions();
+  const status = joinedStatus(finance.status, milestones.status, tasks.status);
 
-  const statuses = [finances.status, tasks.status];
-  const status = statuses.includes("loading")
-    ? "loading"
-    : statuses.includes("error")
-      ? "error"
-      : "ready";
-
-  const view =
-    finances.finances === null || tasks.board === null
-      ? null
-      : moneyPageMapper.toView(finances.finances, tasks.board, envelopeFilterId);
-
-  // BR-F05: enquanto não houver saldo inicial, a tela pede por conta própria, uma vez.
-  const mustAskOpeningBalance = view?.needsOpeningBalance === true && !hasDismissedBalancePrompt;
-  const openSheet: OpenSheet =
-    chosenSheet ?? (mustAskOpeningBalance ? { kind: "opening-balance" } : null);
-
-  async function removeTransaction(transactionId: string): Promise<void> {
-    const outcome = await finances.remove(transactionId);
-    setRemovalFailureText(outcome.ok ? null : failureMapper.toText(outcome.reason));
+  function buildView(board: FinanceResponse) {
+    /** BR-F09: tocar num envelope deixa só o que saiu dele. */
+    const entries =
+      envelopeFilterId === null
+        ? board.entries
+        : board.entries.filter((entry) => entry.envelopeId === envelopeFilterId);
+    const { today } = board;
+    return {
+      /** "Dezembro de 2026" */
+      monthText: describeMonth(today),
+      hero: moneyPageMapper.toHero(board.everyday),
+      summary: moneyPageMapper.toSummary(board),
+      needsOpeningBalance: board.needsOpeningBalance,
+      pendingRows: moneyRowMapper.toPendingRows(
+        tasks.matching("money"),
+        milestones.milestones,
+        today,
+      ),
+      envelopes: board.envelopes.map(envelopeRowMapper.toView),
+      /** `null` quando toda despesa do mês está num envelope. */
+      withoutEnvelopeText:
+        board.expenseWithoutEnvelopeInCents === 0
+          ? null
+          : Money.ofCents(board.expenseWithoutEnvelopeInCents).format(),
+      /** O nome do envelope que filtra o que foi pago; `null` mostra tudo. */
+      filterName: board.envelopes.find(({ id }) => id === envelopeFilterId)?.name ?? null,
+      dayGroups: moneyRowMapper.toDayGroups(entries, finance.envelopes, today),
+    };
   }
 
   return {
-    state: { status, openSheet, failureText: removalFailureText ?? taskActions.failureText },
+    state: { status, openSheet, envelopeFilterId },
     /** `null` enquanto carrega ou se não carregou. */
-    view:
-      view === null
-        ? null
-        : {
-            ...view,
-            /** O lançamento da folha de detalhe aberta. */
-            detailRow:
-              openSheet?.kind === "detail"
-                ? (view.dayGroups
-                    .flatMap((group) => group.rows)
-                    .find((row) => row.id === openSheet.transactionId) ?? null)
-                : null,
-          },
-    question: taskActions.question,
+    view: status !== "ready" || finance.finances === null ? null : buildView(finance.finances),
     controls: {
       /** Tocar no envelope filtra a lista; tocar de novo limpa o filtro (BR-F09). */
       toggleEnvelopeFilter: (envelopeId: string) =>
         setEnvelopeFilterId((current) => (current === envelopeId ? null : envelopeId)),
-      openAddSheet: () => setChosenSheet({ kind: "add" }),
-      openDetail: (transactionId: string) => setChosenSheet({ kind: "detail", transactionId }),
-      openOpeningBalance: () => setChosenSheet({ kind: "opening-balance" }),
-      closeSheet() {
-        setChosenSheet(null);
-        setHasDismissedBalancePrompt(true);
-      },
-      reload() {
-        finances.reload();
-        tasks.reload();
-      },
-    },
-    actions: {
-      removeTransaction(transactionId: string): void {
-        void removeTransaction(transactionId);
-      },
-      /** BR-F10: tocar no círculo de uma tarefa a pagar ou a receber pergunta se lança. */
-      completePayable(taskId: string): void {
-        const task = tasks.board?.tasks.find((candidate) => candidate.id === taskId);
-        if (task !== undefined) void taskActions.changeStage(task, "done");
-      },
+      openExpenseForm: () => setOpenSheet("expense"),
+      openOpeningBalance: () => setOpenSheet("opening-balance"),
+      closeSheet: () => setOpenSheet(null),
     },
   };
 }

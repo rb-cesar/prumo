@@ -3,7 +3,7 @@
 const TEXTS: Record<string, string> = {
   "api-unavailable": "Não foi possível falar com o servidor. Confira a internet e tente de novo.",
   "task-not-found": "Essa tarefa não existe mais.",
-  "transaction-not-found": "Esse lançamento não existe mais.",
+  "milestone-not-found": "Esse milestone não existe mais.",
   "envelope-not-found": "Esse envelope não existe mais.",
 };
 

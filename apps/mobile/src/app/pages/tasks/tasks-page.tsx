@@ -1,145 +1,104 @@
-import type { TaskPlacement } from "@prumo/shared/schemas/task.schema";
-import { FormError } from "@/app/components/atoms/form-error";
 import { Icon } from "@/app/components/atoms/icon";
-import { LoadError } from "@/app/components/molecules/load-error";
+import { EmptyCard } from "@/app/components/molecules/empty-card";
+import { ListRow } from "@/app/components/molecules/list-row";
+import { OptionChips } from "@/app/components/molecules/option-chips";
+import { Screen } from "@/app/components/molecules/screen";
+import { Section } from "@/app/components/molecules/section";
 import { Segmented } from "@/app/components/molecules/segmented";
-import { CompleteTaskSheet } from "@/app/components/organisms/complete-task-sheet";
-import { AddTaskSheet } from "@/app/pages/tasks/components/add-task-sheet";
-import { TaskDetailSheet } from "@/app/pages/tasks/components/task-detail-sheet";
-import { TaskRow } from "@/app/pages/tasks/components/task-row";
-import type { TaskFilter } from "./tasks-page.mapper";
-import { useTasksPage } from "./use-tasks-page";
+import { MilestoneFormSheet } from "@/app/components/organisms/milestone-form-sheet";
+import { TaskFormSheet } from "@/app/components/organisms/task-form-sheet";
+import { TaskList } from "@/app/components/organisms/task-list";
+import { MilestoneCard } from "@/app/pages/tasks/components/milestone-card";
+import { FILTER_OPTIONS, type TasksView, useTasksPage } from "./use-tasks-page";
 
-const FILTER_OPTIONS: Array<{ value: TaskFilter; label: string }> = [
-  { value: "all", label: "Todas" },
-  { value: "money", label: "Com valor" },
-  { value: "high", label: "Prioridade alta" },
+const VIEW_OPTIONS: Array<{ value: TasksView; label: string }> = [
+  { value: "milestones", label: "Milestones" },
+  { value: "all", label: "Todas as tarefas" },
 ];
 
 export function TasksPage() {
-  const { state, view, question, controls, actions } = useTasksPage();
-  const { openSheet } = state;
+  const { state, view, controls } = useTasksPage();
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-[480px] flex-col">
-      <header className="app-header">
-        <div>
-          <div className="app-eyebrow">
-            <span>Scrum pessoal</span>
-          </div>
-          <h1 className="app-title">Tarefas</h1>
-          <p className="app-subtitle">{view === null ? " " : `Ciclo ${view.cycleLabel}`}</p>
-        </div>
-      </header>
-
-      <main className="flex flex-col gap-section px-4 pb-40 pt-1.5">
-        {state.status === "loading" ? <p className="text-small text-ink-2">Carregando…</p> : null}
-
-        {state.status === "error" ? (
-          <LoadError title="Não foi possível carregar as tarefas" onReload={controls.reload} />
-        ) : null}
-
-        <FormError text={state.failureText} />
-
+    <Screen>
+      <Screen.Header title="Tarefas" subtitle={view?.subtitle ?? null}>
+        <Screen.IconButton icon="plus" label="Nova tarefa" onClick={controls.openTaskForm} />
+      </Screen.Header>
+      <Screen.Body>
+        <Screen.Status status={state.status} />
         {view === null ? null : (
           <>
-            <Segmented<TaskPlacement>
+            <Segmented
               kind="tabs"
-              label="Onde estão as tarefas"
-              value={state.scope}
-              onChange={controls.setScope}
-              options={[
-                { value: "cycle", label: "Ciclo", count: view.counts.cycle },
-                { value: "backlog", label: "Backlog", count: view.counts.backlog },
-              ]}
+              label="O que mostrar"
+              options={VIEW_OPTIONS}
+              value={state.shownView}
+              onChange={controls.showView}
             />
 
-            {state.scope === "backlog" ? (
-              <p className="text-small text-ink-2">
-                Tudo que ainda não tem semana marcada. Toque em Puxar para levar uma tarefa ao
-                ciclo.
-              </p>
-            ) : (
-              <Segmented
-                kind="tabs"
-                label="Etapa da tarefa"
-                value={state.stage}
-                onChange={controls.setStage}
-                options={[
-                  { value: "todo", label: "A fazer", count: view.counts.todo },
-                  { value: "doing", label: "Fazendo", count: view.counts.doing },
-                  { value: "done", label: "Feito", count: view.counts.done },
-                ]}
-              />
-            )}
-
-            <fieldset className="chip-row m-0 min-w-0 border-0 p-0">
-              <legend className="sr-only">Filtrar tarefas</legend>
-              {FILTER_OPTIONS.map((option) => (
-                <button
-                  key={option.value}
-                  className="filter-chip"
-                  type="button"
-                  aria-pressed={state.filter === option.value}
-                  onClick={() => controls.setFilter(option.value)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </fieldset>
-
-            {view.rows.length === 0 ? (
-              <div className="card">
-                <div className="empty">
-                  <strong>{view.emptyText.title}</strong>
-                  {view.emptyText.hint}
+            {state.shownView === "milestones" ? (
+              <>
+                <div className="stack">
+                  {view.openMilestones.length === 0 ? (
+                    <EmptyCard
+                      title="Nenhum milestone aberto"
+                      hint="Um milestone junta as tarefas de um mesmo objetivo."
+                    />
+                  ) : null}
+                  {view.openMilestones.map((card) => (
+                    <MilestoneCard key={card.id} card={card} />
+                  ))}
+                  <button
+                    className="card flush text-left"
+                    type="button"
+                    onClick={() => controls.showFilter("loose")}
+                  >
+                    <ListRow>
+                      <ListRow.Text title="Sem milestone" detail={view.looseText} />
+                      <Icon name="chevronRight" size={22} />
+                    </ListRow>
+                  </button>
+                  <button
+                    className="btn btn-secondary btn-block"
+                    type="button"
+                    onClick={controls.openMilestoneForm}
+                  >
+                    <Icon name="plus" size={20} />
+                    Novo milestone
+                  </button>
                 </div>
-              </div>
+                {view.closedMilestones.length === 0 ? null : (
+                  <Section>
+                    <Section.Title title="Fechados">
+                      <Section.Count value={view.closedMilestones.length} />
+                    </Section.Title>
+                    <div className="stack">
+                      {view.closedMilestones.map((card) => (
+                        <MilestoneCard key={card.id} card={card} />
+                      ))}
+                    </div>
+                  </Section>
+                )}
+              </>
             ) : (
-              <div className="card flush list">
-                {view.rows.map((row) => (
-                  <TaskRow
-                    key={row.id}
-                    row={row}
-                    onToggle={actions.toggleDone}
-                    onOpen={controls.openDetail}
-                    onPull={state.scope === "backlog" ? actions.pullToCycle : undefined}
-                  />
-                ))}
-              </div>
+              <>
+                <OptionChips
+                  label="Filtrar tarefas"
+                  options={FILTER_OPTIONS}
+                  value={state.filter}
+                  onChange={controls.showFilter}
+                />
+                <TaskList rows={view.rows} emptyText={view.emptyText} />
+              </>
             )}
           </>
         )}
-      </main>
+      </Screen.Body>
 
-      {view === null ? null : (
-        <button
-          className="fab fixed bottom-above-tabs right-4 z-10"
-          type="button"
-          aria-label="Adicionar"
-          onClick={controls.openAddSheet}
-        >
-          <Icon name="plus" size={26} />
-        </button>
-      )}
-
-      {openSheet?.kind === "add" && view !== null ? (
-        <AddTaskSheet cycleLabel={view.cycleLabel} onClose={controls.closeSheet} />
+      {state.openSheet === "task" ? <TaskFormSheet onClose={controls.closeSheet} /> : null}
+      {state.openSheet === "milestone" ? (
+        <MilestoneFormSheet onClose={controls.closeSheet} />
       ) : null}
-
-      {openSheet?.kind === "detail" && view !== null && view.detail !== null ? (
-        <TaskDetailSheet
-          view={view.detail}
-          onChangeStage={(stage) => actions.moveToStage(openSheet.taskId, stage)}
-          onPullToCycle={() => actions.pullToCycle(openSheet.taskId)}
-          onMoveToBacklog={() => actions.moveToBacklog(openSheet.taskId)}
-          onRemove={() => actions.remove(openSheet.taskId)}
-          onClose={controls.closeSheet}
-        />
-      ) : null}
-
-      {/* Por último de propósito: a folha de concluir abre por cima da de detalhes. */}
-      {question === null ? null : <CompleteTaskSheet {...question} />}
-    </div>
+    </Screen>
   );
 }

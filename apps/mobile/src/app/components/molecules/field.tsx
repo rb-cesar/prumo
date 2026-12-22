@@ -1,28 +1,76 @@
-import { createContext, type ReactNode, useContext, useId } from "react";
-import { Input, type InputProps } from "@/app/components/atoms/input";
+import {
+  createContext,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+  useContext,
+  useId,
+} from "react";
 
-/** O id que liga o rótulo ao campo. */
 const FieldIdContext = createContext<string | undefined>(undefined);
 
-function FieldRoot({ children }: { children: ReactNode }) {
+type FieldProps = { label: string; children: ReactNode };
+
+/**
+ * Um campo de formulário: o rótulo e, dentro, `Field.Input` ou `Field.Select`, já ligados a ele.
+ * `Field.Row` põe dois lado a lado.
+ */
+function FieldRoot({ label, children }: FieldProps) {
+  const id = useId();
   return (
-    <FieldIdContext value={useId()}>
-      <div className="field">{children}</div>
-    </FieldIdContext>
+    <FieldIdContext.Provider value={id}>
+      <div className="field">
+        <label className="field-label" htmlFor={id}>
+          {label}
+        </label>
+        {children}
+      </div>
+    </FieldIdContext.Provider>
   );
 }
 
-function FieldLabel({ children }: { children: ReactNode }) {
+type ValueProps = { value: string; onChange: (value: string) => void };
+
+function FieldInput({
+  onChange,
+  ...attributes
+}: Omit<InputHTMLAttributes<HTMLInputElement>, keyof ValueProps | "id"> & ValueProps) {
   return (
-    <label className="field-label" htmlFor={useContext(FieldIdContext)}>
-      {children}
-    </label>
+    <input
+      className="input"
+      id={useContext(FieldIdContext)}
+      autoComplete="off"
+      onChange={(event) => onChange(event.target.value)}
+      {...attributes}
+    />
   );
 }
 
-function FieldInput(inputProps: Omit<InputProps, "id">) {
-  return <Input {...inputProps} id={useContext(FieldIdContext)} />;
+function FieldMoney(props: ValueProps) {
+  return <FieldInput type="text" inputMode="decimal" placeholder="0,00" {...props} />;
 }
 
-/** Um campo de formulário: `<Field><Field.Label>Nome</Field.Label><Field.Input … /></Field>`. */
-export const Field = Object.assign(FieldRoot, { Label: FieldLabel, Input: FieldInput });
+function FieldSelect({
+  onChange,
+  ...attributes
+}: Omit<SelectHTMLAttributes<HTMLSelectElement>, keyof ValueProps | "id"> & ValueProps) {
+  return (
+    <select
+      className="select"
+      id={useContext(FieldIdContext)}
+      onChange={(event) => onChange(event.target.value)}
+      {...attributes}
+    />
+  );
+}
+
+function FieldRow({ children }: { children: ReactNode }) {
+  return <div className="field-row">{children}</div>;
+}
+
+export const Field = Object.assign(FieldRoot, {
+  Input: FieldInput,
+  Money: FieldMoney,
+  Select: FieldSelect,
+  Row: FieldRow,
+});
