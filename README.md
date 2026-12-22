@@ -1,7 +1,7 @@
 # Prumo
 
-App mobile único de tarefas e finanças pessoais (React + Vite + Capacitor + SQLite). Hoje ele roda inteiro no
-celular; um back-end próprio está sendo construído, em etapas (`doc/adr/0011-back-end-e-monorepo.md`).
+App mobile único de tarefas e finanças pessoais (React + Vite + Capacitor), com um back-end próprio (Hono +
+Postgres). As decisões do back-end estão em `doc/adr/0011-back-end-e-monorepo.md`.
 Este arquivo é o **guia geral do projeto**: diz o que existe e onde fica. As instruções para a IA estão
 no `CLAUDE.md`.
 
@@ -40,10 +40,10 @@ Capturas do app no Android, com dados de exemplo.
 
 | Onde | O que é |
 |---|---|
-| `apps/mobile/` | o app: código em camadas (`src/`), migrações do banco e projeto Android; a árvore está em `doc/adr/0007-arquitetura-em-camadas.md` |
+| `apps/mobile/` | o app: telas, consultas à API (`src/`) e projeto Android; a árvore está em `doc/adr/0011-back-end-e-monorepo.md` |
 | `apps/api/` | a API: código (`src/`) e migrações do Postgres |
 | `apps/ai/` | o serviço da IA do chat |
-| `packages/shared/` | o que o app e a API usam: dinheiro, datas e ids |
+| `packages/shared/` | o que o app e a API usam: dinheiro, datas, ids e o formato dos pedidos |
 | `doc/adr/` | decisões de stack e estrutura (o `0001` é o ponto de partida) |
 | `doc/standards/` | o padrão de desenvolvimento; o guia está em `doc/standards/README.md` |
 | `doc/business-rules/` | regras de negócio, do dono do produto |
@@ -76,7 +76,7 @@ pnpm api:key revoke "Meu celular"        # cancela a chave
 ```
 
 O app procura a API em `http://localhost:3000`. Para usar outro endereço, defina `VITE_API_URL` ao rodar ou gerar o app.
-Por ora só Metas vem da API; os outros assuntos continuam no banco do aparelho.
+Na primeira vez, o app pede a chave criada com `pnpm api:key create`.
 
 ### Android
 

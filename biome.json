@@ -38,13 +38,8 @@
               "options": {
                 "patterns": [
                   {
-                    "group": [
-                      "**/services/**",
-                      "**/repositories/**",
-                      "**/infra/**",
-                      "@prumo/api/**"
-                    ],
-                    "message": "a tela só usa queries, stores, controllers, schemas e helpers (ADRs 0010 e 0011)"
+                    "group": ["**/infra/**", "@prumo/api/**"],
+                    "message": "a tela só usa queries, stores e helpers (ADRs 0010 e 0011)"
                   }
                 ]
               }
@@ -69,17 +64,12 @@
                   "react": "esta camada é código puro: não importa React (R1, §3.6)",
                   "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
                   "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
-                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
+                  "@tanstack/react-query": "esta camada é código puro: consultas ficam em queries e hooks (R1)"
                 },
                 "patterns": [
                   {
-                    "group": [
-                      "**/services/**",
-                      "**/repositories/**",
-                      "**/infra/**",
-                      "@prumo/api/**"
-                    ],
-                    "message": "a tela só usa queries, stores, controllers, schemas e helpers (ADRs 0010 e 0011)"
+                    "group": ["**/infra/**", "@prumo/api/**"],
+                    "message": "a tela só usa queries, stores e helpers (ADRs 0010 e 0011)"
                   }
                 ]
               }
@@ -98,14 +88,7 @@
               "options": {
                 "patterns": [
                   {
-                    "group": [
-                      "**/app/**",
-                      "**/controllers/**",
-                      "**/services/**",
-                      "**/repositories/**",
-                      "**/infra/database/**",
-                      "@prumo/api/**"
-                    ],
+                    "group": ["**/app/**", "@prumo/api/**"],
                     "message": "query e store só falam com a API, pelo api-client (ADR 0011)"
                   }
                 ]
@@ -116,7 +99,7 @@
       }
     },
     {
-      "includes": ["apps/mobile/src/services/**"],
+      "includes": ["packages/shared/src/schemas/**"],
       "linter": {
         "rules": {
           "style": {
@@ -127,68 +110,11 @@
                   "react": "esta camada é código puro: não importa React (R1, §3.6)",
                   "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
                   "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
-                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
+                  "@tanstack/react-query": "esta camada é código puro: consultas ficam em queries e hooks (R1)"
                 },
                 "patterns": [
                   {
-                    "group": ["**/controllers/**", "**/app/**"],
-                    "message": "service não conhece controllers nem telas"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["apps/mobile/src/repositories/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "paths": {
-                  "react": "esta camada é código puro: não importa React (R1, §3.6)",
-                  "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
-                  "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
-                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
-                },
-                "patterns": [
-                  {
-                    "group": ["**/services/**", "**/controllers/**", "**/app/**"],
-                    "message": "repository não conhece services, controllers nem telas"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["apps/mobile/src/schemas/**", "packages/shared/src/schemas/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "paths": {
-                  "react": "esta camada é código puro: não importa React (R1, §3.6)",
-                  "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
-                  "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
-                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
-                },
-                "patterns": [
-                  {
-                    "group": [
-                      "**/services/**",
-                      "**/repositories/**",
-                      "**/controllers/**",
-                      "**/app/**"
-                    ],
+                    "group": ["**/services/**", "**/repositories/**", "**/app/**"],
                     "message": "schema só usa helpers"
                   }
                 ]
@@ -210,17 +136,11 @@
                   "react": "esta camada é código puro: não importa React (R1, §3.6)",
                   "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
                   "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
-                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
+                  "@tanstack/react-query": "esta camada é código puro: consultas ficam em queries e hooks (R1)"
                 },
                 "patterns": [
                   {
-                    "group": [
-                      "**/schemas/**",
-                      "**/services/**",
-                      "**/repositories/**",
-                      "**/controllers/**",
-                      "**/app/**"
-                    ],
+                    "group": ["**/schemas/**", "**/services/**", "**/repositories/**", "**/app/**"],
                     "message": "helper não conhece as camadas do app"
                   }
                 ]

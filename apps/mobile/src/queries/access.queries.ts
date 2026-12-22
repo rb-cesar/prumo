@@ -3,8 +3,8 @@
  */
 
 import { type AccessRefusal, accessKeySchema } from "@prumo/shared/schemas/access.schema";
+import { parseWith } from "../helpers/parse-with";
 import { checkAccessKey } from "../infra/api-client";
-import { parseWith } from "../schemas/_schema.base";
 import { useAccessStore } from "../stores/access.store";
 import { useWriteQueries } from "./_queries.base";
 

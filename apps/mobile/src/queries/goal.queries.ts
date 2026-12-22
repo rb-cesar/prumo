@@ -10,8 +10,8 @@ import {
   goalSchema,
 } from "@prumo/shared/schemas/goal.schema";
 import { useQuery } from "@tanstack/react-query";
+import { parseWith } from "../helpers/parse-with";
 import { apiClient } from "../infra/api-client";
-import { parseWith } from "../schemas/_schema.base";
 import { STALE_TIME_IN_MS, statusOf, useWriteQueries } from "./_queries.base";
 import { financeKeys } from "./finance.queries";
 import { historyKeys } from "./history.queries";

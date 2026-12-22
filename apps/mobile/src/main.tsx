@@ -7,18 +7,17 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/app";
 import { wakeApi } from "./infra/api-client";
-import { appDatabase } from "./infra/database/app-database";
 import { useAccessStore } from "./stores/access.store";
 
 /** Sem internet, o pedido falha na hora, e a tela avisa; quando ela volta, o app pergunta de novo. */
 const queryDefaults = { retry: false, networkMode: "always", refetchOnReconnect: true } as const;
 
-/** Abre o banco e busca a chave antes de desenhar o app: se algo não abrir, a pessoa é avisada. */
+/** Busca a chave antes de desenhar o app: se não der, a pessoa é avisada. */
 async function start(rootElement: HTMLElement): Promise<void> {
   const root = createRoot(rootElement);
   wakeApi();
   try {
-    await Promise.all([appDatabase.open(), useAccessStore.getState().load()]);
+    await useAccessStore.getState().load();
     const queryClient = new QueryClient({ defaultOptions: { queries: queryDefaults } });
 
     root.render(
@@ -33,7 +32,7 @@ async function start(rootElement: HTMLElement): Promise<void> {
     root.render(
       <main className="p-4">
         <h1 className="font-display text-app-title">Prumo</h1>
-        <p className="text-small text-ink-2">Não foi possível abrir os dados do app.</p>
+        <p className="text-small text-ink-2">Não foi possível abrir o app.</p>
       </main>,
     );
   }

@@ -24,10 +24,5 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
     "vite": "^8.3.8"
-  },
-  "pnpm": {
-    "overrides": {
-      "@cantoo/capacitor-llama>node-llama-cpp": "-"
-    }
   }
 }

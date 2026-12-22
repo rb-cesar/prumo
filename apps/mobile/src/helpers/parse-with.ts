@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import { ValidationError } from "../helpers/application-error";
+import { ValidationError } from "./application-error";
 
 /** Confere a entrada pelo schema; a recusa leva o motivo do primeiro problema. */
 export function parseWith<Schema extends z.ZodType>(
