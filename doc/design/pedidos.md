@@ -1,6 +1,6 @@
 # Pedidos: o que se pede ao app
 
-**Status:** vale desde o ADR 0011: os pedidos são atendidos pela API, e tela e chat chegam ao mesmo service.
+**Status:** vale desde os ADRs 0011 e 0012: os pedidos são atendidos pela API, e tela e chat chegam ao mesmo service.
 
 ## O caminho de um pedido
 
@@ -15,20 +15,17 @@ tela → queries → API: rota → controller → service → repository
 - **O id vem de quem pede:** repetir o pedido grava o mesmo registro, o que impede o gasto em dobro no
   Confirmar do chat.
 
-## Gasto: `TransactionService`
+## Tarefa e gasto: `TaskService`
 
-`create` registra um lançamento com a data de hoje (BR-F03). Recebe o valor **em centavos** (ler "15,00" é
-papel de quem pede) e recusa envelope que não existe.
+`create` cria uma tarefa. Recebe o título (o único obrigatório), a prioridade (sem ela, média), o prazo ou `null`,
+o horário (`dueTime`, `HH:MM` em 24 horas, só junto de um prazo), o milestone ou `null` e o dinheiro ou `null`:
+valor **em centavos** (ler "15,00" é papel de quem pede), receita ou despesa e, na despesa, o envelope ou `null`.
+Com `closedDate`, a tarefa nasce fechada nesse dia. Um gasto já feito é isto: uma tarefa com despesa, fechada
+(BR-F03). Envelope ou milestone que não existe é recusado.
 
-## Tarefa: `TaskService`
-
-`create` cria uma tarefa. Recebe o título, o prazo ou `null`, o horário (`dueTime`, `HH:MM` em 24 horas, só
-junto de um prazo), o dinheiro ou `null` (valor em centavos, a pagar ou a receber) e o lugar: `cycle` ou
-`backlog`. Qual é o ciclo atual quem descobre é o service, pelo relógio. Com `done`, a tarefa nasce concluída
-hoje, no ciclo atual. `place` puxa para o ciclo ou manda para o backlog, e `remove` apaga.
-
-Mudar de etapa é do `TaskStageChangeService` (`change`): reabrir uma concluída **remove o lançamento** que ela
-gerou; concluir uma com valor lança no financeiro **só quando quem pede manda** (`posting`). A IA não o pede.
+`createAll` confere todas antes de gravar e grava todas ou nenhuma. `edit`, `changeStatus` e `remove` completam o
+service. Fechar uma tarefa com valor é pagar ou receber hoje; reabrir desfaz. Cada mudança guarda um evento, com
+quem a pediu (`person`, `chat` ou `flow`). A IA só cria.
 
 ## O chat: `ChatService`
 
@@ -37,11 +34,10 @@ gerou; concluir uma com valor lança no financeiro **só quando quem pede manda*
 | `send` | manda a frase ao motor, confere o rascunho, guarda o pedido no histórico e junta ao plano |
 | `check` | refaz os avisos do plano com o que há hoje nas finanças |
 | `change` | ajusta ou desmarca um cartão |
-| `confirm` | grava só os cartões marcados: os gastos e depois as tarefas |
+| `confirm` | grava só os cartões marcados, gastos e tarefas juntos: todos ou nenhum |
 | `cancel` | não grava nada; o histórico anota como os cartões estavam |
 
-O plano em conferência fica no app e vai em cada pedido. O `confirm` grava um registro por vez: uma falha do
-banco no meio deixa parte gravada, e confirmar de novo não duplica.
+O plano em conferência fica no app e vai em cada pedido. Confirmar de novo não duplica.
 
 ## Catálogo
 
@@ -57,9 +53,7 @@ O catálogo descreve cada pedido **para quem vai fazê-lo**, no caso a IA. São 
 - O tipo do catálogo só aceita nomes que o rascunho conhece.
 - **O título da tarefa vem da IA** (um título curto no infinitivo, no campo `description` do modelo); se vier
   vazio, vale o texto do pedido. No prazo, a IA diz só números: quantos dias a partir de hoje (`days`: 0 é
-  hoje, 1 é amanhã, -1 é ontem) e a hora (`time`). Quem calcula a data e decide o lugar é a API
-  (`DueMomentService`): dentro do ciclo atual, a tarefa vai para o ciclo; sem prazo ou fora dele, para o
-  backlog. A IA não devolve o lugar.
+  hoje, 1 é amanhã, -1 é ontem) e a hora (`time`). Quem calcula a data é a API (`DueMomentService`).
 - **O que a pessoa já fez ou já recebeu** ("joguei LOL ontem", "vendi a bancada por 950") também é
   `createTask`, com `done` verdadeiro, e `days` é o dia em que aconteceu. Gasto já feito continua sendo
   `createExpense`.
@@ -69,5 +63,5 @@ modelo treinado são escritos à mão em `infra/chat-engines/`.
 
 ## Ainda não existe
 
-Eventos, ligação do catálogo com a IA (os nomes terão de ser únicos entre os catálogos) e gravação de gastos e
-tarefas em modo tudo ou nada.
+Ligação do catálogo com a IA (os nomes terão de ser únicos entre os catálogos) e, no chat, mudar ou excluir o que
+já está gravado.

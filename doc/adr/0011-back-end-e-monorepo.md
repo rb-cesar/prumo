@@ -11,6 +11,7 @@
   - 0009: `app/components/` ganha três níveis, algumas peças viram Compound Component, e as funções
     de exibição passam para arquivos `.mapper.ts`;
   - 0010: no app, `controllers/` vira `queries/`; na API, os construtores não têm valores padrão.
+- **Mudado depois:** pelo ADR 0012, que tira metas, ciclo semanal e histórico.
 - **Referências:** ADRs acima; `doc/standards/PADRAO-NUCLEO.md` §2, §5, §8.1 e §8.2
 
 ## Contexto
