@@ -23,7 +23,7 @@ beforeAll(async () => {
 });
 afterAll(() => testDatabase?.drop());
 beforeEach(async () => {
-  await testDatabase.database`TRUNCATE task_events, tasks, milestones`;
+  await testDatabase.database`TRUNCATE task_events, tasks, milestones CASCADE`;
 });
 
 const postgresTasks = () =>

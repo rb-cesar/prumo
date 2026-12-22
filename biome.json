@@ -1,6 +1,10 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
   "files": {
     "ignoreUnknown": false,
     "includes": [
@@ -12,19 +16,77 @@
       "!doc/design/chat-canvas"
     ]
   },
-  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
-  "linter": { "enabled": true, "rules": { "preset": "recommended" } },
-  "javascript": { "formatter": { "quoteStyle": "double" } },
-  "css": { "parser": { "tailwindDirectives": true } },
-  "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended"
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
   "overrides": [
     {
       "includes": ["apps/mobile/src/app/styles/*.css"],
       "linter": {
         "rules": {
-          "suspicious": { "noUnknownAtRules": "off" },
-          "complexity": { "noImportantStyles": "off" },
-          "style": { "noDescendingSpecificity": "off" }
+          "suspicious": {
+            "noUnknownAtRules": "off"
+          },
+          "complexity": {
+            "noImportantStyles": "off"
+          },
+          "style": {
+            "noDescendingSpecificity": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/trama-engine/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/**",
+                      "@prumo/**",
+                      "../../../**",
+                      "@capacitor/**",
+                      "react",
+                      "react-dom"
+                    ],
+                    "message": "a Trama Engine não conhece o app: fale com ele por uma porta (ports.ts)"
+                  }
+                ]
+              }
+            }
+          }
         }
       }
     },
@@ -41,7 +103,10 @@
                     "group": ["**/infra/**", "@prumo/api/**"],
                     "message": "a tela só usa queries, stores e helpers (ADRs 0010 e 0011)"
                   }
-                ]
+                ],
+                "paths": {
+                  "trama-engine": "a tela só monta fluxos: importe de trama-engine/editor (ADR 0012)"
+                }
               }
             }
           }
@@ -64,7 +129,8 @@
                   "react": "esta camada é código puro: não importa React (R1, §3.6)",
                   "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
                   "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
-                  "@tanstack/react-query": "esta camada é código puro: consultas ficam em queries e hooks (R1)"
+                  "@tanstack/react-query": "esta camada é código puro: consultas ficam em queries e hooks (R1)",
+                  "trama-engine": "a tela só monta fluxos: importe de trama-engine/editor (ADR 0012)"
                 },
                 "patterns": [
                   {

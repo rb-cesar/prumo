@@ -17,6 +17,7 @@ import { localToday } from "../helpers/local-today";
 import { parseWith } from "../helpers/parse-with";
 import { apiClient } from "../infra/api-client";
 import { STALE_TIME_IN_MS, statusOf, useWriteQueries } from "./_queries.base";
+import { AUTOMATION_KEYS } from "./automation-keys";
 
 export const taskKeys = {
   all: ["tasks"] as const,
@@ -24,8 +25,8 @@ export const taskKeys = {
   history: (taskId: string) => ["tasks", "history", taskId] as const,
 };
 
-/** Fechar, pagar ou mudar uma tarefa muda o que os milestones e as finanças somam. */
-const CHANGED = [taskKeys.all, ["milestones"], ["finances"]] as const;
+/** Fechar, pagar ou mudar uma tarefa muda o que os milestones e as finanças somam, e põe os fluxos para andar. */
+const CHANGED = [taskKeys.all, ["milestones"], ["finances"], ...AUTOMATION_KEYS] as const;
 
 export type TaskFilter = "open" | "money" | "high" | "loose" | "closed";
 

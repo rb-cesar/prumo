@@ -6,9 +6,11 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/
 COPY packages/shared/package.json packages/shared/
+COPY packages/trama-engine/package.json packages/trama-engine/
 RUN pnpm install --prod --frozen-lockfile --filter "@prumo/api..."
 
 COPY packages/shared/src packages/shared/src
+COPY packages/trama-engine/src packages/trama-engine/src
 COPY apps/api/src apps/api/src
 COPY apps/api/migrations apps/api/migrations
 

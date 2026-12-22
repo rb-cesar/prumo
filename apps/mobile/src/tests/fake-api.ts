@@ -4,7 +4,7 @@ import type { ListedTask } from "@prumo/shared/schemas/task.schema";
 import { financesOf } from "./finances";
 import { today } from "./freeze-day";
 
-type Answer = { status: number; body?: unknown };
+export type Answer = { status: number; body?: unknown };
 
 /** Um pedido que o app fez. */
 export type ApiRequest = {
@@ -14,6 +14,9 @@ export type ApiRequest = {
   authorization: string | null;
 };
 
+/** Responde ao que souber, e `null` ao resto: para o teste que precisa de uma API que guarda. */
+type Answerer = (request: ApiRequest) => Answer | null;
+
 /** O que a API responde quando o teste não diz nada: está no ar, aceita a chave e não tem dados. */
 const DEFAULT_ANSWERS: Record<string, Answer> = {
   "GET /health": { status: 200, body: { status: "ok" } },
@@ -21,6 +24,9 @@ const DEFAULT_ANSWERS: Record<string, Answer> = {
   "GET /chat/sessions": { status: 200, body: { engine: "rules", sessions: [] } },
   "GET /tasks": { status: 200, body: { today, tasks: [] } },
   "GET /milestones": { status: 200, body: { today, milestones: [], looseOpenCount: 0 } },
+  "GET /flows": { status: 200, body: { flows: [] } },
+  "GET /flow-runs": { status: 200, body: { today, recentRuns: [], runsAwaitingApproval: [] } },
+  "GET /flow-notices": { status: 200, body: { notices: [] } },
   "GET /finances": { status: 200, body: financesOf() },
 };
 
@@ -30,12 +36,14 @@ const DEFAULT_ANSWERS: Record<string, Answer> = {
  */
 export class FakeApi {
   private answers: Record<string, Answer> = DEFAULT_ANSWERS;
+  private answerer: Answerer = () => null;
   private isOffline = false;
   private held = new Set<string>();
   requests: ApiRequest[] = [];
 
   reset(): void {
     this.answers = DEFAULT_ANSWERS;
+    this.answerer = () => null;
     this.isOffline = false;
     this.held = new Set();
     this.requests = [];
@@ -43,6 +51,10 @@ export class FakeApi {
 
   answer(endpoint: string, status: number, body?: unknown): void {
     this.answers = { ...this.answers, [endpoint]: { status, body } };
+  }
+
+  answerWith(answerer: Answerer): void {
+    this.answerer = answerer;
   }
 
   refuse(endpoint: string, status: number, reason: string): void {
@@ -78,11 +90,12 @@ export class FakeApi {
     const request = new Request(input, init);
     const endpoint = `${request.method} ${new URL(request.url).pathname}`;
     const text = await request.text();
-    this.requests.push({
+    const received = {
       endpoint,
       body: text === "" ? null : JSON.parse(text),
       authorization: request.headers.get("Authorization"),
-    });
+    };
+    this.requests.push(received);
     if (this.isOffline) throw new TypeError("Failed to fetch");
     if (this.held.has(endpoint)) {
       return new Promise<Response>((_resolve, reject) => {
@@ -91,7 +104,7 @@ export class FakeApi {
         signal?.addEventListener("abort", () => reject(signal.reason));
       });
     }
-    const answer = this.answers[endpoint];
+    const answer = this.answerer(received) ?? this.answers[endpoint];
     if (answer === undefined) throw new Error(`Sem resposta combinada para ${endpoint}`);
     const body = answer.body === undefined ? null : JSON.stringify(answer.body);
     return new Response(body, { status: answer.status });

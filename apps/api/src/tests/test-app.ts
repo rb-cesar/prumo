@@ -2,17 +2,23 @@ import { createApp } from "../app.ts";
 import { AccessController } from "../controllers/access.controller.ts";
 import { ChatController } from "../controllers/chat.controller.ts";
 import { FinanceController } from "../controllers/finance.controller.ts";
+import { FlowController } from "../controllers/flow.controller.ts";
 import { HealthController } from "../controllers/health.controller.ts";
 import { MilestoneController } from "../controllers/milestone.controller.ts";
 import { TaskController } from "../controllers/task.controller.ts";
 import { createPlanDrafter } from "../infra/chat-engines/create-plan-drafter.ts";
+import { WorkerScriptSandbox } from "../infra/script-sandbox/worker-script-sandbox.ts";
 import { InMemoryAccessKeyRepository } from "../repositories/access-key.repository.ts";
 import { InMemoryChatRequestRepository } from "../repositories/chat-request.repository.ts";
 import { InMemoryEnvelopeRepository } from "../repositories/envelope.repository.ts";
+import { InMemoryFlowRepository } from "../repositories/flow.repository.ts";
+import { InMemoryFlowNoticeRepository } from "../repositories/flow-notice.repository.ts";
+import { InMemoryFlowRunRepository } from "../repositories/flow-run.repository.ts";
 import { InMemoryMilestoneRepository } from "../repositories/milestone.repository.ts";
 import { InMemoryOpeningBalanceRepository } from "../repositories/opening-balance.repository.ts";
 import { InMemoryTaskRepository } from "../repositories/task.repository.ts";
 import { AccessKeyService } from "../services/access-key.service.ts";
+import { AutomationService } from "../services/automation.service.ts";
 import { CardAlertsService } from "../services/card-alerts.service.ts";
 import { ChatService } from "../services/chat.service.ts";
 import { ChatPlanService } from "../services/chat-plan.service.ts";
@@ -21,6 +27,10 @@ import { EverydayBudgetService } from "../services/everyday-budget.service.ts";
 import { ExpensePlanService } from "../services/expense-plan.service.ts";
 import { FinanceService } from "../services/finance.service.ts";
 import { FinanceBoardService } from "../services/finance-board.service.ts";
+import { FlowService } from "../services/flow.service.ts";
+import { FlowHistoryService } from "../services/flow-history.service.ts";
+import { FlowNoticeService } from "../services/flow-notice.service.ts";
+import { FlowTaskService } from "../services/flow-task.service.ts";
 import { LedgerService } from "../services/ledger.service.ts";
 import { MilestoneService } from "../services/milestone.service.ts";
 import { MilestoneListService } from "../services/milestone-list.service.ts";
@@ -83,15 +93,43 @@ export async function createTestApp() {
     clock,
   });
 
+  const flowRepository = new InMemoryFlowRepository();
+  const flowRunRepository = new InMemoryFlowRunRepository();
+  const flowTaskService = new FlowTaskService(
+    taskService,
+    taskRepository,
+    milestoneRepository,
+    clock,
+  );
+  const flowNoticeService = new FlowNoticeService(new InMemoryFlowNoticeRepository());
+  const scripts = new WorkerScriptSandbox();
+  const automationService = new AutomationService({
+    flowRepository,
+    flowRunRepository,
+    taskRepository,
+    flowTaskService,
+    notices: flowNoticeService,
+    scripts,
+    clock,
+  });
+  const flowController = new FlowController({
+    flowService: new FlowService(flowRepository, automationService, scripts, clock),
+    flowHistoryService: new FlowHistoryService(flowRunRepository, clock),
+    flowNoticeService,
+    automationService,
+  });
+
   const app = createApp({
     accessKeyService,
+    automationService,
     healthController: new HealthController(),
     accessController: new AccessController(),
     financeController: new FinanceController(financeService),
     taskController: new TaskController(taskService),
     milestoneController: new MilestoneController(milestoneService),
     chatController: new ChatController(chatService),
+    flowController,
   });
   const key = await accessKeyService.create("Celular");
-  return { app, accessKeyService, key };
+  return { app, accessKeyService, automationService, key };
 }

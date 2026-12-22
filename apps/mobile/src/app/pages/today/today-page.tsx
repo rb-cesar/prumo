@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
 import { Screen } from "@/app/components/molecules/screen";
 import { Section } from "@/app/components/molecules/section";
+import { PendingApprovals } from "@/app/components/organisms/pending-approvals";
 import { TaskFormSheet } from "@/app/components/organisms/task-form-sheet";
 import { TaskList } from "@/app/components/organisms/task-list";
+import { RecentFlowRuns } from "./components/recent-flow-runs";
 import { useTodayPage } from "./use-today-page";
 
 export function TodayPage() {
@@ -21,6 +23,8 @@ export function TodayPage() {
               <span>Pode gastar hoje</span>
               <strong>{view.allowanceText}</strong>
             </Link>
+            <PendingApprovals />
+            <RecentFlowRuns runs={view.flowRuns} />
             <Section>
               <Section.Title title="Para hoje" />
               <TaskList
