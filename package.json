@@ -13,21 +13,26 @@
     "build": "vite build",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "lint": "biome check .",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "typecheck": "tsc --noEmit && pnpm -r typecheck",
+    "test": "vitest run && pnpm -r test",
     "test:watch": "vitest"
   },
   "dependencies": {
     "@cantoo/capacitor-llama": "0.1.6",
     "@capacitor-community/sqlite": "^8.1.1",
     "@capacitor/core": "^8.6.2",
+    "@capacitor/local-notifications": "^8.3.2",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
+    "@jitl/quickjs-wasmfile-release-sync": "^0.32.0",
     "@tanstack/react-query": "^5.108.0",
+    "@xyflow/react": "^13.1.0",
+    "quickjs-emscripten-core": "^0.32.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5",
     "sql.js": "^1.16.0",
+    "trama-engine": "workspace:*",
     "zod": "^4.6.7"
   },
   "devDependencies": {

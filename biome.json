@@ -29,6 +29,26 @@
       }
     },
     {
+      "includes": ["packages/trama-engine/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/**", "../../../**", "@capacitor/**", "react", "react-dom"],
+                    "message": "a Trama Engine não conhece o app: fale com ele por uma porta (ports.ts)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/app/**"],
       "linter": {
         "rules": {
@@ -38,7 +58,13 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/services/**", "**/repositories/**", "**/infra/**"],
+                    "group": [
+                      "**/services/**",
+                      "**/repositories/**",
+                      "**/infra/**",
+                      "trama-engine",
+                      "trama-engine/**"
+                    ],
                     "message": "a tela só usa controllers, schemas e helpers (ADR 0010)"
                   }
                 ]
@@ -64,7 +90,13 @@
                 },
                 "patterns": [
                   {
-                    "group": ["**/services/**", "**/repositories/**", "**/infra/**"],
+                    "group": [
+                      "**/services/**",
+                      "**/repositories/**",
+                      "**/infra/**",
+                      "trama-engine",
+                      "trama-engine/**"
+                    ],
                     "message": "a tela só usa controllers, schemas e helpers (ADR 0010)"
                   }
                 ]
