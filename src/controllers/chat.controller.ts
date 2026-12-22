@@ -10,8 +10,9 @@ import type { ExpenseCardChange } from "../schemas/expense-plan.schema";
 import type { TaskCardChange } from "../schemas/task-plan.schema";
 import type { PlanContext } from "../services/card-alerts.service";
 import { type ChatPlan, ChatService, type ConfirmedPlan } from "../services/chat.service";
-import { taskKeys } from "./task.controller";
-import { financeSnapshotQuery, transactionKeys } from "./transaction.controller";
+import { LedgerService } from "../services/ledger.service";
+import { financeSettingsQuery } from "./finance.controller";
+import { taskKeys, tasksQuery } from "./task.controller";
 
 export type { AttentionAlert, BlockingAlert } from "../services/card-alerts.service";
 export type { ChatBoard, ConfirmedPlan } from "../services/chat.service";
@@ -20,6 +21,7 @@ export type { EvaluatedTaskCard } from "../services/task-plan.service";
 
 /** Uma instância só: o modelo carregado mora no motor do chat. */
 const chatService = new ChatService();
+const ledgerService = new LedgerService();
 const clock = new SystemClock();
 
 /** Por que o último pedido não deu certo. */
@@ -36,7 +38,8 @@ const emptyConversation: Conversation = {
 
 export function useChatController() {
   const queryClient = useQueryClient();
-  const financeQuery = useQuery(financeSnapshotQuery());
+  const settingsQuery = useQuery(financeSettingsQuery());
+  const savedTasksQuery = useQuery(tasksQuery());
   const [conversation, setConversation] = useState<Conversation>(emptyConversation);
   const [lastReplySeconds, setLastReplySeconds] = useState<number | null>(null);
 
@@ -47,19 +50,25 @@ export function useChatController() {
   const confirmPlan = useMutation({
     mutationFn: ({ plan, context }: { plan: ChatPlan; context: PlanContext }) =>
       handleError<ConfirmedPlan | null, string>(() => chatService.confirm(plan, context)),
-    // Os gastos são gravados antes das tarefas: mesmo uma falha no meio muda o que há para ler.
-    onSettled: () =>
-      Promise.all([
-        queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
-        queryClient.invalidateQueries({ queryKey: taskKeys.all }),
-      ]),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: taskKeys.all }),
   });
 
   const context: PlanContext | null =
-    financeQuery.data === undefined ? null : { ...financeQuery.data, today: clock.today() };
+    settingsQuery.data === undefined || savedTasksQuery.data === undefined
+      ? null
+      : {
+          ...settingsQuery.data,
+          entries: ledgerService.entriesOf(savedTasksQuery.data),
+          today: clock.today(),
+        };
   const currentPlan =
     context === null ? conversation.plan : chatService.settledWith(conversation.plan, context);
-  const status = financeQuery.isError ? "error" : context === null ? "loading" : "ready";
+  const status =
+    settingsQuery.isError || savedTasksQuery.isError
+      ? "error"
+      : context === null
+        ? "loading"
+        : "ready";
 
   const showNotice = (notice: ChatNotice) => setConversation((current) => ({ ...current, notice }));
 

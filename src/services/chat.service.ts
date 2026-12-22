@@ -15,6 +15,7 @@ import type {
   ExpensePlan,
 } from "../schemas/expense-plan.schema";
 import { parsePlanDraft } from "../schemas/plan-draft.schema";
+import type { Task } from "../schemas/task.schema";
 import type { DraftedTask, TaskCardChange, TaskPlan } from "../schemas/task-plan.schema";
 import { ServiceBase } from "./_service.base";
 import type { PlanContext } from "./card-alerts.service";
@@ -25,8 +26,7 @@ import {
 } from "./expense-plan.service";
 import { PhraseService } from "./phrase.service";
 import { TaskService } from "./task.service";
-import { type ConfirmedTask, type EvaluatedTaskCard, TaskPlanService } from "./task-plan.service";
-import { TransactionService } from "./transaction.service";
+import { type EvaluatedTaskCard, TaskPlanService } from "./task-plan.service";
 
 /** Uma frase que virou cartões: liga o registro dela no histórico aos cartões do plano. */
 export type PlannedRequest = { requestId: string; cardIds: string[] };
@@ -78,7 +78,7 @@ export type ChatBoard = {
 };
 
 /** O que foi gravado numa confirmação. */
-export type ConfirmedPlan = { expenses: ConfirmedExpense[]; tasks: ConfirmedTask[] };
+export type ConfirmedPlan = { expenses: ConfirmedExpense[]; tasks: Task[] };
 
 const emptyPlan: ChatPlan = {
   phrases: [],
@@ -93,7 +93,6 @@ const emptyPlan: ChatPlan = {
 export class ChatService extends ServiceBase {
   private readonly chatRequestRepository: ChatRequestRepository;
   private readonly planDrafter: PlanDrafter;
-  private readonly transactionService: TransactionService;
   private readonly taskService: TaskService;
   private readonly clock: Clock;
   private readonly generateId: IdGenerator;
@@ -104,7 +103,6 @@ export class ChatService extends ServiceBase {
   constructor(
     chatRequestRepository: ChatRequestRepository = new SqliteChatRequestRepository(),
     planDrafter: PlanDrafter = new PlanDrafterFactory().create(),
-    transactionService: TransactionService = new TransactionService(),
     taskService: TaskService = new TaskService(),
     clock: Clock = new SystemClock(),
     generateId: IdGenerator = newDeviceId,
@@ -115,7 +113,6 @@ export class ChatService extends ServiceBase {
     super();
     this.chatRequestRepository = chatRequestRepository;
     this.planDrafter = planDrafter;
-    this.transactionService = transactionService;
     this.taskService = taskService;
     this.clock = clock;
     this.generateId = generateId;
@@ -277,17 +274,21 @@ export class ChatService extends ServiceBase {
   }
 
   /**
-   * BR-C02: grava só os marcados; `null` quando não há nenhum. Os gastos e as tarefas são conferidos
-   * por inteiro antes de qualquer gravação; só uma falha de banco pode deixar um grupo gravado sem o
-   * outro.
+   * BR-C02: grava só os marcados, todos ou nenhum; `null` quando não há nenhum. O gasto vira uma tarefa
+   * já paga hoje.
    */
   async confirm(plan: ChatPlan, context: PlanContext): Promise<ConfirmedPlan | null> {
     const settled = this.settledWith(plan, context);
     const expenses = this.expensePlanService.confirmedExpenses(settled.expenses);
     const tasks = this.taskPlanService.confirmedTasks(settled.tasks, context.today);
     if (expenses.length + tasks.length === 0) return null;
-    if (expenses.length > 0) await this.transactionService.createExpenses(expenses);
-    if (tasks.length > 0) await this.taskService.createTasks(tasks);
+    const paidTasks = expenses.map(({ id, description, amountInCents, envelopeId }) => ({
+      id,
+      title: description,
+      money: { amountInCents, direction: "expense" as const, envelopeId },
+      closedDate: context.today,
+    }));
+    await this.taskService.createTasks([...paidTasks, ...tasks], "chat");
     this.rememberReview("confirmed", settled, context);
     return { expenses, tasks };
   }

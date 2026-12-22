@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { envelopeSchema } from "../schemas/envelope.schema";
 import type { DraftedExpense, ExpensePlan } from "../schemas/expense-plan.schema";
-import { newTransactionSchema } from "../schemas/transaction.schema";
 import type { PlanContext } from "./card-alerts.service";
 import { ExpensePlanService } from "./expense-plan.service";
 
@@ -24,7 +23,7 @@ const leisure = envelopeSchema.parse({
 function contextWith(change: Partial<PlanContext> = {}): PlanContext {
   return {
     envelopes: [groceries, leisure],
-    transactions: [],
+    entries: [],
     openingBalanceInCents: null,
     today,
     ...change,
@@ -176,15 +175,15 @@ describe("avisos de atenção (BR-C03)", () => {
 
   it("avisa de um gasto igual já gravado hoje", () => {
     const context = contextWith({
-      transactions: [
-        newTransactionSchema.parse({
-          id: "old",
-          kind: "expense",
+      entries: [
+        {
+          taskId: "old",
+          title: "Feira",
+          direction: "expense",
           amountInCents: 4500,
           date: today,
-          description: "Feira",
           envelopeId: "groceries",
-        }),
+        },
       ],
     });
 

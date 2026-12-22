@@ -1,9 +1,8 @@
 import { taskDueText } from "@/app/shared/task-due";
 import type { EvaluatedTaskCard } from "@/controllers/chat.controller";
 import { Money } from "@/helpers/money";
-import type { MoneyDirection, TaskPriority, TaskScope } from "@/schemas/task.schema";
+import type { MoneyDirection, TaskPriority } from "@/schemas/task.schema";
 import type { TaskCardProblem } from "@/schemas/task-plan.schema";
-import { backlogNoteText } from "./backlog-note";
 
 export type TaskCardView = {
   id: string;
@@ -17,14 +16,13 @@ export type TaskCardView = {
     dueDate: string;
     dueTime: string;
     priority: TaskPriority;
-    placement: TaskScope;
     isDone: boolean;
     amountText: string;
     direction: MoneyDirection;
   };
-  /** Já feita: grava concluída. */
+  /** Já feita: grava fechada. */
   isDone: boolean;
-  /** "Hoje · 20:30 · Backlog" */
+  /** "Hoje · 20:30" */
   detailText: string;
   /** "R$ 120,00", ou `null` quando a tarefa não tem valor. */
   formattedAmount: string | null;
@@ -32,10 +30,6 @@ export type TaskCardView = {
   isBlocked: boolean;
   /** "Falta resolver: escreva o que precisa ser feito." */
   blockingText: string | null;
-  /** A nota informativa do backlog. Não bloqueia nem desmarca. */
-  backlogNoteText: string | null;
-  /** "29 nov a 5 dez": o ciclo em que a tarefa entra se for para o ciclo. */
-  cycleLabel: string;
 };
 
 const PROBLEM_TEXTS: Partial<Record<TaskCardProblem, string>> = {
@@ -47,15 +41,12 @@ const PROBLEM_TEXTS: Partial<Record<TaskCardProblem, string>> = {
   "time-needs-due-date": "escolha um prazo para usar o horário",
 };
 
-/** "Hoje · 20:30 · Backlog". Já feita: "Já feita · Ontem · Ciclo 29 nov a 5 dez". */
-function detailTextOf(isDone: boolean, dueText: string | null, placementText: string): string {
-  const parts = [isDone ? "Já feita" : null, dueText, placementText];
-  return parts.filter((part) => part !== null).join(" · ");
+/** "Hoje · 20:30". Já feita: "Já feita · Ontem". */
+function detailTextOf(isDone: boolean, dueText: string | null): string {
+  return [isDone ? "Já feita" : null, dueText].filter((part) => part !== null).join(" · ");
 }
 
 function taskCardView(card: EvaluatedTaskCard, today: string): TaskCardView {
-  const { cycleLabel } = card;
-  const placementText = card.placement === "cycle" ? `Ciclo ${cycleLabel}` : "Backlog";
   const dueText = card.task === null ? null : (taskDueText(card.task, today) ?? "Sem prazo");
   const amountInCents = card.task?.money?.amountInCents ?? null;
   const problemText = card.problem === null ? null : PROBLEM_TEXTS[card.problem];
@@ -69,20 +60,17 @@ function taskCardView(card: EvaluatedTaskCard, today: string): TaskCardView {
       dueDate: card.dueDate,
       dueTime: card.dueTime,
       priority: card.priority,
-      placement: card.placement,
       isDone: card.isDone,
       amountText: card.amountText,
       direction: card.direction,
     },
     isDone: card.isDone,
-    detailText: detailTextOf(card.isDone, dueText, placementText),
+    detailText: detailTextOf(card.isDone, dueText),
     formattedAmount: amountInCents === null ? null : Money.ofCents(amountInCents).format(),
     isMarked: card.isMarked,
     isBlocked: card.problem !== null,
     blockingText:
       card.problem === null ? null : `Falta resolver: ${problemText ?? "confira os campos"}.`,
-    backlogNoteText: backlogNoteText(card),
-    cycleLabel,
   };
 }
 

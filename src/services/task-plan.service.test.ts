@@ -4,7 +4,6 @@ import { TaskPlanService } from "./task-plan.service";
 
 const taskPlanService = new TaskPlanService();
 
-/** Uma quarta-feira; o ciclo dela vai de 29/11 a 5/12. */
 const today = "2026-12-02";
 
 function drafted(change: Partial<DraftedTask> = {}): DraftedTask {
@@ -32,45 +31,26 @@ function firstCard(plan: TaskPlan) {
 }
 
 describe("TaskPlanService: tarefa que já foi feita", () => {
-  it("nasce marcada, concluída e no ciclo, com o dia em que aconteceu", () => {
+  it("nasce marcada, com o prazo dito, e grava fechada hoje", () => {
     const plan = planOf(drafted({ sourceText: "joguei LOL ontem", done: true, days: -1 }));
-    const card = firstCard(plan);
 
-    expect(card).toMatchObject({
+    expect(firstCard(plan)).toMatchObject({
       isDone: true,
       isMarked: true,
-      placement: "cycle",
       dueDate: "2026-12-01",
       problem: null,
     });
-    expect(card.task?.stage).toBe("done");
-    expect(card.task?.doneDate).toBe(today);
+    expect(taskPlanService.confirmedTasks(plan, today)).toMatchObject([
+      { status: "closed", closedDate: today },
+    ]);
   });
 
-  it("sem dia, fica sem prazo e continua concluída no ciclo de hoje", () => {
-    const card = firstCard(planOf(drafted({ done: true })));
+  it("desmarcar o 'já feita' volta a gravar aberta", () => {
+    const plan = planOf(drafted({ done: true }));
 
-    expect(card).toMatchObject({ isDone: true, dueDate: "", placement: "cycle" });
-  });
+    const reopened = taskPlanService.change(plan, "task-1", { isDone: false }, today);
 
-  it("leva ao que se grava: concluída, no ciclo", () => {
-    const plan = planOf(drafted({ done: true, days: 30 }));
-
-    const [confirmed] = taskPlanService.confirmedTasks(plan, today);
-
-    expect(confirmed).toMatchObject({ done: true, placement: "cycle" });
-  });
-
-  it("marcar como já feita puxa para o ciclo; desmarcar deixa onde está", () => {
-    const plan = planOf(drafted({ days: 30 }));
-    expect(firstCard(plan).placement).toBe("backlog");
-
-    const done = taskPlanService.change(plan, "task-1", { isDone: true }, today);
-    expect(firstCard(done)).toMatchObject({ isDone: true, placement: "cycle" });
-
-    const reopened = taskPlanService.change(done, "task-1", { isDone: false }, today);
-    expect(firstCard(reopened)).toMatchObject({ isDone: false, placement: "cycle" });
-    expect(firstCard(reopened).task?.stage).toBe("todo");
+    expect(firstCard(reopened).task).toMatchObject({ status: "open", closedDate: null });
   });
 });
 
@@ -113,33 +93,15 @@ describe("TaskPlanService: o cartão que nasce", () => {
     });
   });
 
-  it("sem prazo, vai para o backlog", () => {
-    expect(firstCard(planOf(drafted()))).toMatchObject({
-      dueDate: "",
-      dueTime: "",
-      placement: "backlog",
-    });
-  });
-
-  it("com prazo dentro do ciclo, vai para o ciclo", () => {
-    expect(firstCard(planOf(drafted({ days: 1 })))).toMatchObject({
-      dueDate: "2026-12-03",
-      placement: "cycle",
-    });
-  });
-
-  it("com prazo depois do ciclo, vai para o backlog", () => {
-    expect(firstCard(planOf(drafted({ days: 10 })))).toMatchObject({
-      dueDate: "2026-12-12",
-      placement: "backlog",
-    });
+  it("o prazo sai dos dias que a IA contou; sem eles, não há prazo", () => {
+    expect(firstCard(planOf(drafted({ days: 1 })))).toMatchObject({ dueDate: "2026-12-03" });
+    expect(firstCard(planOf(drafted()))).toMatchObject({ dueDate: "", dueTime: "" });
   });
 
   it("só a hora vale hoje", () => {
     expect(firstCard(planOf(drafted({ time: "20:30" })))).toMatchObject({
       dueDate: "2026-12-02",
       dueTime: "20:30",
-      placement: "cycle",
     });
   });
 
@@ -242,17 +204,6 @@ describe("TaskPlanService: marcar e ajustar", () => {
     expect(firstCard(plan)).toMatchObject({ dueTime: "", problem: null, isMarked: true });
   });
 
-  it("trocar o lugar mantém o que a pessoa escolheu", () => {
-    const plan = taskPlanService.change(
-      planOf(drafted({ days: 1 })),
-      "task-1",
-      { placement: "backlog" },
-      today,
-    );
-
-    expect(firstCard(plan).placement).toBe("backlog");
-  });
-
   it("um valor que não é número é um problema", () => {
     const plan = taskPlanService.change(
       planOf(drafted()),
@@ -308,8 +259,9 @@ describe("TaskPlanService: o que vai para a gravação", () => {
         priority: "medium",
         dueDate: "2026-12-03",
         dueTime: "09:00",
-        placement: "cycle",
-        done: false,
+        status: "open",
+        milestoneId: null,
+        closedDate: null,
         money: { amountInCents: 12000, direction: "expense", envelopeId: null },
       },
     ]);
@@ -325,27 +277,5 @@ describe("TaskPlanService: o que vai para a gravação", () => {
     const plan = taskPlanService.toggle(planOf(drafted()), "task-1", today);
 
     expect(taskPlanService.confirmedTasks(plan, today)).toEqual([]);
-  });
-});
-
-describe("TaskPlanService: o que o cartão sabe do prazo", () => {
-  const checked = (change: { dueDate?: string; placement?: "cycle" | "backlog" }) => {
-    const born = planOf(drafted());
-    return firstCard(taskPlanService.change(born, "task-1", change, today));
-  };
-
-  it("sem prazo ou com prazo longe, não aparece em Hoje por causa dele", () => {
-    expect(checked({ dueDate: "" }).isDueSoon).toBe(false);
-    expect(checked({ dueDate: "2026-12-10" }).isDueSoon).toBe(false);
-    expect(checked({ dueDate: "2027-01-15" }).isDueSoon).toBe(false);
-  });
-
-  it("com prazo dentro de 7 dias ou vencido, aparece", () => {
-    expect(checked({ dueDate: "2026-12-09" }).isDueSoon).toBe(true);
-    expect(checked({ dueDate: "2026-11-20" }).isDueSoon).toBe(true);
-  });
-
-  it("diz o ciclo em que a tarefa entra", () => {
-    expect(checked({}).cycleLabel).toBe("29 nov a 5 dez");
   });
 });

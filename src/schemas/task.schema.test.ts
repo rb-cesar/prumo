@@ -4,8 +4,6 @@ import { parseWith } from "./_schema.base";
 import { type NewTaskInput, newTaskSchema, type Task, taskSchema } from "./task.schema";
 
 const today = "2026-11-13";
-/** O domingo que começa o ciclo de hoje. */
-const currentCycleStart = "2026-11-08";
 
 function makeTask(overrides: Partial<NewTaskInput> = {}): Task {
   return parseWith(newTaskSchema, { id: "task-1", title: "Pagar conta de luz", ...overrides });
@@ -21,10 +19,15 @@ function reasonOf(action: () => unknown): string | undefined {
 }
 
 describe("Task: criar", () => {
-  it("nasce em A fazer, com prioridade média e no backlog", () => {
+  it("nasce aberta, com prioridade média, sem milestone e sem valor", () => {
     const task = makeTask();
 
-    expect([task.stage, task.priority, task.cycleStart]).toEqual(["todo", "medium", null]);
+    expect([task.status, task.priority, task.milestoneId, task.money]).toEqual([
+      "open",
+      "medium",
+      null,
+      null,
+    ]);
   });
 
   it("guarda o título sem espaços nas pontas", () => {
@@ -94,24 +97,18 @@ describe("Task: horário", () => {
 describe("Task: registro", () => {
   it("reconstrói a mesma tarefa que foi gravada", () => {
     const original = makeTask({
-      cycleStart: currentCycleStart,
       dueDate: today,
       priority: "high",
-      stage: "doing",
+      status: "closed",
+      closedDate: today,
     });
 
     expect(parseWith(taskSchema, { ...original })).toEqual(original);
   });
 
-  it("recusa um snapshot inconsistente: Feito sem data de conclusão", () => {
-    const inconsistent = { ...makeTask(), stage: "done" };
+  it("recusa um snapshot inconsistente: fechada sem data", () => {
+    const inconsistent = { ...makeTask(), status: "closed" };
 
-    expect(reasonOf(() => parseWith(taskSchema, inconsistent))).toBe("done-date-mismatch");
-  });
-
-  it("recusa um ciclo que não começa no domingo", () => {
-    expect(reasonOf(() => makeTask({ cycleStart: "2026-11-09" }))).toBe(
-      "cycle-must-start-on-sunday",
-    );
+    expect(reasonOf(() => parseWith(taskSchema, inconsistent))).toBe("closed-date-mismatch");
   });
 });

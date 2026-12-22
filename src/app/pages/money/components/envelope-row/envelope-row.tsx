@@ -1,3 +1,5 @@
+import { Chip } from "@/app/components/atoms/chip";
+import { ProgressBar } from "@/app/components/atoms/progress-bar";
 import type { EnvelopeRowView } from "./envelope-row-view";
 
 type EnvelopeRowProps = {
@@ -8,7 +10,7 @@ type EnvelopeRowProps = {
 
 const BAR_TONE_BY_STATUS = { ok: undefined, "near-limit": "near", "over-budget": "over" } as const;
 
-/** Um envelope: gasto contra o valor, barra e situação. Tocar filtra os lançamentos. */
+/** Um envelope: gasto contra o valor, barra e situação. Tocar filtra o que foi pago. */
 export function EnvelopeRow({ row, isSelected, onToggle }: EnvelopeRowProps) {
   return (
     <button
@@ -26,13 +28,9 @@ export function EnvelopeRow({ row, isSelected, onToggle }: EnvelopeRowProps) {
           {row.spentText} de {row.budgetText}
         </span>
       </span>{" "}
-      <span className="bar block" data-tone={BAR_TONE_BY_STATUS[row.status]}>
-        <span style={{ width: `${Math.round(row.fillRatio * 100)}%` }} />
-      </span>
+      <ProgressBar ratio={row.fillRatio} tone={BAR_TONE_BY_STATUS[row.status]} />
       <span>
-        <span className="chip" data-tone={row.statusChip.tone ?? undefined}>
-          {row.statusChip.text}
-        </span>
+        <Chip {...row.statusChip} />
       </span>
     </button>
   );

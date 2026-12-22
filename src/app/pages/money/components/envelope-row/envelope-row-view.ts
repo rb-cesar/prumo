@@ -1,7 +1,6 @@
-import type { EnvelopeStatus, EnvelopeSummary } from "@/controllers/transaction.controller";
+import type { ChipView } from "@/app/components/atoms/chip";
+import type { EnvelopeStatus, EnvelopeSummary } from "@/controllers/finance.controller";
 import { Money } from "@/helpers/money";
-
-export type ChipView = { text: string; tone: "neg" | "near" | null };
 
 export type EnvelopeRowView = {
   id: string;

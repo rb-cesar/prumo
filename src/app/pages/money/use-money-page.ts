@@ -1,146 +1,140 @@
 import { useState } from "react";
+import type { AmountView } from "@/app/components/molecules/list-row";
 import { envelopeRowView } from "@/app/pages/money/components/envelope-row";
-import { payableRowViews } from "@/app/pages/money/components/payable-row";
-import { type TransactionRowView, transactionRowView } from "@/app/shared/transaction-row";
-import { useTaskController } from "@/controllers/task.controller";
-import { useTaskStageChangeController } from "@/controllers/task-stage-change.controller";
-import { type FinanceBoard, useTransactionController } from "@/controllers/transaction.controller";
-import { describeDay, describeMonth, monthName } from "@/helpers/day-labels";
+import { joinedStatus } from "@/app/shared/screen-status";
+import { taskDueText } from "@/app/shared/task-due";
+import {
+  type EverydayBudget,
+  type FinanceBoard,
+  type LedgerEntry,
+  useFinanceController,
+} from "@/controllers/finance.controller";
+import { useMilestoneController } from "@/controllers/milestone.controller";
+import type { DatedTask } from "@/controllers/task.controller";
+import { describeDay, describeMonth } from "@/helpers/day-labels";
 import { Money } from "@/helpers/money";
 import type { Envelope } from "@/schemas/envelope.schema";
-import type { Transaction } from "@/schemas/transaction.schema";
+import type { Milestone } from "@/schemas/milestone.schema";
 
-export type TransactionDayGroup = { dayText: string; rows: TransactionRowView[] };
+/** Uma linha que leva à tarefa de onde o valor vem. */
+export type MoneyRowView = { taskId: string; title: string; detail: string; amount: AmountView };
 
-type OpenSheet =
-  | { kind: "add" }
-  | { kind: "detail"; transactionId: string }
-  | { kind: "opening-balance" }
-  | null;
+export type EntryDayGroup = { dayText: string; rows: MoneyRowView[] };
 
-/** BR-F05: o que entrou, saiu e foi guardado no mês, e o saldo em conta. */
-export function monthSummaryView(
-  board: Pick<
-    FinanceBoard,
-    "incomeInCents" | "expenseInCents" | "savedInCents" | "accountBalanceInCents"
-  >,
-) {
-  const whole = (cents: number) => Money.ofCents(cents).formatWhole();
+/** BR-F06 a BR-F08: quanto dá para gastar hoje e o que sobra no mês. */
+export function heroView(budget: EverydayBudget) {
+  const daysText = `${budget.daysLeftInMonth} ${budget.daysLeftInMonth === 1 ? "dia" : "dias"}`;
   return {
-    incomeText: whole(board.incomeInCents),
-    expenseText: whole(board.expenseInCents),
-    savedText: whole(board.savedInCents),
-    accountBalanceText: Money.ofCents(board.accountBalanceInCents).format(),
+    allowanceText: Money.ofCents(budget.allowancePerDayInCents).format(),
+    detailText: budget.hasRoomToSpend
+      ? `${Money.ofCents(budget.remainingInCents).formatWhole()} livres para ${daysText}`
+      : "O dia a dia já passou do orçamento deste mês.",
   };
 }
 
-/** BR-F09: agrupados por dia; `transactions` já vem do mais novo para o mais antigo. */
-export function transactionDayGroups(
-  transactions: readonly Transaction[],
+/** As tarefas abertas com valor: "Reforma do quarto, Amanhã". */
+export function pendingRows(
+  tasks: readonly DatedTask[],
+  milestones: readonly Milestone[],
+  today: string,
+): MoneyRowView[] {
+  return tasks.flatMap((task) => {
+    if (task.money === null) return [];
+    const milestone = milestones.find(({ id }) => id === task.milestoneId);
+    const dueText = taskDueText(task, today) ?? "Sem prazo";
+    const isIncome = task.money.direction === "income";
+    return [
+      {
+        taskId: task.id,
+        title: task.title,
+        detail: [milestone?.title, task.overdueDays === null ? dueText : `${dueText}, atrasada`]
+          .filter((part) => part !== undefined)
+          .join(", "),
+        amount: {
+          text: Money.ofCents(task.money.amountInCents).format(),
+          label: isIncome ? "a receber" : "a pagar",
+          isIncome,
+        },
+      },
+    ];
+  });
+}
+
+/** BR-F09: o que foi pago e recebido, por dia; `entries` já vem do mais novo para o mais antigo. */
+export function entryDayGroups(
+  entries: readonly LedgerEntry[],
   envelopes: readonly Envelope[],
   today: string,
-): TransactionDayGroup[] {
-  const groups: Array<TransactionDayGroup & { date: string }> = [];
-  for (const transaction of transactions) {
-    const row = transactionRowView(transaction, envelopes);
-    const lastGroup = groups.at(-1);
-    if (lastGroup?.date === transaction.date) lastGroup.rows.push(row);
-    else
-      groups.push({
-        date: transaction.date,
-        dayText: describeDay(transaction.date, today),
-        rows: [row],
-      });
+): EntryDayGroup[] {
+  const groups = new Map<string, MoneyRowView[]>();
+  for (const { taskId, title, date, direction, amountInCents, envelopeId } of entries) {
+    const isIncome = direction === "income";
+    const envelopeName = envelopes.find(({ id }) => id === envelopeId)?.name ?? "Sem envelope";
+    const row: MoneyRowView = {
+      taskId,
+      title,
+      detail: isIncome ? "Receita" : envelopeName,
+      amount: {
+        text: Money.ofCents(amountInCents).format(),
+        label: isIncome ? "recebido" : "pago",
+        isIncome,
+      },
+    };
+    groups.set(date, [...(groups.get(date) ?? []), row]);
   }
-  return groups.map(({ dayText, rows }) => ({ dayText, rows }));
+  return [...groups].map(([date, rows]) => ({ dayText: describeDay(date, today), rows }));
+}
+
+function summaryView(board: FinanceBoard) {
+  const whole = (cents: number) => Money.ofCents(cents).formatWhole();
+  return [
+    { label: "Entrou no mês", text: whole(board.incomeInCents) },
+    { label: "Saiu no mês", text: whole(board.expenseInCents) },
+    { label: "Saldo em conta", text: whole(board.accountBalanceInCents) },
+  ];
 }
 
 export function useMoneyPage() {
   const [envelopeFilterId, setEnvelopeFilterId] = useState<string | null>(null);
-  const [chosenSheet, setChosenSheet] = useState<OpenSheet>(null);
-  const [hasDismissedBalancePrompt, setHasDismissedBalancePrompt] = useState(false);
-  const money = useTransactionController(envelopeFilterId);
-  const tasks = useTaskController();
-  const stageChange = useTaskStageChangeController();
+  const [openSheet, setOpenSheet] = useState<"expense" | "opening-balance" | null>(null);
+  const finance = useFinanceController(envelopeFilterId);
+  const milestones = useMilestoneController();
+  const status = joinedStatus(finance.status, milestones.status);
 
-  const statuses = [money.status, tasks.status];
-  const status = statuses.includes("loading")
-    ? "loading"
-    : statuses.includes("error")
-      ? "error"
-      : "ready";
-
-  // BR-F05: enquanto não houver saldo inicial, a tela pede por conta própria, uma vez.
-  const mustAskOpeningBalance =
-    status === "ready" && money.board?.needsOpeningBalance === true && !hasDismissedBalancePrompt;
-  const openSheet: OpenSheet =
-    chosenSheet ?? (mustAskOpeningBalance ? { kind: "opening-balance" } : null);
-
-  function buildView() {
-    const { board } = money;
-    if (board === null || tasks.payables === null) return null;
+  function buildView(board: FinanceBoard) {
     const { today } = board;
-    const envelopes = board.envelopes.map((summary) => summary.envelope);
-    const dayGroups = transactionDayGroups(board.transactions, envelopes, today);
-    const filterEnvelope = envelopes.find((envelope) => envelope.id === envelopeFilterId);
     return {
-      /** "novembro de 2026" */
+      /** "Dezembro de 2026" */
       monthText: describeMonth(today),
-      /** "novembro", para "Envelopes de novembro". */
-      monthName: monthName(today),
-      summary: monthSummaryView(board),
+      hero: heroView(board.everyday),
+      summary: summaryView(board),
       needsOpeningBalance: board.needsOpeningBalance,
+      pendingRows: pendingRows(board.openTasks, milestones.milestones, today),
       envelopes: board.envelopes.map(envelopeRowView),
-      /** Envelope que filtra a lista de lançamentos; `null` mostra todos. */
-      envelopeFilter:
-        filterEnvelope === undefined ? null : { id: filterEnvelope.id, name: filterEnvelope.name },
-      payables: payableRowViews(tasks.payables, today),
-      dayGroups,
-      envelopeOptions: envelopes.map(({ id, name }) => ({ id, name })),
-      /** O lançamento da folha de detalhe aberta. */
-      detailRow:
-        openSheet?.kind === "detail"
-          ? (dayGroups
-              .flatMap((group) => group.rows)
-              .find((row) => row.id === openSheet.transactionId) ?? null)
-          : null,
+      /** `null` quando toda despesa do mês está num envelope. */
+      withoutEnvelopeText:
+        board.expenseWithoutEnvelopeInCents === 0
+          ? null
+          : Money.ofCents(board.expenseWithoutEnvelopeInCents).format(),
+      /** O nome do envelope que filtra o que foi pago; `null` mostra tudo. */
+      filterName:
+        board.envelopes.find(({ envelope }) => envelope.id === envelopeFilterId)?.envelope.name ??
+        null,
+      dayGroups: entryDayGroups(board.entries, finance.envelopes, today),
     };
   }
 
   return {
-    state: { status, openSheet },
+    state: { status, openSheet, envelopeFilterId },
     /** `null` enquanto carrega ou se não carregou. */
-    view: status === "ready" ? buildView() : null,
-    /** A pergunta "lançar no financeiro?" quando se conclui uma tarefa com valor. */
-    completion:
-      stageChange.pending === null
-        ? null
-        : {
-            pending: stageChange.pending,
-            choose: stageChange.confirm,
-            cancel: stageChange.cancel,
-          },
+    view: status !== "ready" || finance.board === null ? null : buildView(finance.board),
     controls: {
       /** Tocar no envelope filtra a lista; tocar de novo limpa o filtro (BR-F09). */
       toggleEnvelopeFilter: (envelopeId: string) =>
         setEnvelopeFilterId((current) => (current === envelopeId ? null : envelopeId)),
-      openAddSheet: () => setChosenSheet({ kind: "add" }),
-      openDetail: (transactionId: string) => setChosenSheet({ kind: "detail", transactionId }),
-      openOpeningBalance: () => setChosenSheet({ kind: "opening-balance" }),
-      closeSheet() {
-        setChosenSheet(null);
-        setHasDismissedBalancePrompt(true);
-      },
-    },
-    actions: {
-      removeTransaction(transactionId: string): void {
-        void money.remove(transactionId);
-      },
-      /** BR-F10: tocar no círculo de uma tarefa a pagar ou a receber pergunta se lança. */
-      completePayable(taskId: string): void {
-        const task = tasks.payables?.find((candidate) => candidate.id === taskId);
-        if (task !== undefined) void stageChange.changeStage(task, "done");
-      },
+      openExpenseForm: () => setOpenSheet("expense"),
+      openOpeningBalance: () => setOpenSheet("opening-balance"),
+      closeSheet: () => setOpenSheet(null),
     },
   };
 }

@@ -1,25 +1,30 @@
 import { describe, expect, it } from "vitest";
 import { FixedClock } from "@/tests/fixed-clock";
+import { expenseOf, makeTask } from "@/tests/records";
 import { TestDatabase } from "@/tests/test-database";
-import { newTaskSchema } from "../schemas/task.schema";
 import {
   InMemoryTaskRepository,
   SqliteTaskRepository,
+  type TaskChange,
   type TaskRepository,
 } from "./task.repository";
+import { SqliteTaskEventRepository } from "./task-event.repository";
 
 const today = "2026-11-13";
 const clock = new FixedClock(today);
-const currentCycleStart = "2026-11-08";
 
-const payElectricityBill = newTaskSchema.parse({
-  id: "task-1",
+const payElectricity = makeTask({
   title: "Pagar conta de luz",
   priority: "high",
   dueDate: today,
   dueTime: "20:30",
-  cycleStart: currentCycleStart,
-  money: { amountInCents: 18740, direction: "expense", envelopeId: "housing" },
+  money: expenseOf(18740, "housing"),
+});
+
+const change = (task = payElectricity, ...kinds: TaskChange["kinds"]): TaskChange => ({
+  task,
+  kinds,
+  origin: "person",
 });
 
 const adapters: Array<[string, () => Promise<TaskRepository>]> = [
@@ -28,100 +33,91 @@ const adapters: Array<[string, () => Promise<TaskRepository>]> = [
 ];
 
 describe.each(adapters)("TaskRepository (%s)", (_name, createAdapter) => {
-  it("devolve a tarefa que foi gravada, igual", async () => {
-    const tasksRepository = await createAdapter();
+  it("devolve as tarefas gravadas, iguais, com valor ou sem", async () => {
+    const tasks = await createAdapter();
+    const plain = makeTask({ id: "plain" });
 
-    await tasksRepository.save(payElectricityBill);
+    await tasks.record([change(payElectricity, "created"), change(plain, "created")]);
 
-    const [stored] = await tasksRepository.list();
-    expect(stored).toEqual(payElectricityBill);
+    expect(await tasks.list()).toEqual([payElectricity, plain]);
   });
 
   it("grava de novo a mesma tarefa sem duplicar", async () => {
-    const tasksRepository = await createAdapter();
-    await tasksRepository.save(payElectricityBill);
+    const tasks = await createAdapter();
+    await tasks.record([change(payElectricity, "created")]);
 
-    await tasksRepository.save({ ...payElectricityBill, stage: "done", doneDate: today });
+    await tasks.record([
+      change({ ...payElectricity, status: "closed", closedDate: today }, "closed"),
+    ]);
 
-    const stored = await tasksRepository.list();
-    expect(stored.map((task) => task.stage)).toEqual(["done"]);
+    expect(await tasks.list()).toMatchObject([{ status: "closed", closedDate: today }]);
   });
 
   it("não lista a tarefa removida", async () => {
-    const tasksRepository = await createAdapter();
-    await tasksRepository.save(payElectricityBill);
+    const tasks = await createAdapter();
+    await tasks.record([change(payElectricity, "created")]);
 
-    await tasksRepository.remove(payElectricityBill.id);
+    await tasks.record([change(payElectricity, "removed")]);
 
-    expect(await tasksRepository.list()).toEqual([]);
-  });
-
-  it("guarda tarefa sem valor, sem prazo e no backlog", async () => {
-    const tasksRepository = await createAdapter();
-    const plain = newTaskSchema.parse({ id: "task-2", title: "Cancelar o streaming" });
-
-    await tasksRepository.save(plain);
-
-    const [stored] = await tasksRepository.list();
-    expect(stored).toEqual(plain);
+    expect(await tasks.list()).toEqual([]);
   });
 });
 
 describe("TaskRepository (SQLite em memória): o que só o banco faz", () => {
+  async function setUp() {
+    const database = await TestDatabase.create();
+    return {
+      database,
+      tasks: new SqliteTaskRepository(database, clock),
+      events: new SqliteTaskEventRepository(database),
+    };
+  }
+
+  it("guarda, junto da tarefa, o que aconteceu, por quem e quando", async () => {
+    const { tasks, events } = await setUp();
+
+    await tasks.record([{ task: payElectricity, kinds: ["created", "closed"], origin: "chat" }]);
+    await tasks.record([change(payElectricity, "removed")]);
+
+    const happenedAt = clock.now().toISOString();
+    expect(await events.listAfter(0)).toEqual([
+      { sequence: 1, taskId: "task-1", kind: "created", origin: "chat", happenedAt },
+      { sequence: 2, taskId: "task-1", kind: "closed", origin: "chat", happenedAt },
+      { sequence: 3, taskId: "task-1", kind: "removed", origin: "person", happenedAt },
+    ]);
+    expect((await events.listAfter(2)).map(({ kind }) => kind)).toEqual(["removed"]);
+    expect((await events.listOfTask("task-1")).map(({ sequence }) => sequence)).toEqual([3, 2, 1]);
+  });
+
+  it("se uma mudança falha, nenhuma fica: nem tarefa, nem evento", async () => {
+    const { tasks, events } = await setUp();
+    const impossible = { ...makeTask({ id: "bad" }), status: "closed" as const };
+
+    await expect(
+      tasks.record([change(payElectricity, "created"), change(impossible, "created")]),
+    ).rejects.toThrow();
+
+    expect([await tasks.list(), await events.listAfter(0)]).toEqual([[], []]);
+  });
+
   it("marca a exclusão em vez de apagar a linha", async () => {
-    const database = await TestDatabase.create();
-    const tasksRepository = new SqliteTaskRepository(database, clock);
-    await tasksRepository.save(payElectricityBill);
+    const { database, tasks } = await setUp();
 
-    await tasksRepository.remove(payElectricityBill.id);
+    await tasks.record([change(payElectricity, "created")]);
+    await tasks.record([change(payElectricity, "removed")]);
 
-    const rows = await database.queryAll<{ deleted_at: string | null }>(
-      "SELECT deleted_at FROM tasks",
-    );
-    expect(rows[0]?.deleted_at).not.toBeNull();
-  });
-
-  it("registra quando a tarefa foi gravada", async () => {
-    const database = await TestDatabase.create();
-    const tasksRepository = new SqliteTaskRepository(database, clock);
-
-    await tasksRepository.save(payElectricityBill);
-
-    const rows = await database.queryAll<{ updated_at: string }>("SELECT updated_at FROM tasks");
-    expect(rows[0]?.updated_at).toBe(clock.now().toISOString());
-  });
-
-  it("lê uma linha antiga, de antes do horário existir, como tarefa sem horário", async () => {
-    const database = await TestDatabase.create();
-    await database.run(
-      `INSERT INTO tasks (id, title, stage, priority, due_date, updated_at)
-       VALUES ('old', 'Pagar a internet', 'todo', 'medium', '2026-11-14', 'agora')`,
-    );
-    const tasksRepository = new SqliteTaskRepository(database, clock);
-
-    const [stored] = await tasksRepository.list();
-
-    expect(stored).toMatchObject({ dueDate: "2026-11-14", dueTime: null });
-  });
-
-  it("recusa uma linha com horário e sem prazo", async () => {
-    const database = await TestDatabase.create();
-    await database.run(
-      `INSERT INTO tasks (id, title, stage, priority, due_time, updated_at)
-       VALUES ('bad-time', 'Ligar para a mãe', 'todo', 'medium', '20:30', 'agora')`,
-    );
-    const tasksRepository = new SqliteTaskRepository(database, clock);
-
-    await expect(tasksRepository.list()).rejects.toThrow();
+    expect(await database.queryAll("SELECT deleted_at FROM tasks")).toEqual([
+      { deleted_at: clock.now().toISOString() },
+    ]);
   });
 
   it("recusa, em voz alta, uma linha que quebra a regra", async () => {
-    const database = await TestDatabase.create();
+    const { database, tasks } = await setUp();
     await database.run(
-      `INSERT INTO tasks (id, title, stage, priority, updated_at) VALUES ('bad', '   ', 'todo', 'medium', 'agora')`,
+      `INSERT INTO tasks (id, title, status, priority, due_time, updated_at)
+       VALUES ('bad-time', 'Ligar para a mãe', 'open', 'medium', '20:30', 'agora')`,
     );
-    const tasksRepository = new SqliteTaskRepository(database, clock);
 
-    await expect(tasksRepository.list()).rejects.toThrow();
+    await expect(tasks.list()).rejects.toThrow();
   });
 });

@@ -1,123 +1,70 @@
 import { useState } from "react";
-import { type TaskChipView, taskChips } from "@/app/shared/task-chips";
-import {
-  type DatedTask,
-  type TaskBoard,
-  type TaskFilter,
-  useTaskController,
-} from "@/controllers/task.controller";
-import { useTaskStageChangeController } from "@/controllers/task-stage-change.controller";
-import { Money } from "@/helpers/money";
-import type { MoneyDirection, Task, TaskScope, TaskStage } from "@/schemas/task.schema";
+import { useSearchParams } from "react-router-dom";
+import { milestoneCardView } from "@/app/pages/tasks/components/milestone-card";
+import { joinedStatus } from "@/app/shared/screen-status";
+import { taskRowView } from "@/app/shared/task-row";
+import { useMilestoneController } from "@/controllers/milestone.controller";
+import { type TaskFilter, useTaskController } from "@/controllers/task.controller";
 
-export type TaskRowView = {
-  id: string;
-  title: string;
-  stage: TaskStage;
-  isDone: boolean;
-  chips: TaskChipView[];
-  money: { amountText: string; label: string; direction: MoneyDirection } | null;
+export type TasksView = "milestones" | "all";
+
+export const FILTER_OPTIONS: ReadonlyArray<{ value: TaskFilter; label: string }> = [
+  { value: "open", label: "Abertas" },
+  { value: "money", label: "Com valor" },
+  { value: "high", label: "Prioridade alta" },
+  { value: "loose", label: "Sem milestone" },
+  { value: "closed", label: "Fechadas" },
+];
+
+const EMPTY_TEXTS = {
+  open: { title: "Nenhuma tarefa aberta", hint: "Crie uma no botão + do alto." },
+  money: { title: "Nada a pagar ou a receber", hint: "Só entram aqui as abertas com valor." },
+  high: { title: "Nada com prioridade alta", hint: "A prioridade se escolhe ao editar a tarefa." },
+  loose: { title: "Nenhuma tarefa solta", hint: "Toda tarefa aberta está num milestone." },
+  closed: { title: "Nada fechado ainda", hint: "Toque no círculo de uma tarefa para fechar." },
 };
 
-export type TasksPageView = {
-  /** "8 a 14 nov" */
-  cycleLabel: string;
-  counts: { cycle: number; backlog: number; todo: number; doing: number; done: number };
-  rows: TaskRowView[];
-  /** O que dizer quando não há linhas. */
-  emptyText: { title: string; hint: string };
-};
-
-/** A folha aberta por cima da lista. */
-export type OpenSheet = { kind: "add" } | { kind: "detail"; taskId: string } | null;
-
-const EMPTY_TEXTS: Record<TaskStage | "backlog", TasksPageView["emptyText"]> = {
-  todo: {
-    title: "Nada a fazer neste filtro",
-    hint: "Puxe algo do backlog ou adicione uma tarefa com o botão +.",
-  },
-  doing: { title: "Nada em andamento", hint: "Abra uma tarefa e mude a etapa para Fazendo." },
-  done: { title: "Nada concluído ainda", hint: "Toque no círculo de uma tarefa para concluir." },
-  backlog: { title: "Backlog vazio", hint: "Nenhuma tarefa com esse filtro." },
-};
-
-function moneyLabel(direction: MoneyDirection, isDone: boolean): string {
-  if (direction === "income") return isDone ? "recebido" : "a receber";
-  return isDone ? "pago" : "a pagar";
-}
-
-/** Tudo o que a linha de uma tarefa mostra. A linha só desenha. */
-export function taskRowView(task: DatedTask, today: string): TaskRowView {
-  const isDone = task.stage === "done";
-  return {
-    id: task.id,
-    title: task.title,
-    stage: task.stage,
-    isDone,
-    // Prazo e prioridade só aparecem enquanto a tarefa está aberta.
-    chips: isDone ? [] : taskChips(task, today),
-    money:
-      task.money === null
-        ? null
-        : {
-            amountText: Money.ofCents(task.money.amountInCents).format(),
-            label: moneyLabel(task.money.direction, isDone),
-            direction: task.money.direction,
-          },
-  };
-}
-
-/** `board` já vem com as contas e só com as tarefas escolhidas. */
-export function tasksPageView(board: TaskBoard, scope: TaskScope, stage: TaskStage): TasksPageView {
-  return {
-    cycleLabel: board.cycleLabel,
-    counts: board.counts,
-    rows: board.tasks.map((task) => taskRowView(task, board.today)),
-    emptyText: EMPTY_TEXTS[scope === "backlog" ? "backlog" : stage],
-  };
+function subtitleOf(openCount: number): string {
+  if (openCount === 0) return "nenhum milestone aberto";
+  return `${openCount} ${openCount === 1 ? "milestone aberto" : "milestones abertos"}`;
 }
 
 export function useTasksPage() {
-  const [scope, setScope] = useState<TaskScope>("cycle");
-  const [stage, setStage] = useState<TaskStage>("todo");
-  const [filter, setFilter] = useState<TaskFilter>("all");
-  const [openSheet, setOpenSheet] = useState<OpenSheet>(null);
-  const tasks = useTaskController({ scope, stage, filter });
-  const stageChange = useTaskStageChangeController();
+  const tasks = useTaskController();
+  const milestones = useMilestoneController();
+  const [openSheet, setOpenSheet] = useState<"task" | "milestone" | null>(null);
+  // O que se vê fica no endereço: abrir uma tarefa e voltar cai na mesma lista.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const shownView: TasksView = searchParams.get("view") === "all" ? "all" : "milestones";
+  const filter =
+    FILTER_OPTIONS.find((option) => option.value === searchParams.get("filter"))?.value ?? "open";
 
-  function withTask(taskId: string, run: (task: Task) => Promise<void>): void {
-    const detail = tasks.detailOf(taskId);
-    if (detail !== null) void run(detail.task);
-  }
+  const status = joinedStatus(tasks.status, milestones.status);
+  const { board } = milestones;
+  const { today } = tasks;
 
   return {
-    state: { status: tasks.status, scope, stage, filter, openSheet },
+    state: { status, shownView, filter, openSheet },
     /** `null` enquanto carrega ou se não carregou. */
-    view: tasks.board === null ? null : tasksPageView(tasks.board, scope, stage),
-    /** A pergunta "lançar no financeiro?" quando se conclui uma tarefa com valor. */
-    completion:
-      stageChange.pending === null
+    view:
+      status !== "ready"
         ? null
         : {
-            pending: stageChange.pending,
-            choose: stageChange.confirm,
-            cancel: stageChange.cancel,
+            subtitle: subtitleOf(board.open.length),
+            openMilestones: board.open.map((summary) => milestoneCardView(summary, today)),
+            closedMilestones: board.closed.map((summary) => milestoneCardView(summary, today)),
+            /** "5 tarefas soltas" */
+            looseText: `${board.looseOpenCount} ${board.looseOpenCount === 1 ? "tarefa solta" : "tarefas soltas"}`,
+            rows: tasks.matching(filter).map((task) => taskRowView(task, today)),
+            emptyText: EMPTY_TEXTS[filter],
           },
     controls: {
-      setScope,
-      setStage,
-      setFilter,
-      openAddSheet: () => setOpenSheet({ kind: "add" }),
-      openDetail: (taskId: string) => setOpenSheet({ kind: "detail", taskId }),
+      showView: (view: TasksView) => setSearchParams({ view }, { replace: true }),
+      showFilter: (wanted: TaskFilter) =>
+        setSearchParams({ view: "all", filter: wanted }, { replace: true }),
+      openTaskForm: () => setOpenSheet("task"),
+      openMilestoneForm: () => setOpenSheet("milestone"),
       closeSheet: () => setOpenSheet(null),
-    },
-    actions: {
-      toggleDone: (taskId: string) => withTask(taskId, stageChange.toggleDone),
-      moveToStage: (taskId: string, wanted: TaskStage) =>
-        withTask(taskId, (task) => stageChange.changeStage(task, wanted)),
-      pullToCycle(taskId: string): void {
-        void tasks.pullToCycle(taskId);
-      },
     },
   };
 }

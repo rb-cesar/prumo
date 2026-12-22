@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
-import { Icon } from "@/app/components/icon";
-import type { MoneyDirection, TaskPriority, TaskScope } from "@/schemas/task.schema";
+import { Icon } from "@/app/components/atoms/icon";
+import { PRIORITY_OPTIONS } from "@/app/shared/task-row";
+import type { MoneyDirection, TaskPriority } from "@/schemas/task.schema";
 import type { TaskCardChange } from "@/schemas/task-plan.schema";
 import type { TaskCardView } from "./task-cards";
 
@@ -12,12 +13,6 @@ type TaskCardProps = {
   onChange: (cardId: string, change: TaskCardChange) => void;
 };
 
-const PRIORITY_OPTIONS: Array<{ value: TaskPriority; label: string }> = [
-  { value: "high", label: "Alta" },
-  { value: "medium", label: "Média" },
-  { value: "low", label: "Baixa" },
-];
-
 const DIRECTION_OPTIONS: Array<{ value: MoneyDirection; label: string }> = [
   { value: "expense", label: "A pagar" },
   { value: "income", label: "A receber" },
@@ -27,10 +22,6 @@ export function TaskCard({ card, startsOpen, onToggle, onChange }: TaskCardProps
   const [isAdjusting, setIsAdjusting] = useState(startsOpen || card.isBlocked);
   const fieldId = useId();
   const { fields } = card;
-  const placementOptions: Array<{ value: TaskScope; label: string }> = [
-    { value: "cycle", label: `Ciclo ${card.cycleLabel}` },
-    { value: "backlog", label: "Backlog" },
-  ];
 
   return (
     <li className="chat-card" data-marked={card.isMarked} data-blocked={card.isBlocked}>
@@ -67,7 +58,6 @@ export function TaskCard({ card, startsOpen, onToggle, onChange }: TaskCardProps
           {card.blockingText}
         </p>
       )}
-      {card.backlogNoteText === null ? null : <p className="small muted">{card.backlogNoteText}</p>}
 
       {isAdjusting ? (
         <div className="stack">
@@ -176,24 +166,6 @@ export function TaskCard({ card, startsOpen, onToggle, onChange }: TaskCardProps
               </button>
             </div>
           </fieldset>
-          {fields.isDone ? null : (
-            <fieldset className="field">
-              <legend className="field-label">Entra em</legend>
-              <div className="chip-row">
-                {placementOptions.map((option) => (
-                  <button
-                    key={option.value}
-                    className="filter-chip chat-envelope"
-                    type="button"
-                    aria-pressed={fields.placement === option.value}
-                    onClick={() => onChange(card.id, { placement: option.value })}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          )}
         </div>
       ) : null}
 

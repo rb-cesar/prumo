@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Envelope } from "../schemas/envelope.schema";
-import { newTransactionSchema, type Transaction } from "../schemas/transaction.schema";
 import { EverydayBudgetService } from "./everyday-budget.service";
+import type { LedgerEntry } from "./ledger.service";
 
 const today = "2026-11-13";
 const service = new EverydayBudgetService();
@@ -16,23 +16,16 @@ const groceries: Envelope = {
 const leisure: Envelope = { id: "leisure", name: "Lazer", budgetInCents: 40000, isFixed: false };
 const envelopes = [housing, groceries, leisure];
 
-function expense(id: string, envelopeId: string, amountInCents: number, date = today) {
-  return newTransactionSchema.parse({
-    id,
-    kind: "expense",
-    amountInCents,
-    date,
-    description: id,
-    envelopeId,
-  });
+function expense(taskId: string, envelopeId: string, amountInCents: number, date = today) {
+  return { taskId, title: taskId, direction: "expense", amountInCents, date, envelopeId } as const;
 }
 
 function budgetOf(
-  transactions: Transaction[] = [],
+  entries: LedgerEntry[] = [],
   givenEnvelopes: Envelope[] = envelopes,
   onDay = today,
 ) {
-  return service.of(givenEnvelopes, transactions, onDay);
+  return service.of(givenEnvelopes, entries, onDay);
 }
 
 describe("EverydayBudgetService: pode gastar hoje (BR-F06 a BR-F08)", () => {
@@ -120,23 +113,5 @@ describe("EverydayBudgetService: pode gastar hoje (BR-F06 a BR-F08)", () => {
       hasRoomToSpend: false,
       allowancePerDayInCents: 0,
     });
-  });
-});
-
-describe("EverydayBudgetService.paceOn: o ritmo do gasto contra o do mês", () => {
-  it("está na frente quando gastou uma parte maior do que a parte do mês que já passou", () => {
-    const pace = service.paceOn(budgetOf([expense("a", "groceries", 90000)]), today);
-
-    expect(pace).toEqual({ spentRatio: 0.6, monthElapsedRatio: 13 / 30, isAhead: true });
-  });
-
-  it("não está na frente quando gastou menos", () => {
-    const budget = budgetOf([expense("a", "groceries", 15000)]);
-
-    expect(service.paceOn(budget, today).isAhead).toBe(false);
-  });
-
-  it("sem orçamento do dia a dia, a parte gasta é zero", () => {
-    expect(service.paceOn(budgetOf([], [housing]), today).spentRatio).toBe(0);
   });
 });

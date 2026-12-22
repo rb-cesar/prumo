@@ -1,4 +1,4 @@
-import type { SqlDatabase, SqlValue } from "@/infra/database/sql-database";
+import type { SqlCommand, SqlDatabase, SqlValue } from "@/infra/database/sql-database";
 import { TestDatabase } from "./test-database";
 
 /**
@@ -23,6 +23,10 @@ export class TestAppDatabase implements SqlDatabase {
 
   async run(sql: string, parameters?: SqlValue[]): Promise<void> {
     await (await this.open()).run(sql, parameters);
+  }
+
+  async runAll(commands: readonly SqlCommand[]): Promise<void> {
+    await (await this.open()).runAll(commands);
   }
 
   async queryAll<Row>(sql: string, parameters?: SqlValue[]): Promise<Row[]> {

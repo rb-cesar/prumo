@@ -1,108 +1,157 @@
 import { NotFoundError, ValidationError } from "../helpers/application-error";
 import type { Clock } from "../infra/clock";
 import { SystemClock } from "../infra/system-clock";
-import { SqliteTaskRepository, type TaskRepository } from "../repositories/task.repository";
+import {
+  SqliteTaskRepository,
+  type TaskChange,
+  type TaskRepository,
+} from "../repositories/task.repository";
 import {
   newTaskSchema,
   type Task,
   type TaskMoney,
   type TaskPriority,
-  type TaskScope,
   taskSchema,
 } from "../schemas/task.schema";
+import type { TaskOrigin } from "../schemas/task-event.schema";
 import { ServiceBase } from "./_service.base";
-import { type Cycle, CycleService } from "./cycle.service";
 
-/** Uma tarefa pedida. Quem pede escolhe o id: repetir o pedido grava o mesmo registro, não outro. */
+/** Uma tarefa pedida. Quem pede escolhe o id: repetir o pedido não cria outra. */
 export type TaskRequest = {
   id: string;
   title: string;
   priority?: TaskPriority;
-  dueDate: string | null;
+  dueDate?: string | null;
   /** O horário do dia, `HH:MM` em 24 horas. Só vale junto de um prazo. */
   dueTime?: string | null;
-  placement: TaskScope;
-  /** Já feita: a tarefa nasce concluída, hoje, no ciclo atual, seja qual for o `placement`. */
-  done?: boolean;
-  money: TaskMoney | null;
+  milestoneId?: string | null;
+  money?: TaskMoney | null;
+  /** Preenchido, a tarefa já nasce fechada nesse dia: um gasto que já foi pago, por exemplo. */
+  closedDate?: string | null;
 };
 
-/** As tarefas guardadas e o que se faz com elas: criar, puxar, mover e apagar. */
+/** O que se quer mudar numa tarefa; o que não vier fica como está. */
+export type TaskEdit = Partial<
+  Pick<Task, "title" | "priority" | "dueDate" | "dueTime" | "milestoneId" | "money" | "closedDate">
+>;
+
+/** As tarefas guardadas e o que se faz com elas. É o único caminho para gravar uma. */
 export class TaskService extends ServiceBase {
   private readonly taskRepository: TaskRepository;
   private readonly clock: Clock;
-  private readonly cycleService: CycleService;
 
   constructor(
     taskRepository: TaskRepository = new SqliteTaskRepository(),
     clock: Clock = new SystemClock(),
-    cycleService = new CycleService(),
   ) {
     super();
     this.taskRepository = taskRepository;
     this.clock = clock;
-    this.cycleService = cycleService;
   }
 
   list(): Promise<Task[]> {
     return this.taskRepository.list();
   }
 
-  async createTask(request: TaskRequest): Promise<Task> {
-    const [task] = await this.createTasks([request]);
+  async createTask(request: TaskRequest, origin: TaskOrigin = "person"): Promise<Task> {
+    const [task] = await this.createTasks([request], origin);
     return task as Task;
   }
 
-  /** Várias tarefas confirmadas de uma vez: todas são conferidas antes de qualquer gravação. */
-  async createTasks(requests: readonly TaskRequest[]): Promise<Task[]> {
-    const tasks = requests.map((request) => this.newOfToday(request));
-    for (const task of tasks) await this.taskRepository.save(task);
-    return tasks;
+  /** Várias de uma vez: todas são gravadas, ou nenhuma. A que já existe fica como está. */
+  async createTasks(
+    requests: readonly TaskRequest[],
+    origin: TaskOrigin = "person",
+  ): Promise<Task[]> {
+    const requested = requests.map((request) => this.newTask(request));
+    const saved = new Map((await this.taskRepository.list()).map((task) => [task.id, task]));
+    await this.taskRepository.record(
+      requested
+        .filter((task) => !saved.has(task.id))
+        .map((task) => ({
+          task,
+          kinds: task.status === "closed" ? ["created", "closed"] : ["created"],
+          origin,
+        })),
+    );
+    return requested.map((task) => saved.get(task.id) ?? task);
   }
 
-  /** BR-T07: "Puxar" leva a tarefa ao ciclo de hoje. */
-  async pullToCycle(taskId: string): Promise<void> {
-    const task = await this.require(taskId);
-    const currentCycle = this.cycleService.containing(this.clock.today());
-    await this.taskRepository.save(this.pulledTo(task, currentCycle));
-  }
-
-  /** BR-T07: "Mover para o backlog". */
-  async moveToBacklog(taskId: string): Promise<void> {
-    await this.taskRepository.save(this.returnedToBacklog(await this.require(taskId)));
-  }
-
-  remove(taskId: string): Promise<void> {
-    return this.taskRepository.remove(taskId);
-  }
-
-  /** A tarefa como fica ao ir para um ciclo. */
-  pulledTo(task: Task, cycle: Cycle): Task {
-    return this.parse(taskSchema, { ...task, cycleStart: cycle.start });
-  }
-
-  /** A tarefa como fica no backlog. Fazendo só existe dentro de um ciclo, então volta para A fazer. */
-  returnedToBacklog(task: Task): Task {
-    if (task.stage === "done") throw new ValidationError("done-task-stays-in-cycle");
-    const stage = task.stage === "doing" ? "todo" : task.stage;
-    return this.parse(taskSchema, { ...task, stage, cycleStart: null });
-  }
-
-  private newOfToday({ placement, done, ...request }: TaskRequest): Task {
-    const today = this.clock.today();
-    const currentCycle = this.cycleService.containing(today);
-    const isDone = done === true;
-    return this.parse(newTaskSchema, {
-      ...request,
-      cycleStart: isDone || placement === "cycle" ? currentCycle.start : null,
-      stage: isDone ? "done" : "todo",
-      doneDate: isDone ? today : null,
+  /** Tirar o prazo tira também o horário. */
+  editTask(taskId: string, edit: TaskEdit, origin: TaskOrigin = "person"): Promise<void> {
+    return this.change(taskId, (task) => {
+      const edited = { ...task, ...edit };
+      const dueTime = edited.dueDate === null ? null : edited.dueTime;
+      const changed = this.valid({ ...edited, dueTime });
+      return { task: changed, kinds: isSameTask(task, changed) ? [] : ["edited"], origin };
     });
   }
 
-  private async require(taskId: string): Promise<Task> {
+  /** Com valor, fechar é pagar ou receber hoje. */
+  closeTask(taskId: string, origin: TaskOrigin = "person"): Promise<void> {
+    return this.change(taskId, (task) =>
+      task.status === "closed"
+        ? { task, kinds: [], origin }
+        : {
+            task: this.valid({ ...task, status: "closed", closedDate: this.clock.today() }),
+            kinds: ["closed"],
+            origin,
+          },
+    );
+  }
+
+  /** O valor volta a ser a pagar ou a receber. */
+  reopenTask(taskId: string, origin: TaskOrigin = "person"): Promise<void> {
+    return this.change(taskId, (task) =>
+      task.status === "open"
+        ? { task, kinds: [], origin }
+        : {
+            task: this.valid({ ...task, status: "open", closedDate: null }),
+            kinds: ["reopened"],
+            origin,
+          },
+    );
+  }
+
+  removeTask(taskId: string, origin: TaskOrigin = "person"): Promise<void> {
+    return this.change(taskId, (task) => ({ task, kinds: ["removed"], origin }));
+  }
+
+  /** As tarefas de um milestone que deixou de existir ficam soltas. */
+  async releaseFromMilestone(milestoneId: string, origin: TaskOrigin = "person"): Promise<void> {
+    const tasks = await this.taskRepository.list();
+    await this.taskRepository.record(
+      tasks
+        .filter((task) => task.milestoneId === milestoneId)
+        .map((task) => ({ task: { ...task, milestoneId: null }, kinds: ["edited"], origin })),
+    );
+  }
+
+  /** Sem nada para contar, nada é gravado: repetir um pedido não repete o evento. */
+  private async change(taskId: string, changeOf: (task: Task) => TaskChange): Promise<void> {
     const task = (await this.taskRepository.list()).find((candidate) => candidate.id === taskId);
     if (task === undefined) throw new NotFoundError("task-not-found");
+    const change = changeOf(task);
+    if (change.kinds.length > 0) await this.taskRepository.record([change]);
+  }
+
+  private newTask({ closedDate = null, ...request }: TaskRequest): Task {
+    const status = closedDate === null ? "open" : "closed";
+    return this.withPastClosing(this.parse(newTaskSchema, { ...request, status, closedDate }));
+  }
+
+  private valid(task: Task): Task {
+    return this.withPastClosing(this.parse(taskSchema, task));
+  }
+
+  private withPastClosing(task: Task): Task {
+    if (task.closedDate !== null && task.closedDate > this.clock.today()) {
+      throw new ValidationError("closed-date-in-future");
+    }
     return task;
   }
+}
+
+function isSameTask(first: Task, second: Task): boolean {
+  return JSON.stringify(first) === JSON.stringify(second);
 }

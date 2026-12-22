@@ -1,7 +1,7 @@
 import { bundledMigrations } from "./bundled-migrations";
 import { openDeviceDatabase } from "./device-database";
 import { MigrationRunner } from "./migration-runner";
-import type { SqlDatabase, SqlValue } from "./sql-database";
+import type { SqlCommand, SqlDatabase, SqlValue } from "./sql-database";
 
 /**
  * O banco do app, um só: abre e roda as migrações no primeiro uso. Precisa ser um só porque o banco do
@@ -22,6 +22,10 @@ export class AppDatabase implements SqlDatabase {
 
   async run(sql: string, parameters?: SqlValue[]): Promise<void> {
     await (await this.open()).run(sql, parameters);
+  }
+
+  async runAll(commands: readonly SqlCommand[]): Promise<void> {
+    await (await this.open()).runAll(commands);
   }
 
   async queryAll<Row>(sql: string, parameters?: SqlValue[]): Promise<Row[]> {

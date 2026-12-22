@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useGoBack } from "@/app/components/templates/screen";
 import { ChatHeader } from "@/app/pages/chat/components/chat-header";
 import { Composer } from "@/app/pages/chat/components/composer";
 import { ExpenseCard } from "@/app/pages/chat/components/expense-card";
@@ -28,16 +28,9 @@ function useFollowNewContent(cardCount: number, noticeText: string | null) {
 
 export function ChatPage() {
   const { state, view, actions } = useChatPage();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const goBack = useGoBack("/");
   const feedRef = useFollowNewContent(view?.cardCount ?? 0, view?.noticeText ?? null);
   const hasPlan = view?.hasPlan ?? false;
-
-  /** Volta para a tela de onde a pessoa veio; se o app abriu direto no chat, vai para Hoje. */
-  function goBack() {
-    if (location.key === "default") navigate("/", { replace: true });
-    else navigate(-1);
-  }
 
   return (
     <div className="chat-screen">

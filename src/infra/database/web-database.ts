@@ -1,7 +1,7 @@
 import initSqlJs, { type Database } from "sql.js";
 import wasmUrl from "sql.js/dist/sql-wasm-browser.wasm?url";
 import { IndexedDbFile } from "./indexed-db-file";
-import type { SqlDatabase, SqlValue } from "./sql-database";
+import type { SqlCommand, SqlDatabase, SqlValue } from "./sql-database";
 
 /**
  * Banco para o navegador (desenvolvimento e plano B), com o sql.js direto: o código e o `.wasm` vêm do
@@ -36,6 +36,18 @@ export class WebDatabase implements SqlDatabase {
 
   async run(sql: string, parameters: SqlValue[] = []): Promise<void> {
     this.database.run(sql, parameters);
+    await this.persist();
+  }
+
+  async runAll(commands: readonly SqlCommand[]): Promise<void> {
+    this.database.exec("BEGIN");
+    try {
+      for (const { sql, parameters } of commands) this.database.run(sql, parameters);
+      this.database.exec("COMMIT");
+    } catch (error) {
+      this.database.exec("ROLLBACK");
+      throw error;
+    }
     await this.persist();
   }
 

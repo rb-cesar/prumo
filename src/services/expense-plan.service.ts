@@ -36,7 +36,7 @@ export type EvaluatedCard = {
   envelopeTotalAfterInCents: number | null;
 };
 
-/** O que vira lançamento quando a pessoa confirma. */
+/** O que vira uma tarefa já paga quando a pessoa confirma. */
 export type ConfirmedExpense = {
   id: string;
   amountInCents: number;

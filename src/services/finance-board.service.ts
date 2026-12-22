@@ -1,14 +1,10 @@
 import { monthOf } from "../helpers/iso-date";
 import type { Envelope } from "../schemas/envelope.schema";
-import type { Transaction, TransactionKind } from "../schemas/transaction.schema";
+import type { Task } from "../schemas/task.schema";
 import { ServiceBase } from "./_service.base";
-import {
-  type EverydayBudget,
-  EverydayBudgetService,
-  type SpendingPace,
-} from "./everyday-budget.service";
-import { type EnvelopeStatus, LedgerService } from "./ledger.service";
-import { WeeklyPlanService, type WeekSpending } from "./weekly-plan.service";
+import { type EverydayBudget, EverydayBudgetService } from "./everyday-budget.service";
+import { type EnvelopeStatus, type LedgerEntry, LedgerService } from "./ledger.service";
+import { type DatedTask, TaskListService } from "./task-list.service";
 
 /** Um envelope no mês. */
 export type EnvelopeSummary = Readonly<{
@@ -19,86 +15,86 @@ export type EnvelopeSummary = Readonly<{
   status: EnvelopeStatus;
 }>;
 
-/** As finanças prontas para a tela. */
+/** As finanças prontas para a tela: uma visão das tarefas que têm valor. */
 export type FinanceBoard = Readonly<{
   today: string;
-  /** O que entrou, saiu e foi guardado no mês de hoje. */
+  /** Recebido e pago no mês de hoje. */
   incomeInCents: number;
   expenseInCents: number;
-  savedInCents: number;
   /** BR-F05: sem saldo inicial, conta como se fosse zero. */
   accountBalanceInCents: number;
   /** A pessoa ainda não informou o saldo inicial. */
   needsOpeningBalance: boolean;
-  envelopes: EnvelopeSummary[];
-  /** BR-F06 a BR-F08: quanto dá para gastar hoje e o ritmo do mês. */
+  /** BR-F06 a BR-F08: quanto dá para gastar hoje. */
   everyday: EverydayBudget;
-  pace: SpendingPace;
-  week: WeekSpending;
-  /** Do mais novo para o mais antigo, só os do envelope escolhido quando há um. */
-  transactions: Transaction[];
+  /** As tarefas abertas com valor: a pagar e a receber, por prazo. */
+  openTasks: DatedTask[];
+  envelopes: EnvelopeSummary[];
+  /** Despesas do mês que não estão em envelope nenhum. */
+  expenseWithoutEnvelopeInCents: number;
+  /** O que foi pago e recebido, do mais novo para o mais antigo; só o do envelope escolhido, se há um. */
+  entries: LedgerEntry[];
 }>;
 
 /** Onde estão os dados das finanças. */
 export type FinanceRecords = {
+  tasks: readonly Task[];
   envelopes: readonly Envelope[];
-  transactions: readonly Transaction[];
   openingBalanceInCents: number | null;
 };
 
-/** BR-F04, BR-F05 e BR-F09: o resumo do mês, os envelopes e a lista de lançamentos. */
+/** BR-F04, BR-F05 e BR-F09: o resumo do mês, os envelopes e o que foi pago e recebido. */
 export class FinanceBoardService extends ServiceBase {
   private readonly ledgerService: LedgerService;
-
   private readonly everydayBudgetService: EverydayBudgetService;
-  private readonly weeklyPlanService: WeeklyPlanService;
+  private readonly taskListService: TaskListService;
 
   constructor(
     ledgerService = new LedgerService(),
     everydayBudgetService = new EverydayBudgetService(),
-    weeklyPlanService = new WeeklyPlanService(),
+    taskListService = new TaskListService(),
   ) {
     super();
     this.ledgerService = ledgerService;
     this.everydayBudgetService = everydayBudgetService;
-    this.weeklyPlanService = weeklyPlanService;
+    this.taskListService = taskListService;
   }
 
   boardOf(records: FinanceRecords, today: string, envelopeFilterId: string | null): FinanceBoard {
-    const { envelopes, transactions, openingBalanceInCents } = records;
+    const { tasks, envelopes, openingBalanceInCents } = records;
+    const entries = this.ledgerService.entriesOf(tasks);
     const month = monthOf(today);
-    const ofTheMonth = this.ledgerService.inMonth(transactions, month);
-    const totalOf = (kind: TransactionKind) =>
-      this.ledgerService.totalInCents(this.ledgerService.ofKind(ofTheMonth, kind));
+    const ofTheMonth = this.ledgerService.inMonth(entries, month);
     const shown =
       envelopeFilterId === null
-        ? transactions
-        : this.ledgerService.ofEnvelope(transactions, envelopeFilterId);
-    const everyday = this.everydayBudgetService.of(envelopes, transactions, today);
+        ? entries
+        : this.ledgerService.ofEnvelope(entries, envelopeFilterId);
     return {
       today,
-      incomeInCents: totalOf("income"),
-      expenseInCents: totalOf("expense"),
-      savedInCents: totalOf("saving"),
+      incomeInCents: this.ledgerService.totalInCents(ofTheMonth, "income"),
+      expenseInCents: this.ledgerService.totalInCents(ofTheMonth, "expense"),
       accountBalanceInCents: this.ledgerService.accountBalanceInCents(
-        transactions,
+        entries,
         openingBalanceInCents ?? 0,
       ),
       needsOpeningBalance: openingBalanceInCents === null,
-      envelopes: envelopes.map((envelope) => this.envelopeIn(envelope, transactions, month)),
-      everyday,
-      pace: this.everydayBudgetService.paceOn(everyday, today),
-      week: this.weeklyPlanService.currentWeekOf(envelopes, transactions, today),
-      transactions: [...shown].sort((first, second) => second.date.localeCompare(first.date)),
+      everyday: this.everydayBudgetService.of(envelopes, entries, today),
+      openTasks: this.taskListService.matching(tasks, "money", today),
+      envelopes: envelopes.map((envelope) => this.envelopeIn(envelope, entries, month)),
+      expenseWithoutEnvelopeInCents: this.ledgerService.totalInCents(
+        ofTheMonth.filter((entry) => entry.envelopeId === null),
+        "expense",
+      ),
+      entries: [...shown].sort((first, second) => second.date.localeCompare(first.date)),
     };
   }
 
-  envelopeIn(
+  private envelopeIn(
     envelope: Envelope,
-    transactions: readonly Transaction[],
+    entries: readonly LedgerEntry[],
     month: string,
   ): EnvelopeSummary {
-    const spentInCents = this.ledgerService.spentInEnvelope(transactions, envelope.id, month);
+    const spentInCents = this.ledgerService.spentInEnvelope(entries, envelope.id, month);
     return {
       envelope,
       spentInCents,

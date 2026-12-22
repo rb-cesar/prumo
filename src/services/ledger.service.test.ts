@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { expenseOf, makeTask } from "@/tests/records";
 import type { Envelope } from "../schemas/envelope.schema";
-import { newTransactionSchema } from "../schemas/transaction.schema";
-import { LedgerService } from "./ledger.service";
+import { type LedgerEntry, LedgerService } from "./ledger.service";
 
 const today = "2026-11-13";
 const month = "2026-11";
@@ -14,22 +14,19 @@ const groceries: Envelope = {
   isFixed: false,
 };
 
-function expense(id: string, envelopeId: string, amountInCents: number, date = today) {
-  return newTransactionSchema.parse({
-    id,
-    kind: "expense",
-    amountInCents,
-    date,
-    description: id,
-    envelopeId,
-  });
+function entry(
+  taskId: string,
+  direction: LedgerEntry["direction"],
+  amountInCents: number,
+  date = today,
+  envelopeId: string | null = null,
+): LedgerEntry {
+  return { taskId, title: taskId, direction, amountInCents, date, envelopeId };
 }
-function income(id: string, amountInCents: number, date = today) {
-  return newTransactionSchema.parse({ id, kind: "income", amountInCents, date, description: id });
-}
-function saving(id: string, amountInCents: number, date = today) {
-  return newTransactionSchema.parse({ id, kind: "saving", amountInCents, date, description: id });
-}
+const expense = (id: string, envelopeId: string | null, amountInCents: number, date = today) =>
+  entry(id, "expense", amountInCents, date, envelopeId);
+const income = (id: string, amountInCents: number, date = today) =>
+  entry(id, "income", amountInCents, date);
 
 const mixed = [
   expense("a", "groceries", 10000),
@@ -38,23 +35,23 @@ const mixed = [
   expense("d", "groceries", 9000, "2026-10-30"),
   income("e", 99900),
 ];
-const everything = 10000 + 5000 + 7000 + 9000 + 99900;
 
-describe("LedgerService: recortes encadeados", () => {
-  it("soma tudo quando não há recorte", () => {
-    expect(ledger.totalInCents(mixed)).toBe(everything);
+describe("LedgerService: o que conta", () => {
+  it("só tarefa fechada com valor é dinheiro que andou, no dia em que foi fechada", () => {
+    const tasks = [
+      makeTask({ id: "a-pagar", money: expenseOf(100) }),
+      makeTask({ id: "sem-valor", closedDate: today }),
+      makeTask({ id: "pago", money: expenseOf(4500, "groceries"), closedDate: "2026-11-12" }),
+    ];
+
+    expect(ledger.entriesOf(tasks)).toEqual([expense("pago", "groceries", 4500, "2026-11-12")]);
   });
 
-  it("encadeia mês, tipo e envelope", () => {
-    const expensesOfTheMonth = ledger.ofKind(ledger.inMonth(mixed, month), "expense");
+  it("encadeia mês, envelope e sentido", () => {
+    const ofTheMonth = ledger.inMonth(mixed, month);
 
-    expect(ledger.totalInCents(ledger.ofEnvelope(expensesOfTheMonth, "groceries"))).toBe(15000);
-  });
-
-  it("não altera a lista original ao recortar", () => {
-    ledger.ofKind(ledger.inMonth(mixed, month), "income");
-
-    expect(ledger.totalInCents(mixed)).toBe(everything);
+    expect(ledger.totalInCents(ledger.ofEnvelope(ofTheMonth, "groceries"), "expense")).toBe(15000);
+    expect(ledger.totalInCents(ofTheMonth, "income")).toBe(99900);
   });
 });
 
@@ -68,7 +65,7 @@ describe("LedgerService: totais e saldo (BR-F05)", () => {
   const history = [
     income("salary", 620000, "2026-11-05"),
     expense("rent", "housing", 165000, "2026-11-05"),
-    saving("reserve", 60000, "2026-11-06"),
+    expense("reserve", null, 60000, "2026-11-06"),
     income("old-pay", 500000, "2026-10-05"),
     expense("old-rent", "housing", 165000, "2026-10-05"),
   ];
@@ -79,35 +76,8 @@ describe("LedgerService: totais e saldo (BR-F05)", () => {
     );
   });
 
-  it("sem lançamentos, o saldo é o saldo inicial", () => {
+  it("sem nada pago ou recebido, o saldo é o saldo inicial", () => {
     expect(ledger.accountBalanceInCents([], 420000)).toBe(420000);
-  });
-});
-
-describe("LedgerService: por envelopes e por intervalo de dias", () => {
-  it("fica só com os lançamentos dos envelopes dados e ignora os que não têm envelope", () => {
-    const transactions = [
-      expense("a", "housing", 165000),
-      expense("b", "groceries", 14160),
-      expense("c", "leisure", 4800),
-      income("salary", 620000),
-    ];
-
-    expect(ledger.totalInCents(ledger.ofEnvelopes(transactions, ["groceries", "leisure"]))).toBe(
-      18960,
-    );
-    expect(ledger.totalInCents(ledger.ofEnvelopes(transactions, []))).toBe(0);
-  });
-
-  it("conta os dois dias das pontas do intervalo", () => {
-    const transactions = [
-      expense("a", "groceries", 100, "2026-11-21"),
-      expense("b", "groceries", 200, "2026-11-22"),
-      expense("c", "groceries", 400, "2026-11-28"),
-      expense("d", "groceries", 800, "2026-11-29"),
-    ];
-
-    expect(ledger.totalInCents(ledger.between(transactions, "2026-11-22", "2026-11-28"))).toBe(600);
   });
 });
 

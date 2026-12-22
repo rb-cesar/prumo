@@ -1,8 +1,7 @@
 import { daysInMonth, monthOf, parseIsoDate } from "../helpers/iso-date";
 import type { Envelope } from "../schemas/envelope.schema";
-import type { Transaction } from "../schemas/transaction.schema";
 import { ServiceBase } from "./_service.base";
-import { LedgerService } from "./ledger.service";
+import { type LedgerEntry, LedgerService } from "./ledger.service";
 
 /** O orçamento do dia a dia num dado dia. */
 export type EverydayBudget = Readonly<{
@@ -18,15 +17,6 @@ export type EverydayBudget = Readonly<{
   allowancePerDayInCents: number;
 }>;
 
-/** O ritmo de gasto do dia a dia contra o ritmo do mês. */
-export type SpendingPace = {
-  /** Quanto do orçamento já foi gasto; passa de 1 quando estoura. */
-  spentRatio: number;
-  monthElapsedRatio: number;
-  /** O dia a dia está sendo gasto mais rápido do que o mês passa. */
-  isAhead: boolean;
-};
-
 /** BR-F06 a BR-F08: os envelopes que não são fixos, somados, e quanto dá para gastar hoje. */
 export class EverydayBudgetService extends ServiceBase {
   private readonly ledgerService: LedgerService;
@@ -38,7 +28,7 @@ export class EverydayBudgetService extends ServiceBase {
 
   of(
     envelopes: readonly Envelope[],
-    transactions: readonly Transaction[],
+    entries: readonly LedgerEntry[],
     today: string,
   ): EverydayBudget {
     const month = monthOf(today);
@@ -48,8 +38,7 @@ export class EverydayBudgetService extends ServiceBase {
       0,
     );
     const spentInCents = everydayEnvelopes.reduce(
-      (total, envelope) =>
-        total + this.ledgerService.spentInEnvelope(transactions, envelope.id, month),
+      (total, envelope) => total + this.ledgerService.spentInEnvelope(entries, envelope.id, month),
       0,
     );
     const remainingInCents = budgetInCents - spentInCents;
@@ -64,11 +53,5 @@ export class EverydayBudgetService extends ServiceBase {
       hasRoomToSpend,
       allowancePerDayInCents: hasRoomToSpend ? Math.floor(remainingInCents / daysLeftInMonth) : 0,
     };
-  }
-
-  paceOn(budget: EverydayBudget, today: string): SpendingPace {
-    const spentRatio = budget.budgetInCents === 0 ? 0 : budget.spentInCents / budget.budgetInCents;
-    const monthElapsedRatio = parseIsoDate(today).getUTCDate() / daysInMonth(today);
-    return { spentRatio, monthElapsedRatio, isAhead: spentRatio > monthElapsedRatio };
   }
 }

@@ -3,7 +3,7 @@ import {
   SQLiteConnection,
   type SQLiteDBConnection,
 } from "@capacitor-community/sqlite";
-import type { SqlDatabase, SqlValue } from "./sql-database";
+import type { SqlCommand, SqlDatabase, SqlValue } from "./sql-database";
 
 const DATABASE_NAME = "prumo";
 
@@ -35,6 +35,12 @@ export class NativeDatabase implements SqlDatabase {
 
   async run(sql: string, parameters: SqlValue[] = []): Promise<void> {
     await this.connection.run(sql, parameters, false);
+  }
+
+  async runAll(commands: readonly SqlCommand[]): Promise<void> {
+    if (commands.length === 0) return;
+    const set = commands.map(({ sql, parameters }) => ({ statement: sql, values: parameters }));
+    await this.connection.executeSet(set, true);
   }
 
   async queryAll<Row>(sql: string, parameters: SqlValue[] = []): Promise<Row[]> {

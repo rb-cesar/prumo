@@ -1,14 +1,14 @@
 import { monthOf } from "../helpers/iso-date";
 import type { Envelope } from "../schemas/envelope.schema";
 import type { ExpenseCard } from "../schemas/expense-plan.schema";
-import type { Transaction } from "../schemas/transaction.schema";
 import { ServiceBase } from "./_service.base";
-import { LedgerService } from "./ledger.service";
+import { type LedgerEntry, LedgerService } from "./ledger.service";
 
 /** O que as contas precisam saber do que já está gravado. */
 export type PlanContext = {
   envelopes: readonly Envelope[];
-  transactions: readonly Transaction[];
+  /** O que já foi pago e recebido. */
+  entries: readonly LedgerEntry[];
   /** `null` enquanto a pessoa não informou o saldo inicial: sem ele não dá para falar de saldo. */
   openingBalanceInCents: number | null;
   today: string;
@@ -88,7 +88,7 @@ export class CardAlertsService extends ServiceBase {
     if (amountInCents === null || envelope === undefined) return null;
 
     const alreadySpent = this.ledgerService.spentInEnvelope(
-      context.transactions,
+      context.entries,
       envelope.id,
       monthOf(context.today),
     );
@@ -124,22 +124,22 @@ export class CardAlertsService extends ServiceBase {
     markedBefore: readonly PlannedSpending[],
     context: PlanContext,
   ): AttentionAlert | null {
-    const { openingBalanceInCents, transactions } = context;
+    const { openingBalanceInCents, entries } = context;
     if (openingBalanceInCents === null) return null;
     const balanceInCents =
-      this.ledgerService.accountBalanceInCents(transactions, openingBalanceInCents) -
+      this.ledgerService.accountBalanceInCents(entries, openingBalanceInCents) -
       totalOf(markedBefore) -
       amountInCents;
     return balanceInCents < 0 ? { kind: "negative-balance", balanceInCents } : null;
   }
 
   private wasAlreadySavedToday(expense: ExpenseToCheck, context: PlanContext): boolean {
-    return context.transactions.some(
-      (transaction) =>
-        transaction.kind === "expense" &&
-        transaction.date === context.today &&
-        transaction.amountInCents === expense.amountInCents &&
-        transaction.envelopeId === expense.envelopeId,
+    return context.entries.some(
+      (entry) =>
+        entry.direction === "expense" &&
+        entry.date === context.today &&
+        entry.amountInCents === expense.amountInCents &&
+        entry.envelopeId === expense.envelopeId,
     );
   }
 }
