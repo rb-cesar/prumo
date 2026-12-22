@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { AccessController } from "./controllers/access.controller.ts";
+import type { CycleController } from "./controllers/cycle.controller.ts";
 import type { FinanceController } from "./controllers/finance.controller.ts";
 import type { GoalController } from "./controllers/goal.controller.ts";
 import type { HealthController } from "./controllers/health.controller.ts";
@@ -9,6 +10,7 @@ import type { TransactionController } from "./controllers/transaction.controller
 import { requireAccessKey } from "./middlewares/access-key.middleware.ts";
 import { respondToError } from "./middlewares/error.middleware.ts";
 import { accessRoutes } from "./routes/access.routes.ts";
+import { cycleRoutes } from "./routes/cycle.routes.ts";
 import { financeRoutes } from "./routes/finance.routes.ts";
 import { goalRoutes } from "./routes/goal.routes.ts";
 import { healthRoutes } from "./routes/health.routes.ts";
@@ -27,6 +29,7 @@ export type AppDependencies = {
   financeController: FinanceController;
   transactionController: TransactionController;
   taskController: TaskController;
+  cycleController: CycleController;
 };
 
 /** Os endereços da API, na ordem em que valem: o que vem depois de `requireAccessKey` pede a chave. */
@@ -44,6 +47,7 @@ export function createApp(dependencies: AppDependencies) {
       .route("/", financeRoutes(dependencies.financeController))
       .route("/", transactionRoutes(dependencies.transactionController))
       .route("/", taskRoutes(dependencies.taskController))
+      .route("/", cycleRoutes(dependencies.cycleController))
   );
 }
 

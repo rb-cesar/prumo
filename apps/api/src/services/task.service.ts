@@ -70,7 +70,7 @@ export class TaskService {
   }
 
   /** A tarefa como fica no backlog. Fazendo só existe dentro de um ciclo, então volta para A fazer. */
-  private returnedToBacklog(task: Task): Task {
+  returnedToBacklog(task: Task): Task {
     if (task.stage === "done") {
       throw new ValidationError<TaskRefusal>("done-task-stays-in-cycle");
     }

@@ -1,6 +1,7 @@
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
 import { AccessController } from "./controllers/access.controller.ts";
+import { CycleController } from "./controllers/cycle.controller.ts";
 import { FinanceController } from "./controllers/finance.controller.ts";
 import { GoalController } from "./controllers/goal.controller.ts";
 import { HealthController } from "./controllers/health.controller.ts";
@@ -10,11 +11,15 @@ import { readConfig } from "./infra/config.ts";
 import { connectDatabase } from "./infra/database/database.ts";
 import { SystemClock } from "./infra/system-clock.ts";
 import { AccessKeyMapper } from "./mappers/access-key.mapper.ts";
+import { CycleClosingMapper } from "./mappers/cycle-closing.mapper.ts";
+import { CycleReviewMapper } from "./mappers/cycle-review.mapper.ts";
 import { EnvelopeMapper } from "./mappers/envelope.mapper.ts";
 import { GoalMapper } from "./mappers/goal.mapper.ts";
 import { TaskMapper } from "./mappers/task.mapper.ts";
 import { TransactionMapper } from "./mappers/transaction.mapper.ts";
 import { PostgresAccessKeyRepository } from "./repositories/access-key.repository.ts";
+import { PostgresCycleClosingRepository } from "./repositories/cycle-closing.repository.ts";
+import { PostgresCycleReviewRepository } from "./repositories/cycle-review.repository.ts";
 import { PostgresEnvelopeRepository } from "./repositories/envelope.repository.ts";
 import { PostgresGoalRepository } from "./repositories/goal.repository.ts";
 import { PostgresOpeningBalanceRepository } from "./repositories/opening-balance.repository.ts";
@@ -23,6 +28,8 @@ import { PostgresTransactionRepository } from "./repositories/transaction.reposi
 import { AccessKeyService } from "./services/access-key.service.ts";
 import { AgendaService } from "./services/agenda.service.ts";
 import { CycleService } from "./services/cycle.service.ts";
+import { CycleReviewService } from "./services/cycle-review.service.ts";
+import { CycleSettlementService } from "./services/cycle-settlement.service.ts";
 import { CycleTallyService } from "./services/cycle-tally.service.ts";
 import { EverydayBudgetService } from "./services/everyday-budget.service.ts";
 import { FinanceService } from "./services/finance.service.ts";
@@ -91,6 +98,19 @@ const taskStageChangeService = new TaskStageChangeService(
   clock,
 );
 
+const cycleSettlementService = new CycleSettlementService(
+  taskRepository,
+  new PostgresCycleClosingRepository(database, new CycleClosingMapper()),
+  taskService,
+  cycleService,
+  clock,
+);
+const cycleReviewService = new CycleReviewService(
+  new PostgresCycleReviewRepository(database, new CycleReviewMapper()),
+  cycleService,
+  clock,
+);
+
 const app = createApp({
   accessKeyService,
   healthController: new HealthController(),
@@ -99,6 +119,7 @@ const app = createApp({
   financeController: new FinanceController(financeService),
   transactionController: new TransactionController(transactionService),
   taskController: new TaskController(taskService, taskStageChangeService),
+  cycleController: new CycleController(cycleSettlementService, cycleReviewService),
 });
 
 const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {

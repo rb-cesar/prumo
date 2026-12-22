@@ -346,6 +346,8 @@ As etapas 1 a 5 são feitas e testadas no PC, sem cadastro em hospedagem.
   banco novo, e elas ainda leem o do aparelho.
 - **Tarefas já está na API:** `GET /tasks`, `POST /tasks`, `GET /tasks/:taskId/completion`, `PUT /tasks/:taskId/stage`,
   `PUT /tasks/:taskId/placement` e `DELETE /tasks/:taskId`. O lançamento guarda a tarefa que o gerou (`task_id`).
+- **Ciclos já estão na API:** `POST /cycles/settle` (o fechamento, BR-T08 e BR-H08) e `GET` e `PUT`
+  `/cycles/current/review` (a revisão do ciclo de hoje). As revisões antigas saem com o histórico.
 - **Sem transação no banco entre tarefa e lançamento:** o lançamento é gravado, ou desfeito, antes da tarefa. Se algo
   falhar no meio, repetir o pedido completa o que faltou.
 

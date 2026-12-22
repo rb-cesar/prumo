@@ -1,11 +1,14 @@
 import { createApp } from "../app.ts";
 import { AccessController } from "../controllers/access.controller.ts";
+import { CycleController } from "../controllers/cycle.controller.ts";
 import { FinanceController } from "../controllers/finance.controller.ts";
 import { GoalController } from "../controllers/goal.controller.ts";
 import { HealthController } from "../controllers/health.controller.ts";
 import { TaskController } from "../controllers/task.controller.ts";
 import { TransactionController } from "../controllers/transaction.controller.ts";
 import { InMemoryAccessKeyRepository } from "../repositories/access-key.repository.ts";
+import { InMemoryCycleClosingRepository } from "../repositories/cycle-closing.repository.ts";
+import { InMemoryCycleReviewRepository } from "../repositories/cycle-review.repository.ts";
 import { InMemoryEnvelopeRepository } from "../repositories/envelope.repository.ts";
 import { InMemoryGoalRepository } from "../repositories/goal.repository.ts";
 import { InMemoryOpeningBalanceRepository } from "../repositories/opening-balance.repository.ts";
@@ -14,6 +17,8 @@ import { InMemoryTransactionRepository } from "../repositories/transaction.repos
 import { AccessKeyService } from "../services/access-key.service.ts";
 import { AgendaService } from "../services/agenda.service.ts";
 import { CycleService } from "../services/cycle.service.ts";
+import { CycleReviewService } from "../services/cycle-review.service.ts";
+import { CycleSettlementService } from "../services/cycle-settlement.service.ts";
 import { CycleTallyService } from "../services/cycle-tally.service.ts";
 import { EverydayBudgetService } from "../services/everyday-budget.service.ts";
 import { FinanceService } from "../services/finance.service.ts";
@@ -81,6 +86,18 @@ export async function createTestApp() {
     new TaskCompletionService(ledgerService),
     clock,
   );
+  const cycleSettlementService = new CycleSettlementService(
+    taskRepository,
+    new InMemoryCycleClosingRepository(),
+    taskService,
+    cycleService,
+    clock,
+  );
+  const cycleReviewService = new CycleReviewService(
+    new InMemoryCycleReviewRepository(),
+    cycleService,
+    clock,
+  );
   const app = createApp({
     accessKeyService,
     healthController: new HealthController(),
@@ -89,6 +106,7 @@ export async function createTestApp() {
     financeController: new FinanceController(financeService),
     transactionController: new TransactionController(transactionService),
     taskController: new TaskController(taskService, taskStageChangeService),
+    cycleController: new CycleController(cycleSettlementService, cycleReviewService),
   });
   const key = await accessKeyService.create("Celular");
   return { app, accessKeyService, key };
