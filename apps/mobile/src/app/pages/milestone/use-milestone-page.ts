@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
+import { failureMapper } from "@/app/shared/failure.mapper";
 import { joinedStatus } from "@/app/shared/screen-status";
 import { useMilestoneQueries } from "@/queries/milestone.queries";
 import { useTaskQueries } from "@/queries/task.queries";
@@ -10,10 +11,11 @@ export function useMilestonePage() {
   const milestones = useMilestoneQueries();
   const tasks = useTaskQueries();
   const [openSheet, setOpenSheet] = useState<"task" | "edit" | null>(null);
+  const [errorText, setErrorText] = useState<string | null>(null);
   const detail = milestones.detailOf(milestoneId);
 
   return {
-    state: { status: joinedStatus(milestones.status, tasks.status), openSheet },
+    state: { status: joinedStatus(milestones.status, tasks.status), openSheet, errorText },
     /** `null` enquanto carrega, se não carregou ou se o milestone não existe. */
     view:
       detail === null
@@ -25,9 +27,12 @@ export function useMilestonePage() {
       closeSheet: () => setOpenSheet(null),
     },
     actions: {
-      toggleClosed(): void {
+      async toggleClosed(): Promise<void> {
         const isClosed = detail?.closedDate !== null;
-        void (isClosed ? milestones.reopen(milestoneId) : milestones.close(milestoneId));
+        const outcome = await (isClosed
+          ? milestones.reopen(milestoneId)
+          : milestones.close(milestoneId));
+        setErrorText(outcome.ok ? null : failureMapper.toText(outcome.reason));
       },
     },
   };

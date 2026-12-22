@@ -1,3 +1,4 @@
+import { FormError } from "@/app/components/atoms/form-error";
 import { EmptyCard } from "@/app/components/molecules/empty-card";
 import { Screen, useGoBack } from "@/app/components/molecules/screen";
 import { Section } from "@/app/components/molecules/section";
@@ -70,10 +71,11 @@ export function MilestonePage() {
             <button
               className="btn btn-secondary btn-block"
               type="button"
-              onClick={actions.toggleClosed}
+              onClick={() => void actions.toggleClosed()}
             >
               {view.isClosed ? "Reabrir milestone" : "Fechar milestone"}
             </button>
+            <FormError text={state.errorText} />
           </>
         )}
       </Screen.Body>

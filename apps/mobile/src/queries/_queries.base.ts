@@ -46,3 +46,9 @@ export function useWriteQueries() {
 
   return { write, isWriting };
 }
+
+/** Pergunta de novo o que não carregou. */
+export function useReloadQueries() {
+  const queryClient = useQueryClient();
+  return () => void queryClient.refetchQueries({ type: "active" });
+}
