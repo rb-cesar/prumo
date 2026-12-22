@@ -6,6 +6,7 @@
   - 0011: saem metas, ciclo semanal, backlog, histórico e o `POST /cycles/settle`; `app/components/molecules/`
     ganha o `screen`, a estrutura de uma tela; a etapa que converte o que já estava gravado passa a ser a migração
     `0007`.
+- **Mudado depois:** pelo ADR 0013, que põe os fluxos.
 - **Referências:** ADR 0011; `doc/design/pedidos.md`
 
 ## Contexto

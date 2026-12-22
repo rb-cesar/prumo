@@ -19,8 +19,12 @@ Capturas do app no navegador, no tamanho de um celular, com dados de exemplo.
   <tr>
     <td align="center"><img src="doc/screenshots/05-editar-tarefa.png" width="200" alt="Folha para editar uma tarefa"><br><sub><b>Editar tarefa</b><br>o valor é opcional</sub></td>
     <td align="center"><img src="doc/screenshots/06-financas.png" width="200" alt="Finanças: resumo do mês, a pagar e envelopes"><br><sub><b>Finanças</b><br>as tarefas que têm valor</sub></td>
-    <td align="center"><img src="doc/screenshots/07-fluxos.png" width="200" alt="Fluxos: ainda sem conteúdo"><br><sub><b>Fluxos</b><br>a automação chega depois</sub></td>
+    <td align="center"><img src="doc/screenshots/07-fluxos.png" width="200" alt="Fluxos: a lista, com o desenho de cada um e o botão de ligar"><br><sub><b>Fluxos</b><br>o que o Prumo faz sozinho</sub></td>
     <td align="center"><img src="doc/screenshots/08-chat.png" width="200" alt="Chat: o pedido escrito e os cartões para conferir"><br><sub><b>Chat</b><br>escrever para o Prumo</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="doc/screenshots/09-diagrama.png" width="200" alt="Diagrama de um fluxo: entrada, tratamento e saída"><br><sub><b>Diagrama</b><br>montar um fluxo pelo toque</sub></td>
+    <td align="center"><img src="doc/screenshots/10-script.png" width="200" alt="Bloco Tratar dados, com o código e o resultado"><br><sub><b>Tratar dados</b><br>um script que só recebe e devolve</sub></td>
   </tr>
 </table>
 
@@ -32,7 +36,8 @@ Capturas do app no navegador, no tamanho de um celular, com dados de exemplo.
 | `apps/api/` | a API: código (`src/`) e migrações do Postgres |
 | `apps/ai/` | o serviço da IA do chat |
 | `packages/shared/` | o que o app e a API usam: dinheiro, datas, ids e o formato dos pedidos |
-| `doc/adr/` | decisões de stack e estrutura (o desenho atual está no `0011` e no `0012`) |
+| `packages/trama-engine/` | o motor dos fluxos; o guia está no README dele |
+| `doc/adr/` | decisões de stack e estrutura (o desenho atual está no `0011`, no `0012` e no `0013`) |
 | `doc/standards/` | o padrão de desenvolvimento; o guia está em `doc/standards/README.md` |
 | `doc/business-rules/` | regras de negócio, do dono do produto |
 | `prumo.html` | protótipo visual das telas, só referência |

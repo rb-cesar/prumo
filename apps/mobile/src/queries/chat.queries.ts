@@ -19,6 +19,7 @@ import { handleError } from "../helpers/handle-error";
 import { apiClient } from "../infra/api-client";
 import { type CardEdit, useChatStore } from "../stores/chat.store";
 import { STALE_TIME_IN_MS } from "./_queries.base";
+import { AUTOMATION_KEYS } from "./automation-keys";
 import { financeKeys } from "./finance.queries";
 import { milestoneKeys } from "./milestone.queries";
 import { taskKeys } from "./task.queries";
@@ -197,7 +198,13 @@ export function useChatQueries() {
           (await apiClient.chat.plan.confirm.$post({ json: { plan: sentPlan } })).json(),
         );
         // Uma falha depois de gravar também muda o que há para ler.
-        await invalidate(taskKeys.all, financeKeys.all, milestoneKeys.all, chatKeys.sessions);
+        await invalidate(
+          taskKeys.all,
+          financeKeys.all,
+          milestoneKeys.all,
+          chatKeys.sessions,
+          ...AUTOMATION_KEYS,
+        );
         if (!result.ok) return result;
         saved = {
           ...result.data,

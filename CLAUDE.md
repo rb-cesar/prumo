@@ -2,7 +2,8 @@
 
 App mobile único de tarefas e finanças pessoais (React + Vite + Capacitor), com API própria, em monorepo: o app fica
 em `apps/mobile/` e a API em `apps/api/`. Back-end: `doc/adr/0011-back-end-e-monorepo.md`; tarefas,
-milestones e finanças: `doc/adr/0012-tarefas-como-issues.md`. Decisões de stack:
+milestones e finanças: `doc/adr/0012-tarefas-como-issues.md`; fluxos e motor de
+automação: `doc/adr/0013-trama-engine-e-fluxos.md`. Decisões de stack:
 `doc/adr/0001-stack-e-estrutura.md`. Protótipo visual: `prumo.html` (110 KB, ~30 mil tokens): **não abra, nem em parte, a menos que o dono peça.** Se pedir, leia só o trecho da tela em questão. A regra vale só para este arquivo local, não para o artefato publicado.
 
 ## Comandos
