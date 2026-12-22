@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-/** O "hoje" dos testes de tela: uma sexta-feira, no ciclo de 8 a 14 nov. */
+/** O "hoje" dos testes de tela: uma sexta-feira. */
 export const today = "2026-11-13";
 
 /** Para o relógio do app num dia. Só a data é simulada: as esperas do teste continuam valendo. */
