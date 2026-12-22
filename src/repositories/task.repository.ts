@@ -1,15 +1,25 @@
 import type { Clock } from "../infra/clock";
 import { appDatabase } from "../infra/database/app-database";
-import type { SqlDatabase } from "../infra/database/sql-database";
+import type { SqlCommand, SqlDatabase } from "../infra/database/sql-database";
 import { SystemClock } from "../infra/system-clock";
 import { type Task, taskRowSchema } from "../schemas/task.schema";
+import type { TaskEventKind, TaskOrigin } from "../schemas/task-event.schema";
+
+/** Uma tarefa como fica depois da mudança, o que aconteceu com ela, na ordem, e por quem. */
+export type TaskChange = Readonly<{
+  task: Task;
+  kinds: readonly TaskEventKind[];
+  origin: TaskOrigin;
+}>;
 
 /** A ponte entre o app e as tarefas guardadas. */
 export type TaskRepository = {
   list(): Promise<Task[]>;
-  save(task: Task): Promise<void>;
-  /** Apaga marcando `deletedAt`, para a exclusão poder viajar numa sincronização futura. */
-  remove(taskId: string): Promise<void>;
+  /**
+   * O único jeito de gravar: cada tarefa vai junto com os eventos dela. Todas as mudanças valem, ou
+   * nenhuma. O evento `removed` marca a exclusão, para ela poder viajar numa sincronização futura.
+   */
+  record(changes: readonly TaskChange[]): Promise<void>;
 };
 
 export class SqliteTaskRepository implements TaskRepository {
@@ -23,55 +33,66 @@ export class SqliteTaskRepository implements TaskRepository {
 
   async list(): Promise<Task[]> {
     const rows = await this.database.queryAll<unknown>(
-      `SELECT id, title, stage, priority, due_date, due_time, cycle_start, amount_in_cents,
-              money_direction, envelope_id, done_date
-         FROM tasks WHERE deleted_at IS NULL`,
+      `SELECT id, title, status, priority, due_date, due_time, milestone_id, amount_in_cents,
+              money_direction, envelope_id, closed_date
+         FROM tasks WHERE deleted_at IS NULL ORDER BY rowid`,
     );
     return rows.map((row) => taskRowSchema.parse(row));
   }
 
-  async save(task: Task): Promise<void> {
-    await this.database.run(
-      `INSERT INTO tasks (id, title, stage, priority, due_date, due_time, cycle_start,
-                          amount_in_cents, money_direction, envelope_id, done_date, updated_at,
-                          deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
-       ON CONFLICT (id) DO UPDATE SET
-         title = excluded.title, stage = excluded.stage, priority = excluded.priority,
-         due_date = excluded.due_date, due_time = excluded.due_time,
-         cycle_start = excluded.cycle_start,
-         amount_in_cents = excluded.amount_in_cents, money_direction = excluded.money_direction,
-         envelope_id = excluded.envelope_id, done_date = excluded.done_date,
-         updated_at = excluded.updated_at, deleted_at = NULL`,
-      [
-        task.id,
-        task.title,
-        task.stage,
-        task.priority,
-        task.dueDate,
-        task.dueTime,
-        task.cycleStart,
-        task.money?.amountInCents ?? null,
-        task.money?.direction ?? null,
-        task.money?.envelopeId ?? null,
-        task.doneDate,
-        this.clock.now().toISOString(),
-      ],
+  async record(changes: readonly TaskChange[]): Promise<void> {
+    const now = this.clock.now().toISOString();
+    await this.database.runAll(
+      changes.flatMap((change) => [
+        this.saveCommand(change, now),
+        ...change.kinds.map((kind) => this.eventCommand(change, kind, now)),
+      ]),
     );
   }
 
-  async remove(taskId: string): Promise<void> {
-    const removedAt = this.clock.now().toISOString();
-    await this.database.run("UPDATE tasks SET deleted_at = ?, updated_at = ? WHERE id = ?", [
-      removedAt,
-      removedAt,
-      taskId,
-    ]);
+  private saveCommand({ task, kinds }: TaskChange, now: string): SqlCommand {
+    return {
+      sql: `INSERT INTO tasks (id, title, status, priority, due_date, due_time, milestone_id,
+                               amount_in_cents, money_direction, envelope_id, closed_date,
+                               updated_at, deleted_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (id) DO UPDATE SET
+              title = excluded.title, status = excluded.status, priority = excluded.priority,
+              due_date = excluded.due_date, due_time = excluded.due_time,
+              milestone_id = excluded.milestone_id, amount_in_cents = excluded.amount_in_cents,
+              money_direction = excluded.money_direction, envelope_id = excluded.envelope_id,
+              closed_date = excluded.closed_date, updated_at = excluded.updated_at,
+              deleted_at = excluded.deleted_at`,
+      parameters: [
+        task.id,
+        task.title,
+        task.status,
+        task.priority,
+        task.dueDate,
+        task.dueTime,
+        task.milestoneId,
+        task.money?.amountInCents ?? null,
+        task.money?.direction ?? null,
+        task.money?.envelopeId ?? null,
+        task.closedDate,
+        now,
+        kinds.includes("removed") ? now : null,
+      ],
+    };
+  }
+
+  private eventCommand({ task, origin }: TaskChange, kind: TaskEventKind, now: string): SqlCommand {
+    return {
+      sql: "INSERT INTO task_events (task_id, kind, origin, happened_at) VALUES (?, ?, ?, ?)",
+      parameters: [task.id, kind, origin, now],
+    };
   }
 }
 
 /** Guarda na memória: para os testes. */
 export class InMemoryTaskRepository implements TaskRepository {
+  /** Tudo o que foi gravado, na ordem. */
+  readonly recorded: TaskChange[] = [];
   private readonly tasksById: Map<string, Task>;
 
   constructor(seed: readonly Task[] = []) {
@@ -82,11 +103,11 @@ export class InMemoryTaskRepository implements TaskRepository {
     return [...this.tasksById.values()];
   }
 
-  async save(task: Task): Promise<void> {
-    this.tasksById.set(task.id, task);
-  }
-
-  async remove(taskId: string): Promise<void> {
-    this.tasksById.delete(taskId);
+  async record(changes: readonly TaskChange[]): Promise<void> {
+    for (const change of changes) {
+      this.recorded.push(change);
+      if (change.kinds.includes("removed")) this.tasksById.delete(change.task.id);
+      else this.tasksById.set(change.task.id, change.task);
+    }
   }
 }

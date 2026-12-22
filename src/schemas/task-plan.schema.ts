@@ -15,7 +15,7 @@ const draftedTaskSchema = z.object({
   days: z.number().nullable(),
   /** `HH:MM` em 24 horas. `null`: a pessoa não disse. */
   time: z.string().nullable(),
-  /** A pessoa disse que já fez: a tarefa nasce concluída. */
+  /** A pessoa disse que já fez: a tarefa nasce fechada. */
   done: z.boolean(),
   amountInCents: z.number().int().nullable(),
   direction: moneyDirectionSchema.nullable(),
@@ -31,8 +31,7 @@ const taskCardSchema = z.object({
   /** `HH:MM`, ou vazio. Como está no campo. */
   dueTime: z.string(),
   priority: z.enum(["high", "medium", "low"]),
-  placement: z.enum(["cycle", "backlog"]),
-  /** Já feita: grava concluída, hoje, no ciclo atual. */
+  /** Já feita: grava fechada, hoje. */
   isDone: z.boolean(),
   /** Como está no campo; o valor em centavos sai daqui. */
   amountText: z.string(),

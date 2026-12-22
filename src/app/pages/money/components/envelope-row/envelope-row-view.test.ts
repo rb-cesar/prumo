@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { EnvelopeStatus } from "@/controllers/transaction.controller";
+import type { EnvelopeStatus } from "@/controllers/finance.controller";
 import { envelopeSchema } from "@/schemas/envelope.schema";
 import { envelopeRowView } from "./envelope-row-view";
 

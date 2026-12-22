@@ -20,9 +20,8 @@ function titleOf({ expenses, tasks }: ConfirmedPlan): string {
 }
 
 function undoHintOf({ expenses, tasks }: ConfirmedPlan): string {
-  if (tasks.length === 0) return "Errou? O gasto se exclui na tela Finanças, como os outros.";
-  if (expenses.length === 0) return "Errou? A tarefa se exclui na tela Tarefas, como as outras.";
-  return "Errou? O gasto se exclui na tela Finanças, e a tarefa na tela Tarefas.";
+  const what = tasks.length === 0 ? "O gasto" : expenses.length === 0 ? "A tarefa" : "Cada um";
+  return `Errou? ${what} se corrige ou se exclui na tela Tarefas; os gastos estão nas fechadas.`;
 }
 
 /** O aviso de "gravado" do chat. */

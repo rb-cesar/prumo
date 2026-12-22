@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { answerWith, breakTrainedModel, neverAnswer, useTrainedModel } from "@/tests/chat-engine";
 import { freezeDay, today } from "@/tests/freeze-day";
-import { breakWrites, savedChatRequests, savedTasks, savedTransactions } from "@/tests/records";
+import { breakWrites, savedChatRequests, savedTasks } from "@/tests/records";
 import { renderWithQuery } from "@/tests/render-with-query";
 import { ChatPage } from "./chat-page";
 
@@ -51,7 +51,7 @@ describe("ChatPage: tarefas", () => {
       name: "preciso ligar para a dentista amanhã",
     });
     expect((mark as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByText("Amanhã · Ciclo 8 a 14 nov")).not.toBeNull();
+    expect(screen.getByText("Amanhã")).not.toBeNull();
     expect(await savedTasks()).toEqual([]);
 
     fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 1" }));
@@ -60,9 +60,8 @@ describe("ChatPage: tarefas", () => {
     expect(await savedTasks()).toMatchObject([
       {
         title: "preciso ligar para a dentista amanhã",
-        stage: "todo",
+        status: "open",
         dueDate: "2026-11-14",
-        cycleStart: "2026-11-08",
       },
     ]);
   });
@@ -72,41 +71,21 @@ describe("ChatPage: tarefas", () => {
 
     await send("preciso ligar para minha mãe às 20h30");
 
-    expect(await screen.findByText("Hoje · 20:30 · Ciclo 8 a 14 nov")).not.toBeNull();
+    expect(await screen.findByText("Hoje · 20:30")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 1" }));
     await screen.findByText("1 tarefa gravada.");
     expect(await savedTasks()).toMatchObject([{ dueDate: today, dueTime: "20:30" }]);
   });
 
-  it("sem prazo, vai para o backlog e o cartão avisa, sem desmarcar", async () => {
+  it("sem prazo, a tarefa é gravada sem prazo", async () => {
     renderChat();
 
     await send("preciso ligar pro banco");
 
-    expect(
-      await screen.findByText(
-        "Vai para o backlog e não aparece em Hoje até você puxá-la para o ciclo.",
-      ),
-    ).not.toBeNull();
-    const mark = screen.getByRole("checkbox", { name: "preciso ligar pro banco" });
-    expect((mark as HTMLInputElement).checked).toBe(true);
-
+    expect(await screen.findByText("Sem prazo")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 1" }));
     await screen.findByText("1 tarefa gravada.");
-    expect(await savedTasks()).toMatchObject([{ dueDate: null, cycleStart: null }]);
-  });
-
-  it("trocar para o ciclo tira a nota e grava a tarefa no ciclo", async () => {
-    renderChat();
-    await send("preciso ligar pro banco");
-    await screen.findByText(/Vai para o backlog/);
-
-    fireEvent.click(screen.getByRole("button", { name: "Ciclo 8 a 14 nov" }));
-
-    expect(screen.queryByText(/Vai para o backlog/)).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 1" }));
-    await screen.findByText("1 tarefa gravada.");
-    expect(await savedTasks()).toMatchObject([{ cycleStart: "2026-11-08" }]);
+    expect(await savedTasks()).toMatchObject([{ dueDate: null, status: "open" }]);
   });
 
   it("o valor da tarefa aparece no cartão e conta como coberto", async () => {
@@ -126,8 +105,10 @@ describe("ChatPage: tarefas", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Confirmar 2 de 2" }));
 
     expect(await screen.findByText("1 gasto e 1 tarefa gravados.")).not.toBeNull();
-    expect(await savedTransactions()).toHaveLength(1);
-    expect(await savedTasks()).toHaveLength(1);
+    expect(await savedTasks()).toMatchObject([
+      { status: "closed", money: { amountInCents: 4500, envelopeId: "groceries" } },
+      { status: "open", money: null },
+    ]);
   });
 
   it("o 'amanhã' de uma tarefa não faz o gasto da mesma frase desconfiar de outro dia", async () => {
@@ -149,8 +130,7 @@ describe("ChatPage: tarefas", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 2" }));
 
     expect(await screen.findByText("1 gasto gravado.")).not.toBeNull();
-    expect(await savedTransactions()).toHaveLength(1);
-    expect(await savedTasks()).toEqual([]);
+    expect(await savedTasks()).toMatchObject([{ title: "Mercado" }]);
   });
 
   it("sem título, o cartão fica bloqueado até a pessoa escrever um", async () => {
@@ -200,10 +180,10 @@ describe("ChatPage: tarefas", () => {
 
     await send("levar o carro na oficina na segunda às 14");
 
-    expect(await screen.findByText("seg, 16 nov · 14:00 · Backlog")).not.toBeNull();
+    expect(await screen.findByText("seg, 16 nov · 14:00")).not.toBeNull();
   });
 
-  it("uma tarefa que a pessoa já fez vem como 'Já feita' e é gravada concluída", async () => {
+  it("uma tarefa que a pessoa já fez vem como 'Já feita' e é gravada fechada", async () => {
     const item = {
       action: "createTask",
       sourceText: "joguei LOL ontem",
@@ -224,7 +204,7 @@ describe("ChatPage: tarefas", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 1" }));
     await screen.findByText("1 tarefa gravada.");
     expect(await savedTasks()).toMatchObject([
-      { title: "Jogar LOL", stage: "done", cycleStart: "2026-11-08" },
+      { title: "Jogar LOL", status: "closed", closedDate: today },
     ]);
   });
 });
@@ -237,13 +217,17 @@ describe("ChatPage", () => {
 
     const mark = await screen.findByRole("checkbox", { name: "Mercado" });
     expect((mark as HTMLInputElement).checked).toBe(true);
-    expect(await savedTransactions()).toEqual([]);
+    expect(await savedTasks()).toEqual([]);
 
     fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 1" }));
 
     expect(await screen.findByText("1 gasto gravado.")).not.toBeNull();
-    expect(await savedTransactions()).toMatchObject([
-      { kind: "expense", amountInCents: 4500, envelopeId: "groceries", date: today },
+    expect(await savedTasks()).toMatchObject([
+      {
+        status: "closed",
+        closedDate: today,
+        money: { amountInCents: 4500, direction: "expense", envelopeId: "groceries" },
+      },
     ]);
   });
 
@@ -255,7 +239,7 @@ describe("ChatPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirmar 1 de 2" }));
 
     await screen.findByText("1 gasto gravado.");
-    expect(await savedTransactions()).toMatchObject([{ description: "Mercado" }]);
+    expect(await savedTasks()).toMatchObject([{ title: "Mercado" }]);
   });
 
   it("pede o envelope quando o motor não sabe, e libera o cartão depois da escolha", async () => {
@@ -320,7 +304,7 @@ describe("ChatPage", () => {
   });
 
   it("se a gravação falhar, avisa e mantém o plano", async () => {
-    breakWrites("transactions");
+    breakWrites("tasks");
     renderChat();
     await send("paguei 45 no mercado");
 
@@ -428,7 +412,7 @@ describe("ChatPage", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Confirmar 1 de 1" }));
 
       expect(await screen.findByText("1 gasto gravado.")).not.toBeNull();
-      expect(await savedTransactions()).toHaveLength(1);
+      expect(await savedTasks()).toHaveLength(1);
     });
   });
 

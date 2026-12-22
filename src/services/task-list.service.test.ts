@@ -1,175 +1,84 @@
 import { describe, expect, it } from "vitest";
-import { type NewTaskInput, newTaskSchema, type Task } from "../schemas/task.schema";
-import { CycleService } from "./cycle.service";
+import { expenseOf, makeTask } from "@/tests/records";
 import { TaskListService } from "./task-list.service";
 
 const today = "2026-11-13";
-const currentCycle = new CycleService().containing(today);
-const taskListService = new TaskListService();
+const service = new TaskListService();
+const idsOf = (tasks: ReadonlyArray<{ id: string }>) => tasks.map(({ id }) => id);
 
-function makeTask(overrides: Partial<NewTaskInput> = {}): Task {
-  return newTaskSchema.parse({ id: "task-1", title: "Pagar conta de luz", ...overrides });
-}
+describe("TaskListService.matching", () => {
+  const tasks = [
+    makeTask({ id: "comum", milestoneId: "room" }),
+    makeTask({ id: "valor", milestoneId: "room", money: expenseOf(100) }),
+    makeTask({ id: "alta", milestoneId: "room", priority: "high" }),
+    makeTask({ id: "solta" }),
+    makeTask({ id: "fechada", closedDate: today, money: expenseOf(100), priority: "high" }),
+  ];
 
-function idsOf(tasks: readonly Task[]): string[] {
-  return tasks.map((task) => task.id);
-}
-
-describe("TaskListService: recortes", () => {
-  it("separa o ciclo atual do backlog", () => {
-    const inCycle = makeTask({ id: "a", cycleStart: currentCycle.start });
-    const inBacklog = makeTask({ id: "b" });
-    const tasks = [inCycle, inBacklog];
-
-    expect([
-      idsOf(taskListService.inCycle(tasks, currentCycle)),
-      idsOf(taskListService.inBacklog(tasks)),
-    ]).toEqual([["a"], ["b"]]);
+  it.each([
+    ["open", ["alta", "comum", "valor", "solta"]],
+    ["money", ["valor"]],
+    ["high", ["alta"]],
+    ["loose", ["solta"]],
+    ["closed", ["fechada"]],
+  ] as const)("o filtro %s mostra %j", (filter, expected) => {
+    expect(idsOf(service.matching(tasks, filter, today))).toEqual(expected);
   });
 
-  it("separa por etapa", () => {
-    const todo = makeTask({ id: "todo", cycleStart: currentCycle.start });
-    const done = makeTask({
-      id: "done",
-      cycleStart: currentCycle.start,
-      stage: "done",
-      doneDate: today,
-    });
+  it("não altera a lista original", () => {
+    service.matching(tasks, "open", today);
 
-    const tasks = taskListService.inCycle([todo, done], currentCycle);
-
-    expect([
-      taskListService.inStage(tasks, "todo").length,
-      taskListService.inStage(tasks, "done").length,
-    ]).toEqual([1, 1]);
-  });
-
-  it("filtra por valor e por prioridade alta", () => {
-    const plain = makeTask({ id: "plain" });
-    const withMoney = makeTask({
-      id: "money",
-      money: { amountInCents: 100, direction: "expense", envelopeId: null },
-    });
-    const high = makeTask({ id: "high", priority: "high" });
-    const tasks = [plain, withMoney, high];
-
-    expect([
-      idsOf(taskListService.matching(tasks, "money")),
-      idsOf(taskListService.matching(tasks, "high")),
-      idsOf(taskListService.matching(tasks, "all")),
-    ]).toEqual([["money"], ["high"], ["plain", "money", "high"]]);
-  });
-
-  it("encadeia os recortes e na ordem da lista a de prioridade alta vem antes", () => {
-    const normal = makeTask({ id: "normal", cycleStart: currentCycle.start });
-    const high = makeTask({ id: "high", cycleStart: currentCycle.start, priority: "high" });
-
-    const shown = taskListService.inListOrder(
-      taskListService.inStage(taskListService.inCycle([normal, high], currentCycle), "todo"),
-    );
-
-    expect(idsOf(shown)).toEqual(["high", "normal"]);
-  });
-
-  it("não altera a lista original ao recortar", () => {
-    const tasks = [makeTask({ id: "b" }), makeTask({ id: "a", priority: "high" })];
-
-    taskListService.inBacklog(tasks);
-    taskListService.inListOrder(tasks);
-
-    expect(idsOf(tasks)).toEqual(["b", "a"]);
+    expect(idsOf(tasks)[0]).toBe("comum");
   });
 });
 
-describe("TaskListService.inListOrder", () => {
-  it("ordena por prazo e deixa as sem prazo por último", () => {
-    const withoutDue = makeTask({ id: "a" });
-    const later = makeTask({ id: "b", dueDate: "2026-11-20" });
-    const sooner = makeTask({ id: "c", dueDate: "2026-11-14" });
-
-    expect(idsOf(taskListService.inListOrder([withoutDue, later, sooner]))).toEqual([
-      "c",
-      "b",
-      "a",
-    ]);
-  });
-
-  it("desempata pela prioridade: alta, média, baixa", () => {
-    const low = makeTask({ id: "low", dueDate: today, priority: "low" });
-    const high = makeTask({ id: "high", dueDate: today, priority: "high" });
-    const medium = makeTask({ id: "medium", dueDate: today });
-
-    expect(idsOf(taskListService.inListOrder([low, high, medium]))).toEqual([
-      "high",
-      "medium",
-      "low",
-    ]);
-  });
-});
-
-describe("TaskListService.openWithMoney (BR-F10)", () => {
-  const money = { amountInCents: 1000, direction: "expense", envelopeId: null } as const;
-
-  it("fica com as abertas que têm valor, por prazo, e as sem prazo por último", () => {
+describe("TaskListService: ordem", () => {
+  it("abertas por prazo, sem prazo por último, e no empate a mais prioritária antes", () => {
     const tasks = [
-      makeTask({ id: "sem-prazo", money }),
-      makeTask({ id: "depois", money, dueDate: "2026-11-20" }),
-      makeTask({ id: "antes", money, dueDate: "2026-11-14" }),
-      makeTask({ id: "sem-valor", dueDate: "2026-11-14" }),
-      makeTask({ id: "feita", money, stage: "done", doneDate: today }),
+      makeTask({ id: "sem-prazo", priority: "high" }),
+      makeTask({ id: "depois", dueDate: "2026-11-20" }),
+      makeTask({ id: "hoje-baixa", dueDate: today, priority: "low" }),
+      makeTask({ id: "hoje-alta", dueDate: today, priority: "high" }),
     ];
 
-    expect(idsOf(taskListService.openWithMoney(tasks))).toEqual(["antes", "depois", "sem-prazo"]);
+    expect(idsOf(service.openOf(tasks, today))).toEqual([
+      "hoje-alta",
+      "hoje-baixa",
+      "depois",
+      "sem-prazo",
+    ]);
+  });
+
+  it("fechadas da mais recente para a mais antiga", () => {
+    const tasks = [
+      makeTask({ id: "antiga", closedDate: "2026-11-01" }),
+      makeTask({ id: "nova", closedDate: "2026-11-12" }),
+    ];
+
+    expect(idsOf(service.closedOf(tasks, today))).toEqual(["nova", "antiga"]);
   });
 });
 
-describe("TaskListService.boardOf", () => {
-  const cycleTask = newTaskSchema.parse({
-    id: "luz",
-    title: "Luz",
-    cycleStart: "2026-11-08",
-    dueDate: "2026-11-11",
-  });
-  const doneTask = newTaskSchema.parse({
-    id: "feira",
-    title: "Feira",
-    cycleStart: "2026-11-08",
-    stage: "done",
-    doneDate: "2026-11-12",
-  });
-  const backlogTask = newTaskSchema.parse({ id: "passaporte", title: "Passaporte" });
-  const tasks = [cycleTask, doneTask, backlogTask];
-  const choice = { scope: "cycle", stage: "todo", filter: "all" } as const;
+describe("TaskListService.forToday", () => {
+  const tasks = [
+    makeTask({ id: "amanha", dueDate: "2026-11-14" }),
+    makeTask({ id: "hoje", dueDate: today }),
+    makeTask({ id: "atrasada", dueDate: "2026-11-10" }),
+    makeTask({ id: "sem-prazo" }),
+    makeTask({ id: "feita", dueDate: today, closedDate: today }),
+  ];
 
-  it("conta o ciclo e o backlog e lista só o que foi escolhido, com o atraso", () => {
-    const board = new TaskListService().boardOf(tasks, "2026-11-13", choice);
-
-    expect(board).toMatchObject({
-      today: "2026-11-13",
-      cycleLabel: "8 a 14 nov",
-      counts: { cycle: 2, backlog: 1, todo: 1, doing: 0, done: 1 },
-      tasks: [{ id: "luz", overdueDays: 2 }],
-    });
+  it("fica com as abertas de hoje e as atrasadas, com os dias de atraso", () => {
+    expect(service.forToday(tasks, today)).toMatchObject([
+      { id: "atrasada", overdueDays: 3 },
+      { id: "hoje", overdueDays: null },
+    ]);
   });
 
-  it("no backlog, ignora a etapa", () => {
-    const board = new TaskListService().boardOf(tasks, "2026-11-13", {
-      ...choice,
-      scope: "backlog",
-      stage: "done",
-    });
+  it("uma tarefa fechada não está atrasada, mesmo com o prazo vencido", () => {
+    const task = makeTask({ dueDate: "2026-11-01", closedDate: today });
 
-    expect(board.tasks.map((task) => task.id)).toEqual(["passaporte"]);
-  });
-
-  it("diz o ciclo em que a tarefa aberta nos detalhes está", () => {
-    const service = new TaskListService();
-
-    expect(service.detailOf(tasks, "luz", "2026-11-16")).toMatchObject({
-      cycleLabel: "8 a 14 nov",
-      currentCycleLabel: "15 a 21 nov",
-    });
-    expect(service.detailOf(tasks, "passaporte", "2026-11-13")?.cycleLabel).toBeNull();
-    expect(service.detailOf(tasks, "sumiu", "2026-11-13")).toBeNull();
+    expect(service.detailOf([task], "task-1", today)?.overdueDays).toBeNull();
+    expect(service.detailOf([task], "outra", today)).toBeNull();
   });
 });

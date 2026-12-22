@@ -1,84 +1,67 @@
 /*
- * O que as telas pedem sobre tarefas (ADR 0010): a lista já calculada e o que se faz com uma tarefa.
+ * O que as telas pedem sobre tarefas (ADR 0010): as listas já prontas e o que se faz com uma tarefa.
  */
 
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery } from "@tanstack/react-query";
 import { SystemClock } from "../infra/system-clock";
 import type { TaskRefusal } from "../schemas/task.schema";
-import { AgendaService } from "../services/agenda.service";
-import { CycleService } from "../services/cycle.service";
-import { CycleSettlementService } from "../services/cycle-settlement.service";
-import { CycleTallyService } from "../services/cycle-tally.service";
-import { type TaskRequest, TaskService } from "../services/task.service";
-import { type TaskChoice, TaskListService } from "../services/task-list.service";
+import { type TaskEdit, type TaskRequest, TaskService } from "../services/task.service";
+import { TaskHistoryService } from "../services/task-history.service";
+import { type TaskFilter, TaskListService } from "../services/task-list.service";
 import { useWriteController } from "./_controller.base";
 
-export type { Agenda, DatedTask } from "../services/agenda.service";
-export type { CycleProgress } from "../services/cycle-tally.service";
-export type {
-  TaskBoard,
-  TaskChoice,
-  TaskDetail,
-  TaskFilter,
-} from "../services/task-list.service";
+export type { TaskEdit, TaskRequest } from "../services/task.service";
+export type { DatedTask, TaskFilter } from "../services/task-list.service";
 
 const taskService = new TaskService();
 const taskListService = new TaskListService();
-const cycleSettlementService = new CycleSettlementService();
-const cycleService = new CycleService();
-const cycleTallyService = new CycleTallyService();
-const agendaService = new AgendaService();
+const taskHistoryService = new TaskHistoryService();
 const clock = new SystemClock();
 
 /** Quem lê e quem grava usam as mesmas chaves. Todas caem junto quando `all` é invalidada. */
 export const taskKeys = {
   all: ["tasks"] as const,
-  /** As tarefas, os fechamentos e as revisões que a tela Histórico lê. */
-  forHistory: ["tasks", "for-history"] as const,
+  list: ["tasks", "list"] as const,
+  history: (taskId: string) => ["tasks", "history", taskId] as const,
 };
 
-const FIRST_CHOICE: TaskChoice = { scope: "cycle", stage: "todo", filter: "all" };
+/** Todas as tarefas. Milestones, finanças e chat leem a mesma consulta. */
+export function tasksQuery() {
+  return queryOptions({ queryKey: taskKeys.list, queryFn: () => taskService.list() });
+}
 
-/** `choice` é o que a pessoa escolheu ver na lista. */
-export function useTaskController(choice: TaskChoice = FIRST_CHOICE) {
+export function useTaskController() {
   const write = useWriteController();
-  // BR-T08 e BR-H08: a leitura já vem com os ciclos que acabaram acertados.
-  const tasksQuery = useQuery({
-    queryKey: taskKeys.all,
-    queryFn: () => cycleSettlementService.settleEndedCycles(),
-  });
-
-  const status = tasksQuery.isPending ? "loading" : tasksQuery.isError ? "error" : "ready";
+  const query = useQuery(tasksQuery());
   const today = clock.today();
-  const tasks = tasksQuery.data;
+  const tasks = query.data ?? [];
 
   return {
-    status,
+    status: query.isPending ? "loading" : query.isError ? "error" : "ready",
     today,
-    /** O ciclo de hoje: "8 a 14 nov". */
-    cycleLabel: cycleService.containing(today).label,
-    /** `null` enquanto carrega ou se não carregou. */
-    board:
-      status === "ready" && tasks !== undefined
-        ? taskListService.boardOf(tasks, today, choice)
-        : null,
-    /** O que pede atenção hoje e o que vence na semana; `null` até carregar. */
-    agenda: status === "ready" && tasks !== undefined ? agendaService.of(tasks, today) : null,
-    /** O andamento do ciclo de hoje; `null` até carregar. */
-    cycleProgress:
-      status === "ready" && tasks !== undefined ? cycleTallyService.currentOf(tasks, today) : null,
-    /** BR-F10: o que há a pagar e a receber; `null` enquanto carrega ou se não carregou. */
-    payables:
-      status === "ready" && tasks !== undefined ? taskListService.openWithMoney(tasks) : null,
+    /** Com prazo de hoje ou vencido. */
+    todayTasks: taskListService.forToday(tasks, today),
+    matching: (filter: TaskFilter) => taskListService.matching(tasks, filter, today),
     /** `null` se a tarefa não existe ou ainda não carregou. */
-    detailOf: (taskId: string) =>
-      tasks === undefined ? null : taskListService.detailOf(tasks, taskId, today),
+    detailOf: (taskId: string) => taskListService.detailOf(tasks, taskId, today),
     create: (request: TaskRequest) =>
       write<TaskRefusal>(() => taskService.createTask(request), taskKeys.all),
-    pullToCycle: (taskId: string) =>
-      write<TaskRefusal>(() => taskService.pullToCycle(taskId), taskKeys.all),
-    moveToBacklog: (taskId: string) =>
-      write<TaskRefusal>(() => taskService.moveToBacklog(taskId), taskKeys.all),
-    remove: (taskId: string) => write<never>(() => taskService.remove(taskId), taskKeys.all),
-  };
+    edit: (taskId: string, edit: TaskEdit) =>
+      write<TaskRefusal>(() => taskService.editTask(taskId, edit), taskKeys.all),
+    close: (taskId: string) =>
+      write<TaskRefusal>(() => taskService.closeTask(taskId), taskKeys.all),
+    reopen: (taskId: string) =>
+      write<TaskRefusal>(() => taskService.reopenTask(taskId), taskKeys.all),
+    remove: (taskId: string) =>
+      write<TaskRefusal>(() => taskService.removeTask(taskId), taskKeys.all),
+  } as const;
+}
+
+/** O que aconteceu com uma tarefa, do mais novo para o mais antigo. */
+export function useTaskHistoryController(taskId: string) {
+  const query = useQuery({
+    queryKey: taskKeys.history(taskId),
+    queryFn: () => taskHistoryService.of(taskId),
+  });
+  return { events: query.data ?? [] };
 }
