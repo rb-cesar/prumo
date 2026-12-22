@@ -8,8 +8,6 @@ import type {
 } from "@prumo/shared/schemas/chat.schema";
 import { type CreateTaskRequest, createTaskRequestSchema } from "@prumo/shared/schemas/task.schema";
 import type { PlanDraft } from "../schemas/plan-draft.schema.ts";
-import type { AgendaService } from "./agenda.service.ts";
-import type { CycleService } from "./cycle.service.ts";
 import type { DueMomentService } from "./due-moment.service.ts";
 
 /** Uma tarefa como veio do motor, já com o id que ela vai ter. */
@@ -23,18 +21,10 @@ function amountTextOf(amountInCents: number | null): string {
 }
 
 export class TaskPlanService {
-  private readonly cycleService: CycleService;
   private readonly dueMomentService: DueMomentService;
-  private readonly agendaService: AgendaService;
 
-  constructor(
-    cycleService: CycleService,
-    dueMomentService: DueMomentService,
-    agendaService: AgendaService,
-  ) {
-    this.cycleService = cycleService;
+  constructor(dueMomentService: DueMomentService) {
     this.dueMomentService = dueMomentService;
-    this.agendaService = agendaService;
   }
 
   markedCount(plan: TaskPlan): number {
@@ -42,8 +32,8 @@ export class TaskPlanService {
   }
 
   /**
-   * Acrescenta as tarefas de uma frase. O prazo vem dos números da IA, e o lugar (ciclo ou backlog)
-   * vem do prazo. O cartão que está em ordem nasce marcado: marcar é "incluir ao confirmar".
+   * Acrescenta as tarefas de uma frase. O prazo vem dos números da IA. O cartão que está em
+   * ordem nasce marcado: marcar é "incluir ao confirmar".
    */
   add(plan: TaskPlan, drafted: readonly DraftedTask[], today: string): TaskPlan {
     const newCards = drafted.map((task): TaskCard => {
@@ -55,7 +45,6 @@ export class TaskPlanService {
         dueDate: moment.dueDate ?? "",
         dueTime: moment.dueTime ?? "",
         priority: "medium",
-        placement: task.done ? "cycle" : moment.placement,
         isDone: task.done,
         amountText: amountTextOf(task.amountInCents),
         direction: task.direction ?? "expense",
@@ -87,7 +76,6 @@ export class TaskPlanService {
       const changed: TaskCard = {
         ...edited,
         dueTime: edited.dueDate === "" ? "" : edited.dueTime,
-        placement: edited.isDone ? "cycle" : edited.placement,
       };
       const hasProblem = this.evaluate(changed, today).card.problem !== null;
       if (hasProblem) return { ...changed, isMarked: false };
@@ -121,13 +109,8 @@ export class TaskPlanService {
     today: string,
   ): { card: EvaluatedTaskCard; request: CreateTaskRequest | null } {
     const dueDate = card.dueDate === "" ? null : card.dueDate;
-    const checked = {
-      ...card,
-      isDueSoon: this.agendaService.isDueSoon(dueDate, today),
-      cycleLabel: this.cycleService.labelOf(this.cycleService.containing(today)),
-    };
     const refused = (problem: TaskCardProblem) => ({
-      card: { ...checked, problem, amountInCents: null },
+      card: { ...card, problem, amountInCents: null },
       request: null,
     });
 
@@ -141,14 +124,13 @@ export class TaskPlanService {
       priority: card.priority,
       dueDate,
       dueTime: card.dueTime === "" ? null : card.dueTime,
-      placement: card.isDone ? "cycle" : card.placement,
-      done: card.isDone,
+      closedDate: card.isDone ? today : null,
       money:
         amountInCents === null
           ? null
           : { amountInCents, direction: card.direction, envelopeId: null },
     });
     if (!parsed.success) return refused(parsed.error.issues[0]?.message as TaskCardProblem);
-    return { card: { ...checked, problem: null, amountInCents }, request: parsed.data };
+    return { card: { ...card, problem: null, amountInCents }, request: parsed.data };
   }
 }

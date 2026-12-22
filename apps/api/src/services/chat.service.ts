@@ -10,26 +10,27 @@ import type {
   ChatSessionResponse,
   PlanDrafterEngine,
 } from "@prumo/shared/schemas/chat.schema";
+import { type CreateTaskRequest, createTaskRequestSchema } from "@prumo/shared/schemas/task.schema";
 import { ValidationError } from "../helpers/application-error.ts";
 import type { PlanDrafter, PlanDraftResult } from "../infra/chat-engines/plan-drafter.ts";
 import type { Clock } from "../infra/clock.ts";
 import type { ChatRequestRepository } from "../repositories/chat-request.repository.ts";
 import type { EnvelopeRepository } from "../repositories/envelope.repository.ts";
 import type { OpeningBalanceRepository } from "../repositories/opening-balance.repository.ts";
-import type { TransactionRepository } from "../repositories/transaction.repository.ts";
+import type { TaskRepository } from "../repositories/task.repository.ts";
 import type { ChatReview } from "../schemas/chat-request.schema.ts";
 import { parsePlanDraft } from "../schemas/plan-draft.schema.ts";
 import type { PlanContext } from "./card-alerts.service.ts";
 import type { ChatPlanService } from "./chat-plan.service.ts";
-import type { ExpensePlanService } from "./expense-plan.service.ts";
+import type { ConfirmedExpense, ExpensePlanService } from "./expense-plan.service.ts";
+import type { LedgerService } from "./ledger.service.ts";
 import type { TaskService } from "./task.service.ts";
 import type { TaskPlanService } from "./task-plan.service.ts";
-import type { TransactionService } from "./transaction.service.ts";
 
 export type ChatDependencies = {
   chatRequestRepository: ChatRequestRepository;
   envelopeRepository: EnvelopeRepository;
-  transactionRepository: TransactionRepository;
+  taskRepository: TaskRepository;
   openingBalanceRepository: OpeningBalanceRepository;
   planDrafter: PlanDrafter;
   /** Quem responde quando nada falha. */
@@ -37,7 +38,7 @@ export type ChatDependencies = {
   chatPlanService: ChatPlanService;
   expensePlanService: ExpensePlanService;
   taskPlanService: TaskPlanService;
-  transactionService: TransactionService;
+  ledgerService: LedgerService;
   taskService: TaskService;
   clock: Clock;
 };
@@ -107,7 +108,7 @@ export class ChatService {
     return { plan: changed, board: chatPlanService.boardOf(changed, context) };
   }
 
-  /** BR-C02: grava só os marcados. */
+  /** BR-C02: grava só os marcados, todos ou nenhum. */
   async confirm(plan: ChatPlan): Promise<ChatConfirmationResponse> {
     const { chatPlanService, expensePlanService, taskPlanService } = this.dependencies;
     const context = await this.context();
@@ -117,10 +118,8 @@ export class ChatService {
     if (expenses.length + tasks.length === 0) {
       throw new ValidationError<ChatRefusal>("nothing-marked");
     }
-    for (const expense of expenses) {
-      await this.dependencies.transactionService.create({ kind: "expense", ...expense });
-    }
-    for (const task of tasks) await this.dependencies.taskService.create(task);
+    const paid = expenses.map((expense) => this.paidTaskOf(expense, context.today));
+    await this.dependencies.taskService.createAll([...paid, ...tasks], "chat");
     await this.rememberReview("confirmed", settled, context);
     return { expenses, tasks: tasks.map(({ id, title }) => ({ id, title })) };
   }
@@ -150,6 +149,19 @@ export class ChatService {
     };
   }
 
+  /** Um gasto é uma tarefa que já nasce paga, hoje. */
+  private paidTaskOf(
+    { id, description, amountInCents, envelopeId }: ConfirmedExpense,
+    today: string,
+  ): CreateTaskRequest {
+    return createTaskRequestSchema.parse({
+      id,
+      title: description,
+      money: { amountInCents, direction: "expense", envelopeId },
+      closedDate: today,
+    });
+  }
+
   private async rememberReview(
     outcome: ChatReview["outcome"],
     plan: ChatPlan,
@@ -164,14 +176,14 @@ export class ChatService {
   }
 
   private async context(): Promise<PlanContext> {
-    const [envelopes, transactions, openingBalanceInCents] = await Promise.all([
+    const [envelopes, tasks, openingBalanceInCents] = await Promise.all([
       this.dependencies.envelopeRepository.list(),
-      this.dependencies.transactionRepository.list(),
+      this.dependencies.taskRepository.list(),
       this.dependencies.openingBalanceRepository.get(),
     ]);
     return {
       envelopes,
-      transactions,
+      entries: this.dependencies.ledgerService.entriesOf(tasks),
       openingBalanceInCents,
       today: this.dependencies.clock.today(),
     };

@@ -67,7 +67,8 @@ describe("/chat", () => {
       tasks: [{}],
     });
     const tasks = await (await client.tasks.$get()).json();
-    expect(tasks.tasks).toHaveLength(1);
+    // O gasto é uma tarefa que já nasce paga; a outra fica aberta.
+    expect(tasks.tasks.map(({ status }) => status)).toEqual(["open", "closed"]);
     const session = await client.chat.sessions[":sessionId"].$get({ param: { sessionId } });
     expect(await session.json()).toMatchObject({
       requests: [
@@ -93,10 +94,8 @@ describe("/chat", () => {
     await client.chat.plan.confirm.$post({ json: { plan: first.plan } });
     const repeated = await chooseEnvelope(await send("paguei 45 no mercado"));
     expect(repeated.board.expenses[0]?.attention).toContainEqual({ kind: "duplicate-today" });
-    const [transaction] = (await (await client.finances.$get()).json()).transactions;
-    await client.transactions[":transactionId"].$delete({
-      param: { transactionId: transaction?.id ?? "" },
-    });
+    const [entry] = (await (await client.finances.$get()).json()).entries;
+    await client.tasks[":taskId"].$delete({ param: { taskId: entry?.taskId ?? "" } });
 
     const checked = await client.chat.plan.check.$post({ json: { plan: repeated.plan } });
 

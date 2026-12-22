@@ -1,23 +1,20 @@
 import {
   createTaskRequestSchema,
+  editTaskRequestSchema,
   taskAddressSchema,
-  taskPlacementRequestSchema,
-  taskStageRequestSchema,
+  taskStatusRequestSchema,
 } from "@prumo/shared/schemas/task.schema";
 import { createFactory } from "hono/factory";
 import { validateRequest } from "../middlewares/validation.middleware.ts";
 import type { TaskService } from "../services/task.service.ts";
-import type { TaskStageChangeService } from "../services/task-stage-change.service.ts";
 
 const factory = createFactory();
 
 export class TaskController {
   private readonly taskService: TaskService;
-  private readonly taskStageChangeService: TaskStageChangeService;
 
-  constructor(taskService: TaskService, taskStageChangeService: TaskStageChangeService) {
+  constructor(taskService: TaskService) {
     this.taskService = taskService;
-    this.taskStageChangeService = taskStageChangeService;
   }
 
   readonly list = factory.createHandlers(async (context) =>
@@ -32,32 +29,30 @@ export class TaskController {
     },
   );
 
-  readonly readCompletion = factory.createHandlers(
+  readonly edit = factory.createHandlers(
     validateRequest("param", taskAddressSchema),
+    validateRequest("json", editTaskRequestSchema),
     async (context) => {
       const { taskId } = context.req.valid("param");
-      return context.json(await this.taskStageChangeService.completionOf(taskId), 200);
-    },
-  );
-
-  readonly changeStage = factory.createHandlers(
-    validateRequest("param", taskAddressSchema),
-    validateRequest("json", taskStageRequestSchema),
-    async (context) => {
-      const { taskId } = context.req.valid("param");
-      await this.taskStageChangeService.change(taskId, context.req.valid("json"));
+      await this.taskService.edit(taskId, context.req.valid("json"));
       return context.body(null, 204);
     },
   );
 
-  readonly place = factory.createHandlers(
+  readonly changeStatus = factory.createHandlers(
     validateRequest("param", taskAddressSchema),
-    validateRequest("json", taskPlacementRequestSchema),
+    validateRequest("json", taskStatusRequestSchema),
     async (context) => {
       const { taskId } = context.req.valid("param");
-      await this.taskService.place(taskId, context.req.valid("json").placement);
+      await this.taskService.changeStatus(taskId, context.req.valid("json").status);
       return context.body(null, 204);
     },
+  );
+
+  readonly listEvents = factory.createHandlers(
+    validateRequest("param", taskAddressSchema),
+    async (context) =>
+      context.json(await this.taskService.events(context.req.valid("param").taskId), 200),
   );
 
   readonly remove = factory.createHandlers(

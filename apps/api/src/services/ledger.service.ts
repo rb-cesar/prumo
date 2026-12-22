@@ -1,57 +1,45 @@
 import { monthOf } from "@prumo/shared/helpers/iso-date";
 import type { Envelope } from "@prumo/shared/schemas/envelope.schema";
-import type { EnvelopeStatus } from "@prumo/shared/schemas/finance.schema";
-import type { Transaction, TransactionKind } from "@prumo/shared/schemas/transaction.schema";
+import type { EnvelopeStatus, LedgerEntry } from "@prumo/shared/schemas/finance.schema";
+import type { MoneyDirection, Task } from "@prumo/shared/schemas/task.schema";
 
 /** Em "perto do limite" a partir de 85% do valor gasto. */
 const NEAR_LIMIT_PERCENT = 85;
 
-/** BR-F04, BR-F05 e BR-F09 (doc/business-rules/finances.md) */
+/** As contas sobre o que já foi pago e recebido (BR-F04, BR-F05 e BR-F09). */
 export class LedgerService {
-  inMonth(transactions: readonly Transaction[], month: string): Transaction[] {
-    return transactions.filter((transaction) => monthOf(transaction.date) === month);
-  }
-
-  ofKind(transactions: readonly Transaction[], kind: TransactionKind): Transaction[] {
-    return transactions.filter((transaction) => transaction.kind === kind);
-  }
-
-  ofEnvelope(transactions: readonly Transaction[], envelopeId: string): Transaction[] {
-    return this.ofEnvelopes(transactions, [envelopeId]);
-  }
-
-  /** Só os lançamentos dos envelopes dados (por exemplo, os do dia a dia). */
-  ofEnvelopes(transactions: readonly Transaction[], envelopeIds: readonly string[]): Transaction[] {
-    return transactions.filter(
-      (transaction) =>
-        transaction.envelopeId !== null && envelopeIds.includes(transaction.envelopeId),
+  /** Uma entrada para cada tarefa fechada que tem valor. */
+  entriesOf(tasks: readonly Task[]): LedgerEntry[] {
+    return tasks.flatMap(({ id, title, money, closedDate }) =>
+      money === null || closedDate === null
+        ? []
+        : [{ taskId: id, title, date: closedDate, ...money }],
     );
   }
 
-  /** Só o que caiu entre os dois dias, contando os próprios dias. */
-  between(transactions: readonly Transaction[], firstDay: string, lastDay: string): Transaction[] {
-    return transactions.filter(
-      (transaction) => transaction.date >= firstDay && transaction.date <= lastDay,
-    );
+  inMonth(entries: readonly LedgerEntry[], month: string): LedgerEntry[] {
+    return entries.filter((entry) => monthOf(entry.date) === month);
   }
 
-  totalInCents(transactions: readonly Transaction[]): number {
-    return transactions.reduce((total, transaction) => total + transaction.amountInCents, 0);
+  totalInCents(entries: readonly LedgerEntry[], direction: MoneyDirection): number {
+    return entries
+      .filter((entry) => entry.direction === direction)
+      .reduce((total, entry) => total + entry.amountInCents, 0);
   }
 
   /** BR-F04: gasto de um envelope no mês. */
-  spentInEnvelope(transactions: readonly Transaction[], envelopeId: string, month: string): number {
-    const ofTheMonth = this.ofKind(this.inMonth(transactions, month), "expense");
-    return this.totalInCents(this.ofEnvelope(ofTheMonth, envelopeId));
+  spentInEnvelope(entries: readonly LedgerEntry[], envelopeId: string, month: string): number {
+    const inEnvelope = entries.filter((entry) => entry.envelopeId === envelopeId);
+    return this.totalInCents(this.inMonth(inEnvelope, month), "expense");
   }
 
   /** BR-F05. Não zera na virada do mês. */
-  accountBalanceInCents(
-    transactions: readonly Transaction[],
-    openingBalanceInCents: number,
-  ): number {
-    const totalOf = (kind: TransactionKind) => this.totalInCents(this.ofKind(transactions, kind));
-    return openingBalanceInCents + totalOf("income") - totalOf("expense") - totalOf("saving");
+  accountBalanceInCents(entries: readonly LedgerEntry[], openingBalanceInCents: number): number {
+    return (
+      openingBalanceInCents +
+      this.totalInCents(entries, "income") -
+      this.totalInCents(entries, "expense")
+    );
   }
 
   /** Quanto ainda cabe no envelope; negativo quando estourou. */

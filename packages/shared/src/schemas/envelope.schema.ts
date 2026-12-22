@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { positiveCentsSchema, requiredTextSchema } from "./_schema.base.ts";
 
-/** O gasto do mês não é gravado aqui, vem dos lançamentos. */
+/** O gasto do mês não é gravado aqui, vem das tarefas fechadas. */
 export const envelopeSchema = z.object({
   /** Um nome curto, como `groceries`. */
   id: z.string(),

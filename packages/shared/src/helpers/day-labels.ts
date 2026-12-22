@@ -51,7 +51,7 @@ export function describeDay(isoDate: string, today: string): string {
 }
 
 /** "nov": o nome curto do mês, para gráficos e tabelas. */
-export function shortMonthName(isoDate: string): string {
+function shortMonthName(isoDate: string): string {
   return MONTH_NAMES_SHORT[parseIsoDate(isoDate).getUTCMonth()] ?? "";
 }
 
@@ -70,4 +70,22 @@ export function describeMonth(isoDate: string): string {
 export function describeFullDate(isoDate: string): string {
   const date = parseIsoDate(isoDate);
   return `${WEEKDAY_NAMES_LONG[date.getUTCDay()]}, ${date.getUTCDate()} de ${monthName(isoDate)} de ${date.getUTCFullYear()}`;
+}
+
+/** A partir desta distância, o dia e o mês sozinhos deixam dúvida sobre o ano. */
+const DAYS_FROM_WHICH_THE_YEAR_IS_SHOWN = 330;
+
+/** "30 jan", ou "30 jan 2028" quando está longe de hoje. */
+export function describeShortDate(isoDate: string, today: string): string {
+  const date = parseIsoDate(isoDate);
+  const dayText = `${date.getUTCDate()} ${shortMonthName(isoDate)}`;
+  const isFar = Math.abs(daysBetween(today, isoDate)) >= DAYS_FROM_WHICH_THE_YEAR_IS_SHOWN;
+  return isFar ? `${dayText} ${date.getUTCFullYear()}` : dayText;
+}
+
+/** "terça, 22 de dezembro", para o alto da tela Hoje. */
+export function describeWeekday(isoDate: string): string {
+  const date = parseIsoDate(isoDate);
+  const weekday = WEEKDAY_NAMES_LONG[date.getUTCDay()]?.replace("-feira", "");
+  return `${weekday}, ${date.getUTCDate()} de ${monthName(isoDate)}`;
 }

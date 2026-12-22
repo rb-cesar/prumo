@@ -1,13 +1,12 @@
 import { createTaskRequestSchema } from "@prumo/shared/schemas/task.schema";
 import { describe, expect, it } from "vitest";
-import { CycleService } from "./cycle.service.ts";
 import { DueMomentService } from "./due-moment.service.ts";
 
-/** Uma quarta-feira; o ciclo dela vai do domingo, 29 de novembro, ao sábado, 5 de dezembro. */
+/** Uma quarta-feira. */
 const today = "2026-12-02";
 
 function momentOf(days: number | null, time: string | null = null, onDay = today) {
-  return new DueMomentService(new CycleService()).of({ days, time }, onDay);
+  return new DueMomentService().of({ days, time }, onDay);
 }
 
 describe("DueMoment: a data", () => {
@@ -68,23 +67,6 @@ describe("DueMoment: o que não vale", () => {
   );
 });
 
-describe("DueMoment: o lugar", () => {
-  it.each([
-    [0, "cycle"],
-    [3, "cycle"],
-    [-3, "cycle"],
-    [4, "backlog"],
-    [-4, "backlog"],
-    [30, "backlog"],
-  ] as const)("%s dia(s) a partir de hoje vai para %s", (days, place) => {
-    expect(momentOf(days).placement).toBe(place);
-  });
-
-  it("sem prazo, vai para o backlog", () => {
-    expect(momentOf(null).placement).toBe("backlog");
-  });
-});
-
 describe("DueMoment: o resultado cabe numa tarefa", () => {
   it.each([
     [null, null],
@@ -103,7 +85,6 @@ describe("DueMoment: o resultado cabe numa tarefa", () => {
         title: "Ligar para a dentista",
         dueDate: moment.dueDate,
         dueTime: moment.dueTime,
-        placement: moment.placement,
       }),
     ).not.toThrow();
   });

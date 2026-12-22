@@ -17,13 +17,13 @@ import type {
 } from "./card-alerts.service.ts";
 import type { PhraseService } from "./phrase.service.ts";
 
-/** Um gasto como veio do motor, já com o id que o lançamento vai ter. */
+/** Um gasto como veio do motor, já com o id que a tarefa dele vai ter. */
 export type DraftedExpense = Omit<
   Extract<PlanDraft["items"][number], { action: "createExpense" }>,
   "action"
 > & { id: string };
 
-/** O que vira lançamento quando a pessoa confirma. */
+/** O que vira uma tarefa já paga quando a pessoa confirma. */
 export type ConfirmedExpense = {
   id: string;
   amountInCents: number;

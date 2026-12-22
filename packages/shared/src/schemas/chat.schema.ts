@@ -17,7 +17,7 @@ const attentionKindSchema = z.enum([
 ]);
 
 const expenseCardSchema = z.object({
-  /** É o id que o lançamento vai ter. */
+  /** É o id que a tarefa do gasto vai ter. */
   id: z.uuid("invalid-id"),
   description: z.string(),
   /** Como está no campo; o valor em centavos sai daqui. */
@@ -42,8 +42,7 @@ const taskCardSchema = z.object({
   /** `HH:MM`, ou vazio. */
   dueTime: z.string(),
   priority: z.enum(["high", "medium", "low"]),
-  placement: z.enum(["cycle", "backlog"]),
-  /** Já feita: grava concluída, hoje, no ciclo atual. */
+  /** Já feita: grava fechada, hoje. */
   isDone: z.boolean(),
   amountText: z.string(),
   direction: z.enum(["expense", "income"]),
@@ -130,10 +129,6 @@ export type EvaluatedTaskCard = TaskCard & {
   problem: TaskCardProblem | null;
   /** `null` sem valor ou com problema no cartão. */
   amountInCents: number | null;
-  /** O prazo faz a tarefa aparecer em Hoje, mesmo no backlog. */
-  isDueSoon: boolean;
-  /** O ciclo em que a tarefa entra se for para o ciclo. */
-  cycleLabel: string;
 };
 
 export const chatMessageRequestSchema = z.object({
