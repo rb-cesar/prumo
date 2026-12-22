@@ -44,7 +44,7 @@ Capturas do app no Android, com dados de exemplo.
 | `apps/api/` | a API: código (`src/`) e migrações do Postgres |
 | `apps/ai/` | o serviço da IA do chat |
 | `packages/shared/` | o que o app e a API usam: dinheiro, datas, ids e o formato dos pedidos |
-| `doc/adr/` | decisões de stack e estrutura (o `0001` é o ponto de partida) |
+| `doc/adr/` | decisões de stack e estrutura (o desenho atual está no `0011`) |
 | `doc/standards/` | o padrão de desenvolvimento; o guia está em `doc/standards/README.md` |
 | `doc/business-rules/` | regras de negócio, do dono do produto |
 | `prumo.html` | protótipo visual das telas, só referência |

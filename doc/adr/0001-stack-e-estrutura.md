@@ -1,8 +1,10 @@
 # 0001 — Stack e estrutura do Prumo
 
 - **Data:** 2026-11-13
-- **Status:** proposta. O ADR 0011 troca o "sem backend" e o SQLite no aparelho por uma API, em etapas. Revisada em 2026-11-13 com o padrão já dividido em quatro arquivos
-  (domínio em classes, `data/` com TanStack Query, `domain/` como pasta quando passa do gatilho)
+- **Status:** proposta; **o ADR 0011 mudou parte dela**. Não valem mais o "sem backend", o SQLite no aparelho, o uso sem
+  internet nem a árvore de pastas e a ordem de construção abaixo: há uma API com Postgres, em monorepo. Continuam
+  valendo React + Vite, Capacitor, Tailwind, TanStack Query, Vitest, Biome, dinheiro em centavos, datas `AAAA-MM-DD`
+  e apagar marcando `deletedAt`. Revisada em 2026-11-13 com o padrão já dividido em quatro arquivos
 - **Referências:** `doc/standards/PADRAO-DESENVOLVIMENTO.md` (entrada; cópia do projeto, de
   2026-11-13) e, nele, `PADRAO-NUCLEO.md`
   (§2 regras, §3.6 domínio, §5 níveis, §7 testes, §8 convenções, §10 checklists) e

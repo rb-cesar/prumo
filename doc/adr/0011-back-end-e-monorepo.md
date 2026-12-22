@@ -1,7 +1,8 @@
 # 0011 — Back-end próprio, em monorepo
 
 - **Data:** 2026-12-19
-- **Status:** aceita pelo dono do produto em 2026-12-19. É construída em etapas: até um assunto passar para a API, ele segue os ADRs anteriores
+- **Status:** aceita pelo dono do produto em 2026-12-19. As etapas 1 a 5 estão prontas e, da 6, falta publicar a API; a 7 não
+  começou. A prova de frases com a IA ligada (etapa 5) ainda não rodou
 - **O que muda nos outros ADRs:**
   - 0001: sai o "sem backend" e o SQLite no aparelho; o app passa a precisar de internet;
   - 0004: o modelo sai do celular e vira um serviço;
@@ -47,6 +48,7 @@ apps/
       main.tsx
       app/              telas, componentes, rotas e estilos (ADRs 0008 e 0009)
       queries/          <assunto>.queries.ts: os hooks que chamam a API
+      helpers/          ferramentas de uso geral do app
       stores/           access.store.ts e chat.store.ts (Zustand)
       infra/            api-client.ts, access-key-storage.ts
       tests/
@@ -188,6 +190,7 @@ O dono do produto pretende que a IA faça cada vez mais ações. Cada ação nov
 - Nada é gravado sem a pessoa confirmar (BR-C02).
 - O mapper do app não participa: ele só prepara o que a tela mostra.
 - Hoje a IA conhece gastos e tarefas. Cada ação nova pede um treino novo do modelo.
+- Gasto e tarefa ainda não têm mapper da ação: a conversão está nos services do plano (`expense-plan` e `task-plan`).
 
 ### Organização do front-end
 
@@ -253,8 +256,7 @@ export const goalMapper = { toView, toRequest };
 - Não há pasta `mappers/` no app: cada tela mostra o mesmo dado do seu jeito. O que várias telas usam fica em
   `app/shared/`.
 - O mapper do front só converte. Regra e conta são da API. O da API continua sendo uma classe.
-- Substituem os arquivos de exibição com nome de conceito (ADR 0009), como `payables.ts` e `expense-cards.ts`, aos
-  poucos, com cada tela que passa para a API.
+- Substituíram os arquivos de exibição com nome de conceito, como `payables.ts` e `expense-cards.ts`.
 
 ### Componentes do front-end
 
@@ -271,7 +273,6 @@ export const goalMapper = { toView, toRequest };
   `PlanCard`, a base dos cartões do chat. As outras peças recebem propriedades, como `<Button variant="primary">`.
 - O contexto do Compound Component só guarda o que as partes precisam para se desenhar. A lógica continua no hook da
   peça (ADR 0009).
-- Entra aos poucos, com cada tela que passa para a API, a começar por Metas.
 
 ### O chat como conversa
 
@@ -329,44 +330,17 @@ As etapas 1 a 5 são feitas e testadas no PC, sem cadastro em hospedagem.
 
 ## Pendente
 
-1. **Quanto esperar pela IA** antes de usar as regras. Proposta: começar com 10 segundos e ajustar depois de medir, na
-   etapa 5.
-2. **Ajustar um cartão do plano** hoje refaz os avisos no celular. Proposta: cada ajuste vira um pedido à API, para a
-   regra ficar num lugar só.
-3. **Backup.** Fica para depois, sem prioridade: por enquanto os dados não são importantes. O Supabase grátis não faz.
+1. **A espera pela IA** está em 10 segundos (`AI_TIMEOUT_MS`), a ajustar depois de medir.
+2. **Backup.** Fica para depois, sem prioridade: por enquanto os dados não são importantes. O Supabase grátis não faz.
 
-## Durante a etapa 4
+## O que mudou durante a construção
 
-- **A API de cada assunto vem primeiro; as telas mudam juntas no fim.** Finanças, Hoje e Histórico misturam lançamentos
-  com tarefas, e concluir uma tarefa pode lançar um valor: com metade dos dados em cada banco, a conta sairia errada.
-- **Finanças já está na API:** `GET /finances`, `POST /transactions`, `DELETE /transactions/:transactionId` e
-  `PUT /opening-balance`. O app ainda não usa esses endereços.
-- Até as telas mudarem, as contas de finanças existem nos dois lados. As do app saem junto com o SQLite.
-- Até lá, **o aporte numa meta não desconta do saldo em conta nem entra no "Guardado no mês"** das telas: ele já está no
-  banco novo, e elas ainda leem o do aparelho.
-- **Tarefas já está na API:** `GET /tasks`, `POST /tasks`, `GET /tasks/:taskId/completion`, `PUT /tasks/:taskId/stage`,
-  `PUT /tasks/:taskId/placement` e `DELETE /tasks/:taskId`. O lançamento guarda a tarefa que o gerou (`task_id`).
-- **Ciclos já estão na API:** `POST /cycles/settle` (o fechamento, BR-T08 e BR-H08) e `GET` e `PUT`
-  `/cycles/current/review` (a revisão do ciclo de hoje). As revisões antigas saem com o histórico.
-- **O Histórico já está na API:** `GET /history?timelineLimit=30` traz os meses, os ciclos, as revisões e a linha do
-  tempo. Com ele, os assuntos da etapa 4 estão todos no back-end.
-- **Sem transação no banco entre tarefa e lançamento:** o lançamento é gravado, ou desfeito, antes da tarefa. Se algo
-  falhar no meio, repetir o pedido completa o que faltou.
-
-## Durante a etapa 5
-
-- **O chat já está na API:** `POST /chat/messages`, `POST /chat/plan/check`, `/change`, `/confirm` e `/cancel`, e
-  `GET /chat/sessions` e `/chat/sessions/:sessionId`.
-- **Cada ajuste de um cartão é um pedido à API** (o item 2 de Pendente, decidido). O plano em conferência continua no
-  app, que o manda inteiro em cada pedido; a API não guarda estado entre pedidos.
-- **A espera pela IA é de 10 segundos** (`AI_TIMEOUT_MS`), a ajustar depois de medir.
-
-## Durante a etapa 6
-
-- **As telas estão todas na API**, e o app não tem mais banco, regras de negócio nem motor de chat. Saíram o SQLite, o
-  plugin da IA e as pastas `controllers/`, `services/`, `repositories/` e `schemas/` do app.
+- **Cada ajuste de um cartão é um pedido à API.** O plano em conferência continua no app, que o manda inteiro em cada
+  pedido; a API não guarda estado entre pedidos.
 - **O plano do chat é reconferido** (`/chat/plan/check`) ao voltar para a tela, porque o que foi gravado em outra muda
   os avisos.
+- **Sem transação no banco entre tarefa e lançamento:** o lançamento é gravado, ou desfeito, antes da tarefa. Se algo
+  falhar no meio, repetir o pedido completa o que faltou.
 - **O banco antigo continua no celular** depois de atualizar o app, sem desinstalar. Na versão de teste (debug), o
   arquivo sai pelo `adb`, o que serve para exportar o histórico dos pedidos do chat.
 

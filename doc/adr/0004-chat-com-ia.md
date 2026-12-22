@@ -1,7 +1,10 @@
 # 0004 — Chat com IA: actions, eventos e motor trocável
 
 - **Data:** 2026-11-26
-- **Status:** proposta (o requisito de actions e eventos foi decidido pelo dono do produto; o desenho detalhado ainda é proposta). As actions como peça própria foram substituídas pelo ADR 0007: cada pedido é um método de um service. Pelo ADR 0011, o modelo sai do celular e vira um serviço, com as regras de reserva
+- **Status:** proposta. **Continua valendo** a ideia central: a IA interpreta, o código decide o que é válido e só grava
+  o que a pessoa confirmar, com o motor atrás do contrato `PlanDrafter`. **Não valem mais** o modelo no celular (ADR
+  0011: é um serviço, com as regras de reserva), as actions como peça própria (ADR 0007) nem os caminhos citados. Os
+  eventos entre módulos não foram criados.
 - **Referências:** `doc/business-rules/chat.md`; ADR 0001; ADR 0003; `doc/standards/PADRAO-NUCLEO.md` §5 (tabela dos níveis); `doc/standards/PADRAO-FRONTEND.md` §6.7 e §11.3
 
 ## Contexto
