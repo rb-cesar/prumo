@@ -26,7 +26,7 @@ horário (`dueTime`, `HH:MM` em 24 horas, só junto de um prazo), o milestone ou
 
 `createTasks` confere todas antes de gravar e grava todas ou nenhuma. `editTask`, `closeTask`, `reopenTask` e
 `removeTask` completam o service. Fechar uma tarefa com valor é pagar ou receber hoje; reabrir desfaz. Cada mudança
-guarda um evento, com quem a pediu (`person`, `chat` ou `automation`). O service **não confere se o envelope ou o
+guarda um evento, com quem a pediu (`person`, `chat` ou `flow`). O service **não confere se o envelope ou o
 milestone informado existe**.
 
 ## O chat: `ChatService`

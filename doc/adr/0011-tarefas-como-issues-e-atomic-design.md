@@ -26,7 +26,7 @@ front-end.
 ### O que aconteceu com cada tarefa
 
 `task_events` guarda `created`, `edited`, `closed`, `reopened` e `removed`, com o dia e a origem (`person`, `chat`
-ou `automation`). O repository grava a tarefa e o evento juntos, ou nenhum dos dois. É desse registro que a
+ou `flow`). O repository grava a tarefa e o evento juntos, ou nenhum dos dois. É desse registro que a
 automação vai ler o que mudou.
 
 ### Dados que já existem
