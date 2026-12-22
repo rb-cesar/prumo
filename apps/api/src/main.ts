@@ -3,26 +3,37 @@ import { createApp } from "./app.ts";
 import { AccessController } from "./controllers/access.controller.ts";
 import { ChatController } from "./controllers/chat.controller.ts";
 import { FinanceController } from "./controllers/finance.controller.ts";
+import { FlowController } from "./controllers/flow.controller.ts";
 import { HealthController } from "./controllers/health.controller.ts";
 import { MilestoneController } from "./controllers/milestone.controller.ts";
 import { TaskController } from "./controllers/task.controller.ts";
 import { createPlanDrafter } from "./infra/chat-engines/create-plan-drafter.ts";
 import { readConfig } from "./infra/config.ts";
 import { connectDatabase } from "./infra/database/database.ts";
+import { repeatEvery } from "./infra/repeating-timer.ts";
+import { WorkerScriptSandbox } from "./infra/script-sandbox/worker-script-sandbox.ts";
 import { SystemClock } from "./infra/system-clock.ts";
 import { AccessKeyMapper } from "./mappers/access-key.mapper.ts";
 import { ChatRequestMapper } from "./mappers/chat-request.mapper.ts";
 import { EnvelopeMapper } from "./mappers/envelope.mapper.ts";
+import { FlowMapper } from "./mappers/flow.mapper.ts";
+import { FlowNoticeMapper } from "./mappers/flow-notice.mapper.ts";
+import { FlowRunMapper } from "./mappers/flow-run.mapper.ts";
+import { FlowStepMapper } from "./mappers/flow-step.mapper.ts";
 import { MilestoneMapper } from "./mappers/milestone.mapper.ts";
 import { TaskMapper } from "./mappers/task.mapper.ts";
 import { TaskEventMapper } from "./mappers/task-event.mapper.ts";
 import { PostgresAccessKeyRepository } from "./repositories/access-key.repository.ts";
 import { PostgresChatRequestRepository } from "./repositories/chat-request.repository.ts";
 import { PostgresEnvelopeRepository } from "./repositories/envelope.repository.ts";
+import { PostgresFlowRepository } from "./repositories/flow.repository.ts";
+import { PostgresFlowNoticeRepository } from "./repositories/flow-notice.repository.ts";
+import { PostgresFlowRunRepository } from "./repositories/flow-run.repository.ts";
 import { PostgresMilestoneRepository } from "./repositories/milestone.repository.ts";
 import { PostgresOpeningBalanceRepository } from "./repositories/opening-balance.repository.ts";
 import { PostgresTaskRepository } from "./repositories/task.repository.ts";
 import { AccessKeyService } from "./services/access-key.service.ts";
+import { AutomationService } from "./services/automation.service.ts";
 import { CardAlertsService } from "./services/card-alerts.service.ts";
 import { ChatService } from "./services/chat.service.ts";
 import { ChatPlanService } from "./services/chat-plan.service.ts";
@@ -31,6 +42,10 @@ import { EverydayBudgetService } from "./services/everyday-budget.service.ts";
 import { ExpensePlanService } from "./services/expense-plan.service.ts";
 import { FinanceService } from "./services/finance.service.ts";
 import { FinanceBoardService } from "./services/finance-board.service.ts";
+import { FlowService } from "./services/flow.service.ts";
+import { FlowHistoryService } from "./services/flow-history.service.ts";
+import { FlowNoticeService } from "./services/flow-notice.service.ts";
+import { FlowTaskService } from "./services/flow-task.service.ts";
 import { LedgerService } from "./services/ledger.service.ts";
 import { MilestoneService } from "./services/milestone.service.ts";
 import { MilestoneListService } from "./services/milestone-list.service.ts";
@@ -39,7 +54,12 @@ import { TaskService } from "./services/task.service.ts";
 import { TaskListService } from "./services/task-list.service.ts";
 import { TaskPlanService } from "./services/task-plan.service.ts";
 
+/** De quanto em quanto tempo os fluxos olham o relógio. */
+const FLOW_TICK_IN_MS = 30_000;
+
 const config = readConfig(process.env);
+// As horas dos fluxos ("todo dia às 8:00") são as da pessoa, não as do servidor.
+process.env.TZ = config.timeZone;
 const clock = new SystemClock(config.timeZone);
 const database = connectDatabase(config.databaseUrl);
 
@@ -99,22 +119,60 @@ const chatService = new ChatService({
   clock,
 });
 
+const flowRepository = new PostgresFlowRepository(database, new FlowMapper());
+const flowRunRepository = new PostgresFlowRunRepository(
+  database,
+  new FlowRunMapper(),
+  new FlowStepMapper(),
+);
+const flowTaskService = new FlowTaskService(
+  taskService,
+  taskRepository,
+  milestoneRepository,
+  clock,
+);
+const flowNoticeService = new FlowNoticeService(
+  new PostgresFlowNoticeRepository(database, new FlowNoticeMapper()),
+);
+const scripts = new WorkerScriptSandbox();
+const automationService = new AutomationService({
+  flowRepository,
+  flowRunRepository,
+  taskRepository,
+  flowTaskService,
+  notices: flowNoticeService,
+  scripts,
+  clock,
+});
+const flowController = new FlowController({
+  flowService: new FlowService(flowRepository, automationService, scripts, clock),
+  flowHistoryService: new FlowHistoryService(flowRunRepository, clock),
+  flowNoticeService,
+  automationService,
+});
+
 const app = createApp({
   accessKeyService,
+  automationService,
   healthController: new HealthController(),
   accessController: new AccessController(),
   financeController: new FinanceController(financeService),
   taskController: new TaskController(taskService),
   milestoneController: new MilestoneController(milestoneService),
   chatController: new ChatController(chatService),
+  flowController,
 });
 
 const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
   console.log(`API no ar em http://localhost:${port}`);
 });
 
+/** Ao subir, os fluxos recuperam o que perderam com a API parada. */
+const stopFlows = repeatEvery(FLOW_TICK_IN_MS, () => automationService.catchUp());
+
 /** Termina os pedidos em andamento antes de fechar o banco. */
 function shutDown() {
+  stopFlows();
   server.close(() => void database.end());
 }
 process.once("SIGINT", shutDown);

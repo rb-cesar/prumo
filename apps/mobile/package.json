@@ -14,14 +14,17 @@
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "^8.0.1",
     "@capacitor/core": "^8.6.2",
+    "@capacitor/local-notifications": "^8.3.2",
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
     "@prumo/shared": "workspace:*",
     "@tanstack/react-query": "^5.108.0",
+    "@xyflow/react": "^13.1.0",
     "hono": "^5.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.5",
+    "trama-engine": "workspace:*",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },

@@ -25,6 +25,9 @@ export type TaskRepository = {
   releaseFromMilestone(milestoneId: string, origin: TaskOrigin): Promise<void>;
   /** O que aconteceu com uma tarefa, do mais novo para o mais antigo. */
   listEvents(taskId: string): Promise<TaskEvent[]>;
+  /** O que os fluxos ainda não leram, na ordem em que aconteceu. */
+  listEventsUnreadByFlows(): Promise<TaskEvent[]>;
+  markEventReadByFlows(sequence: number): Promise<void>;
 };
 
 export class PostgresTaskRepository implements TaskRepository {
@@ -141,12 +144,29 @@ export class PostgresTaskRepository implements TaskRepository {
     `;
     return rows.map((row) => this.eventMapper.fromDatabase(row));
   }
+
+  async listEventsUnreadByFlows(): Promise<TaskEvent[]> {
+    const rows = await this.database<TaskEventModel[]>`
+      SELECT sequence, task_id, kind, origin, happened_at
+        FROM task_events
+       WHERE NOT is_read_by_flows
+       ORDER BY sequence
+    `;
+    return rows.map((row) => this.eventMapper.fromDatabase(row));
+  }
+
+  async markEventReadByFlows(sequence: number): Promise<void> {
+    await this.database`
+      UPDATE task_events SET is_read_by_flows = true WHERE sequence = ${sequence}
+    `;
+  }
 }
 
 export class InMemoryTaskRepository implements TaskRepository {
   private readonly tasksById = new Map<string, Task>();
   private readonly removedIds = new Set<string>();
   private readonly events: TaskEvent[] = [];
+  private readonly readSequences = new Set<number>();
 
   async list(): Promise<Task[]> {
     return [...this.tasksById.values()].filter(({ id }) => !this.removedIds.has(id));
@@ -185,6 +205,14 @@ export class InMemoryTaskRepository implements TaskRepository {
 
   async listEvents(taskId: string): Promise<TaskEvent[]> {
     return this.events.filter((event) => event.taskId === taskId).reverse();
+  }
+
+  async listEventsUnreadByFlows(): Promise<TaskEvent[]> {
+    return this.events.filter(({ sequence }) => !this.readSequences.has(sequence));
+  }
+
+  async markEventReadByFlows(sequence: number): Promise<void> {
+    this.readSequences.add(sequence);
   }
 
   private note(taskId: string, kind: TaskEventKind, origin: TaskOrigin): void {
