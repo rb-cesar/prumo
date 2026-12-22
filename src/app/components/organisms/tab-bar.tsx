@@ -1,23 +1,32 @@
-import { Link, NavLink } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Icon, type IconName } from "@/app/components/atoms/icon";
 
-type Tab = { path: string; label: string; icon: IconName };
+type Tab = {
+  path: string;
+  label: string;
+  icon: IconName;
+  /** Endereços de outras telas que também são desta aba. */
+  alsoAt?: string;
+};
 
 const TABS_BEFORE_CHAT: readonly Tab[] = [
   { path: "/", label: "Hoje", icon: "today" },
-  { path: "/tasks", label: "Tarefas", icon: "tasks" },
+  { path: "/tasks", label: "Tarefas", icon: "tasks", alsoAt: "/milestones" },
 ];
 const TABS_AFTER_CHAT: readonly Tab[] = [
   { path: "/flows", label: "Fluxos", icon: "flows" },
   { path: "/money", label: "Finanças", icon: "money" },
 ];
 
-function TabLink({ path, label, icon }: Tab) {
+function TabLink({ path, label, icon, alsoAt }: Tab) {
+  const { pathname } = useLocation();
+  const isCurrent =
+    pathname === path || (alsoAt !== undefined && pathname.startsWith(`${alsoAt}/`));
   return (
-    <NavLink className="tab" to={path} end={path === "/"}>
+    <Link className="tab" to={path} aria-current={isCurrent ? "page" : undefined}>
       <Icon name={icon} size={22} />
       {label}
-    </NavLink>
+    </Link>
   );
 }
 

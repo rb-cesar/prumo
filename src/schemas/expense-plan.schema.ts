@@ -33,7 +33,7 @@ const expenseCardSchema = z.object({
   wasUnmarkedByNewAlert: z.boolean(),
 });
 
-/** Um gasto como veio do motor, já com o id que o lançamento vai ter. */
+/** Um gasto como veio do motor, já com o id que a tarefa dele vai ter. */
 export type DraftedExpense = z.output<typeof draftedExpenseSchema>;
 export type ExpenseCard = Readonly<z.output<typeof expenseCardSchema>>;
 /** Os cartões de gasto em conferência, na ordem em que entraram. */

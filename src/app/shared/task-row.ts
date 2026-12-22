@@ -3,7 +3,7 @@ import type { AmountView } from "@/app/components/molecules/list-row";
 import type { DatedTask } from "@/controllers/task.controller";
 import { describeShortDate } from "@/helpers/day-labels";
 import { Money } from "@/helpers/money";
-import type { Task, TaskPriority } from "@/schemas/task.schema";
+import type { Task } from "@/schemas/task.schema";
 import { taskDueText } from "./task-due";
 
 /* Como as listas mostram uma tarefa. */
@@ -24,7 +24,7 @@ export function closingText({ closedDate, money }: Task, today: string): string 
 }
 
 /** Os selos: o fechamento, se está fechada; senão o prazo (ou o atraso) e a prioridade alta. */
-export function taskChips(task: DatedTask, today: string): ChipView[] {
+function taskChips(task: DatedTask, today: string): ChipView[] {
   const closing = closingText(task, today);
   if (closing !== null) return [{ text: closing, tone: task.money === null ? null : "pos" }];
 
@@ -40,7 +40,7 @@ export function taskChips(task: DatedTask, today: string): ChipView[] {
 }
 
 /** Aberta, "a pagar" ou "a receber"; fechada, "despesa" ou "receita". `null` se não tem valor. */
-export function taskAmount({ money, status }: Task): AmountView | null {
+function taskAmount({ money, status }: Task): AmountView | null {
   if (money === null) return null;
   const isIncome = money.direction === "income";
   const openLabel = isIncome ? "a receber" : "a pagar";
@@ -60,9 +60,3 @@ export function taskRowView(task: DatedTask, today: string): TaskRowView {
     amount: taskAmount(task),
   };
 }
-
-export const PRIORITY_OPTIONS: ReadonlyArray<{ value: TaskPriority; label: string }> = [
-  { value: "high", label: "Alta" },
-  { value: "medium", label: "Média" },
-  { value: "low", label: "Baixa" },
-];

@@ -1,7 +1,7 @@
 # Prumo
 
 App mobile único de tarefas e finanças pessoais, 100% local (React + Vite + Capacitor + SQLite).
-Decisões de stack: `doc/adr/0001-stack-e-estrutura.md`. Arquitetura em camadas: `doc/adr/0007-arquitetura-em-camadas.md`; pastas do front-end: `doc/adr/0008-front-end-em-app.md`; telas e componentes: `doc/adr/0009-componentes-com-hook-proprio.md`; o que a tela pode importar: `doc/adr/0010-controllers-como-api-das-telas.md`. Protótipo visual: `prumo.html` (110 KB, ~30 mil tokens): **não abra, nem em parte, a menos que o dono peça.** Se pedir, leia só o trecho da tela em questão. A regra vale só para este arquivo local, não para o artefato publicado.
+Decisões de stack: `doc/adr/0001-stack-e-estrutura.md`. Arquitetura em camadas: `doc/adr/0007-arquitetura-em-camadas.md`; pastas do front-end: `doc/adr/0008-front-end-em-app.md`; telas e componentes: `doc/adr/0009-componentes-com-hook-proprio.md`; o que a tela pode importar: `doc/adr/0010-controllers-como-api-das-telas.md`; tarefas, finanças e componentes compartilhados: `doc/adr/0011-tarefas-como-issues-e-atomic-design.md`. Protótipo visual: `prumo.html` (110 KB, ~30 mil tokens): **não abra, nem em parte, a menos que o dono peça.** Se pedir, leia só o trecho da tela em questão. A regra vale só para este arquivo local, não para o artefato publicado.
 Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pura, testes).
 
 ## Padrão de desenvolvimento
@@ -20,8 +20,8 @@ Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pur
 - **Peça fora do molde, dúvida de onde algo fica, ou revisão final (§10.2 do núcleo): consulte só a seção
   necessária** (tabela "tarefa → seções" da entrada). Seção já lida na sessão não se lê de novo.
 - **Onde cada peça fica:** `doc/adr/0007-arquitetura-em-camadas.md`, `doc/adr/0008-front-end-em-app.md`,
-  `doc/adr/0009-componentes-com-hook-proprio.md` e `doc/adr/0010-controllers-como-api-das-telas.md` (valem no
-  lugar da árvore do §11.3).
+  `doc/adr/0009-componentes-com-hook-proprio.md`, `doc/adr/0010-controllers-como-api-das-telas.md` e
+  `doc/adr/0011-tarefas-como-issues-e-atomic-design.md` (valem no lugar da árvore do §11.3).
 - **Peça** = arquivo ou pasta com papel próprio (página, hook, schema, service, controller, repository,
   arquivo de funções de exibição, componente, adaptador de `infra/`, migração). **No molde** = existe no projeto uma
   peça do mesmo tipo que dá para abrir e copiar (outra página como `app/pages/tasks/`, outro service como
@@ -34,7 +34,7 @@ Valem também as regras do `CLAUDE.md` global (estrutura por pressão, regra pur
 
 ### Resumo do dia a dia
 
-Resumo; se divergir de `doc/standards/`, vale a cópia, **menos no que os ADRs 0007 a 0010 mudaram**. Entre
+Resumo; se divergir de `doc/standards/`, vale a cópia, **menos no que os ADRs 0007 a 0011 mudaram**. Entre
 parênteses, a seção do porquê.
 
 - **Camadas:** tela → hook da página ou do componente → controller → service → repository → `infra/database/`.
@@ -56,13 +56,17 @@ parênteses, a seção do porquê.
 - **`repositories/`** (`<dado>.repository.ts`): o tipo `XRepository` e as classes `SqliteXRepository` e
   `InMemoryXRepository`; nunca há SQL fora deles (§6.7).
 - Sem subpastas em `controllers/`, `services/`, `repositories/` e `schemas/`; o nome do arquivo diz a camada.
-- Exibição em funções, junto de quem usa. Peça usada por mais de uma tela vai para `app/components/` (com
-  React) ou `app/shared/` (sem React); página nunca importa de outra página (§6.3).
+- Exibição em funções, junto de quem usa (`<tela>-view.ts` ou `<conceito>.ts`). Peça usada por mais de uma tela
+  vai para `app/components/`, em `atoms/`, `molecules/`, `organisms/` ou `templates/` (cada nível só usa os de
+  baixo; peça com partes é Compound Component, como `Field.Input`), ou `app/shared/` (sem
+  React); página nunca importa de outra página (§6.3).
 - `helpers/` não conhece camada nenhuma. Na `infra/` (`database/`, `chat-engines/`), o que tem comportamento é
   classe. O que a IA pode pedir está nos `<assunto>-catalog.schema.ts` (`doc/design/pedidos.md`).
 - Apoio dos testes em `src/tests/`: o banco e o motor do chat de mentira já entram pelo `setup.ts` (ADR 0010).
 - `index.ts` só em pasta de componente. Tipo mora ao lado de quem o produz, com `import type` (§6.8, §6.9).
 - `state.status` é `loading | error | ready`, e `view` só existe em `ready` (ADR 0009).
+- **Tarefa e dinheiro são um registro só:** a tarefa pode ter `money` (receita ou despesa); aberta é a pagar ou a
+  receber, fechada é paga ou recebida. Não existe lançamento guardado.
 - Dinheiro em centavos (`amountInCents`), datas `AAAA-MM-DD`, ids gerados no aparelho, `updatedAt` e
   `deletedAt` em todo registro (§12.4).
 

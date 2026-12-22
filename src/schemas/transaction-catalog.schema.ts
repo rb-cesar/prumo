@@ -1,8 +1,8 @@
 import type { Catalog } from "./_catalog.base";
 
 /**
- * O que a IA pode pedir de lançamentos. Cada nome é um método do `TransactionService`. Gravar vários
- * de uma vez fica de fora: é como o app grava os gastos que a pessoa confirmou.
+ * O que a IA pode pedir de gastos. O nome é o que o modelo do chat aprendeu; o `ChatService` grava cada
+ * gasto confirmado como uma tarefa já paga.
  */
 export const transactionCatalog: Catalog<"createExpense"> = [
   {
