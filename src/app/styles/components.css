@@ -567,6 +567,9 @@
   flex-direction: column;
   gap: 7px;
 }
+.list > .envelope:not(:first-child) {
+  border-top: 1px solid var(--line);
+}
 .envelope[aria-pressed="true"] {
   background: var(--steel-bg);
   margin: 0 -14px;
@@ -617,8 +620,7 @@
   gap: var(--space-5);
 }
 .input,
-.select,
-.textarea {
+.select {
   width: 100%;
   min-height: var(--size-input);
   padding: 10px 12px;
@@ -627,13 +629,8 @@
   background: var(--bg);
   color: var(--ink);
 }
-.textarea {
-  min-height: 70px;
-  resize: vertical;
-}
 .input:focus,
-.select:focus,
-.textarea:focus {
+.select:focus {
   outline: 2px solid var(--steel);
   border-color: transparent;
 }

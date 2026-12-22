@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { positiveCentsSchema, requiredTextSchema } from "./_schema.base";
 
-/** O gasto do mês vem dos lançamentos, nunca é guardado no envelope. */
+/** O gasto do mês vem das tarefas fechadas, nunca é guardado no envelope. */
 export const envelopeSchema = z.object({
   id: z.string(),
   name: requiredTextSchema("name-required"),

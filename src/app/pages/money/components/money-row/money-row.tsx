@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { IconName } from "@/app/components/atoms/icon";
 import { ListRow } from "@/app/components/molecules/list-row";
-import type { MoneyRowView } from "@/app/pages/money/use-money-page";
+import type { MoneyRowView } from "./money-rows";
 
 /** Um valor e a tarefa de onde ele vem. Tocar abre a tarefa. */
 export function MoneyRow({ row, icon }: { row: MoneyRowView; icon: IconName }) {

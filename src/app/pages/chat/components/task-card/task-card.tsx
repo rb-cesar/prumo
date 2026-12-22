@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { Icon } from "@/app/components/atoms/icon";
-import { PRIORITY_OPTIONS } from "@/app/shared/task-row";
+import { PRIORITY_OPTIONS } from "@/app/shared/task-priority";
 import type { MoneyDirection, TaskPriority } from "@/schemas/task.schema";
 import type { TaskCardChange } from "@/schemas/task-plan.schema";
 import type { TaskCardView } from "./task-cards";

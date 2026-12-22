@@ -2,7 +2,7 @@ import { Field } from "@/app/components/molecules/field";
 import { RemoveButton } from "@/app/components/molecules/remove-button";
 import { Segmented } from "@/app/components/molecules/segmented";
 import { BottomSheet } from "@/app/components/organisms/bottom-sheet";
-import { PRIORITY_OPTIONS } from "@/app/shared/task-row";
+import { PRIORITY_OPTIONS } from "@/app/shared/task-priority";
 import type { TaskPriority } from "@/schemas/task.schema";
 import type { TaskFormFields } from "./task-form";
 import { type TaskFormSheetProps, useTaskFormSheet } from "./use-task-form-sheet";

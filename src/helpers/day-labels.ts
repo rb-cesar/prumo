@@ -51,7 +51,7 @@ export function describeDay(isoDate: string, today: string): string {
 }
 
 /** "nov": o nome curto do mês, para gráficos e tabelas. */
-export function shortMonthName(isoDate: string): string {
+function shortMonthName(isoDate: string): string {
   return MONTH_NAMES_SHORT[parseIsoDate(isoDate).getUTCMonth()] ?? "";
 }
 

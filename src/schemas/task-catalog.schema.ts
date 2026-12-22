@@ -3,7 +3,7 @@ import type { Catalog } from "./_catalog.base";
 /**
  * O que a IA pode pedir de tarefas. Cada nome é um método do `TaskService`. O título não está aqui:
  * é o próprio texto do pedido, que o app já tem. No prazo, a IA só diz quantos dias a partir de hoje
- * e a hora, em números; quem calcula a data e decide o lugar é o app (`DueMomentService`).
+ * e a hora, em números; quem calcula a data é o app (`DueMomentService`).
  */
 export const taskCatalog: Catalog<"createTask"> = [
   {
