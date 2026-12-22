@@ -1,10 +1,10 @@
 import { Money } from "@prumo/shared/helpers/money";
-import type { ConfirmedPlan } from "@/controllers/chat.controller";
+import type { ChatConfirmationResponse } from "@prumo/shared/schemas/chat.schema";
 
 /** O que foi gravado, para a pessoa conferir: gastos e tarefas. */
 export type SavedView = { title: string; lines: string[]; undoHint: string };
 
-function titleOf({ expenses, tasks }: ConfirmedPlan): string {
+function titleOf({ expenses, tasks }: ChatConfirmationResponse): string {
   const total = expenses.length + tasks.length;
   const whatWasSaved = [
     expenses.length === 0
@@ -19,14 +19,13 @@ function titleOf({ expenses, tasks }: ConfirmedPlan): string {
   return `${whatWasSaved} ${total === 1 ? savedWord : `${savedWord}s`}.`;
 }
 
-function undoHintOf({ expenses, tasks }: ConfirmedPlan): string {
+function undoHintOf({ expenses, tasks }: ChatConfirmationResponse): string {
   if (tasks.length === 0) return "Errou? O gasto se exclui na tela Finanças, como os outros.";
   if (expenses.length === 0) return "Errou? A tarefa se exclui na tela Tarefas, como as outras.";
   return "Errou? O gasto se exclui na tela Finanças, e a tarefa na tela Tarefas.";
 }
 
-/** O aviso de "gravado" do chat. */
-export function savedView(saved: ConfirmedPlan): SavedView {
+function toView(saved: ChatConfirmationResponse): SavedView {
   return {
     title: titleOf(saved),
     undoHint: undoHintOf(saved),
@@ -39,3 +38,6 @@ export function savedView(saved: ConfirmedPlan): SavedView {
     ],
   };
 }
+
+/** O aviso de "gravado" do chat. */
+export const savedNoticeMapper = { toView };

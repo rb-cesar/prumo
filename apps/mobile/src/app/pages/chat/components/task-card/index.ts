@@ -1,2 +1,2 @@
 export { TaskCard } from "./task-card";
-export { taskCardViews } from "./task-cards";
+export { taskCardMapper } from "./task-card.mapper";

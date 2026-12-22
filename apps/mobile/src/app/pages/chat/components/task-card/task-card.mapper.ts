@@ -1,9 +1,11 @@
 import { Money } from "@prumo/shared/helpers/money";
-import { taskDueText } from "@/app/shared/task-due";
-import type { EvaluatedTaskCard } from "@/controllers/chat.controller";
-import type { MoneyDirection, TaskPriority, TaskScope } from "@/schemas/task.schema";
-import type { TaskCardProblem } from "@/schemas/task-plan.schema";
-import { backlogNoteText } from "./backlog-note";
+import type {
+  EvaluatedTaskCard,
+  TaskCard,
+  TaskCardProblem,
+} from "@prumo/shared/schemas/chat.schema";
+import { taskMapper } from "@/app/shared/task.mapper";
+import type { CardEdit } from "@/stores/chat.store";
 
 export type TaskCardView = {
   id: string;
@@ -16,11 +18,11 @@ export type TaskCardView = {
     title: string;
     dueDate: string;
     dueTime: string;
-    priority: TaskPriority;
-    placement: TaskScope;
+    priority: TaskCard["priority"];
+    placement: TaskCard["placement"];
     isDone: boolean;
     amountText: string;
-    direction: MoneyDirection;
+    direction: TaskCard["direction"];
   };
   /** Já feita: grava concluída. */
   isDone: boolean;
@@ -53,11 +55,26 @@ function detailTextOf(isDone: boolean, dueText: string | null, placementText: st
   return parts.filter((part) => part !== null).join(" · ");
 }
 
-function taskCardView(card: EvaluatedTaskCard, today: string): TaskCardView {
+/**
+ * A nota do cartão quando a tarefa vai para o backlog. É informativa: não desmarca nem bloqueia.
+ */
+function backlogNoteOf({ placement, isDueSoon }: EvaluatedTaskCard): string | null {
+  if (placement === "cycle") return null;
+  return isDueSoon
+    ? "Vai para o backlog, mas aparece em Hoje por causa do prazo."
+    : "Vai para o backlog e não aparece em Hoje até você puxá-la para o ciclo.";
+}
+
+function dueTextOf(card: EvaluatedTaskCard, today: string): string | null {
+  if (card.problem !== null) return null;
+  const due = { dueDate: card.dueDate || null, dueTime: card.dueTime || null };
+  return taskMapper.toDueText(due, today) ?? "Sem prazo";
+}
+
+function toView(card: EvaluatedTaskCard, today: string): TaskCardView {
   const { cycleLabel } = card;
   const placementText = card.placement === "cycle" ? `Ciclo ${cycleLabel}` : "Backlog";
-  const dueText = card.task === null ? null : (taskDueText(card.task, today) ?? "Sem prazo");
-  const amountInCents = card.task?.money?.amountInCents ?? null;
+  const { amountInCents } = card;
   const problemText = card.problem === null ? null : PROBLEM_TEXTS[card.problem];
 
   return {
@@ -75,18 +92,27 @@ function taskCardView(card: EvaluatedTaskCard, today: string): TaskCardView {
       direction: card.direction,
     },
     isDone: card.isDone,
-    detailText: detailTextOf(card.isDone, dueText, placementText),
+    detailText: detailTextOf(card.isDone, dueTextOf(card, today), placementText),
     formattedAmount: amountInCents === null ? null : Money.ofCents(amountInCents).format(),
     isMarked: card.isMarked,
     isBlocked: card.problem !== null,
     blockingText:
       card.problem === null ? null : `Falta resolver: ${problemText ?? "confira os campos"}.`,
-    backlogNoteText: backlogNoteText(card),
+    backlogNoteText: backlogNoteOf(card),
     cycleLabel,
   };
 }
 
-/** Os cartões de tarefa do plano como a tela do Chat os mostra. */
-export function taskCardViews(cards: readonly EvaluatedTaskCard[], today: string): TaskCardView[] {
-  return cards.map((card) => taskCardView(card, today));
+/** O que está sendo digitado aparece antes de a API responder. */
+function toViews(
+  cards: readonly EvaluatedTaskCard[],
+  today: string,
+  edits: Record<string, CardEdit>,
+): TaskCardView[] {
+  return cards.map((card) => {
+    const { envelopeId: _ignored, ...edit } = edits[card.id] ?? {};
+    return toView({ ...card, ...edit }, today);
+  });
 }
+
+export const taskCardMapper = { toViews };

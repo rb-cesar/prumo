@@ -1,40 +1,15 @@
+import type { EvaluatedExpenseCard } from "@prumo/shared/schemas/chat.schema";
 import { describe, expect, it } from "vitest";
-import type { EvaluatedCard } from "@/controllers/chat.controller";
-import { envelopeSchema } from "@/schemas/envelope.schema";
-import { expenseCardViews } from "./expense-cards";
+import { expenseCard } from "@/tests/chat";
+import { expenseCardMapper } from "./expense-card.mapper";
 
-const groceries = envelopeSchema.parse({
-  id: "groceries",
-  name: "Mercado",
-  budgetInCents: 100000,
-  isFixed: false,
-});
-
-function evaluated(change: Partial<EvaluatedCard> = {}): EvaluatedCard {
-  return {
-    id: "a",
-    description: "Mercado",
-    amountText: "45,00",
-    amountInCents: 4500,
-    envelopeId: "groceries",
-    envelope: groceries,
-    suggestedEnvelopeId: "groceries",
-    isMarked: true,
-    wasUnmarkedByNewAlert: false,
-    blocking: [],
-    attention: [],
-    envelopeTotalAfterInCents: 4500,
-    ...change,
-  };
-}
-
-function viewOf(change: Partial<EvaluatedCard> = {}) {
-  const [view] = expenseCardViews([evaluated(change)]);
+function viewOf(change: Partial<EvaluatedExpenseCard> = {}) {
+  const [view] = expenseCardMapper.toViews([expenseCard(change)], {});
   if (view === undefined) throw new Error("não há cartão");
   return view;
 }
 
-describe("expenseCardViews", () => {
+describe("expenseCardMapper", () => {
   it("mostra o envelope sugerido, o valor e como o envelope fica", () => {
     expect(viewOf()).toMatchObject({
       title: "Mercado",
@@ -42,7 +17,7 @@ describe("expenseCardViews", () => {
       blockingText: null,
       detailText: "Mercado (sugestão) · hoje",
       formattedAmount: "R$ 45,00",
-      afterSavingText: "Depois de gravar: Mercado R$ 45 de R$ 1.000.",
+      afterSavingText: "Depois de gravar: Mercado R$ 45 de R$ 1.100.",
     });
   });
 
@@ -95,5 +70,13 @@ describe("expenseCardViews", () => {
     [{ kind: "duplicate-today" } as const, "Já há um gasto de hoje com este valor neste envelope."],
   ])("diz o aviso $kind", (alert, text) => {
     expect(viewOf({ attention: [alert] }).attentionTexts).toEqual([text]);
+  });
+
+  it("o que está sendo digitado vale antes de a API responder", () => {
+    const edits = { "expense-1": { description: "Feira", amountText: "54" } };
+
+    const [view] = expenseCardMapper.toViews([expenseCard()], edits);
+
+    expect(view).toMatchObject({ title: "Feira", amountText: "54" });
   });
 });

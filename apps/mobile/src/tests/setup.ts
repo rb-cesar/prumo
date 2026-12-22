@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, vi } from "vitest";
 import { useAccessStore } from "@/stores/access.store";
+import { initialChat, useChatStore } from "@/stores/chat.store";
 import { testPlanDrafter } from "./chat-engine";
 import { fakeApi } from "./fake-api";
 import { testAppDatabase } from "./test-app-database";
@@ -30,6 +31,7 @@ beforeEach(() => {
   fakeApi.reset();
   localStorage.clear();
   useAccessStore.setState({ accessKey: testAccessKey, wasRejected: false });
+  useChatStore.setState(initialChat());
   testAppDatabase.reset();
   testPlanDrafter.reset();
 });

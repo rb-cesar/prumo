@@ -1,21 +1,27 @@
-import { type FormEvent, useState } from "react";
+import type { FormEvent } from "react";
 import { Icon } from "@/app/components/atoms/icon";
 
 type ComposerProps = {
+  text: string;
   placeholder: string;
-  isBusy: boolean;
-  /** Devolve `true` quando o texto foi recebido. */
-  onSend: (text: string) => Promise<boolean>;
+  isSending: boolean;
+  onChange: (text: string) => void;
+  onSend: () => void;
+  onStop: () => void;
 };
 
 /** Caixa de texto comum (BR-C10): digitar ou ditar pelo teclado, e nada é enviado sozinho. */
-export function Composer({ placeholder, isBusy, onSend }: ComposerProps) {
-  const [text, setText] = useState("");
-  const canSend = text.trim() !== "" && !isBusy;
-
-  async function submit(event: FormEvent) {
+export function Composer({
+  text,
+  placeholder,
+  isSending,
+  onChange,
+  onSend,
+  onStop,
+}: ComposerProps) {
+  function submit(event: FormEvent) {
     event.preventDefault();
-    if (canSend && (await onSend(text))) setText("");
+    onSend();
   }
 
   return (
@@ -28,11 +34,22 @@ export function Composer({ placeholder, isBusy, onSend }: ComposerProps) {
         enterKeyHint="send"
         placeholder={placeholder}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => onChange(event.target.value)}
       />
-      <button className="chat-send" type="submit" aria-label="Enviar" disabled={!canSend}>
-        <Icon name="arrowUp" size={22} />
-      </button>
+      {isSending ? (
+        <button className="chat-send" type="button" aria-label="Parar" onClick={onStop}>
+          <Icon name="stop" size={22} />
+        </button>
+      ) : (
+        <button
+          className="chat-send"
+          type="submit"
+          aria-label="Enviar"
+          disabled={text.trim() === ""}
+        >
+          <Icon name="arrowUp" size={22} />
+        </button>
+      )}
     </form>
   );
 }

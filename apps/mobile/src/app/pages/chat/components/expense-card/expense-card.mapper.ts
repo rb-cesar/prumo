@@ -1,5 +1,10 @@
 import { Money } from "@prumo/shared/helpers/money";
-import type { AttentionAlert, BlockingAlert, EvaluatedCard } from "@/controllers/chat.controller";
+import type {
+  AttentionAlert,
+  BlockingAlert,
+  EvaluatedExpenseCard,
+} from "@prumo/shared/schemas/chat.schema";
+import type { CardEdit } from "@/stores/chat.store";
 
 export type ExpenseCardView = {
   id: string;
@@ -45,7 +50,7 @@ function describeAttentionAlert(alert: AttentionAlert): string {
   return "Já há um gasto de hoje com este valor neste envelope.";
 }
 
-function expenseCardView(card: EvaluatedCard): ExpenseCardView {
+function toView(card: EvaluatedExpenseCard): ExpenseCardView {
   const { envelope } = card;
   const isSuggestion = envelope !== null && card.envelopeId === card.suggestedEnvelopeId;
   const envelopeText =
@@ -82,7 +87,15 @@ function expenseCardView(card: EvaluatedCard): ExpenseCardView {
   };
 }
 
-/** Os cartões do plano como a tela do Chat os mostra. */
-export function expenseCardViews(cards: readonly EvaluatedCard[]): ExpenseCardView[] {
-  return cards.map(expenseCardView);
+/** O que está sendo digitado aparece antes de a API responder. */
+function toViews(
+  cards: readonly EvaluatedExpenseCard[],
+  edits: Record<string, CardEdit>,
+): ExpenseCardView[] {
+  return cards.map((card) => {
+    const { description, amountText, envelopeId } = { ...card, ...edits[card.id] };
+    return toView({ ...card, description, amountText, envelopeId });
+  });
 }
+
+export const expenseCardMapper = { toViews };

@@ -1,45 +1,19 @@
+import type { EvaluatedTaskCard } from "@prumo/shared/schemas/chat.schema";
 import { describe, expect, it } from "vitest";
-import type { EvaluatedTaskCard } from "@/controllers/chat.controller";
-import { taskCardViews } from "./task-cards";
+import { taskCard } from "@/tests/chat";
+import { taskCardMapper } from "./task-card.mapper";
 
 /** Uma quarta-feira; o ciclo dela vai de 29/11 a 5/12. */
 const today = "2026-12-02";
 
-const task: NonNullable<EvaluatedTaskCard["task"]> = {
-  id: "task-1",
-  title: "ligar para a dentista",
-  stage: "todo",
-  priority: "medium",
-  dueDate: null,
-  dueTime: null,
-  cycleStart: null,
-  money: null,
-  doneDate: null,
-};
-
-function evaluated(change: Partial<EvaluatedTaskCard> = {}): EvaluatedTaskCard {
-  return {
-    id: "task-1",
+function viewOf(change: Partial<EvaluatedTaskCard> = {}) {
+  const card = taskCard({
     sourceText: "ligar para a dentista",
     title: "ligar para a dentista",
-    dueDate: "",
-    dueTime: "",
-    priority: "medium",
-    placement: "backlog",
-    isDone: false,
-    amountText: "",
-    direction: "expense",
-    isMarked: true,
-    problem: null,
-    task,
-    isDueSoon: false,
     cycleLabel: "29 nov a 5 dez",
     ...change,
-  };
-}
-
-function viewOf(change: Partial<EvaluatedTaskCard> = {}) {
-  const [view] = taskCardViews([evaluated(change)], today);
+  });
+  const [view] = taskCardMapper.toViews([card], today, {});
   if (view === undefined) throw new Error("não há cartão");
   return view;
 }
@@ -48,15 +22,14 @@ const dueOn = (dueDate: string, dueTime: string | null = null): Partial<Evaluate
   dueDate,
   dueTime: dueTime ?? "",
   placement: "cycle",
-  task: { ...task, dueDate, dueTime },
 });
 
-describe("taskCardViews", () => {
+describe("taskCardMapper", () => {
   it("a tarefa já feita diz isso no detalhe", () => {
     const view = viewOf({
       isDone: true,
       placement: "cycle",
-      task: { ...task, stage: "done", dueDate: "2026-12-01", doneDate: today },
+      dueDate: "2026-12-01",
     });
 
     expect(view.isDone).toBe(true);
@@ -84,9 +57,7 @@ describe("taskCardViews", () => {
   });
 
   it("mostra o valor formatado, ou nada quando não há", () => {
-    const money = { amountInCents: 12050, direction: "expense", envelopeId: null } as const;
-
-    expect(viewOf({ task: { ...task, money } }).formattedAmount).toBe("R$ 120,50");
+    expect(viewOf({ amountInCents: 12050 }).formattedAmount).toBe("R$ 120,50");
     expect(viewOf().formattedAmount).toBeNull();
   });
 
@@ -100,7 +71,7 @@ describe("taskCardViews", () => {
   });
 
   it("sem título, o cartão se chama 'Tarefa' e diz o que falta", () => {
-    const view = viewOf({ title: " ", problem: "title-required", task: null, isMarked: false });
+    const view = viewOf({ title: " ", problem: "title-required", isMarked: false });
 
     expect(view).toMatchObject({
       title: "Tarefa",
@@ -110,7 +81,7 @@ describe("taskCardViews", () => {
   });
 
   it("um valor que não é número é dito com as palavras do formulário", () => {
-    const view = viewOf({ problem: "amount-not-a-number", task: null, amountText: "muito" });
+    const view = viewOf({ problem: "amount-not-a-number", amountText: "muito" });
 
     expect(view.blockingText).toBe("Falta resolver: o valor não parece certo.");
   });

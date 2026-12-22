@@ -1,37 +1,40 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { LoadError } from "@/app/components/molecules/load-error";
+import { ChatBubble } from "@/app/pages/chat/components/chat-bubble";
 import { ChatHeader } from "@/app/pages/chat/components/chat-header";
 import { Composer } from "@/app/pages/chat/components/composer";
 import { ExpenseCard } from "@/app/pages/chat/components/expense-card";
 import { SavedNotice } from "@/app/pages/chat/components/saved-notice";
+import { SessionList } from "@/app/pages/chat/components/session-list";
 import { TaskCard } from "@/app/pages/chat/components/task-card";
 import { useChatPage } from "./use-chat-page";
 
 const EXAMPLE_PHRASES = ["paguei 45 no mercado", "gastei 15 num sorvete e 40 no cinema"];
 
-/** Rola até o fim quando entram cartões num plano que já estava na tela, ou quando surge um aviso. */
-function useFollowNewContent(cardCount: number, noticeText: string | null) {
+/** Rola até o fim quando entra um balão, um cartão ou um aviso. */
+function useFollowNewContent(itemCount: number, noticeText: string | null) {
   const feedRef = useRef<HTMLElement>(null);
-  const previousCardCount = useRef(0);
+  const previousCount = useRef(0);
 
   useEffect(() => {
     const feed = feedRef.current;
-    const addedToThePlan = previousCardCount.current > 0 && cardCount > previousCardCount.current;
-    previousCardCount.current = cardCount;
-    if (feed !== null && (addedToThePlan || noticeText !== null)) {
-      feed.scrollTop = feed.scrollHeight;
-    }
-  }, [cardCount, noticeText]);
+    const grew = previousCount.current > 0 && itemCount > previousCount.current;
+    previousCount.current = itemCount;
+    if (feed !== null && (grew || noticeText !== null)) feed.scrollTop = feed.scrollHeight;
+  }, [itemCount, noticeText]);
 
   return feedRef;
 }
 
 export function ChatPage() {
-  const { state, view, actions } = useChatPage();
+  const { state, view, controls, actions } = useChatPage();
   const navigate = useNavigate();
   const location = useLocation();
-  const feedRef = useFollowNewContent(view?.cardCount ?? 0, view?.noticeText ?? null);
-  const hasPlan = view?.hasPlan ?? false;
+  const feedRef = useFollowNewContent(
+    (view?.bubbles.length ?? 0) + (view?.cardCount ?? 0),
+    view?.notice?.text ?? null,
+  );
 
   /** Volta para a tela de onde a pessoa veio; se o app abriu direto no chat, vai para Hoje. */
   function goBack() {
@@ -41,17 +44,12 @@ export function ChatPage() {
 
   return (
     <div className="chat-screen">
-      <ChatHeader onBack={goBack} />
+      <ChatHeader onBack={goBack} onOpenSessions={controls.openList} />
 
       <main className="chat-feed" ref={feedRef}>
         {state.status === "loading" ? <p className="small muted">Carregando…</p> : null}
         {state.status === "error" ? (
-          <div className="card">
-            <div className="empty">
-              <strong>Não foi possível abrir o chat</strong>
-              Feche e abra o app de novo.
-            </div>
-          </div>
+          <LoadError title="Não foi possível abrir o chat" onReload={controls.reload} />
         ) : null}
 
         {view === null ? null : (
@@ -70,7 +68,7 @@ export function ChatPage() {
                     key={phrase}
                     className="chat-example"
                     type="button"
-                    onClick={() => void actions.send(phrase)}
+                    onClick={() => actions.send(phrase)}
                   >
                     {phrase}
                   </button>
@@ -78,11 +76,8 @@ export function ChatPage() {
               </div>
             ) : null}
 
-            {view.phrases.map((phrase, position) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: a lista só cresce no fim, e frases podem repetir
-              <p key={position} className="chat-bubble">
-                {phrase}
-              </p>
+            {view.bubbles.map((bubble) => (
+              <ChatBubble key={bubble.id} bubble={bubble} onRetry={actions.retry} />
             ))}
 
             {view.didNotUnderstand ? (
@@ -99,13 +94,13 @@ export function ChatPage() {
               <>
                 <h2 className="chat-plan-title">Confira antes de gravar</h2>
                 <ul className="stack">
-                  {view.cards.map((card) => (
+                  {view.expenseCards.map((card) => (
                     <ExpenseCard
                       key={card.id}
                       card={card}
                       envelopeOptions={view.envelopeOptions}
                       startsOpen={view.cardCount === 1}
-                      onToggle={actions.toggleCard}
+                      onToggle={actions.toggleExpense}
                       onChange={actions.changeCard}
                     />
                   ))}
@@ -114,8 +109,8 @@ export function ChatPage() {
                       key={card.id}
                       card={card}
                       startsOpen={view.cardCount === 1}
-                      onToggle={actions.toggleTaskCard}
-                      onChange={actions.changeTaskCard}
+                      onToggle={actions.toggleTask}
+                      onChange={actions.changeCard}
                     />
                   ))}
                 </ul>
@@ -135,19 +130,9 @@ export function ChatPage() {
 
             {view.saved === null ? null : <SavedNotice saved={view.saved} />}
 
-            {view.isReadingPhrase ? (
-              <p className="small muted" role="status">
-                Lendo a frase… a primeira pode demorar, porque o modelo ainda está sendo carregado.
-              </p>
-            ) : null}
-
-            {view.replyTimeText === null ? null : (
-              <p className="small muted">{view.replyTimeText}</p>
-            )}
-
-            {view.noticeText === null ? null : (
-              <p className="chat-alert" data-tone="neg" role="alert">
-                {view.noticeText}
+            {view.notice === null ? null : (
+              <p className="chat-alert" data-tone={view.notice.tone} role="alert">
+                {view.notice.text}
               </p>
             )}
           </>
@@ -171,12 +156,24 @@ export function ChatPage() {
       ) : null}
 
       <Composer
+        text={state.text}
         placeholder={
-          hasPlan ? "Acrescente outro pedido" : "Escreva o que você gastou ou precisa fazer"
+          view?.hasPlan ? "Acrescente outro pedido" : "Escreva o que você gastou ou precisa fazer"
         }
-        isBusy={view === null || view.isBusy}
-        onSend={actions.send}
+        isSending={state.isSending}
+        onChange={controls.write}
+        onSend={() => actions.send()}
+        onStop={actions.stop}
       />
+
+      {state.isListOpen ? (
+        <SessionList
+          sessions={view?.sessions ?? []}
+          onOpen={controls.openSession}
+          onStart={controls.startSession}
+          onClose={controls.closeList}
+        />
+      ) : null}
     </div>
   );
 }

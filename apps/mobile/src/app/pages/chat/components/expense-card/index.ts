@@ -1,2 +1,2 @@
 export { ExpenseCard } from "./expense-card";
-export { expenseCardViews } from "./expense-cards";
+export { expenseCardMapper } from "./expense-card.mapper";

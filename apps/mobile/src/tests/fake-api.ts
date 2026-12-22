@@ -20,6 +20,7 @@ export type ApiRequest = {
 const DEFAULT_ANSWERS: Record<string, Answer> = {
   "GET /health": { status: 200, body: { status: "ok" } },
   "GET /access": { status: 204 },
+  "GET /chat/sessions": { status: 200, body: { engine: "rules", sessions: [] } },
   "GET /goals": { status: 200, body: goalListOf([]) },
   "GET /tasks": { status: 200, body: taskBoardOf([]) },
   "GET /finances": { status: 200, body: financesOf() },
@@ -35,11 +36,13 @@ const DEFAULT_ANSWERS: Record<string, Answer> = {
 export class FakeApi {
   private answers: Record<string, Answer> = DEFAULT_ANSWERS;
   private isOffline = false;
+  private held = new Set<string>();
   requests: ApiRequest[] = [];
 
   reset(): void {
     this.answers = DEFAULT_ANSWERS;
     this.isOffline = false;
+    this.held = new Set();
     this.requests = [];
   }
 
@@ -64,6 +67,11 @@ export class FakeApi {
     this.answer("GET /finances", 200, financesOf(overrides));
   }
 
+  /** O pedido fica sem resposta até ser interrompido. */
+  hold(endpoint: string): void {
+    this.held.add(endpoint);
+  }
+
   goOffline(isOffline = true): void {
     this.isOffline = isOffline;
   }
@@ -82,6 +90,13 @@ export class FakeApi {
       authorization: request.headers.get("Authorization"),
     });
     if (this.isOffline) throw new TypeError("Failed to fetch");
+    if (this.held.has(endpoint)) {
+      return new Promise<Response>((_resolve, reject) => {
+        const signal = init?.signal;
+        if (signal?.aborted) return reject(signal.reason);
+        signal?.addEventListener("abort", () => reject(signal.reason));
+      });
+    }
     const answer = this.answers[endpoint];
     if (answer === undefined) throw new Error(`Sem resposta combinada para ${endpoint}`);
     const body = answer.body === undefined ? null : JSON.stringify(answer.body);
