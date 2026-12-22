@@ -99,6 +99,18 @@ describe("Os fluxos em Hoje", () => {
     expect(answersSent()).toEqual([{ answer, stepIds: ["run/out"] }]);
   });
 
+  it("no pedido de ok, diz quando a tarefa vai sem valor", async () => {
+    const withoutMoney = { ...paintData, valor: null, tipo: null };
+    const run = recordedRun(noteFlow, "needs-approval", [
+      { nodeId: "in", output: withoutMoney },
+      { nodeId: "out", status: "needs-approval", input: withoutMoney },
+    ]);
+    fakeApi.answer("GET /flow-runs", 200, { today, recentRuns: [], runsAwaitingApproval: [run] });
+    openAppAt("/");
+
+    expect(await screen.findByText("Criar a tarefa “Conferir a nota”, sem valor")).not.toBeNull();
+  });
+
   it("conta o que aconteceu sozinho hoje", async () => {
     const done = recordedRun(noteFlow, "done", [
       { nodeId: "in", output: paintData },

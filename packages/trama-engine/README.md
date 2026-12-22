@@ -21,13 +21,18 @@ Os arquivos ficam em `src/`:
 | `diagram.ts` | Lê o desenho: o que se liga a quê, que dados passam, o que falta |
 | `flow.ts`, `run.ts`, `data.ts` | Os formatos: o fluxo, a execução e os dados |
 | `script-writing.ts` | Ajuda o editor a escrever o script |
+| `diagram-editing.ts` | Muda o desenho: pôr, trocar e tirar blocos e ligações |
+| `diagram-inspection.ts` | Confere o desenho para a tela: o que cada bloco recebe e o que falta |
+
+São duas portas de entrada: `index.ts` (`trama-engine`), com o motor, e `editor.ts`
+(`trama-engine/editor`), só com o que uma tela precisa para montar um fluxo.
 
 ## Criar um bloco
 
 1. Crie `src/blocks/<nome>.block.ts` com `defineInput`, `defineTreatment` ou `defineOutput`. O
    `wait.block.ts` é um bom exemplo curto.
 2. Acrescente uma linha em `src/registry.ts`.
-3. Diga como ele aparece na tela em `src/app/shared/flow-block-display.ts` e que frase ele mostra em
+3. Diga como ele aparece na tela em `apps/mobile/src/app/shared/flow-block-displays.ts` e que frase ele mostra em
    `flow-block-phrase.ts`, no app. O TypeScript cobra os dois.
 
 Se o bloco precisa de algo novo do mundo de fora (uma agenda, por exemplo), isso vira uma porta em
@@ -35,7 +40,7 @@ Se o bloco precisa de algo novo do mundo de fora (uma agenda, por exemplo), isso
 
 ## O que o motor garante
 
-- **Um passo guardado antes de ser dado.** Fechar o app no meio só adia.
+- **Um passo guardado antes de ser dado.** Desligar a API no meio só adia.
 - **Repetir não duplica.** O id do passo é a execução mais o bloco, e a tarefa criada usa esse id.
 - **Cada bloco roda no máximo uma vez por execução.** Quando dois caminhos se juntam, o bloco espera os
   dois chegarem ou serem descartados pela decisão.
@@ -58,11 +63,11 @@ e muda a última coluna desta tabela.
 | [n8n](https://github.com/n8n-io/n8n) | Sustainable Use License | O diagrama é só um dado (blocos e ligações), a fila de blocos prontos e a espera de quem tem mais de uma entrada | `flow.ts`, `advance` em `trama-engine.ts`, `progress.ts` | Só a ideia. A licença não permite copiar |
 | [Activepieces](https://github.com/activepieces/activepieces) | MIT, fora de `ee` | Cada bloco se descreve inteiro, com os ajustes em Zod e uma função `run`; a execução termina na versão do fluxo em que começou | `block.ts`, `blocks/`, `registry.ts`, `diagram` em `run.ts` | Nenhum trecho |
 | [Node-RED](https://github.com/node-red/node-red) | Apache 2.0 | Os dados andam como mensagem de um bloco ao próximo; laços precisam de trava. Lá é um contador; aqui o laço nem se desenha | `data.ts`, `link` em `diagram.ts` | Nenhum trecho |
-| [Huginn](https://github.com/huginn/huginn) | MIT | Gravar o acontecimento antes de agir e lembrar o último lido | `receive` e a chave do sinal aqui; `task_events` e `flow_cursor` no app | Nenhum trecho |
-| [vFlow](https://github.com/ChaoMixian/vFlow) | GPL-2.0 ou posterior | Rodar no aparelho e escolher o dado do bloco anterior sem digitar fórmula | O motor inteiro; `needs` de cada bloco | Nenhum trecho |
+| [Huginn](https://github.com/huginn/huginn) | MIT | Gravar o acontecimento antes de agir e lembrar o último lido | `receive` e a chave do sinal aqui; `task_events`, com `is_read_by_flows`, na API | Nenhum trecho |
+| [vFlow](https://github.com/ChaoMixian/vFlow) | GPL-2.0 ou posterior | Escolher o dado do bloco anterior sem digitar fórmula | `needs` de cada bloco | Nenhum trecho |
 
-Fora do pacote, o app usa duas bibliotecas do mesmo estudo: o React Flow (MIT), no desenho, e o QuickJS
-(MIT), no script.
+Fora do pacote, o Prumo usa duas bibliotecas do mesmo estudo: o React Flow (MIT), no desenho das telas, e o QuickJS
+(MIT), no script, na API.
 
 ### Regras do estudo que ficaram diferentes
 
@@ -74,4 +79,4 @@ Fora do pacote, o app usa duas bibliotecas do mesmo estudo: o React Flow (MIT), 
 
 ## Testar
 
-`pnpm test` nesta pasta, ou `pnpm check` na raiz, que confere o app e o pacote.
+`pnpm test` nesta pasta, ou `pnpm check` na raiz, que confere tudo.

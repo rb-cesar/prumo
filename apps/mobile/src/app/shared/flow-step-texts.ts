@@ -10,9 +10,10 @@ const quoted = (value: unknown) =>
   typeof value === "string" && value !== "" ? `“${value}”` : "sem nome";
 
 function moneyText({ valor, tipo }: FlowData): string {
+  if (valor === null || valor === undefined) return "sem valor";
   return typeof valor === "number" && valor > 0 && typeof tipo === "string"
-    ? `${Money.ofCents(Math.round(valor * 100)).format()} de ${tipo}`
-    : "um valor que não serve";
+    ? `com ${Money.ofCents(Math.round(valor * 100)).format()} de ${tipo}`
+    : "com um valor que não serve";
 }
 
 /** O que a saída fez, com os dados que saíram dela. `null` nos outros blocos. */
@@ -38,7 +39,7 @@ export function requestText({ step, node }: RecordedStep, today: string): string
   if (node.type === "create-task") {
     const { title, hasReceivedMoney } = node.settings;
     const task = `Criar a tarefa ${quoted(title ?? input.titulo)}`;
-    return hasReceivedMoney ? `${task}, com ${moneyText(input)}` : task;
+    return hasReceivedMoney ? `${task}, ${moneyText(input)}` : task;
   }
   if (node.type === "change-due-date") {
     const wanted = DUE_DATE_REQUESTS[node.settings.change](input, today);

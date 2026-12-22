@@ -105,7 +105,7 @@
                   }
                 ],
                 "paths": {
-                  "trama-engine": "a tela só monta fluxos: importe de trama-engine/editor (ADR 0012)"
+                  "trama-engine": "a tela só monta fluxos: importe de trama-engine/editor (ADR 0013)"
                 }
               }
             }
@@ -130,7 +130,7 @@
                   "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
                   "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
                   "@tanstack/react-query": "esta camada é código puro: consultas ficam em queries e hooks (R1)",
-                  "trama-engine": "a tela só monta fluxos: importe de trama-engine/editor (ADR 0012)"
+                  "trama-engine": "a tela só monta fluxos: importe de trama-engine/editor (ADR 0013)"
                 },
                 "patterns": [
                   {
