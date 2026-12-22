@@ -1,5 +1,8 @@
 import type { Clock } from "../infra/clock.ts";
 
+/** O "hoje" dos testes: uma sexta-feira. */
+export const today = "2026-11-13";
+
 export class FixedClock implements Clock {
   private day: string;
 

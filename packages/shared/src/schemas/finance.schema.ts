@@ -1,9 +1,9 @@
-/** Finanças do dia (doc/business-rules/finances.md). */
+/** Finanças: uma visão das tarefas que têm valor (doc/business-rules/finances.md). */
 
 import { z } from "zod";
 import { nonNegativeCentsSchema } from "./_schema.base.ts";
 import { envelopeSchema } from "./envelope.schema.ts";
-import { transactionSchema } from "./transaction.schema.ts";
+import { moneyDirectionSchema } from "./task.schema.ts";
 
 export type OpeningBalanceRefusal = "invalid-amount";
 
@@ -14,7 +14,7 @@ export const openingBalanceRequestSchema = z.object({
 
 export type OpeningBalanceRequest = z.infer<typeof openingBalanceRequestSchema>;
 
-export const envelopeStatusSchema = z.enum(["ok", "near-limit", "over-budget"]);
+const envelopeStatusSchema = z.enum(["ok", "near-limit", "over-budget"]);
 
 /** Um envelope no mês (BR-F04). */
 const envelopeSummarySchema = envelopeSchema.extend({
@@ -38,49 +38,37 @@ const everydayBudgetSchema = z.object({
   allowancePerDayInCents: z.number().int(),
 });
 
-/** O ritmo de gasto do dia a dia contra o ritmo do mês. */
-const spendingPaceSchema = z.object({
-  /** Quanto do orçamento já foi gasto; passa de 1 quando estoura. */
-  spentRatio: z.number(),
-  monthElapsedRatio: z.number(),
-  /** O dia a dia está sendo gasto mais rápido do que o mês passa. */
-  isAhead: z.boolean(),
-});
-
-export const weeklySpendingToneSchema = z.enum(["ok", "near", "over"]);
-
-/** O gasto do dia a dia no ciclo de hoje contra o plano semanal (BR-H07). */
-const weekSpendingSchema = z.object({
-  spentInCents: z.number().int(),
-  planInCents: z.number().int(),
-  /** De 0 a 1, para a barra. */
-  fillRatio: z.number(),
-  tone: weeklySpendingToneSchema,
+/** O que foi pago ou recebido: uma tarefa fechada que tem valor. */
+const ledgerEntrySchema = z.object({
+  taskId: z.uuid(),
+  title: z.string(),
+  direction: moneyDirectionSchema,
+  amountInCents: z.number().int(),
+  /** O dia em que a tarefa foi fechada. */
+  date: z.iso.date(),
+  envelopeId: z.string().nullable(),
 });
 
 export const financeResponseSchema = z.object({
   /** O dia em que as contas foram feitas, `AAAA-MM-DD`. */
   today: z.iso.date(),
-  /** O que entrou, saiu e foi guardado no mês de hoje. */
+  /** Recebido e pago no mês de hoje. */
   incomeInCents: z.number().int(),
   expenseInCents: z.number().int(),
-  savedInCents: z.number().int(),
   /** BR-F05: sem saldo inicial, conta como se fosse zero. */
   accountBalanceInCents: z.number().int(),
   /** A pessoa ainda não informou o saldo inicial. */
   needsOpeningBalance: z.boolean(),
   envelopes: z.array(envelopeSummarySchema),
+  /** Despesas do mês que não estão em envelope nenhum. */
+  expenseWithoutEnvelopeInCents: z.number().int(),
   everyday: everydayBudgetSchema,
-  pace: spendingPaceSchema,
-  week: weekSpendingSchema,
   /** BR-F09: do mais novo ao mais antigo. O filtro é no app. */
-  transactions: z.array(transactionSchema),
+  entries: z.array(ledgerEntrySchema),
 });
 
 export type EnvelopeSummary = z.infer<typeof envelopeSummarySchema>;
 export type EnvelopeStatus = EnvelopeSummary["status"];
 export type EverydayBudget = z.infer<typeof everydayBudgetSchema>;
-export type SpendingPace = z.infer<typeof spendingPaceSchema>;
-export type WeekSpending = z.infer<typeof weekSpendingSchema>;
-export type WeeklySpendingTone = z.infer<typeof weeklySpendingToneSchema>;
+export type LedgerEntry = z.infer<typeof ledgerEntrySchema>;
 export type FinanceResponse = z.infer<typeof financeResponseSchema>;

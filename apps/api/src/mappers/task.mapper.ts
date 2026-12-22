@@ -6,11 +6,11 @@ export class TaskMapper {
     return taskSchema.parse({
       id: model.id,
       title: model.title,
-      stage: model.stage,
+      status: model.status,
       priority: model.priority,
       dueDate: model.due_date,
       dueTime: model.due_time,
-      cycleStart: model.cycle_start,
+      milestoneId: model.milestone_id,
       // O banco garante valor e sentido juntos.
       money:
         model.amount_in_cents === null
@@ -20,7 +20,7 @@ export class TaskMapper {
               direction: model.money_direction,
               envelopeId: model.envelope_id,
             },
-      doneDate: model.done_date,
+      closedDate: model.closed_date,
     });
   }
 
@@ -28,15 +28,15 @@ export class TaskMapper {
     return taskModel.parse({
       id: task.id,
       title: task.title,
-      stage: task.stage,
+      status: task.status,
       priority: task.priority,
       due_date: task.dueDate,
       due_time: task.dueTime,
-      cycle_start: task.cycleStart,
+      milestone_id: task.milestoneId,
       amount_in_cents: task.money?.amountInCents ?? null,
       money_direction: task.money?.direction ?? null,
       envelope_id: task.money?.envelopeId ?? null,
-      done_date: task.doneDate,
+      closed_date: task.closedDate,
     });
   }
 }

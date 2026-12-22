@@ -5,7 +5,7 @@ export const taskRoutes = (taskController: TaskController) =>
   new Hono()
     .get("/tasks", ...taskController.list)
     .post("/tasks", ...taskController.create)
-    .get("/tasks/:taskId/completion", ...taskController.readCompletion)
-    .put("/tasks/:taskId/stage", ...taskController.changeStage)
-    .put("/tasks/:taskId/placement", ...taskController.place)
+    .patch("/tasks/:taskId", ...taskController.edit)
+    .put("/tasks/:taskId/status", ...taskController.changeStatus)
+    .get("/tasks/:taskId/events", ...taskController.listEvents)
     .delete("/tasks/:taskId", ...taskController.remove);

@@ -2,38 +2,38 @@ import type { FinanceResponse } from "@prumo/shared/schemas/finance.schema";
 import type { Clock } from "../infra/clock.ts";
 import type { EnvelopeRepository } from "../repositories/envelope.repository.ts";
 import type { OpeningBalanceRepository } from "../repositories/opening-balance.repository.ts";
-import type { TransactionRepository } from "../repositories/transaction.repository.ts";
+import type { TaskRepository } from "../repositories/task.repository.ts";
 import type { FinanceBoardService } from "./finance-board.service.ts";
 
 export class FinanceService {
   private readonly envelopeRepository: EnvelopeRepository;
-  private readonly transactionRepository: TransactionRepository;
+  private readonly taskRepository: TaskRepository;
   private readonly openingBalanceRepository: OpeningBalanceRepository;
   private readonly financeBoardService: FinanceBoardService;
   private readonly clock: Clock;
 
   constructor(
     envelopeRepository: EnvelopeRepository,
-    transactionRepository: TransactionRepository,
+    taskRepository: TaskRepository,
     openingBalanceRepository: OpeningBalanceRepository,
     financeBoardService: FinanceBoardService,
     clock: Clock,
   ) {
     this.envelopeRepository = envelopeRepository;
-    this.transactionRepository = transactionRepository;
+    this.taskRepository = taskRepository;
     this.openingBalanceRepository = openingBalanceRepository;
     this.financeBoardService = financeBoardService;
     this.clock = clock;
   }
 
   async read(): Promise<FinanceResponse> {
-    const [envelopes, transactions, openingBalanceInCents] = await Promise.all([
+    const [envelopes, tasks, openingBalanceInCents] = await Promise.all([
       this.envelopeRepository.list(),
-      this.transactionRepository.list(),
+      this.taskRepository.list(),
       this.openingBalanceRepository.get(),
     ]);
     return this.financeBoardService.boardOf(
-      { envelopes, transactions, openingBalanceInCents },
+      { envelopes, tasks, openingBalanceInCents },
       this.clock.today(),
     );
   }

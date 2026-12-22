@@ -1,6 +1,5 @@
 import type { ExpensePlan } from "@prumo/shared/schemas/chat.schema";
 import { envelopeSchema } from "@prumo/shared/schemas/envelope.schema";
-import { transactionSchema } from "@prumo/shared/schemas/transaction.schema";
 import { describe, expect, it } from "vitest";
 import { CardAlertsService, type PlanContext } from "./card-alerts.service.ts";
 import { type DraftedExpense, ExpensePlanService } from "./expense-plan.service.ts";
@@ -29,7 +28,7 @@ const leisure = envelopeSchema.parse({
 function contextWith(change: Partial<PlanContext> = {}): PlanContext {
   return {
     envelopes: [groceries, leisure],
-    transactions: [],
+    entries: [],
     openingBalanceInCents: null,
     today,
     ...change,
@@ -181,17 +180,15 @@ describe("avisos de atenção (BR-C03)", () => {
 
   it("avisa de um gasto igual já gravado hoje", () => {
     const context = contextWith({
-      transactions: [
-        transactionSchema.parse({
-          id: "00000000-0000-4000-8000-000000000001",
-          goalId: null,
-          taskId: null,
-          kind: "expense",
+      entries: [
+        {
+          taskId: "00000000-0000-4000-8000-000000000001",
+          title: "Feira",
+          direction: "expense",
           amountInCents: 4500,
           date: today,
-          description: "Feira",
           envelopeId: "groceries",
-        }),
+        },
       ],
     });
 

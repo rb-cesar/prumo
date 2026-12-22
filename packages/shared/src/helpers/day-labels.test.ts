@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { describeDay, describeFullDate, describeMonth, monthName } from "./day-labels.ts";
+import {
+  describeDay,
+  describeFullDate,
+  describeMonth,
+  describeShortDate,
+  describeWeekday,
+  monthName,
+} from "./day-labels.ts";
 
 const today = "2026-11-13";
 
@@ -35,5 +42,19 @@ describe("describeFullDate", () => {
     ["2028-02-29", "terça-feira, 29 de fevereiro de 2028"],
   ])("escreve %s por extenso", (isoDate, expected) => {
     expect(describeFullDate(isoDate)).toBe(expected);
+  });
+});
+
+describe("describeShortDate", () => {
+  it("diz o dia e o mês, e o ano só quando está longe", () => {
+    expect(describeShortDate("2027-01-30", "2026-12-22")).toBe("30 jan");
+    expect(describeShortDate("2028-01-30", "2026-12-22")).toBe("30 jan 2028");
+  });
+});
+
+describe("describeWeekday", () => {
+  it("diz o dia da semana sem 'feira'", () => {
+    expect(describeWeekday("2026-12-22")).toBe("terça, 22 de dezembro");
+    expect(describeWeekday("2026-12-26")).toBe("sábado, 26 de dezembro");
   });
 });

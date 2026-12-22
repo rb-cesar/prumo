@@ -1,7 +1,6 @@
 import { daysInMonth, monthOf, parseIsoDate } from "@prumo/shared/helpers/iso-date";
 import type { Envelope } from "@prumo/shared/schemas/envelope.schema";
-import type { EverydayBudget, SpendingPace } from "@prumo/shared/schemas/finance.schema";
-import type { Transaction } from "@prumo/shared/schemas/transaction.schema";
+import type { EverydayBudget, LedgerEntry } from "@prumo/shared/schemas/finance.schema";
 import type { LedgerService } from "./ledger.service.ts";
 
 /** BR-F06 a BR-F08 */
@@ -14,7 +13,7 @@ export class EverydayBudgetService {
 
   of(
     envelopes: readonly Envelope[],
-    transactions: readonly Transaction[],
+    entries: readonly LedgerEntry[],
     today: string,
   ): EverydayBudget {
     const month = monthOf(today);
@@ -24,8 +23,7 @@ export class EverydayBudgetService {
       0,
     );
     const spentInCents = everydayEnvelopes.reduce(
-      (total, envelope) =>
-        total + this.ledgerService.spentInEnvelope(transactions, envelope.id, month),
+      (total, envelope) => total + this.ledgerService.spentInEnvelope(entries, envelope.id, month),
       0,
     );
     const remainingInCents = budgetInCents - spentInCents;
@@ -40,11 +38,5 @@ export class EverydayBudgetService {
       hasRoomToSpend,
       allowancePerDayInCents: hasRoomToSpend ? Math.floor(remainingInCents / daysLeftInMonth) : 0,
     };
-  }
-
-  paceOn(budget: EverydayBudget, today: string): SpendingPace {
-    const spentRatio = budget.budgetInCents === 0 ? 0 : budget.spentInCents / budget.budgetInCents;
-    const monthElapsedRatio = parseIsoDate(today).getUTCDate() / daysInMonth(today);
-    return { spentRatio, monthElapsedRatio, isAhead: spentRatio > monthElapsedRatio };
   }
 }
