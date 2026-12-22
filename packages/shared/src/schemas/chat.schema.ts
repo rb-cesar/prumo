@@ -133,3 +133,75 @@ export type EvaluatedTaskCard = TaskCard & {
   /** O ciclo em que a tarefa entra se for para o ciclo. */
   cycleLabel: string;
 };
+
+export const chatMessageRequestSchema = z.object({
+  /** Vêm do app: repetir o pedido não cria outro registro. */
+  requestId: z.uuid("invalid-id"),
+  sessionId: z.uuid("invalid-id"),
+  phrase: z.string("phrase-required").trim().min(1, "phrase-required"),
+  plan: chatPlanSchema,
+});
+
+export const chatPlanChangeRequestSchema = z.object({
+  plan: chatPlanSchema,
+  change: chatPlanChangeSchema,
+});
+
+export const chatPlanRequestSchema = z.object({ plan: chatPlanSchema });
+
+export const chatSessionAddressSchema = z.object({ sessionId: z.uuid("invalid-id") });
+
+export type ChatMessageRequest = z.infer<typeof chatMessageRequestSchema>;
+export type ChatPlanChangeRequest = z.infer<typeof chatPlanChangeRequestSchema>;
+
+/** Por que o último pedido não mudou o plano. */
+export type ChatNotice = "drafter-failed" | "cannot-change-plan";
+
+/** O plano já conferido, como a tela o mostra. */
+export type ChatBoard = {
+  today: string;
+  envelopes: Array<{ id: string; name: string; budgetInCents: number }>;
+  /** O que a pessoa escreveu e que está no plano (ou ficou sem resposta). */
+  phrases: string[];
+  expenses: EvaluatedExpenseCard[];
+  tasks: EvaluatedTaskCard[];
+  cardCount: number;
+  markedCount: number;
+  unsupportedPieces: string[];
+  /** Os valores ditos que não entraram em cartão nenhum. */
+  amountsLeftOut: number[];
+};
+
+export type ChatPlanResponse = { plan: ChatPlan; board: ChatBoard };
+
+export type ChatMessageResponse = ChatPlanResponse & {
+  notice: ChatNotice | null;
+  engine: PlanDrafterEngine;
+};
+
+export type ChatConfirmationResponse = {
+  expenses: Array<{ id: string; description: string; amountInCents: number; envelopeId: string }>;
+  tasks: Array<{ id: string; title: string }>;
+};
+
+export type ChatSessionListResponse = {
+  /** Quem responde quando nada falha. */
+  engine: PlanDrafterEngine;
+  sessions: Array<{ id: string; title: string }>;
+};
+
+export type ChatSessionResponse = {
+  requests: Array<{
+    id: string;
+    phrase: string;
+    sentOn: string;
+    outcome: "confirmed" | "cancelled" | null;
+    /** Os gastos como ficaram ao confirmar ou cancelar. */
+    expenses: Array<{
+      description: string;
+      amountInCents: number | null;
+      envelopeName: string | null;
+      wasMarked: boolean;
+    }>;
+  }>;
+};

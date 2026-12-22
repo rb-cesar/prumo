@@ -5,6 +5,7 @@ const BIGINT_TYPE = 20;
 const DATE_TYPE = 1082;
 
 export type Database = ReturnType<typeof connectDatabase>;
+export type JsonValue = postgres.JSONValue;
 
 export function connectDatabase(url: string) {
   return postgres(url, {

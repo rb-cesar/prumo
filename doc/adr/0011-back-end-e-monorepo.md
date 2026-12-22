@@ -353,6 +353,14 @@ As etapas 1 a 5 são feitas e testadas no PC, sem cadastro em hospedagem.
 - **Sem transação no banco entre tarefa e lançamento:** o lançamento é gravado, ou desfeito, antes da tarefa. Se algo
   falhar no meio, repetir o pedido completa o que faltou.
 
+## Durante a etapa 5
+
+- **O chat já está na API:** `POST /chat/messages`, `POST /chat/plan/change`, `/confirm` e `/cancel`, e
+  `GET /chat/sessions` e `/chat/sessions/:sessionId`.
+- **Cada ajuste de um cartão é um pedido à API** (o item 2 de Pendente, decidido). O plano em conferência continua no
+  app, que o manda inteiro em cada pedido; a API não guarda estado entre pedidos.
+- **A espera pela IA é de 10 segundos** (`AI_TIMEOUT_MS`), a ajustar depois de medir.
+
 ## Consequências
 
 - **Sem internet, o app não funciona**, nem para registrar um gasto.
