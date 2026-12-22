@@ -4,7 +4,13 @@ export type { FlowBlockFamily, FlowSignal } from "./block";
 export type { ConditionTest } from "./blocks/condition.block";
 export type { FlowData, FlowField, FlowFieldKind } from "./data";
 export { flowDataSchema } from "./data";
-export type { FlowDemand, FlowLinkRefusal, FlowProblem, FlowProblemReason } from "./diagram";
+export type {
+  FlowDemand,
+  FlowLinkOutcome,
+  FlowLinkRefusal,
+  FlowProblem,
+  FlowProblemReason,
+} from "./diagram";
 export {
   argumentNamesOf,
   demandAfter,

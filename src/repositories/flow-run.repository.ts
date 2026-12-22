@@ -1,7 +1,7 @@
 import type { FlowRun, FlowRunStatus, FlowStep, RunStore } from "trama-engine";
 import type { Clock } from "../infra/clock";
 import { appDatabase } from "../infra/database/app-database";
-import type { SqlDatabase, SqlValue } from "../infra/database/sql-database";
+import type { SqlCommand, SqlDatabase, SqlValue } from "../infra/database/sql-database";
 import { SystemClock } from "../infra/system-clock";
 import { flowRunRowSchema, flowStepRowSchema } from "../schemas/flow.schema";
 
@@ -28,25 +28,10 @@ export class SqliteFlowRunRepository implements FlowRunRepository {
     this.clock = clock;
   }
 
-  /** O passo vai antes: se o app fechar entre os dois, a execução ainda não existe e recomeça. */
+  /** A execução e o primeiro passo entram juntos, ou nenhum entra. */
   async begin(run: FlowRun, firstStep: FlowStep): Promise<boolean> {
     if ((await this.findRun(run.id)) !== null) return false;
-    await this.addSteps([firstStep]);
-    await this.database.run(
-      `INSERT INTO flow_runs (id, flow_id, flow_name, diagram, task_id, status, started_at,
-                              updated_at, deleted_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
-      [
-        run.id,
-        run.flowId,
-        run.flowName,
-        JSON.stringify(run.diagram),
-        run.taskId,
-        run.status,
-        run.startedAt,
-        this.now(),
-      ],
-    );
+    await this.database.runAll([this.insertRunCommand(run), this.insertStepCommand(firstStep)]);
     return true;
   }
 
@@ -64,10 +49,9 @@ export class SqliteFlowRunRepository implements FlowRunRepository {
     return this.querySteps(`${SELECT_STEPS} AND run_id = ? ORDER BY rowid`, [runId]);
   }
 
-  /** Um passo sem execução é sobra de um começo interrompido: fica de fora. */
   listDueSteps(now: Date): Promise<FlowStep[]> {
     return this.querySteps(
-      `${SELECT_STEPS} AND run_id IN (SELECT id FROM flow_runs)
+      `${SELECT_STEPS}
          AND (status IN ('pending', 'approved') OR (status = 'waiting' AND resume_at <= ?))
        ORDER BY rowid`,
       [now.toISOString()],
@@ -90,27 +74,8 @@ export class SqliteFlowRunRepository implements FlowRunRepository {
   }
 
   async addSteps(steps: readonly FlowStep[]): Promise<void> {
-    for (const step of steps) {
-      await this.database.run(
-        `INSERT INTO flow_steps (id, run_id, node_id, status, input, output, port, resume_at,
-                                 failure, failure_detail, updated_at, deleted_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
-         ON CONFLICT (id) DO NOTHING`,
-        [
-          step.id,
-          step.runId,
-          step.nodeId,
-          step.status,
-          JSON.stringify(step.input),
-          step.output === null ? null : JSON.stringify(step.output),
-          step.port,
-          step.resumeAt,
-          step.failure,
-          step.failureDetail,
-          this.now(),
-        ],
-      );
-    }
+    if (steps.length === 0) return;
+    await this.database.runAll(steps.map((step) => this.insertStepCommand(step)));
   }
 
   async saveStep(step: FlowStep): Promise<void> {
@@ -137,6 +102,46 @@ export class SqliteFlowRunRepository implements FlowRunRepository {
       this.now(),
       runId,
     ]);
+  }
+
+  private insertRunCommand(run: FlowRun): SqlCommand {
+    return {
+      sql: `INSERT INTO flow_runs (id, flow_id, flow_name, diagram, task_id, status, started_at,
+                                   updated_at, deleted_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
+      parameters: [
+        run.id,
+        run.flowId,
+        run.flowName,
+        JSON.stringify(run.diagram),
+        run.taskId,
+        run.status,
+        run.startedAt,
+        this.now(),
+      ],
+    };
+  }
+
+  private insertStepCommand(step: FlowStep): SqlCommand {
+    return {
+      sql: `INSERT INTO flow_steps (id, run_id, node_id, status, input, output, port, resume_at,
+                                    failure, failure_detail, updated_at, deleted_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+            ON CONFLICT (id) DO NOTHING`,
+      parameters: [
+        step.id,
+        step.runId,
+        step.nodeId,
+        step.status,
+        JSON.stringify(step.input),
+        step.output === null ? null : JSON.stringify(step.output),
+        step.port,
+        step.resumeAt,
+        step.failure,
+        step.failureDetail,
+        this.now(),
+      ],
+    };
   }
 
   private now(): string {

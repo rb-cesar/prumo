@@ -4,6 +4,7 @@ import {
   bodyWithFields,
   type FlowDiagram,
   type FlowEdge,
+  type FlowLinkOutcome,
   type FlowNode,
   type FlowNodeType,
   type FlowPort,
@@ -54,10 +55,9 @@ export class FlowEditingService extends ServiceBase {
     return { diagram: this.withStarterScript(linked, node), nodeId };
   }
 
-  connect(diagram: FlowDiagram, edge: FlowEdge): FlowDiagram {
-    const outcome = link(diagram, edge);
-    if (!outcome.ok) throw new ValidationError(outcome.reason);
-    return outcome.diagram;
+  /** Liga dois blocos, ou diz por que não dá. */
+  connect(diagram: FlowDiagram, edge: FlowEdge): FlowLinkOutcome {
+    return link(diagram, edge);
   }
 
   /** Troca um bloco inteiro: os ajustes, a posição ou o "pedir ok". */
@@ -87,31 +87,23 @@ export class FlowEditingService extends ServiceBase {
     return this.replace(diagram, { ...node, settings: { ...node.settings, body } });
   }
 
-  /**
-   * Traz para `current` o que os scripts devolveram no ensaio de `rehearsed`. Um script que mudou
-   * enquanto o ensaio rodava fica como está: o próximo ensaio cuida dele.
-   */
-  withSampleOutputs(current: FlowDiagram, rehearsed: FlowDiagram): FlowDiagram {
-    const nodes = current.nodes.map((node) => {
-      const other = rehearsed.nodes.find((candidate) => candidate.id === node.id);
-      if (node.type !== "script" || other?.type !== "script") return node;
-      return node.settings.body === other.settings.body
-        ? { ...node, settings: other.settings }
-        : node;
-    });
-    return { ...current, nodes };
+  /** Para as ligações que o próprio editor faz: num bloco novo, elas sempre cabem. */
+  private withEdge(diagram: FlowDiagram, edge: FlowEdge): FlowDiagram {
+    const outcome = link(diagram, edge);
+    if (!outcome.ok) throw new ValidationError(outcome.reason);
+    return outcome.diagram;
   }
 
   private linkPlaced(diagram: FlowDiagram, node: FlowNode, place: BlockPlace): FlowDiagram {
     if (place.kind === "free") return diagram;
     if (place.kind === "after") {
-      return this.connect(diagram, { from: place.from, port: place.port, to: node.id });
+      return this.withEdge(diagram, { from: place.from, port: place.port, to: node.id });
     }
     const { from, port, to } = place.edge;
     const [firstPort = "out"] = portsOf(node.type);
     const withoutEdge = this.removeEdge(diagram, place.edge);
-    const withBefore = this.connect(withoutEdge, { from, port, to: node.id });
-    return this.connect(withBefore, { from: node.id, port: firstPort, to });
+    const withBefore = this.withEdge(withoutEdge, { from, port, to: node.id });
+    return this.withEdge(withBefore, { from: node.id, port: firstPort, to });
   }
 
   /** O script nasce escrito, já entregando o que o próximo bloco espera. */

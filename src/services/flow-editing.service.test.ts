@@ -62,6 +62,9 @@ describe("FlowEditingService", () => {
       edges: [makeEdge("a", "b")],
     };
 
-    expect(() => editing.connect(loop, makeEdge("b", "a"))).toThrow("flow-would-loop");
+    expect(editing.connect(loop, makeEdge("b", "a"))).toEqual({
+      ok: false,
+      reason: "flow-would-loop",
+    });
   });
 });

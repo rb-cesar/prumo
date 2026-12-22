@@ -12,6 +12,7 @@ export type FlowRefusal =
   | "invalid-time"
   | "invalid-amount"
   | "flow-not-found"
+  | "notices-not-allowed"
   | "step-not-found"
   | "step-not-waiting";
 
