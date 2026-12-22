@@ -273,6 +273,14 @@ describe("TaskPlanService: marcar e ajustar", () => {
     expect(firstCard(plan)).toMatchObject({ problem: "amount-not-a-number", isMarked: false });
   });
 
+  it("o cartão em ordem diz o valor em centavos; com problema, não", () => {
+    const plan = planOf(drafted({ amountInCents: 8000 }));
+    const blank = taskPlanService.change(plan, taskId(1), { title: "" }, today);
+
+    expect(taskPlanService.evaluatedCards(plan, today)[0]?.amountInCents).toBe(8000);
+    expect(taskPlanService.evaluatedCards(blank, today)[0]?.amountInCents).toBeNull();
+  });
+
   it("mexer em outro cartão não muda este", () => {
     const plan = taskPlanService.change(
       planOf(drafted(), drafted({ id: taskId(2) })),

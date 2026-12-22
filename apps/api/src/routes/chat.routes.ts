@@ -6,6 +6,7 @@ export const chatRoutes = (chatController: ChatController) =>
     .get("/chat/sessions", ...chatController.listSessions)
     .get("/chat/sessions/:sessionId", ...chatController.readSession)
     .post("/chat/messages", ...chatController.send)
+    .post("/chat/plan/check", ...chatController.check)
     .post("/chat/plan/change", ...chatController.change)
     .post("/chat/plan/confirm", ...chatController.confirm)
     .post("/chat/plan/cancel", ...chatController.cancel);

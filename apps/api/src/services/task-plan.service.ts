@@ -127,7 +127,7 @@ export class TaskPlanService {
       cycleLabel: this.cycleService.labelOf(this.cycleService.containing(today)),
     };
     const refused = (problem: TaskCardProblem) => ({
-      card: { ...checked, problem },
+      card: { ...checked, problem, amountInCents: null },
       request: null,
     });
 
@@ -149,6 +149,6 @@ export class TaskPlanService {
           : { amountInCents, direction: card.direction, envelopeId: null },
     });
     if (!parsed.success) return refused(parsed.error.issues[0]?.message as TaskCardProblem);
-    return { card: { ...checked, problem: null }, request: parsed.data };
+    return { card: { ...checked, problem: null, amountInCents }, request: parsed.data };
   }
 }

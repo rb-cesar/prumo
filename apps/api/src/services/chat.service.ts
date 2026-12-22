@@ -91,6 +91,14 @@ export class ChatService {
     };
   }
 
+  /** O que mudou nas finanças desde o último pedido vale também para o plano que o app guardou. */
+  async check(plan: ChatPlan): Promise<ChatPlanResponse> {
+    const { chatPlanService } = this.dependencies;
+    const context = await this.context();
+    const settled = chatPlanService.settled(plan, context);
+    return { plan: settled, board: chatPlanService.boardOf(settled, context) };
+  }
+
   /** BR-C11: ajustar um cartão refaz os avisos. */
   async change({ plan, change }: ChatPlanChangeRequest): Promise<ChatPlanResponse> {
     const { chatPlanService } = this.dependencies;

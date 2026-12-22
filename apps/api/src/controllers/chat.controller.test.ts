@@ -77,6 +77,33 @@ describe("/chat", () => {
     });
   });
 
+  it("reconferir o plano refaz os avisos com o que foi gravado depois", async () => {
+    const { client, send } = await setUp();
+    const chooseEnvelope = async ({ plan }: ChatMessageResponse) => {
+      const cardId = plan.expenses[0]?.id ?? "";
+      const change = {
+        type: "change-expense",
+        cardId,
+        change: { envelopeId: "groceries" },
+      } as const;
+      const response = await client.chat.plan.change.$post({ json: { plan, change } });
+      return (await response.json()) as ChatMessageResponse;
+    };
+    const first = await chooseEnvelope(await send("paguei 45 no mercado"));
+    await client.chat.plan.confirm.$post({ json: { plan: first.plan } });
+    const repeated = await chooseEnvelope(await send("paguei 45 no mercado"));
+    expect(repeated.board.expenses[0]?.attention).toContainEqual({ kind: "duplicate-today" });
+    const [transaction] = (await (await client.finances.$get()).json()).transactions;
+    await client.transactions[":transactionId"].$delete({
+      param: { transactionId: transaction?.id ?? "" },
+    });
+
+    const checked = await client.chat.plan.check.$post({ json: { plan: repeated.plan } });
+
+    const { board } = (await checked.json()) as ChatMessageResponse;
+    expect(board.expenses[0]?.attention).toEqual([]);
+  });
+
   it("cancelar não grava, e a conversa aparece na lista", async () => {
     const { client, sessionId, send } = await setUp();
     const { plan } = await send("preciso ligar para o dentista");

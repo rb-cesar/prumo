@@ -22,6 +22,12 @@ export class ChatController {
     async (context) => context.json(await this.chatService.send(context.req.valid("json")), 200),
   );
 
+  readonly check = factory.createHandlers(
+    validateRequest("json", chatPlanRequestSchema),
+    async (context) =>
+      context.json(await this.chatService.check(context.req.valid("json").plan), 200),
+  );
+
   readonly change = factory.createHandlers(
     validateRequest("json", chatPlanChangeRequestSchema),
     async (context) => context.json(await this.chatService.change(context.req.valid("json")), 200),

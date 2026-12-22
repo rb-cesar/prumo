@@ -128,6 +128,8 @@ export type TaskCardProblem = TaskRefusal | "amount-not-a-number";
 
 export type EvaluatedTaskCard = TaskCard & {
   problem: TaskCardProblem | null;
+  /** `null` sem valor ou com problema no cartão. */
+  amountInCents: number | null;
   /** O prazo faz a tarefa aparecer em Hoje, mesmo no backlog. */
   isDueSoon: boolean;
   /** O ciclo em que a tarefa entra se for para o ciclo. */
