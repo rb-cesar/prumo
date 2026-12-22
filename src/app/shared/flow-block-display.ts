@@ -45,7 +45,7 @@ export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
     title: "Tratar dados",
     icon: "code",
     source: "Com JavaScript",
-    dataName: "os dados tratados",
+    dataName: "o que foi tratado",
   },
   "create-task": { title: "Criar tarefa", icon: "tasks", source: "Tarefas", dataName: null },
   "change-due-date": {

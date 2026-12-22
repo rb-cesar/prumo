@@ -10,6 +10,8 @@ import { WordField } from "./word-field";
 type BlockSheetProps = {
   block: InspectedBlock;
   view: FlowBlockView;
+  /** O que falta neste bloco para o fluxo funcionar. */
+  problemText: string | null;
   onChange: (node: FlowNode) => void;
   /** Põe no script o que falta entregar. */
   onFillScript: () => void;
@@ -22,6 +24,7 @@ type BlockSheetProps = {
 export function BlockSheet({
   block,
   view,
+  problemText,
   onChange,
   onFillScript,
   onAddAfter,
@@ -34,6 +37,7 @@ export function BlockSheet({
 
   return (
     <BottomSheet title={view.title} onClose={onClose}>
+      {problemText === null ? null : <p className="flow-problem">{problemText}</p>}
       {node.type === "script" && script !== null ? (
         <ScriptEditor
           body={node.settings.body}
@@ -118,7 +122,11 @@ export function BlockSheet({
             Adicionar depois
           </button>
         )}
-        <button className="btn btn-secondary grow" type="button" onClick={onRemove}>
+        <button
+          className={`btn btn-secondary ${block.family === "output" ? "grow" : ""}`}
+          type="button"
+          onClick={onRemove}
+        >
           <Icon name="trash" />
           Apagar
         </button>

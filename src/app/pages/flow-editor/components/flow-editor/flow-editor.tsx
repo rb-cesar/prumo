@@ -86,6 +86,7 @@ function EditorScreen(props: FlowEditorProps) {
           key={openBlock.view.id}
           block={openBlock.block}
           view={openBlock.view}
+          problemText={openBlock.problemText}
           onChange={actions.changeBlock}
           onFillScript={() => actions.fillScript(openBlock.view.id)}
           onAddAfter={() => controls.openPaletteAfter(openBlock.view.id, openBlock.block.ports)}

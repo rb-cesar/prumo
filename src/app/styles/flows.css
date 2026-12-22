@@ -339,6 +339,14 @@
   background: var(--family-bg);
 }
 
+.flow-problem {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  color: var(--near-ink);
+  background: var(--near-bg);
+}
+
 /* A frase de um bloco, com as palavras que se tocam */
 .phrase {
   font-size: 18px;
@@ -367,6 +375,7 @@
 
 /* O script: um bloco de código só, em que as linhas fixas ficam mais apagadas */
 .code-block {
+  flex: none;
   overflow-x: auto;
   color: var(--ink);
   background: var(--bg);

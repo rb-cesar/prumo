@@ -106,8 +106,10 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
     const settledDiagram = await draft.settle();
     const { problem, rehearsal, blocks } = editing.inspect(settledDiagram, errorByNodeId);
     if (problem !== null) {
-      notice.say(FLOW_REFUSAL_TEXTS[problem.reason]);
-      if (problem.nodeId !== null) setFocus({ kind: "block", nodeId: problem.nodeId });
+      // O problema de um bloco aparece na folha dele.
+      const node = settledDiagram.nodes.find((candidate) => candidate.id === problem.nodeId);
+      if (node === undefined) notice.say(FLOW_REFUSAL_TEXTS[problem.reason]);
+      else openNode(node);
       return;
     }
     void viewport.fitView({ maxZoom: 1, padding: "8%", duration: 200 });
@@ -145,7 +147,14 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
       openBlock:
         openBlock === null
           ? null
-          : { block: openBlock, view: flowBlockView(openBlock, milestones) },
+          : {
+              block: openBlock,
+              view: flowBlockView(openBlock, milestones),
+              problemText:
+                inspected.problem?.nodeId === openBlock.node.id
+                  ? FLOW_REFUSAL_TEXTS[inspected.problem.reason]
+                  : null,
+            },
       palette:
         focus?.kind === "palette"
           ? paletteOf({

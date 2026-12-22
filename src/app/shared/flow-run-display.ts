@@ -56,9 +56,9 @@ const quoted = (value: unknown) =>
   typeof value === "string" && value !== "" ? `“${value}”` : "sem nome";
 
 function moneyText({ valor, tipo }: FlowData): string {
-  return typeof valor === "number"
+  return typeof valor === "number" && valor > 0 && typeof tipo === "string"
     ? `${Money.ofCents(Math.round(valor * 100)).format()} de ${tipo}`
-    : "o valor que chegou";
+    : "um valor que não serve";
 }
 
 /** O que a saída fez, com os dados que saíram dela. `null` nos outros blocos. */

@@ -5,11 +5,13 @@ import { useCanvasActions } from "./use-canvas-actions";
 
 /** Largura da faixa em volta da linha que aceita o toque. */
 const TOUCH_WIDTH = 34;
+/** A área de toque de uma saída passa da bolinha dela: a linha começa mais acima, na bolinha. */
+const PORT_MARGIN = 14;
 
 /** A linha entre dois blocos. Tocada, mostra como pôr um bloco no meio ou apagar a ligação. */
-export function WireEdge({ data, ...position }: EdgeProps<WireEdgeType>) {
+export function WireEdge({ data, sourceY, ...position }: EdgeProps<WireEdgeType>) {
   const { insertInEdge, removeEdge } = useCanvasActions();
-  const [path, labelX, labelY] = getBezierPath(position);
+  const [path, labelX, labelY] = getBezierPath({ ...position, sourceY: sourceY - PORT_MARGIN });
   if (data === undefined) return null;
   const { edge, mark } = data;
   return (
