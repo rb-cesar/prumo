@@ -7,32 +7,20 @@ no `CLAUDE.md`.
 
 ## Telas
 
-Capturas do app no Android, com dados de exemplo.
+Capturas do app no navegador, no tamanho de um celular, com dados de exemplo.
 
 <table>
   <tr>
-    <td align="center"><img src="doc/screenshots/01-hoje.png" width="200" alt="Hoje: quanto posso gastar, tarefas do dia e saldo"><br><sub><b>Hoje</b><br>quanto posso gastar</sub></td>
-    <td align="center"><img src="doc/screenshots/02-hoje-continuacao.png" width="200" alt="Hoje: cartão do ciclo, próximos 7 dias e meta em foco"><br><sub><b>Hoje, abaixo</b><br>ciclo, próximos 7 dias e meta</sub></td>
-    <td align="center"><img src="doc/screenshots/16-revisao-do-ciclo.png" width="200" alt="Folha da revisão do ciclo com as três perguntas"><br><sub><b>Revisão do ciclo</b><br>o que funcionou e o que muda</sub></td>
-    <td align="center"><img src="doc/screenshots/03-tarefas.png" width="200" alt="Tarefas do ciclo semanal em A fazer, Fazendo e Feito"><br><sub><b>Tarefas</b><br>ciclo semanal</sub></td>
+    <td align="center"><img src="doc/screenshots/01-hoje.png" width="200" alt="Hoje: quanto posso gastar e as tarefas de hoje"><br><sub><b>Hoje</b><br>quanto posso gastar e o que é para hoje</sub></td>
+    <td align="center"><img src="doc/screenshots/02-tarefas.png" width="200" alt="Tarefas: milestones com progresso e valores"><br><sub><b>Tarefas</b><br>milestones e tarefas soltas</sub></td>
+    <td align="center"><img src="doc/screenshots/03-milestone.png" width="200" alt="Milestone: progresso, previsto, pago e tarefas"><br><sub><b>Milestone</b><br>andamento, dinheiro e tarefas</sub></td>
+    <td align="center"><img src="doc/screenshots/04-tarefa.png" width="200" alt="Tarefa: situação, prazo, valor e o que aconteceu"><br><sub><b>Tarefa</b><br>prazo, valor e o que aconteceu</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="doc/screenshots/04-tarefas-backlog.png" width="200" alt="Backlog de tarefas"><br><sub><b>Backlog</b><br>o que ainda não tem semana</sub></td>
-    <td align="center"><img src="doc/screenshots/05-financas.png" width="200" alt="Finanças: envelopes do mês e saldo em conta"><br><sub><b>Finanças</b><br>envelopes do mês</sub></td>
-    <td align="center"><img src="doc/screenshots/06-financas-lancamentos.png" width="200" alt="Finanças: a pagar, a receber e lançamentos"><br><sub><b>Lançamentos</b><br>agrupados por dia</sub></td>
-    <td align="center"><img src="doc/screenshots/07-metas-curto-prazo.png" width="200" alt="Metas de curto prazo com progresso e ritmo necessário"><br><sub><b>Metas</b><br>curto prazo</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="doc/screenshots/08-metas-longo-prazo.png" width="200" alt="Metas de longo prazo"><br><sub><b>Metas</b><br>longo prazo</sub></td>
-    <td align="center"><img src="doc/screenshots/09-meta-aporte.png" width="200" alt="Aporte numa meta"><br><sub><b>Aporte</b><br>guardar numa meta</sub></td>
-    <td align="center"><img src="doc/screenshots/10-nova-meta.png" width="200" alt="Folha para criar uma nova meta"><br><sub><b>Nova meta</b><br>valor, prazo e quanto já tem</sub></td>
-    <td align="center"><img src="doc/screenshots/11-historico-meses.png" width="200" alt="Histórico: entradas e saídas por mês"><br><sub><b>Histórico</b><br>entrou e saiu por mês</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="doc/screenshots/12-historico-meses-insights.png" width="200" alt="Histórico: insights e tabela dos meses"><br><sub><b>Insights</b><br>o que os números dizem</sub></td>
-    <td align="center"><img src="doc/screenshots/13-historico-ciclos.png" width="200" alt="Histórico: ciclos semanais com tarefas e gasto"><br><sub><b>Ciclos</b><br>semana a semana</sub></td>
-    <td align="center"><img src="doc/screenshots/14-historico-revisoes.png" width="200" alt="Histórico: revisões dos ciclos"><br><sub><b>Revisões</b><br>o que você aprendeu</sub></td>
-    <td align="center"><img src="doc/screenshots/15-historico-cronologia.png" width="200" alt="Histórico: cronologia de lançamentos e tarefas"><br><sub><b>Cronologia</b><br>o que aconteceu e o que custou</sub></td>
+    <td align="center"><img src="doc/screenshots/05-editar-tarefa.png" width="200" alt="Folha para editar uma tarefa"><br><sub><b>Editar tarefa</b><br>o valor é opcional</sub></td>
+    <td align="center"><img src="doc/screenshots/06-financas.png" width="200" alt="Finanças: resumo do mês, a pagar e envelopes"><br><sub><b>Finanças</b><br>as tarefas que têm valor</sub></td>
+    <td align="center"><img src="doc/screenshots/07-fluxos.png" width="200" alt="Fluxos: ainda sem conteúdo"><br><sub><b>Fluxos</b><br>a automação chega depois</sub></td>
+    <td align="center"><img src="doc/screenshots/08-chat.png" width="200" alt="Chat: o pedido escrito e os cartões para conferir"><br><sub><b>Chat</b><br>escrever para o Prumo</sub></td>
   </tr>
 </table>
 
@@ -44,7 +32,7 @@ Capturas do app no Android, com dados de exemplo.
 | `apps/api/` | a API: código (`src/`) e migrações do Postgres |
 | `apps/ai/` | o serviço da IA do chat |
 | `packages/shared/` | o que o app e a API usam: dinheiro, datas, ids e o formato dos pedidos |
-| `doc/adr/` | decisões de stack e estrutura (o desenho atual está no `0011`) |
+| `doc/adr/` | decisões de stack e estrutura (o desenho atual está no `0011` e no `0012`) |
 | `doc/standards/` | o padrão de desenvolvimento; o guia está em `doc/standards/README.md` |
 | `doc/business-rules/` | regras de negócio, do dono do produto |
 | `prumo.html` | protótipo visual das telas, só referência |

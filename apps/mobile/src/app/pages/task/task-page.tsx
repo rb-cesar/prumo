@@ -1,4 +1,5 @@
 import { Chip } from "@/app/components/atoms/chip";
+import { FormError } from "@/app/components/atoms/form-error";
 import { Icon } from "@/app/components/atoms/icon";
 import { EmptyCard } from "@/app/components/molecules/empty-card";
 import { Screen, useGoBack } from "@/app/components/molecules/screen";
@@ -37,6 +38,7 @@ export function TaskPage() {
                 </div>
               ))}
             </dl>
+            <FormError text={state.errorText} />
             <TaskHistory taskId={view.task.id} today={view.today} />
           </>
         )}
@@ -48,7 +50,11 @@ export function TaskPage() {
             <Icon name="pencil" />
             Editar
           </button>
-          <button className="btn btn-primary grow" type="button" onClick={actions.toggleClosed}>
+          <button
+            className="btn btn-primary grow"
+            type="button"
+            onClick={() => void actions.toggleClosed()}
+          >
             {view.isClosed ? "Reabrir tarefa" : "Fechar tarefa"}
           </button>
         </Screen.ActionBar>

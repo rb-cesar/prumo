@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/app/components/atoms/icon";
-import { EmptyCard } from "@/app/components/molecules/empty-card";
+import { LoadError } from "@/app/components/molecules/load-error";
+import { useReloadQueries } from "@/queries/_queries.base";
 import { useGoBack } from "./use-go-back";
 
 /**
@@ -74,9 +75,10 @@ function ScreenBody({ children }: { children: ReactNode }) {
 
 /** O que a tela mostra enquanto lê os dados, ou se não conseguir. */
 function ScreenStatus({ status }: { status: "loading" | "error" | "ready" }) {
+  const reload = useReloadQueries();
   if (status === "loading") return <p className="small muted">Carregando…</p>;
   if (status === "error") {
-    return <EmptyCard title="Não foi possível carregar" hint="Feche e abra o app de novo." />;
+    return <LoadError title="Não foi possível carregar" onReload={reload} />;
   }
   return null;
 }

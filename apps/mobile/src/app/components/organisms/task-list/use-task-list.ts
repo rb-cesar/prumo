@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { failureMapper } from "@/app/shared/failure.mapper";
 import type { TaskRowView } from "@/app/shared/task-row.mapper";
 import { useTaskQueries } from "@/queries/task.queries";
 
@@ -9,6 +10,11 @@ export function useTaskList() {
   const tasks = useTaskQueries();
   const [justClosed, setJustClosed] = useState<{ taskId: string; title: string } | null>(null);
 
+  const [errorText, setErrorText] = useState<string | null>(null);
+
+  const report = (outcome: { ok: boolean; reason?: string }) =>
+    setErrorText(outcome.ok ? null : failureMapper.toText(outcome.reason ?? ""));
+
   useEffect(() => {
     if (justClosed === null) return;
     const timer = setTimeout(() => setJustClosed(null), NOTICE_MILLISECONDS);
@@ -16,21 +22,18 @@ export function useTaskList() {
   }, [justClosed]);
 
   return {
-    view: { closedTitle: justClosed?.title ?? null },
+    view: { closedTitle: justClosed?.title ?? null, errorText },
     actions: {
       /** Fechar é um toque só; quem errou desfaz no aviso. */
       async toggle({ id, title, isClosed }: TaskRowView): Promise<void> {
-        if (isClosed) {
-          await tasks.reopen(id);
-          return;
-        }
-        const outcome = await tasks.close(id);
-        if (outcome.ok) setJustClosed({ taskId: id, title });
+        const outcome = await (isClosed ? tasks.reopen(id) : tasks.close(id));
+        report(outcome);
+        if (outcome.ok && !isClosed) setJustClosed({ taskId: id, title });
       },
-      undo(): void {
+      async undo(): Promise<void> {
         if (justClosed === null) return;
-        void tasks.reopen(justClosed.taskId);
         setJustClosed(null);
+        report(await tasks.reopen(justClosed.taskId));
       },
     },
   };
