@@ -53,6 +53,7 @@ describe("GoalService.contribute (BR-M03)", () => {
         date: today,
         envelopeId: null,
         goalId: dentist.id,
+        taskId: null,
       },
     ]);
     expect((await service.list()).goals[0]?.savedInCents).toBe(20000);

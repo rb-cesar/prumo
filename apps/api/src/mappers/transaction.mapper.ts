@@ -12,6 +12,7 @@ export class TransactionMapper {
       date: model.date,
       envelopeId: model.envelope_id,
       goalId: model.goal_id,
+      taskId: model.task_id,
     });
   }
 
@@ -24,6 +25,7 @@ export class TransactionMapper {
       date: transaction.date,
       envelope_id: transaction.envelopeId,
       goal_id: transaction.goalId,
+      task_id: transaction.taskId,
     });
   }
 }

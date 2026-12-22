@@ -55,6 +55,7 @@ export class GoalService {
       date: this.clock.today(),
       envelopeId: null,
       goalId,
+      taskId: null,
     });
   }
 

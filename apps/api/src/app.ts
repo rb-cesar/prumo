@@ -4,6 +4,7 @@ import type { AccessController } from "./controllers/access.controller.ts";
 import type { FinanceController } from "./controllers/finance.controller.ts";
 import type { GoalController } from "./controllers/goal.controller.ts";
 import type { HealthController } from "./controllers/health.controller.ts";
+import type { TaskController } from "./controllers/task.controller.ts";
 import type { TransactionController } from "./controllers/transaction.controller.ts";
 import { requireAccessKey } from "./middlewares/access-key.middleware.ts";
 import { respondToError } from "./middlewares/error.middleware.ts";
@@ -11,6 +12,7 @@ import { accessRoutes } from "./routes/access.routes.ts";
 import { financeRoutes } from "./routes/finance.routes.ts";
 import { goalRoutes } from "./routes/goal.routes.ts";
 import { healthRoutes } from "./routes/health.routes.ts";
+import { taskRoutes } from "./routes/task.routes.ts";
 import { transactionRoutes } from "./routes/transaction.routes.ts";
 import type { AccessKeyService } from "./services/access-key.service.ts";
 
@@ -24,6 +26,7 @@ export type AppDependencies = {
   goalController: GoalController;
   financeController: FinanceController;
   transactionController: TransactionController;
+  taskController: TaskController;
 };
 
 /** Os endereços da API, na ordem em que valem: o que vem depois de `requireAccessKey` pede a chave. */
@@ -40,6 +43,7 @@ export function createApp(dependencies: AppDependencies) {
       .route("/", goalRoutes(dependencies.goalController))
       .route("/", financeRoutes(dependencies.financeController))
       .route("/", transactionRoutes(dependencies.transactionController))
+      .route("/", taskRoutes(dependencies.taskController))
   );
 }
 

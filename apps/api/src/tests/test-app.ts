@@ -3,14 +3,18 @@ import { AccessController } from "../controllers/access.controller.ts";
 import { FinanceController } from "../controllers/finance.controller.ts";
 import { GoalController } from "../controllers/goal.controller.ts";
 import { HealthController } from "../controllers/health.controller.ts";
+import { TaskController } from "../controllers/task.controller.ts";
 import { TransactionController } from "../controllers/transaction.controller.ts";
 import { InMemoryAccessKeyRepository } from "../repositories/access-key.repository.ts";
 import { InMemoryEnvelopeRepository } from "../repositories/envelope.repository.ts";
 import { InMemoryGoalRepository } from "../repositories/goal.repository.ts";
 import { InMemoryOpeningBalanceRepository } from "../repositories/opening-balance.repository.ts";
+import { InMemoryTaskRepository } from "../repositories/task.repository.ts";
 import { InMemoryTransactionRepository } from "../repositories/transaction.repository.ts";
 import { AccessKeyService } from "../services/access-key.service.ts";
+import { AgendaService } from "../services/agenda.service.ts";
 import { CycleService } from "../services/cycle.service.ts";
+import { CycleTallyService } from "../services/cycle-tally.service.ts";
 import { EverydayBudgetService } from "../services/everyday-budget.service.ts";
 import { FinanceService } from "../services/finance.service.ts";
 import { FinanceBoardService } from "../services/finance-board.service.ts";
@@ -19,6 +23,10 @@ import { GoalListService } from "../services/goal-list.service.ts";
 import { GoalProgressService } from "../services/goal-progress.service.ts";
 import { LedgerService } from "../services/ledger.service.ts";
 import { RequiredPaceService } from "../services/required-pace.service.ts";
+import { TaskService } from "../services/task.service.ts";
+import { TaskBoardService } from "../services/task-board.service.ts";
+import { TaskCompletionService } from "../services/task-completion.service.ts";
+import { TaskStageChangeService } from "../services/task-stage-change.service.ts";
 import { TransactionService } from "../services/transaction.service.ts";
 import { WeeklyPlanService } from "../services/weekly-plan.service.ts";
 import { groceries, housing, leisure } from "./finances.ts";
@@ -39,10 +47,12 @@ export async function createTestApp() {
     clock,
   );
   const ledgerService = new LedgerService();
+  const cycleService = new CycleService();
+  const taskRepository = new InMemoryTaskRepository();
   const financeBoardService = new FinanceBoardService(
     ledgerService,
     new EverydayBudgetService(ledgerService),
-    new WeeklyPlanService(ledgerService, new CycleService()),
+    new WeeklyPlanService(ledgerService, cycleService),
   );
   const financeService = new FinanceService(
     envelopeRepository,
@@ -56,6 +66,21 @@ export async function createTestApp() {
     envelopeRepository,
     clock,
   );
+  const taskService = new TaskService(
+    taskRepository,
+    envelopeRepository,
+    new TaskBoardService(cycleService, new CycleTallyService(), new AgendaService()),
+    cycleService,
+    clock,
+  );
+  const taskStageChangeService = new TaskStageChangeService(
+    taskRepository,
+    transactionRepository,
+    envelopeRepository,
+    openingBalanceRepository,
+    new TaskCompletionService(ledgerService),
+    clock,
+  );
   const app = createApp({
     accessKeyService,
     healthController: new HealthController(),
@@ -63,6 +88,7 @@ export async function createTestApp() {
     goalController: new GoalController(goalService),
     financeController: new FinanceController(financeService),
     transactionController: new TransactionController(transactionService),
+    taskController: new TaskController(taskService, taskStageChangeService),
   });
   const key = await accessKeyService.create("Celular");
   return { app, accessKeyService, key };

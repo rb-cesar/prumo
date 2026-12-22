@@ -25,6 +25,8 @@ export const transactionSchema = z.object({
   envelopeId: z.string().nullable(),
   /** Só o aporte tem meta; continua preenchido se ela for excluída (BR-M07). */
   goalId: z.uuid("invalid-id").nullable(),
+  /** A tarefa que o gerou ao ser concluída; `null` se foi lançado à mão. */
+  taskId: z.uuid("invalid-id").nullable(),
 });
 
 export type Transaction = z.infer<typeof transactionSchema>;

@@ -9,6 +9,7 @@ export const transactionModel = z.object({
   date: z.iso.date(),
   envelope_id: z.string().nullable(),
   goal_id: z.uuid().nullable(),
+  task_id: z.uuid().nullable(),
 });
 
 export type TransactionModel = z.infer<typeof transactionModel>;

@@ -18,12 +18,14 @@ export type OpeningBalanceRequest = z.infer<typeof openingBalanceRequestSchema>;
 
 // ------------------------------------------------------------ respostas
 
+export const envelopeStatusSchema = z.enum(["ok", "near-limit", "over-budget"]);
+
 /** Um envelope no mês (BR-F04). */
 const envelopeSummarySchema = envelopeSchema.extend({
   spentInCents: z.number().int(),
   /** Negativo quando estourou. */
   remainingInCents: z.number().int(),
-  status: z.enum(["ok", "near-limit", "over-budget"]),
+  status: envelopeStatusSchema,
 });
 
 /** O orçamento do dia a dia num dado dia (BR-F06 a BR-F08). */

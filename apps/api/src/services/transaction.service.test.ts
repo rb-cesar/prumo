@@ -26,7 +26,9 @@ describe("TransactionService.create (BR-F03)", () => {
     const { service, transactions } = setUp();
     await service.create(iceCream);
     await service.create(iceCream);
-    expect(await transactions.list()).toEqual([{ ...iceCream, date: today, goalId: null }]);
+    expect(await transactions.list()).toEqual([
+      { ...iceCream, date: today, goalId: null, taskId: null },
+    ]);
   });
 
   it("grava a entrada sem envelope", async () => {

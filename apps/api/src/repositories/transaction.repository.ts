@@ -12,6 +12,8 @@ export type TransactionRepository = {
   save(transaction: Transaction): Promise<void>;
   /** Só marca como excluído: um pedido repetido não o traz de volta. */
   remove(transactionId: string): Promise<void>;
+  /** O mesmo, para o que a tarefa gerou (BR-T03: reabrir desfaz o lançamento). */
+  removeOfTask(taskId: string): Promise<void>;
 };
 
 export class PostgresTransactionRepository implements TransactionRepository {
@@ -25,7 +27,7 @@ export class PostgresTransactionRepository implements TransactionRepository {
 
   async list(): Promise<Transaction[]> {
     const rows = await this.database<TransactionModel[]>`
-      SELECT id, kind, description, amount_in_cents, date, envelope_id, goal_id
+      SELECT id, kind, description, amount_in_cents, date, envelope_id, goal_id, task_id
         FROM transactions
        WHERE deleted_at IS NULL
        ORDER BY updated_at, id
@@ -35,7 +37,7 @@ export class PostgresTransactionRepository implements TransactionRepository {
 
   async listContributions(): Promise<Transaction[]> {
     const rows = await this.database<TransactionModel[]>`
-      SELECT id, kind, description, amount_in_cents, date, envelope_id, goal_id
+      SELECT id, kind, description, amount_in_cents, date, envelope_id, goal_id, task_id
         FROM transactions
        WHERE goal_id IS NOT NULL AND deleted_at IS NULL
     `;
@@ -46,9 +48,9 @@ export class PostgresTransactionRepository implements TransactionRepository {
     const row = this.mapper.toDatabase(transaction);
     await this.database`
       INSERT INTO transactions (id, kind, description, amount_in_cents, date, envelope_id,
-                                goal_id)
+                                goal_id, task_id)
       VALUES (${row.id}, ${row.kind}, ${row.description}, ${row.amount_in_cents}, ${row.date},
-              ${row.envelope_id}, ${row.goal_id})
+              ${row.envelope_id}, ${row.goal_id}, ${row.task_id})
       ON CONFLICT (id) DO UPDATE SET
         kind = excluded.kind,
         description = excluded.description,
@@ -56,6 +58,7 @@ export class PostgresTransactionRepository implements TransactionRepository {
         date = excluded.date,
         envelope_id = excluded.envelope_id,
         goal_id = excluded.goal_id,
+        task_id = excluded.task_id,
         updated_at = now()
     `;
   }
@@ -65,6 +68,14 @@ export class PostgresTransactionRepository implements TransactionRepository {
       UPDATE transactions
          SET deleted_at = now(), updated_at = now()
        WHERE id = ${transactionId} AND deleted_at IS NULL
+    `;
+  }
+
+  async removeOfTask(taskId: string): Promise<void> {
+    await this.database`
+      UPDATE transactions
+         SET deleted_at = now(), updated_at = now()
+       WHERE task_id = ${taskId} AND deleted_at IS NULL
     `;
   }
 }
@@ -88,5 +99,11 @@ export class InMemoryTransactionRepository implements TransactionRepository {
 
   async remove(transactionId: string): Promise<void> {
     this.removedIds.add(transactionId);
+  }
+
+  async removeOfTask(taskId: string): Promise<void> {
+    for (const transaction of this.transactionsById.values()) {
+      if (transaction.taskId === taskId) this.removedIds.add(transaction.id);
+    }
   }
 }

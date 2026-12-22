@@ -29,6 +29,7 @@ const transaction = (
   date,
   envelopeId,
   goalId: null,
+  taskId: null,
 });
 
 export const expense = (

@@ -344,7 +344,10 @@ As etapas 1 a 5 são feitas e testadas no PC, sem cadastro em hospedagem.
 - Até as telas mudarem, as contas de finanças existem nos dois lados. As do app saem junto com o SQLite.
 - Até lá, **o aporte numa meta não desconta do saldo em conta nem entra no "Guardado no mês"** das telas: ele já está no
   banco novo, e elas ainda leem o do aparelho.
-- A coluna da tarefa em `transactions` entra com a tabela de tarefas.
+- **Tarefas já está na API:** `GET /tasks`, `POST /tasks`, `GET /tasks/:taskId/completion`, `PUT /tasks/:taskId/stage`,
+  `PUT /tasks/:taskId/placement` e `DELETE /tasks/:taskId`. O lançamento guarda a tarefa que o gerou (`task_id`).
+- **Sem transação no banco entre tarefa e lançamento:** o lançamento é gravado, ou desfeito, antes da tarefa. Se algo
+  falhar no meio, repetir o pedido completa o que faltou.
 
 ## Consequências
 

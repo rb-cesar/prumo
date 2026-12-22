@@ -35,6 +35,7 @@ export class TransactionService {
       date: this.clock.today(),
       envelopeId,
       goalId: null,
+      taskId: null,
     });
   }
 

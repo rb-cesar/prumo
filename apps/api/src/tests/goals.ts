@@ -32,5 +32,6 @@ export function contributionTo(goalId: string | null, amountInCents: number): Tr
     date: today,
     envelopeId: null,
     goalId,
+    taskId: null,
   };
 }
