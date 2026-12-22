@@ -33,15 +33,12 @@ export function taskCard(overrides: Partial<EvaluatedTaskCard> = {}): EvaluatedT
     dueDate: "",
     dueTime: "",
     priority: "medium",
-    placement: "backlog",
     isDone: false,
     amountText: "",
     direction: "expense",
     isMarked: true,
     problem: null,
     amountInCents: null,
-    isDueSoon: false,
-    cycleLabel: "8 a 14 nov",
     ...overrides,
   };
 }

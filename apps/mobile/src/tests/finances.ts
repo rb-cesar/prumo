@@ -1,7 +1,10 @@
 /* Finanças de exemplo, como a API as devolve. */
 
-import type { EnvelopeSummary, FinanceResponse } from "@prumo/shared/schemas/finance.schema";
-import type { Transaction } from "@prumo/shared/schemas/transaction.schema";
+import type {
+  EnvelopeSummary,
+  FinanceResponse,
+  LedgerEntry,
+} from "@prumo/shared/schemas/finance.schema";
 import { today } from "./freeze-day";
 
 export const housing: EnvelopeSummary = {
@@ -24,30 +27,28 @@ export const groceries: EnvelopeSummary = {
   status: "ok",
 };
 
-export function transaction(overrides: Partial<Transaction> = {}): Transaction {
+export function ledgerEntry(overrides: Partial<LedgerEntry> = {}): LedgerEntry {
   return {
-    id: "tx-1",
-    kind: "expense",
-    description: "Mercado do bairro",
+    taskId: "task-9",
+    title: "Mercado do bairro",
+    direction: "expense",
     amountInCents: 14160,
     date: today,
     envelopeId: "groceries",
-    goalId: null,
-    taskId: null,
     ...overrides,
   };
 }
 
-/** A resposta de `GET /finances`; sem nada mudado, um mês sem lançamentos. */
+/** A resposta de `GET /finances`; sem nada mudado, um mês sem nada pago nem recebido. */
 export function financesOf(overrides: Partial<FinanceResponse> = {}): FinanceResponse {
   return {
     today,
     incomeInCents: 0,
     expenseInCents: 0,
-    savedInCents: 0,
     accountBalanceInCents: 0,
     needsOpeningBalance: false,
     envelopes: [housing, groceries],
+    expenseWithoutEnvelopeInCents: 0,
     everyday: {
       budgetInCents: 285000,
       spentInCents: 0,
@@ -56,9 +57,7 @@ export function financesOf(overrides: Partial<FinanceResponse> = {}): FinanceRes
       hasRoomToSpend: true,
       allowancePerDayInCents: 15833,
     },
-    pace: { spentRatio: 0, monthElapsedRatio: 13 / 30, isAhead: false },
-    week: { spentInCents: 0, planInCents: 66500, fillRatio: 0, tone: "ok" },
-    transactions: [],
+    entries: [],
     ...overrides,
   };
 }

@@ -1,16 +1,14 @@
 import type { FinanceResponse } from "@prumo/shared/schemas/finance.schema";
-import type { GoalResponse } from "@prumo/shared/schemas/goal.schema";
-import type { ListedTask, TaskBoardResponse } from "@prumo/shared/schemas/task.schema";
+import type { MilestoneSummary } from "@prumo/shared/schemas/milestone.schema";
+import type { ListedTask } from "@prumo/shared/schemas/task.schema";
 import { financesOf } from "./finances";
-import { goalListOf } from "./goals";
-import { historyOf } from "./history";
-import { taskBoardOf } from "./tasks";
+import { today } from "./freeze-day";
 
 type Answer = { status: number; body?: unknown };
 
 /** Um pedido que o app fez. */
 export type ApiRequest = {
-  /** "POST /goals". */
+  /** "POST /tasks". */
   endpoint: string;
   body: unknown;
   authorization: string | null;
@@ -21,12 +19,9 @@ const DEFAULT_ANSWERS: Record<string, Answer> = {
   "GET /health": { status: 200, body: { status: "ok" } },
   "GET /access": { status: 204 },
   "GET /chat/sessions": { status: 200, body: { engine: "rules", sessions: [] } },
-  "GET /goals": { status: 200, body: goalListOf([]) },
-  "GET /tasks": { status: 200, body: taskBoardOf([]) },
+  "GET /tasks": { status: 200, body: { today, tasks: [] } },
+  "GET /milestones": { status: 200, body: { today, milestones: [], looseOpenCount: 0 } },
   "GET /finances": { status: 200, body: financesOf() },
-  "GET /history": { status: 200, body: historyOf() },
-  "GET /cycles/current/review": { status: 200, body: { review: null } },
-  "POST /cycles/settle": { status: 204 },
 };
 
 /**
@@ -54,13 +49,12 @@ export class FakeApi {
     this.answer(endpoint, status, { reason });
   }
 
-  /** As metas que `GET /goals` devolve; a primeira fica em foco. */
-  hasGoals(goals: GoalResponse[]): void {
-    this.answer("GET /goals", 200, goalListOf(goals));
+  hasTasks(tasks: ListedTask[]): void {
+    this.answer("GET /tasks", 200, { today, tasks });
   }
 
-  hasTasks(tasks: ListedTask[], overrides: Partial<TaskBoardResponse> = {}): void {
-    this.answer("GET /tasks", 200, taskBoardOf(tasks, overrides));
+  hasMilestones(milestones: MilestoneSummary[], looseOpenCount = 0): void {
+    this.answer("GET /milestones", 200, { today, milestones, looseOpenCount });
   }
 
   hasFinances(overrides: Partial<FinanceResponse>): void {

@@ -1,76 +1,41 @@
-/* Tarefas de exemplo, como a API as devolve. */
+/* Tarefas e milestones de exemplo, como a API os devolve. */
 
-import type {
-  ListedTask,
-  TaskBoardResponse,
-  TaskCompletion,
-} from "@prumo/shared/schemas/task.schema";
+import type { MilestoneSummary } from "@prumo/shared/schemas/milestone.schema";
+import type { ListedTask } from "@prumo/shared/schemas/task.schema";
 import { today } from "./freeze-day";
 
-/** O ciclo de hoje. */
-export const cycle: TaskBoardResponse["cycle"] = {
-  start: "2026-11-08",
-  end: "2026-11-14",
-  label: "8 a 14 nov",
-  plannedCount: 0,
-  doneCount: 0,
-  doneRatio: 0,
-  daysLeft: 1,
-};
-
-/** Uma tarefa a fazer no ciclo de hoje, sem prazo nem valor. */
+/** Uma tarefa aberta, sem prazo nem valor. */
 export function listedTask(overrides: Partial<ListedTask> = {}): ListedTask {
   return {
     id: "task-1",
     title: "Pagar conta de luz",
-    stage: "todo",
+    status: "open",
     priority: "medium",
     dueDate: null,
     dueTime: null,
-    cycleStart: cycle.start,
+    milestoneId: null,
     money: null,
-    doneDate: null,
+    closedDate: null,
     overdueDays: null,
-    cycleLabel: cycle.label,
+    isForToday: false,
     ...overrides,
   };
 }
 
-export const backlogTask = (overrides: Partial<ListedTask> = {}) =>
-  listedTask({ cycleStart: null, cycleLabel: null, ...overrides });
+export const dueTodayTask = (overrides: Partial<ListedTask> = {}) =>
+  listedTask({ dueDate: today, isForToday: true, ...overrides });
 
-/** A resposta de `GET /tasks` com estas tarefas. */
-export function taskBoardOf(
-  tasks: ListedTask[],
-  overrides: Partial<TaskBoardResponse> = {},
-): TaskBoardResponse {
+export function milestoneSummary(overrides: Partial<MilestoneSummary> = {}): MilestoneSummary {
   return {
-    today,
-    cycle,
-    tasks,
-    agenda: { focusTaskIds: [], upcomingTaskIds: [], amountDueSoonInCents: 0 },
-    ...overrides,
-  };
-}
-
-/** A resposta de `GET /tasks/:id/completion` para um gasto de R$ 184,20 no Mercado. */
-export function expenseCompletion(overrides: Partial<TaskCompletion> = {}): TaskCompletion {
-  return {
-    taskId: "task-1",
-    title: "Pagar conta de luz",
-    direction: "expense",
-    amountInCents: 18420,
-    envelopeIdFromTask: "groceries",
-    balance: null,
-    envelopes: [
-      {
-        id: "groceries",
-        name: "Mercado",
-        budgetInCents: 110000,
-        spentAfterInCents: 18420,
-        status: "ok",
-      },
-    ],
+    id: "milestone-1",
+    title: "Reforma do quarto",
+    dueDate: null,
+    closedDate: null,
+    taskCount: 0,
+    closedCount: 0,
+    progress: 0,
+    expense: null,
+    income: null,
     ...overrides,
   };
 }

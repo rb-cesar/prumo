@@ -59,7 +59,7 @@ describe("App", () => {
   });
 
   it("se a chave em uso é cancelada, volta a pedir uma", async () => {
-    fakeApi.refuse("GET /goals", 401, "invalid-access-key");
+    fakeApi.refuse("GET /tasks", 401, "invalid-access-key");
     renderWithQuery(<App />);
 
     expect((await screen.findByRole("alert")).textContent).toContain("não vale mais");

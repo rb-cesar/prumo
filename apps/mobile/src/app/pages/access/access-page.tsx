@@ -17,8 +17,7 @@ export function AccessPage() {
 
       <main className="flex flex-col gap-section px-4 pt-1.5">
         <div className="card stack">
-          <Field>
-            <Field.Label>Chave de acesso</Field.Label>
+          <Field label="Chave de acesso">
             <Field.Input
               autoCapitalize="none"
               spellCheck={false}

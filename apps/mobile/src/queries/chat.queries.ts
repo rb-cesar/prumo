@@ -20,7 +20,7 @@ import { apiClient } from "../infra/api-client";
 import { type CardEdit, useChatStore } from "../stores/chat.store";
 import { STALE_TIME_IN_MS } from "./_queries.base";
 import { financeKeys } from "./finance.queries";
-import { historyKeys } from "./history.queries";
+import { milestoneKeys } from "./milestone.queries";
 import { taskKeys } from "./task.queries";
 
 export const chatKeys = {
@@ -196,8 +196,8 @@ export function useChatQueries() {
         const result = await handleError<ChatConfirmationResponse, Reason>(async () =>
           (await apiClient.chat.plan.confirm.$post({ json: { plan: sentPlan } })).json(),
         );
-        // Os gastos são gravados antes das tarefas: mesmo uma falha no meio muda o que há para ler.
-        await invalidate(taskKeys.all, financeKeys.all, historyKeys.all, chatKeys.sessions);
+        // Uma falha depois de gravar também muda o que há para ler.
+        await invalidate(taskKeys.all, financeKeys.all, milestoneKeys.all, chatKeys.sessions);
         if (!result.ok) return result;
         saved = {
           ...result.data,
