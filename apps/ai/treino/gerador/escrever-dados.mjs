@@ -5,11 +5,13 @@
 // Frases de fora do gerador (o painel de treino usa), em arquivos [{ hoje, frase, itens }]:
 //   --extras=arquivo.json      entram no treino, além das geradas
 //   --reservadas=arquivo.json  são da prova: o gerador não pode copiá-las
+// Com --crud, as frases também pesquisam, mudam e apagam (instruções em prova/instrucoes-crud.txt).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cases as chatCases } from "../prova/prova-chat.mjs";
 import { asConversation } from "./conversa.mjs";
 import { generateDataset } from "./gerar.mjs";
+import { randomCrudExample } from "./mistura-crud.mjs";
 
 const positional = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
 const examplesOf = (name) => {
@@ -24,7 +26,8 @@ const VALIDATION_PHRASES = 300;
 const SEED = 20261130;
 
 const readHere = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
-const instructions = readHere("../prova/instrucoes.txt");
+const isCrud = process.argv.includes("--crud");
+const instructions = readHere(`../prova/instrucoes${isCrud ? "-crud" : ""}.txt`);
 const { ajuste, prova, dono } = JSON.parse(readHere("../prova/frases.json"));
 // As frases reais do dono (com o gabarito dele) ficam fora do repositório; o gerador não pode copiá-las.
 const OWNER_PHRASES_FILE = "D:/ia/prumo-treino/pedidos/gabarito-dono.json";
@@ -44,6 +47,7 @@ const dataset = generateDataset({
   seed: SEED,
   count: TRAINING_PHRASES + VALIDATION_PHRASES,
   measuredPhrases,
+  ...(isCrud ? { makeExample: randomCrudExample } : {}),
 });
 
 mkdirSync(outputFolder, { recursive: true });
