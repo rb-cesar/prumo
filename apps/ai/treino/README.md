@@ -22,3 +22,15 @@ Um papel por arquivo. Quem calcula não lê arquivo nem chama rede, e o que vari
   lotes e `pesos.py` cuida dos arquivos de pesos.
 
 Os testes rodam com `pnpm --filter @prumo/ai test`. Os comandos partem da raiz do projeto.
+
+## Pesquisar, mudar e apagar
+
+O modelo que está em uso só cria. O novo precisa ser treinado a partir do original, com os dados de `--crud`:
+
+```bash
+node apps/ai/treino/gerador/escrever-dados.mjs D:/ia/prumo-treino/dados-crud --crud
+node apps/ai/treino/prova/avaliar-chat.mjs --conjunto=crud --servidor=http://127.0.0.1:18080
+node apps/ai/treino/prova/avaliar-chat.mjs --conjunto=prova --crud --servidor=http://127.0.0.1:18080
+```
+
+A API e o painel ainda não usam essas ações.
