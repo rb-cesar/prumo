@@ -110,11 +110,13 @@ export function useChatPage() {
       reload: chat.reload,
     },
     actions: {
-      send(phrase: string = text) {
+      send(example?: string) {
+        // Lido na hora: o que acabou de ser transcrito ainda não chegou à tela.
+        const phrase = example ?? useChatStore.getState().text;
         const trimmed = phrase.trim();
         if (trimmed === "" || isSending) return;
         // A caixa fica limpa na hora; a frase já está no balão.
-        if (phrase === text) useChatStore.getState().write("");
+        if (example === undefined) useChatStore.getState().write("");
         // O que fazer com a frase quem diz é a API: "apaga o dentista" volta como busca.
         void send(trimmed, "create");
       },

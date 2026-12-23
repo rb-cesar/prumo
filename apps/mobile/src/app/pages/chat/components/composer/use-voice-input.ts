@@ -27,15 +27,19 @@ export function useVoiceInput() {
 
   const fail = (reason: string) => setErrorText(failureMapper.toText(reason));
 
-  async function finish() {
+  /** `true` se o que foi dito chegou à caixa. */
+  async function finish(): Promise<boolean> {
     clearTimeout(limit.current);
     setStatus("transcribing");
     const outcome = await voice.transcribe();
     setStatus("idle");
-    if (!outcome.ok) return fail(outcome.reason);
-    if (outcome.data === "") return fail("nothing-heard");
+    if (!outcome.ok || outcome.data === "") {
+      fail(outcome.ok ? "nothing-heard" : outcome.reason);
+      return false;
+    }
     const chat = useChatStore.getState();
     chat.write(chat.text === "" ? outcome.data : `${chat.text} ${outcome.data}`);
+    return true;
   }
 
   async function start() {
@@ -53,7 +57,12 @@ export function useVoiceInput() {
     status,
     errorText,
     start: () => void start(),
+    level: voice.level,
     finish: () => void finish(),
+    /** Encerra a gravação e já envia o que foi dito. */
+    async finishAndSend(send: () => void) {
+      if (await finish()) send();
+    },
     discard() {
       clearTimeout(limit.current);
       voice.discard();

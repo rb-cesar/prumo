@@ -990,28 +990,33 @@
 }
 .chat-composer {
   display: flex;
-  align-items: flex-end;
-  gap: var(--space-3);
+  flex-direction: column;
+  gap: var(--space-2);
 }
-/* Cresce com o texto, para a fala transcrita aparecer inteira. */
+/* Sem borda própria: o box já é o campo. Cresce com o texto, para a fala transcrita aparecer inteira. */
 .chat-input {
-  min-height: var(--size-composer);
+  width: 100%;
+  min-height: var(--size-touch);
   max-height: 160px;
-  padding: 15px 14px;
-  line-height: 20px;
-  resize: none;
-  field-sizing: content;
-}
-.chat-discard {
-  flex: none;
-  width: var(--size-touch);
-  height: var(--size-composer);
-  display: grid;
-  place-items: center;
+  padding: 10px 8px;
+  line-height: 22px;
   background: none;
   border: 0;
-  color: var(--ink-3);
+  color: var(--ink);
+  resize: none;
+  outline: none;
+  field-sizing: content;
 }
+.chat-float:focus-within {
+  border-color: var(--steel);
+}
+.chat-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+.chat-action,
 .chat-send {
   flex: none;
   width: var(--size-composer);
@@ -1020,8 +1025,34 @@
   place-items: center;
   border: 0;
   border-radius: var(--radius-pill);
+}
+.chat-action {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.chat-action:disabled {
+  color: var(--ink-3);
+}
+.chat-send {
   background: var(--accent);
   color: var(--on-accent);
+}
+/* A voz em barras, a mais nova à direita. */
+.chat-wave {
+  flex: 1;
+  min-width: 0;
+  height: var(--size-composer);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  overflow: hidden;
+}
+.chat-wave span {
+  flex: none;
+  width: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--ink-2);
 }
 .chat-send:disabled {
   background: var(--surface-2);

@@ -472,6 +472,21 @@ describe("ChatPage: falar em vez de escrever", () => {
     expect(stopTrack).toHaveBeenCalled();
   });
 
+  it("enviar durante a gravação manda o que foi dito", async () => {
+    fakeApi.answer("POST /voice/transcriptions", 200, { text: "paguei 45 no mercado" });
+    fakeApi.answer("POST /chat/messages", 200, chatAnswer({ expenses: [expenseCard()] }));
+    renderChat();
+
+    await record();
+    await screen.findByRole("button", { name: "Concluir áudio" });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    await waitFor(() =>
+      expect(lastBodyOf("POST /chat/messages")).toMatchObject({ phrase: "paguei 45 no mercado" }),
+    );
+    expect(messageBox().value).toBe("");
+  });
+
   it("descartar não transcreve nada", async () => {
     renderChat();
 

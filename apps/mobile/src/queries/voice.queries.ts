@@ -21,6 +21,8 @@ export function useVoiceQueries() {
     /** Falha se a pessoa negar o microfone ou o aparelho não gravar. */
     record: () => recorder.start(),
     discard: () => recorder.discard(),
+    /** O volume do microfone agora, de 0 a 1. */
+    level: () => recorder.level(),
     /** Para de gravar e devolve o que foi dito. */
     async transcribe() {
       const outcome = await transcription.mutateAsync(await recorder.finish());

@@ -28,9 +28,10 @@ export const taskKeys = {
 /** Fechar, pagar ou mudar uma tarefa muda o que os milestones e as finanças somam, e põe os fluxos para andar. */
 const CHANGED = [taskKeys.all, ["milestones"], ["finances"], ...AUTOMATION_KEYS] as const;
 
-export type TaskFilter = "open" | "money" | "high" | "loose" | "closed";
+export type TaskFilter = "all" | "open" | "money" | "high" | "loose" | "closed";
 
 const MATCHES: Record<TaskFilter, (task: ListedTask) => boolean> = {
+  all: () => true,
   open: (task) => task.status === "open",
   money: (task) => task.status === "open" && task.money !== null,
   high: (task) => task.status === "open" && task.priority === "high",

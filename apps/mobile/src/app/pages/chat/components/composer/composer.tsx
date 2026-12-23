@@ -1,6 +1,7 @@
 import type { FormEvent, KeyboardEvent } from "react";
 import { Icon } from "@/app/components/atoms/icon";
 import { useVoiceInput } from "./use-voice-input";
+import { VoiceWave } from "./voice-wave";
 
 type ComposerProps = {
   text: string;
@@ -16,7 +17,7 @@ const VOICE_PLACEHOLDERS = {
   transcribing: "Transcrevendo…",
 };
 
-/** Box flutuante: a caixa de texto comum (BR-C10) e o microfone; nada é enviado sozinho. */
+/** Box flutuante: o texto em cima (BR-C10) e as ações embaixo; nada é enviado sozinho. */
 export function Composer({
   text,
   placeholder,
@@ -29,52 +30,22 @@ export function Composer({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    onSend();
+    send();
+  }
+
+  /** Gravando, enviar encerra o áudio antes. */
+  function send() {
+    if (voice.status === "recording") void voice.finishAndSend(onSend);
+    else if (voice.status === "idle") onSend();
   }
 
   function sendOnEnter(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
-    onSend();
+    send();
   }
 
-  function mainButton() {
-    if (voice.status === "recording")
-      return (
-        <button
-          className="chat-send"
-          type="button"
-          aria-label="Concluir áudio"
-          onClick={voice.finish}
-        >
-          <Icon name="check" size={26} />
-        </button>
-      );
-    if (isSending)
-      return (
-        <button className="chat-send" type="button" aria-label="Parar" onClick={onStop}>
-          <Icon name="stop" size={26} />
-        </button>
-      );
-    if (text.trim() === "")
-      return (
-        <button
-          className="chat-send"
-          type="button"
-          aria-label="Gravar áudio"
-          disabled={voice.status !== "idle"}
-          onClick={voice.start}
-        >
-          <Icon name="mic" size={26} />
-        </button>
-      );
-    // A chave impede o navegador de reaproveitar o botão do microfone como o de enviar.
-    return (
-      <button key="send" className="chat-send" type="submit" aria-label="Enviar">
-        <Icon name="arrowUp" size={26} />
-      </button>
-    );
-  }
+  const isRecording = voice.status === "recording";
 
   return (
     <div className="chat-float">
@@ -84,18 +55,8 @@ export function Composer({
         </p>
       )}
       <form className="chat-composer" onSubmit={submit}>
-        {voice.status === "recording" ? (
-          <button
-            className="chat-discard"
-            type="button"
-            aria-label="Descartar áudio"
-            onClick={voice.discard}
-          >
-            <Icon name="trash" size={22} />
-          </button>
-        ) : null}
         <textarea
-          className="input chat-input grow"
+          className="chat-input"
           rows={1}
           aria-label="Mensagem"
           autoComplete="off"
@@ -106,7 +67,62 @@ export function Composer({
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={sendOnEnter}
         />
-        {mainButton()}
+        <div className="chat-actions">
+          {isRecording ? (
+            <>
+              <button
+                className="chat-action"
+                type="button"
+                aria-label="Descartar áudio"
+                onClick={voice.discard}
+              >
+                <Icon name="trash" size={22} />
+              </button>
+              <VoiceWave level={voice.level} />
+              <button
+                key="finish"
+                className="chat-action"
+                type="button"
+                aria-label="Concluir áudio"
+                onClick={voice.finish}
+              >
+                <Icon name="stop" size={24} />
+              </button>
+            </>
+          ) : (
+            <button
+              key="record"
+              className="chat-action chat-record"
+              type="button"
+              aria-label="Gravar áudio"
+              disabled={voice.status !== "idle"}
+              onClick={voice.start}
+            >
+              <Icon name="mic" size={24} />
+            </button>
+          )}
+          {isSending ? (
+            <button
+              key="stop"
+              className="chat-send"
+              type="button"
+              aria-label="Parar"
+              onClick={onStop}
+            >
+              <Icon name="stop" size={24} />
+            </button>
+          ) : (
+            <button
+              key="send"
+              className="chat-send"
+              type="submit"
+              aria-label="Enviar"
+              disabled={voice.status === "transcribing" || (!isRecording && text.trim() === "")}
+            >
+              <Icon name="arrowUp" size={24} />
+            </button>
+          )}
+        </div>
       </form>
     </div>
   );
