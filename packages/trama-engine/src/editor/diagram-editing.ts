@@ -2,7 +2,7 @@
 
 import type { FlowBlockFamily } from "../kernel/block.ts";
 import { blockOf, portsOf, registeredBlocks } from "../kernel/registry.ts";
-import { isSameEdge, link, requireNode, sampleInputOf } from "../model/diagram.ts";
+import { arrivingFields, isSameEdge, link, requireNode } from "../model/diagram.ts";
 import type { FlowDiagram, FlowEdge, FlowNode, FlowNodeType, FlowPort } from "../model/flow.ts";
 import { starterSettings } from "./node-writing.ts";
 import { replaceBlock } from "./replace-block.ts";
@@ -82,7 +82,7 @@ function linkPlaced(diagram: FlowDiagram, node: FlowNode, place: BlockPlace): Fl
 /** O Node nasce escrito, já recebendo e entregando o que vem antes dele. */
 function withStarterNode(diagram: FlowDiagram, node: FlowNode): FlowDiagram {
   if (node.type !== "node") return diagram;
-  const settings = starterSettings(sampleInputOf(diagram, node.id));
+  const settings = starterSettings(arrivingFields(diagram, node.id));
   return replaceBlock(diagram, { ...node, settings });
 }
 

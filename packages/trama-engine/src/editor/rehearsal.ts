@@ -5,7 +5,7 @@
 
 import { blockOf } from "../kernel/registry.ts";
 import { type FlowData, fits } from "../model/data.ts";
-import { inFlowOrder, linkedNodeIds } from "../model/diagram.ts";
+import { inFlowOrder, linkedNodeIds, sampleInputOf } from "../model/diagram.ts";
 import type { FlowDiagram, FlowNode, FlowNodeOf } from "../model/flow.ts";
 import { type NodeInputField, shapeOutput } from "../node/node.ts";
 import type { ScriptSandbox } from "../ports/script-sandbox.ts";
@@ -91,7 +91,8 @@ async function walk(diagram: FlowDiagram, sandbox: ScriptSandbox): Promise<Rehea
     if (!linkedIds.has(node.id)) continue;
     const block = blockOf(node.type);
     if (block.family === "input") {
-      steps.push({ nodeId: node.id, input: {}, output: block.sample, error: null });
+      const output = sampleInputOf(diagram, node.id);
+      steps.push({ nodeId: node.id, input: {}, output, error: null });
       continue;
     }
     const incoming = incomingOf(diagram, node.id, steps);

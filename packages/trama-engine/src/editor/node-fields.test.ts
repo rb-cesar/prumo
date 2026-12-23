@@ -2,7 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { FlowDiagram, FlowNodeOf } from "../model/flow.ts";
 import { makeEdge, makeNode } from "../testing/flow-builders.ts";
 import { PlainScriptSandbox } from "../testing/plain-script-sandbox.ts";
-import { connectBlocks, newInputFieldsOf, outputsOfReturn } from "./node-fields.ts";
+import {
+  connectBlocks,
+  hasNewReading,
+  outputsOfReturn,
+  readInputsOf,
+  withTriggerExamples,
+} from "./node-fields.ts";
 import { rehearse } from "./rehearsal.ts";
 
 const emptyNode = (id: string, body = "return {};") =>
@@ -34,13 +40,13 @@ describe("connectBlocks", () => {
     expect(body).toContain("titulo,");
   });
 
-  it("preenche também os que vêm depois", () => {
+  it("não muda nenhum outro Node além do que foi ligado", () => {
     const filled = connected(diagram, [
       ["a", "b"],
       ["in", "a"],
     ]);
 
-    expect(settingsOf(filled, "b").inputs.map((field) => field.name)).toContain("titulo");
+    expect(settingsOf(filled, "b").inputs).toEqual([]);
   });
 
   it("não troca o código que a pessoa escreveu", () => {
@@ -49,18 +55,31 @@ describe("connectBlocks", () => {
     expect(settingsOf(connected(written, [["in", "a"]]), "a").body).toBe("return null;");
   });
 
-  it("não mexe numa entrada que já existe, e diz o que há de novo", () => {
+  it("não mexe numa entrada já lida, e avisa que o que chega é outro", () => {
     const mine = makeNode("a", "node", {
-      inputs: [{ name: "titulo", kind: "text", example: "x" }],
-      body: "return { titulo };",
-      outputs: [{ name: "titulo", kind: "text" }],
+      inputs: [{ name: "antigo", kind: "text", example: "x" }],
+      body: "return { antigo };",
+      outputs: [{ name: "antigo", kind: "text" }],
       sampleOutput: {},
-    });
+    }) as FlowNodeOf<"node">;
     const filled = connected({ nodes: [trigger, mine], edges: [] }, [["in", "a"]]);
 
-    expect(settingsOf(filled, "a").inputs).toHaveLength(1);
-    expect(newInputFieldsOf(filled, "a").map((field) => field.name)).toContain("valor");
-    expect(newInputFieldsOf(filled, "a").map((field) => field.name)).not.toContain("titulo");
+    expect(settingsOf(filled, "a")).toEqual(mine.settings);
+    expect(hasNewReading(filled, mine)).toBe(true);
+    expect(readInputsOf(filled, "a").map((field) => field.name)).toContain("valor");
+  });
+});
+
+describe("withTriggerExamples", () => {
+  it("faz a leitura sair dos dados da tarefa, com o que está vazio vazio", () => {
+    const shown = withTriggerExamples(diagram, () => ({ titulo: "Aluguel", prazo: null }));
+    const outcome = connectBlocks(diagram, makeEdge("in", "a"), shown);
+    if (!outcome.ok) throw new Error(outcome.reason);
+
+    expect(settingsOf(outcome.diagram, "a").inputs).toEqual([
+      { name: "titulo", kind: "text", example: "Aluguel" },
+      { name: "prazo", kind: "date", example: null },
+    ]);
   });
 });
 

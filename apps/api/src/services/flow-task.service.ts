@@ -1,5 +1,6 @@
 import type { DomainEvent } from "@prumo/event-log";
-import type { MoneyDirection, Task, TaskPriority } from "@prumo/shared/schemas/task.schema";
+import { taskFlowData } from "@prumo/shared/helpers/task-flow-data";
+import type { Task } from "@prumo/shared/schemas/task.schema";
 import type {
   ChangeAmountOutcome,
   FlowData,
@@ -25,13 +26,6 @@ const CHANGES_BY_TYPE: Partial<Record<string, TaskChange>> = {
   "task.reopened": "reopened",
   "task.due-date-changed": "due-changed",
   "task.amount-changed": "amount-changed",
-};
-
-const DIRECTION_NAMES: Record<MoneyDirection, string> = { expense: "despesa", income: "receita" };
-const PRIORITY_NAMES: Record<TaskPriority, string> = {
-  high: "alta",
-  medium: "média",
-  low: "baixa",
 };
 
 /**
@@ -161,18 +155,8 @@ export class FlowTaskService implements TaskActions {
     return milestones.find((candidate) => candidate.id === milestoneId);
   }
 
-  /** Os nomes que a pessoa vê no script. O valor vai em reais. */
   private async dataOf(task: Task): Promise<FlowData> {
     const milestone = await this.milestoneOf(task.milestoneId);
-    return {
-      titulo: task.title,
-      valor: task.money === null ? null : task.money.amountInCents / 100,
-      tipo: task.money === null ? null : DIRECTION_NAMES[task.money.direction],
-      prazo: task.dueDate,
-      hora: task.dueTime,
-      prioridade: PRIORITY_NAMES[task.priority],
-      milestone: milestone?.title ?? null,
-      situacao: task.status === "closed" ? "concluída" : "aberta",
-    };
+    return taskFlowData(task, milestone?.title ?? null);
   }
 }

@@ -19,22 +19,25 @@ export type {
 export { inspectDiagram } from "./editor/diagram-inspection.ts";
 export {
   connectBlocks,
-  newInputFieldsOf,
+  hasNewReading,
   outputsOfReturn,
-  withIncomingFields,
+  readInputsOf,
+  withTriggerExamples,
 } from "./editor/node-fields.ts";
 export type { RehearsalStep, RehearsedDiagram } from "./editor/rehearsal.ts";
 export { adoptSamples } from "./editor/rehearsal.ts";
 export type { FlowBlockFamily } from "./kernel/block.ts";
 export type { FlowData, FlowField, FlowFieldKind } from "./model/data.ts";
-export { FIELD_NAME } from "./model/data.ts";
+export { FIELD_NAME, SAMPLE_TASK } from "./model/data.ts";
 export type {
+  ArrivingField,
   FlowFieldMismatch,
   FlowLinkOutcome,
   FlowLinkRefusal,
   FlowProblem,
   FlowProblemReason,
 } from "./model/diagram.ts";
+export { arrivingFields } from "./model/diagram.ts";
 export type {
   Flow,
   FlowDiagram,

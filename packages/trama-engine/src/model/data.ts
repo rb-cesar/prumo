@@ -47,9 +47,12 @@ export function fits(value: unknown, kind: FlowFieldKind): boolean {
   return typeof value === "string" && value.trim() !== "";
 }
 
-/** Os campos esperados que os dados não trazem, ou trazem com o tipo errado. */
+/**
+ * Os campos esperados que os dados não trazem, ou trazem com o tipo errado. Um campo vazio (`null`)
+ * chega: é a tarefa sem valor ou sem prazo, e quem precisa do valor diz isso na hora de rodar.
+ */
 export function missingFields(data: FlowData, fields: readonly FlowField[]): FlowField[] {
-  return fields.filter((field) => !fits(data[field.name], field.kind));
+  return fields.filter(({ name, kind }) => data[name] !== null && !fits(data[name], kind));
 }
 
 /** O texto de um campo; `null` se ele não veio ou está em branco. */

@@ -64,7 +64,9 @@ export function TaskTriggerForm({ node, phrase, tasks, onChange }: TaskTriggerFo
           </Field.Select>
         </Field>
       ) : null}
-      <p className="small muted">Sai: título, valor, prazo, milestone, situação.</p>
+      <p className="small muted">
+        Sai: titulo, valor, tipo, prazo, hora, prioridade, milestone, situacao.
+      </p>
     </>
   );
 }

@@ -1,39 +1,21 @@
-import type { FlowFieldKind, NodeInputField } from "trama-engine/editor";
+import type { FlowFieldKind, NodeOutputField } from "trama-engine/editor";
 import { Icon } from "@/app/components/atoms/icon";
 
-const KIND_LABELS: ReadonlyArray<readonly [FlowFieldKind, string]> = [
+export const KIND_LABELS: ReadonlyArray<readonly [FlowFieldKind, string]> = [
   ["text", "texto"],
   ["number", "número"],
   ["date", "data"],
   ["time", "hora"],
 ];
 
-const EXAMPLE_INPUT_TYPES: Record<FlowFieldKind, string> = {
-  text: "text",
-  number: "number",
-  date: "date",
-  time: "time",
-};
-
-export type EditedField = {
-  name: string;
-  kind: FlowFieldKind;
-  example?: NodeInputField["example"];
-};
-
-const exampleOf = (kind: FlowFieldKind, written: string) =>
-  kind === "number" ? Number(written) : written;
-
 type FieldListProps = {
-  fields: readonly EditedField[];
-  /** Os campos que entram têm um exemplo cada um. */
-  hasExample: boolean;
-  onChange: (fields: EditedField[]) => void;
+  fields: readonly NodeOutputField[];
+  onChange: (fields: NodeOutputField[]) => void;
 };
 
-/** Os campos que entram ou que saem de um Node, um por linha. */
-export function FieldList({ fields, hasExample, onChange }: FieldListProps) {
-  const change = (index: number, field: EditedField) =>
+/** Os campos que saem de um Node, um por linha. */
+export function FieldList({ fields, onChange }: FieldListProps) {
+  const change = (index: number, field: NodeOutputField) =>
     onChange(fields.map((other, position) => (position === index ? field : other)));
 
   return (
@@ -53,10 +35,9 @@ export function FieldList({ fields, hasExample, onChange }: FieldListProps) {
             className="select"
             aria-label={`Tipo do campo ${index + 1}`}
             value={field.kind}
-            onChange={(event) => {
-              const kind = event.target.value as FlowFieldKind;
-              change(index, hasExample ? { ...field, kind, example: "" } : { ...field, kind });
-            }}
+            onChange={(event) =>
+              change(index, { ...field, kind: event.target.value as FlowFieldKind })
+            }
           >
             {KIND_LABELS.map(([kind, label]) => (
               <option key={kind} value={kind}>
@@ -73,29 +54,12 @@ export function FieldList({ fields, hasExample, onChange }: FieldListProps) {
           >
             <Icon name="trash" size={16} />
           </button>
-          {hasExample ? (
-            <input
-              className="input node-field-example"
-              aria-label={`Exemplo de ${field.name}`}
-              type={EXAMPLE_INPUT_TYPES[field.kind]}
-              placeholder="exemplo"
-              value={String(field.example ?? "")}
-              onChange={(event) =>
-                change(index, { ...field, example: exampleOf(field.kind, event.target.value) })
-              }
-            />
-          ) : null}
         </div>
       ))}
       <button
         className="btn btn-secondary btn-block"
         type="button"
-        onClick={() =>
-          onChange([
-            ...fields,
-            { name: `campo${fields.length + 1}`, kind: "text", ...(hasExample && { example: "" }) },
-          ])
-        }
+        onClick={() => onChange([...fields, { name: `campo${fields.length + 1}`, kind: "text" }])}
       >
         <Icon name="plus" />
         Novo campo

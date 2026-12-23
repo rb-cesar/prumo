@@ -1,58 +1,65 @@
-/* Os campos de um Node: os que chegam do Node anterior e os que o código devolve. Só funções puras. */
+/*
+ * O que um Node lê do que vem antes, a saída que o código dele descreve e o exemplo dos Triggers. A
+ * leitura fica guardada no Node: só muda quando ele é ligado ou quando a pessoa pede para reler.
+ */
 
 import { FIELD_NAME, type FlowData, fits, kindOf } from "../model/data.ts";
-import { type FlowLinkOutcome, inFlowOrder, link, sampleInputOf } from "../model/diagram.ts";
-import type { FlowDiagram, FlowEdge, FlowNodeOf } from "../model/flow.ts";
+import { arrivingFields, type FlowLinkOutcome, link } from "../model/diagram.ts";
+import type { FlowDiagram, FlowEdge, FlowNode, FlowNodeOf } from "../model/flow.ts";
 import type { NodeInputField, NodeOutputField } from "../node/node.ts";
 import { starterSettings } from "./node-writing.ts";
 import { replaceBlock } from "./replace-block.ts";
 
-type Settings = FlowNodeOf<"node">["settings"];
+/** A entrada como quem vem antes a entrega agora. */
+export function readInputsOf(diagram: FlowDiagram, nodeId: string): NodeInputField[] {
+  return starterSettings(arrivingFields(diagram, nodeId)).inputs;
+}
 
-/** O código como um Node nasce quando nada chega a ele. */
-const isUntouched = (body: string) => body.trim() === "" || body.trim() === "return {};";
-
-/** O que chega a um Node e ainda não está na entrada dele. */
-export function newInputFieldsOf(diagram: FlowDiagram, nodeId: string): NodeInputField[] {
-  const node = diagram.nodes.find((candidate) => candidate.id === nodeId);
-  if (node?.type !== "node") return [];
-  const names = new Set(node.settings.inputs.map((field) => field.name));
-  const arriving = starterSettings(sampleInputOf(diagram, nodeId)).inputs;
-  return arriving.filter((field) => !names.has(field.name));
+/** Se o que chega já não é o que o Node leu, em campos, tipos ou exemplos. */
+export function hasNewReading(diagram: FlowDiagram, node: FlowNodeOf<"node">): boolean {
+  const shape = (fields: readonly NodeInputField[]) =>
+    fields
+      .map(({ name, kind, example }) => JSON.stringify([name, kind, example]))
+      .sort()
+      .join();
+  return shape(node.settings.inputs) !== shape(readInputsOf(diagram, node.id));
 }
 
 /**
- * Acrescenta à entrada o que chega, sem apagar nem renomear nada. Um Node em que ninguém mexeu também
- * ganha o código e a saída, como se tivesse nascido ligado.
+ * Liga dois blocos. Um Node que ainda não tinha lido nada lê o que chega; se ninguém escreveu nele,
+ * ganha também o código e a saída, como se tivesse nascido ligado. Nenhum outro Node muda. `shown` é
+ * o diagrama com os dados que a tela mostra, de onde a leitura é feita.
  */
-export function withIncomingFields(diagram: FlowDiagram, node: FlowNodeOf<"node">): Settings {
-  const { settings } = node;
-  const added = newInputFieldsOf(diagram, node.id);
-  if (added.length === 0) return settings;
-  const inputs = [...settings.inputs, ...added];
-  if (settings.inputs.length > 0 || settings.outputs.length > 0 || !isUntouched(settings.body)) {
-    return { ...settings, inputs };
-  }
-  return { ...starterSettings(sampleInputOf(diagram, node.id)), name: settings.name };
-}
-
-/** Preenche, do começo para o fim, os Nodes que ainda não têm entrada nenhuma. */
-function fillEmptyNodes(diagram: FlowDiagram): FlowDiagram {
-  let filled = diagram;
-  for (const { id } of inFlowOrder(diagram)) {
-    const node = filled.nodes.find((candidate) => candidate.id === id);
-    if (node?.type !== "node" || node.settings.inputs.length > 0) continue;
-    const settings = withIncomingFields(filled, node);
-    if (settings === node.settings) continue;
-    filled = replaceBlock(filled, { ...node, settings });
-  }
-  return filled;
-}
-
-/** Liga dois blocos, e quem estava sem entrada passa a ter a do que chega. */
-export function connectBlocks(diagram: FlowDiagram, edge: FlowEdge): FlowLinkOutcome {
+export function connectBlocks(
+  diagram: FlowDiagram,
+  edge: FlowEdge,
+  shown: FlowDiagram = diagram,
+): FlowLinkOutcome {
   const outcome = link(diagram, edge);
-  return outcome.ok ? { ok: true, diagram: fillEmptyNodes(outcome.diagram) } : outcome;
+  if (!outcome.ok) return outcome;
+  const node = outcome.diagram.nodes.find((candidate) => candidate.id === edge.to);
+  if (node?.type !== "node" || node.settings.inputs.length > 0) return outcome;
+  const read = starterSettings(arrivingFields({ ...shown, edges: outcome.diagram.edges }, node.id));
+  const { name, body, outputs } = node.settings;
+  const isBlank = outputs.length === 0 && ["", "return {};"].includes(body.trim());
+  const settings = isBlank ? { ...read, name } : { ...node.settings, inputs: read.inputs };
+  return { ok: true, diagram: replaceBlock(outcome.diagram, { ...node, settings }) };
+}
+
+/**
+ * Põe em cada Trigger de tarefa o exemplo que `exampleOf` souber dar. É o diagrama que a tela mostra
+ * e testa; nada disso precisa ser guardado. `undefined` deixa o Trigger como está.
+ */
+export function withTriggerExamples(
+  diagram: FlowDiagram,
+  exampleOf: (node: FlowNode) => FlowData | null | undefined,
+): FlowDiagram {
+  return diagram.nodes.reduce((current, node) => {
+    if (node.type !== "task-trigger" && node.type !== "milestone-trigger") return current;
+    const example = exampleOf(node);
+    if (example === undefined) return current;
+    return replaceBlock(current, { ...node, settings: { ...node.settings, example } } as FlowNode);
+  }, diagram);
 }
 
 /**

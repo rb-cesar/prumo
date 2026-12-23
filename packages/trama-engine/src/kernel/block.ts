@@ -49,6 +49,8 @@ export type InputBlock<Type extends string, Schema extends z.ZodType> = BlockBas
   family: "input";
   /** Os dados de exemplo que o editor usa no lugar dos de verdade. */
   sample: FlowData;
+  /** O exemplo tirado dos ajustes, quando eles dizem o que vai chegar de verdade. */
+  sampleFrom?(settings: z.output<Schema>): FlowData | null | undefined;
   /** Se quem começa é uma tarefa. */
   bringsTask: boolean;
   /** Se falta escolher alguma coisa nos ajustes. */

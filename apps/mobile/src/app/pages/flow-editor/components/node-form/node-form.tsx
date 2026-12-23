@@ -1,16 +1,12 @@
 import { useState } from "react";
-import {
-  type FlowDiagram,
-  type FlowNodeOf,
-  newInputFieldsOf,
-  withIncomingFields,
-} from "trama-engine/editor";
+import type { FlowDiagram, FlowNodeOf } from "trama-engine/editor";
 import { Field } from "@/app/components/molecules/field";
 import { Segmented } from "@/app/components/molecules/segmented";
 import { flowFailureText } from "@/app/shared/flow-texts";
 import { CodeEditor } from "../code-editor";
 import { CodeText } from "../code-editor/code-text";
 import { FieldList } from "./field-list";
+import { NodeInput } from "./node-input";
 import { useFollowReturn } from "./use-follow-return";
 import { type NodeRehearsal, useNodeRehearsal } from "./use-node-rehearsal";
 
@@ -48,7 +44,6 @@ export function NodeForm(props: NodeFormProps) {
   const rehearsal = useNodeRehearsal(diagram, node.id, isIncomplete);
   useFollowReturn({ node, rehearsal, onChange, onPendingChange });
   const errorText = errorTextOf(rehearsal, isIncomplete);
-  const arrived = newInputFieldsOf(diagram, node.id).map((field) => field.name);
   const { name, inputs, body, outputs } = node.settings;
   const change = (settings: Partial<FlowNodeOf<"node">["settings"]>) =>
     onChange({ ...node, settings: { ...node.settings, ...settings } });
@@ -56,29 +51,12 @@ export function NodeForm(props: NodeFormProps) {
   return (
     <>
       <Segmented kind="tabs" label="Parte do Node" value={tab} onChange={setTab} options={TABS} />
-      {arrived.length === 0 ? null : (
-        <div className="node-arrived">
-          <p className="small">Do Node anterior chega também: {arrived.join(", ")}.</p>
-          <button
-            className="btn btn-secondary"
-            type="button"
-            onClick={() => onChange({ ...node, settings: withIncomingFields(diagram, node) })}
-          >
-            Adicionar à entrada
-          </button>
-        </div>
-      )}
       {tab === "inputs" ? (
         <>
           <Field label="Nome do Node">
             <Field.Input value={name} onChange={(value) => change({ name: value })} />
           </Field>
-          <p className="small muted">O que este Node recebe, com um exemplo.</p>
-          <FieldList
-            fields={inputs}
-            hasExample
-            onChange={(fields) => change({ inputs: fields as typeof inputs })}
-          />
+          <NodeInput node={node} diagram={diagram} onRead={(read) => change({ inputs: read })} />
         </>
       ) : null}
       {tab === "code" ? (
@@ -98,11 +76,7 @@ export function NodeForm(props: NodeFormProps) {
       {tab === "outputs" ? (
         <>
           <p className="small muted">O que este Node entrega. Os campos vêm do return.</p>
-          <FieldList
-            fields={outputs}
-            hasExample={false}
-            onChange={(fields) => change({ outputs: fields })}
-          />
+          <FieldList fields={outputs} onChange={(fields) => change({ outputs: fields })} />
         </>
       ) : null}
       {tab === "inputs" ? null : (

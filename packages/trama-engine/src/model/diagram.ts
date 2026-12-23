@@ -103,7 +103,13 @@ export function linkedNodeIds(diagram: FlowDiagram): Set<string> {
 /** Os dados de exemplo que chegam a um bloco, juntando tudo o que se liga a ele. */
 export function sampleInputOf(diagram: FlowDiagram, nodeId: string): FlowData {
   const block = blockOf(requireNode(diagram, nodeId).type);
-  if (block.family === "input") return block.sample;
+  if (block.family === "input") {
+    const { settings } = requireNode(diagram, nodeId);
+    const own = (block.sampleFrom as ((settings: unknown) => FlowData | null) | undefined)?.(
+      settings,
+    );
+    return own ?? block.sample;
+  }
   const previousOutputs = diagram.edges
     .filter((edge) => edge.to === nodeId)
     .map((edge) => sampleOutputOf(diagram, requireNode(diagram, edge.from)));
@@ -126,7 +132,35 @@ export function sampleOutputOf(diagram: FlowDiagram, node: FlowNode): FlowData {
   return transformed === undefined ? sampleInputOf(diagram, node.id) : (transformed ?? {});
 }
 
-/** Os nomes que a função de um Node recebe: os campos que a pessoa disse que entram. */
+/** Um campo que chega a um bloco: o nome, o tipo e o exemplo, `null` se vem vazio. */
+export type ArrivingField = FlowField & { example: FlowData[string] };
+
+/** O tipo que quem entrega combinou: o Node declara os campos, a tarefa tem os dela. */
+function declaredKindOf(node: FlowNode, name: string): FlowFieldKind | undefined {
+  if (node.type === "node") {
+    return node.settings.outputs.find((field) => field.name === name)?.kind;
+  }
+  const block = blockOf(node.type);
+  const usual = block.family === "input" ? block.sample[name] : undefined;
+  return usual === undefined ? undefined : kindOf(usual);
+}
+
+/** Os campos que chegam a um bloco, na ordem em que quem vem antes os entrega. */
+export function arrivingFields(diagram: FlowDiagram, nodeId: string): ArrivingField[] {
+  const fields = new Map<string, ArrivingField>();
+  for (const edge of diagram.edges) {
+    if (edge.to !== nodeId) continue;
+    const previous = requireNode(diagram, edge.from);
+    for (const [name, example] of Object.entries(sampleOutputOf(diagram, previous))) {
+      const declared = declaredKindOf(previous, name);
+      // Quem só deixa os dados passarem não declara nada: o valor diz o tipo.
+      fields.set(name, { name, kind: declared ?? kindOf(example), example });
+    }
+  }
+  return [...fields.values()];
+}
+
+/** Os nomes que a função de um Node recebe: os da entrada que ele leu. */
 export function argumentNamesOf(diagram: FlowDiagram, nodeId: string): string[] {
   const node = requireNode(diagram, nodeId);
   return node.type === "node" ? node.settings.inputs.map((field) => field.name) : [];

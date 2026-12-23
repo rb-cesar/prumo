@@ -4,7 +4,7 @@ import { fakeApi } from "@/tests/fake-api";
 import { keepFlows, makeEdge, makeFlow, makeMilestoneTrigger, makeNode } from "@/tests/flows";
 import { freezeDay } from "@/tests/freeze-day";
 import { openAppAt } from "@/tests/open-app";
-import { milestoneSummary } from "@/tests/tasks";
+import { listedTask, milestoneSummary } from "@/tests/tasks";
 
 /** O jsdom não mede nada: o React Flow só precisa que o observador exista. */
 class SilentObserver {
@@ -100,7 +100,7 @@ describe("FlowEditorPage", () => {
 
     await waitFor(() => expect(savedFlows()[0]?.diagram.nodes).toHaveLength(2));
     expect(savedFlows()[0]?.diagram.nodes.map((node) => node.settings)).toEqual([
-      { milestoneId: id, event: "closed" },
+      expect.objectContaining({ milestoneId: id, event: "closed" }),
       {
         milestoneId: id,
         title: { from: "field", name: "titulo" },
@@ -388,6 +388,43 @@ describe("FlowEditorPage", () => {
     const sheet = await screen.findByRole("dialog", { name: "Node" });
     expect(within(sheet).getByText(expected)).not.toBeNull();
     expect(savedFlows()[0]?.activeSince).toBeNull();
+  });
+
+  it("o Node só relê a entrada quando a pessoa pede", async () => {
+    fakeApi.hasTasks([listedTask({ id: "t", title: "Aluguel" })]);
+    keepFlows(
+      makeFlow(
+        [
+          makeNode("in", "task-trigger", { taskId: "t", event: "completed" }),
+          makeNode("js", "node", {
+            inputs: [
+              { name: "titulo", kind: "text", example: "Comprar tinta" },
+              { name: "campo1", kind: "text", example: "x" },
+            ],
+            body: "return null;",
+            outputs: [],
+            sampleOutput: {},
+          }),
+        ],
+        [makeEdge("in", "js")],
+        { id: "f", activeSince: null },
+      ),
+    );
+    openAppAt("/flows/f");
+    fireEvent.click(await screen.findByLabelText("Node, Node"));
+    const sheet = await screen.findByRole("dialog", { name: "Node" });
+
+    // O que foi lido fica como está, com o aviso de que o que chega é outro.
+    const input = within(sheet).getByRole("list", { name: "Entrada do Node" });
+    expect(input.textContent).toContain("Comprar tinta");
+    expect(within(input).getByText("Não chega do Node anterior.")).not.toBeNull();
+    await within(sheet).findByText("O que chega mudou desde a última leitura.");
+
+    fireEvent.click(within(sheet).getByRole("button", { name: "Reler entrada" }));
+
+    await waitFor(() => expect(input.textContent).toContain("Aluguel"));
+    expect(input.textContent).not.toContain("campo1");
+    expect(within(sheet).queryByText("O que chega mudou desde a última leitura.")).toBeNull();
   });
 
   it("muda o nome e apaga o fluxo", async () => {

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { defineInput } from "../../../kernel/block.ts";
-import { SAMPLE_TASK } from "../../../model/data.ts";
+import { flowDataSchema, SAMPLE_TASK } from "../../../model/data.ts";
 import { dayOf, momentAt } from "../../../model/moments.ts";
 
 const taskEventSchema = z.enum([
@@ -38,9 +38,12 @@ export const taskTrigger = defineInput({
     event: taskEventSchema.nullable(),
     /** Só conta em "prazo chegando": 0 é no próprio dia. */
     daysBefore: z.union([z.literal(0), z.literal(1), z.literal(3), z.literal(7)]),
+    /** Os dados que o editor mostra no lugar dos de verdade. */
+    example: flowDataSchema.nullable().optional(),
   }),
   initialSettings: { taskId: null, event: null, daysBefore: 1 },
   sample: SAMPLE_TASK,
+  sampleFrom: ({ example }) => example,
   bringsTask: true,
   isIncomplete: ({ taskId, event }) => taskId === null || event === null,
   start(signal, { taskId, event, daysBefore }, activeSince) {

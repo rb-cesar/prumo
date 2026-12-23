@@ -47,7 +47,9 @@ export function MilestoneTriggerForm(props: MilestoneTriggerFormProps) {
           ))}
         </Field.Select>
       </Field>
-      <p className="small muted">Sai: título, valor, prazo, milestone, situação.</p>
+      <p className="small muted">
+        Sai: titulo, valor, tipo, prazo, hora, prioridade, milestone, situacao.
+      </p>
     </>
   );
 }

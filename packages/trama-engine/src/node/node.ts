@@ -47,6 +47,8 @@ export function examplesOf(
   return Object.fromEntries(
     outputs.map(({ name, kind }) => {
       const value = rehearsed[name];
+      // O que veio vazio fica vazio: inventar um valor esconderia isso.
+      if (value === null) return [name, null];
       return [name, fits(value, kind) ? (value as string | number) : EXAMPLE_BY_KIND[kind]];
     }),
   );

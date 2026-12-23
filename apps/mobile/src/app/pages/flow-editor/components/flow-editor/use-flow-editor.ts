@@ -13,9 +13,11 @@ import {
   type FlowPort,
   type FlowProblem,
   inspectDiagram,
+  readInputsOf,
   removeBlock,
   removeEdge,
   replaceBlock,
+  withTriggerExamples,
 } from "trama-engine/editor";
 import { useNotice } from "@/app/components/molecules/notice";
 import { flowBlockMapper } from "@/app/shared/flow-block.mapper";
@@ -23,6 +25,7 @@ import { type FlowFailure, flowFailureText, flowProblemText } from "@/app/shared
 import { useFlowQueries } from "@/queries/flow.queries";
 import { useTaskQueries } from "@/queries/task.queries";
 import { canvasBlocks, canvasEdges, type Focus, paletteOf } from "./canvas-view";
+import { triggerExampleOf } from "./trigger-examples";
 import { useBlockPlaces } from "./use-block-places";
 import { useDiagramDraft } from "./use-diagram-draft";
 
@@ -31,6 +34,13 @@ export type FlowEditorProps = { flow: Flow; milestones: readonly Milestone[] };
 function stateTextOf(isOn: boolean, problem: FlowProblem | null): string {
   if (!isOn) return "Desligado";
   return problem === null ? "Ligado" : "Pausado: diagrama incompleto";
+}
+
+/** O exemplo do Trigger é só da tela: não vai para o desenho guardado. */
+function withoutExample(node: FlowNode): FlowNode {
+  if (node.type !== "task-trigger" && node.type !== "milestone-trigger") return node;
+  const { example: _shown, ...settings } = node.settings;
+  return { ...node, settings } as FlowNode;
 }
 
 export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
@@ -45,16 +55,24 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
 
   const { diagram, errorByNodeId } = draft;
   const context = useMemo(() => ({ milestones, tasks: allTasks }), [milestones, allTasks]);
-  const inspected = useMemo(() => inspectDiagram(diagram, errorByNodeId), [diagram, errorByNodeId]);
+  /** O diagrama com os dados das tarefas escolhidas, que é o que se mostra, lê e testa. */
+  const prepare = useCallback(
+    (from: FlowDiagram) =>
+      withTriggerExamples(from, (node) => triggerExampleOf(node, { tasks: allTasks, milestones })),
+    [allTasks, milestones],
+  );
+  const shown = useMemo(() => prepare(diagram), [prepare, diagram]);
+  const inspected = useMemo(() => inspectDiagram(shown, errorByNodeId), [shown, errorByNodeId]);
   const isOn = flow.activeSince !== null;
 
   /** A folha mostra o bloco no fluxo como ele fica se for salvo. */
   function openSheet() {
     if (focus?.kind !== "block") return null;
     // O que falta é lido do que está na folha, e não do que foi guardado antes.
-    const { blocks, problem } = inspectDiagram(focus.diagram, errorByNodeId);
+    const sheetDiagram = prepare(focus.diagram);
+    const { blocks, problem } = inspectDiagram(sheetDiagram, errorByNodeId);
     const block = blocks.find((candidate) => candidate.node.id === focus.nodeId);
-    return block === undefined ? null : { block, problem, diagram: focus.diagram };
+    return block === undefined ? null : { block, problem, diagram: sheetDiagram };
   }
 
   function openNode(node: FlowNode, from: FlowDiagram = diagram): void {
@@ -65,18 +83,26 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
   /** O bloco novo abre na folha e só entra no fluxo quando ela é salva. */
   function startBlock(type: FlowNodeType, place: BlockPlace): void {
     const added = addBlock(diagram, type, place);
-    setFocus({ kind: "block", nodeId: added.nodeId, diagram: added.diagram, isNew: true });
+    const { nodeId } = added;
+    const node = added.diagram.nodes.find((candidate) => candidate.id === nodeId);
+    let next = added.diagram;
+    // Um Node que nasce ligado já lê os dados que a tela mostra.
+    if (node?.type === "node") {
+      const inputs = readInputsOf(prepare(next), nodeId);
+      next = replaceBlock(next, { ...node, settings: { ...node.settings, inputs } });
+    }
+    setFocus({ kind: "block", nodeId, diagram: next, isNew: true });
   }
 
   function connect(edge: FlowEdge): void {
-    const outcome = connectBlocks(diagram, edge);
+    const outcome = connectBlocks(diagram, edge, shown);
     if (outcome.ok) draft.change(outcome.diagram);
     else fail(outcome.reason);
     setFocus(null);
   }
 
   function problemTextOf(problem: FlowProblem, from: FlowDiagram): string {
-    const block = inspectDiagram(from).blocks.find(
+    const block = inspectDiagram(prepare(from)).blocks.find(
       (candidate) => candidate.node.id === problem.nodeId,
     );
     const title = block === undefined ? "" : flowBlockMapper.toView(block, context).title;
@@ -98,7 +124,8 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
       fail(settled.reason);
       return;
     }
-    const { problem, blocks } = inspectDiagram(settled.diagram, settled.errorByNodeId);
+    const tested = prepare(settled.diagram);
+    const { problem, blocks } = inspectDiagram(tested, settled.errorByNodeId);
     if (!blocks.some((block) => block.family === "input")) {
       fail("no-input");
       return;
@@ -109,8 +136,8 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
       openNode(unfinished.node, settled.diagram);
       return;
     }
-    const traced = await flows.trace(settled.diagram);
-    if (traced.ok) setFocus({ kind: "test", diagram: settled.diagram, steps: traced.data.steps });
+    const traced = await flows.trace(tested);
+    if (traced.ok) setFocus({ kind: "test", diagram: tested, steps: traced.data.steps });
     else fail(traced.reason);
   }
 
@@ -132,7 +159,7 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
       fail(settled.reason);
       return;
     }
-    const { problem } = inspectDiagram(settled.diagram, settled.errorByNodeId);
+    const { problem } = inspectDiagram(prepare(settled.diagram), settled.errorByNodeId);
     if (problem !== null) {
       showProblem(problem, settled.diagram);
       return;
@@ -221,7 +248,7 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
       editBlock(node: FlowNode): void {
         setFocus((current) =>
           current?.kind === "block"
-            ? { ...current, diagram: replaceBlock(current.diagram, node) }
+            ? { ...current, diagram: replaceBlock(current.diagram, withoutExample(node)) }
             : current,
         );
       },
