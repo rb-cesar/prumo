@@ -27,6 +27,25 @@ AI_API_KEY=uma-chave-qualquer
 Sem `AI_URL`, o chat usa só as regras. Com ela, a API tenta a IA e volta para as regras se ela falhar ou passar de
 `AI_TIMEOUT_MS`.
 
+## Pelo celular, com a API no Cloudflare
+
+A IA continua no PC e só a API chega até ela, por um Cloudflare Tunnel ligado ao Worker pelo Workers VPC (em beta e
+grátis hoje). Nada fica exposto na internet. Com o PC desligado ou dormindo, o chat usa as regras.
+
+1. Ponha o `prumo.gguf` nesta pasta e deixe o `llama-server` no `PATH`.
+2. Rode `ligar-ia.cmd`. O modelo roda no processador (a placa fica livre para o treino) e sai da memória depois de
+   5 minutos parado; o pedido seguinte o carrega de novo. Para ligar junto com o Windows, ponha um atalho dele em
+   `shell:startup`.
+3. No Windows, em Energia, ligado na tomada: nunca suspender, e fechar a tampa não faz nada.
+4. No painel do Cloudflare, crie um túnel e rode no PC o comando de instalação que ele mostra (pede administrador
+   uma vez). Precisa do `cloudflared` 2025.7.0 ou mais novo e da saída UDP 7844.
+5. Em Workers VPC, crie um serviço HTTP nesse túnel para `127.0.0.1`, porta `8080`.
+6. Em `apps/api/wrangler.jsonc`, ligue o serviço ao Worker e publique:
+
+```jsonc
+"vpc_services": [{ "binding": "LLAMA", "service_id": "<id do serviço>" }],
+```
+
 ## Painel de treino
 
 Uma página local para lançar o treino no PC e acompanhar. Na raiz do projeto:

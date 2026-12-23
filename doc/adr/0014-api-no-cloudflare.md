@@ -14,7 +14,7 @@
 - **No PC nada muda:** `src/main.ts` roda no Node, e os dois montam as peças pelo mesmo `src/compose.ts`.
 - **Voz:** `POST /voice/transcriptions` recebe o áudio em base64 e devolve o texto, pelo Whisper do Workers AI. O app
   ainda não grava áudio. No PC, o endereço responde `voice-unavailable`.
-- **O chat usa só as regras:** o `prumo-chat` não roda no Cloudflare.
+- **O chat usa as regras** enquanto o túnel até a IA do PC não estiver ligado (`apps/ai/README.md`): o `prumo-chat` não roda no Cloudflare.
 
 ## O que o Cloudflare obriga
 

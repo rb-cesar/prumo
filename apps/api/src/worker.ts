@@ -3,6 +3,8 @@ import variant from "@jitl/quickjs-wasmfile-release-sync";
 import { newQuickJSWASMModuleFromVariant, newVariant } from "quickjs-emscripten-core";
 import wasmModule from "../node_modules/@jitl/quickjs-wasmfile-release-sync/dist/emscripten-module.wasm";
 import { composeApi } from "./compose.ts";
+import type { AiSettings } from "./infra/chat-engines/create-plan-drafter.ts";
+import type { FetchLike } from "./infra/chat-engines/llama-server-engine.ts";
 import { connectDatabase } from "./infra/database/database.ts";
 import { InlineScriptSandbox } from "./infra/script-sandbox/inline-script-sandbox.ts";
 import { type SpeechModel, WorkersAiTranscriber } from "./infra/speech/workers-ai-transcriber.ts";
@@ -18,7 +20,23 @@ type Environment = {
   HYPERDRIVE: { connectionString: string };
   AI: SpeechModel;
   TIME_ZONE: string;
+  /** O túnel até o llama-server do PC (Workers VPC). Sem ele, o chat usa só as regras. */
+  LLAMA?: { fetch: FetchLike };
 };
+
+/** A primeira frase depois de um tempo parado espera o modelo voltar para a memória. */
+const AI_TIMEOUT_IN_MS = 15_000;
+
+function aiThroughTunnel({ LLAMA }: Environment): AiSettings | null {
+  if (LLAMA === undefined) return null;
+  return {
+    // O túnel já sabe o destino; o endereço só completa o pedido.
+    url: "http://localhost:8080",
+    apiKey: null,
+    timeoutInMs: AI_TIMEOUT_IN_MS,
+    fetchFn: (url, init) => LLAMA.fetch(url, init),
+  };
+}
 
 /**
  * A API inteira mora num objeto só (Durable Object): a fila do motor de fluxos precisa ser uma só, e o
@@ -35,7 +53,7 @@ export class PrumoApi extends DurableObject<Environment> {
         idle_timeout: 20,
       }),
       clock: new SystemClock(environment.TIME_ZONE),
-      ai: null,
+      ai: aiThroughTunnel(environment),
       scripts: new InlineScriptSandbox(() =>
         newQuickJSWASMModuleFromVariant(newVariant(variant, { wasmModule })),
       ),
