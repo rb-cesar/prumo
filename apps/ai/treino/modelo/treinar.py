@@ -4,8 +4,8 @@ Uso, com o Python do ambiente de treino:
   python treinar.py --modelo D:/ia/prumo-treino/modelo --dados D:/ia/prumo-treino/dados \
       --saida D:/ia/prumo-treino/saida/gastos-1
   --passos 10   só um ensaio, para medir velocidade e memória
-  --folga-vram 1   GB da placa que ficam livres; o treino não pede mais que o resto, para não ir à RAM
-  --teto-vram 6    GB que o treino pode usar da placa, se quiser menos que o livre menos a folga
+  --folga-vram 0.5 GB da placa que ficam livres; o treino não pede mais que o resto, para não ir à RAM
+  --teto-vram 7.2  máximo de GB da placa para o treino; vale o menor entre isso e o livre menos a folga
   --ram-livre 4    para o treino se a RAM livre do PC ficar abaixo disso, em GB
   --salvar-a-cada 200   ajustes entre um ponto de salvamento (em SAIDA-checkpoint) e o outro
   --retomar        continua do último salvamento, com os mesmos dados e opções
@@ -42,8 +42,8 @@ def parse_arguments():
     parser.add_argument("--passos", type=int, default=0)
     parser.add_argument("--taxa", type=float, default=2e-4)
     parser.add_argument("--semente", type=int, default=1)
-    parser.add_argument("--folga-vram", type=float, default=1.0, help="GB livres na placa")
-    parser.add_argument("--teto-vram", type=float, help="GB da placa que o treino pode usar")
+    parser.add_argument("--folga-vram", type=float, default=0.5, help="GB livres na placa")
+    parser.add_argument("--teto-vram", type=float, default=7.2, help="máximo de GB da placa para o treino")
     parser.add_argument("--ram-livre", type=float, default=4.0, help="GB de RAM que ficam livres")
     parser.add_argument("--salvar-a-cada", type=int, default=200)
     parser.add_argument("--retomar", action="store_true")
