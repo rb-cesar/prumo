@@ -14,6 +14,8 @@ export type RunServiceDependencies = {
   /** O que falta no PC; vazio quando dá para começar. */
   findProblems: () => string[];
   workingFolder: string;
+  /** A reescrita pelo Ollama usa a mesma placa do treino. */
+  isGpuBusy?: () => boolean;
   now?: () => Date;
 };
 
@@ -36,6 +38,9 @@ export class RunService {
 
   start(kind: RunKind): RunRecord {
     if (this.active) throw new RunInProgressError("Já há um run em andamento.");
+    if (this.dependencies.isGpuBusy?.()) {
+      throw new RunInProgressError("Espere a reescrita das frases terminar: ela usa a placa.");
+    }
     const problems = this.dependencies.findProblems();
     if (problems.length > 0) throw new MissingSetupError(problems.join(" "));
 
@@ -65,6 +70,10 @@ export class RunService {
     this.active.stopRequested = true;
     this.active.process?.stop();
     return true;
+  }
+
+  isRunning(): boolean {
+    return this.active !== null;
   }
 
   stopAll(): void {

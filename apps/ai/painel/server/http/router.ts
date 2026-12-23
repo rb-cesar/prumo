@@ -4,19 +4,26 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { type PanelDto, RUN_KINDS, type RunKind, type RunLogDto } from "../../shared/run.ts";
 import { toRunDto } from "../mappers/run.mapper.ts";
+import type { PhraseRepository } from "../repositories/phrase.repository.ts";
 import type { RunRepository } from "../repositories/run.repository.ts";
+import type { PhraseService } from "../services/phrase.service.ts";
 import { MissingSetupError, RunInProgressError, type RunService } from "../services/run.service.ts";
+import type { VariantService } from "../services/variant.service.ts";
+import { createDataRoutes } from "./data-routes.ts";
 
 export type RouterDependencies = {
   service: RunService;
   repository: RunRepository;
+  phraseService: PhraseService;
+  phraseRepository: PhraseRepository;
+  variantService: VariantService;
   readPanelExtras: () => Omit<PanelDto, "runs">;
   webFolder: string;
   port: number;
 };
 
 const LOG_TAIL = 20_000;
-const MAX_BODY = 1_000;
+const MAX_BODY = 200_000;
 const RUN_ROUTE = /^\/api\/runs\/(\d{14}-(?:ensaio|treino))\/(log|parar)$/;
 const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -27,6 +34,7 @@ const CONTENT_TYPES: Record<string, string> = {
 
 export function createRouter(dependencies: RouterDependencies) {
   const { service, repository, readPanelExtras, webFolder, port } = dependencies;
+  const handleData = createDataRoutes(dependencies);
   const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
 
   /** Confere o endereço (contra DNS rebinding) e, no que muda algo, a origem e o formato. */
@@ -76,6 +84,8 @@ export function createRouter(dependencies: RouterDependencies) {
       return sendJson(response, 200, { runs, ...readPanelExtras() } satisfies PanelDto);
     }
     if (route === "POST /api/runs") return startRun(request, response);
+    const data = await handleData(route, () => readBody(request));
+    if (data) return sendJson(response, data.status, data.body);
 
     const [, id, action] = RUN_ROUTE.exec(pathname) ?? [];
     if (id && action === "log" && request.method === "GET") {

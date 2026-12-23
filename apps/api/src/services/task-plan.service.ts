@@ -7,6 +7,7 @@ import type {
   TaskPlan,
 } from "@prumo/shared/schemas/chat.schema";
 import { type CreateTaskRequest, createTaskRequestSchema } from "@prumo/shared/schemas/task.schema";
+import type { ReviewedTask } from "../schemas/chat-request.schema.ts";
 import type { PlanDraft } from "../schemas/plan-draft.schema.ts";
 import type { DueMomentService } from "./due-moment.service.ts";
 
@@ -85,6 +86,27 @@ export class TaskPlanService {
 
   evaluatedCards(plan: TaskPlan, today: string): EvaluatedTaskCard[] {
     return plan.map((card) => this.evaluate(card, today).card);
+  }
+
+  /** Como os cartões indicados estão agora, na ordem pedida, marcados ou não. */
+  reviewedCards(plan: TaskPlan, cardIds: readonly string[]): ReviewedTask[] {
+    return cardIds.flatMap((cardId) => {
+      const card = plan.find((candidate) => candidate.id === cardId);
+      if (card === undefined) return [];
+      const { title, dueDate, dueTime, direction, isDone, isMarked } = card;
+      const cents = Money.parse(card.amountText)?.cents ?? 0;
+      return [
+        {
+          title: title.trim(),
+          dueDate,
+          dueTime,
+          amountInCents: cents > 0 ? cents : null,
+          direction,
+          isDone,
+          wasMarked: isMarked,
+        },
+      ];
+    });
   }
 
   /** Os valores dos cartões, para saber que o valor dito na frase está coberto (BR-C03). */

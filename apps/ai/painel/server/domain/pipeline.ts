@@ -12,7 +12,16 @@ const REHEARSAL_STEPS = "10";
 const BATCH = ["--lote", "1", "--acumula", "8"];
 const EPOCHS = "2";
 
-export function stepsFor(kind: RunKind, runId: string, folder: string, config: Config): Step[] {
+/** O que há das suas frases neste run. */
+export type OwnData = { hasTraining: boolean; hasExam: boolean; hasCurrent: boolean };
+
+export function stepsFor(
+  kind: RunKind,
+  runId: string,
+  folder: string,
+  config: Config,
+  own: OwnData,
+): Step[] {
   const node = (name: string, script: string, ...args: string[]): Step => ({
     name,
     command: process.execPath,
@@ -39,37 +48,60 @@ export function stepsFor(kind: RunKind, runId: string, folder: string, config: C
       ...BATCH,
       ...extra,
     );
-  const writeData = node("Gerar frases", "treino/escrever-dados.mjs", data, TRAINING_PHRASES);
+  const writeData = node(
+    "Gerar frases",
+    "treino/escrever-dados.mjs",
+    data,
+    TRAINING_PHRASES,
+    ...(own.hasTraining ? [`--extras=${join(folder, TRAINING_FILE)}`] : []),
+    ...(own.hasExam ? [`--reservadas=${join(folder, EXAM_FILE)}`] : []),
+  );
 
   if (kind === "ensaio") return [writeData, train("--passos", REHEARSAL_STEPS)];
 
-  const requests = join(folder, "pedidos.json");
-  const answers = join(folder, "respostas.json");
-  const exam = (name: string, ...args: string[]) =>
-    node(name, "avaliar-chat.mjs", "--conjunto=prova", ...args);
+  /** Uma prova são três etapas: preparar os pedidos, o modelo responder e dar a nota. */
+  const exam = (who: string, set: string[], adapter: string, scoreFile: string): Step[] => {
+    const requests = join(folder, `pedidos-${scoreFile}`);
+    const answers = join(folder, `respostas-${scoreFile}`);
+    const judge = (name: string, ...args: string[]) =>
+      node(name, "avaliar-chat.mjs", ...set, ...args);
+    return [
+      judge(`Preparar ${who}`, `--exportar=${requests}`),
+      python(
+        `Responder ${who}`,
+        "responder.py",
+        "--modelo",
+        config.modelFolder,
+        "--adaptador",
+        adapter,
+        "--pedidos",
+        requests,
+        "--saida",
+        answers,
+      ),
+      judge(
+        `Dar a nota de ${who}`,
+        `--respostas=${answers}`,
+        `--rotulo=${runId}`,
+        `--saida=${join(folder, scoreFile)}`,
+      ),
+    ];
+  };
+
+  const mine = ["--conjunto=dono", `--dono=${join(folder, EXAM_FILE)}`];
   return [
     writeData,
     train("--epocas", EPOCHS),
-    exam("Preparar a prova", `--exportar=${requests}`),
-    python(
-      "Responder a prova",
-      "responder.py",
-      "--modelo",
-      config.modelFolder,
-      "--adaptador",
-      weights,
-      "--pedidos",
-      requests,
-      "--saida",
-      answers,
-    ),
-    exam(
-      "Dar a nota",
-      `--respostas=${answers}`,
-      `--rotulo=${runId}`,
-      `--saida=${join(folder, SCORE_FILE)}`,
-    ),
+    ...exam("a prova", ["--conjunto=prova"], weights, SCORE_FILE),
+    ...(own.hasExam ? exam("as suas frases", mine, weights, MINE_SCORE_FILE) : []),
+    ...(own.hasExam && own.hasCurrent
+      ? exam("o modelo atual", mine, config.currentAdapter, CURRENT_SCORE_FILE)
+      : []),
   ];
 }
 
+export const TRAINING_FILE = "minhas-treino.json";
+export const EXAM_FILE = "minhas-prova.json";
 export const SCORE_FILE = "nota.json";
+export const MINE_SCORE_FILE = "nota-minhas.json";
+export const CURRENT_SCORE_FILE = "nota-minhas-atual.json";

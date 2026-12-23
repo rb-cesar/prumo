@@ -21,8 +21,9 @@ export function RunLauncher({ disabled, currentModelScore, problems, onStart }: 
           </p>
         ) : null}
         <p className="small muted">
-          O ensaio roda 10 passos, para ver velocidade e memória, e não salva o modelo. O treino
-          completo ocupa a placa por horas (o último levou 13h19). O modelo atual não é trocado.
+          O ensaio roda 10 passos só para ver se cabe na placa. O treino completo ensina o modelo (2
+          leituras de todas as frases, chamadas épocas) e depois dá a prova. Ocupa a placa por
+          horas: o último levou 13h19. O modelo em uso não é trocado.
         </p>
         {problems.map((problem) => (
           <p key={problem} className="chip" data-tone="near">

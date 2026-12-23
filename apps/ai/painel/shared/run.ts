@@ -22,6 +22,9 @@ export type RunDto = {
   /** Andamento dentro da etapa atual, quando o script informa. */
   progress: Progress | null;
   score: Score | null;
+  /** Nas suas frases de prova: o modelo novo e o atual. */
+  mineScore: Score | null;
+  currentMineScore: Score | null;
 };
 
 export type PanelDto = {

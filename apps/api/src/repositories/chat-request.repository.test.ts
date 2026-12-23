@@ -52,6 +52,7 @@ describe.each<[string, () => ChatRequestRepository]>([
     const review = {
       outcome: "confirmed" as const,
       cards: [{ description: "Mercado", amountInCents: 4500, envelopeName: null, wasMarked: true }],
+      tasks: [],
     };
     await requests.saveReview(first.id, review);
 

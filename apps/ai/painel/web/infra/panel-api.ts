@@ -1,3 +1,4 @@
+import type { DataDto, Phrase } from "../../shared/phrases.ts";
 import type { PanelDto, RunKind, RunLogDto } from "../../shared/run.ts";
 
 async function request<Body>(path: string, body?: object): Promise<Body> {
@@ -19,6 +20,13 @@ export const panelApi = {
   readLog: (id: string) => request<RunLogDto>(`/api/runs/${id}/log`),
   start: (kind: RunKind) => request("/api/runs", { kind }),
   stop: (id: string) => request(`/api/runs/${id}/parar`, {}),
+  readData: () => request<DataDto>("/api/dados"),
+  importPhrases: () => request<{ added: number }>("/api/frases/trazer", {}),
+  savePhrase: ({ id, itens, use }: Phrase) => request("/api/frases/salvar", { id, itens, use }),
+  generateByCode: () => request("/api/variantes/codigo", {}),
+  rewriteWithAi: () => request("/api/variantes/reescrever", {}),
+  reviewVariants: (discard: string[], approveRest: boolean) =>
+    request("/api/variantes/revisar", { discard, approveRest }),
 };
 
 export type PanelApi = typeof panelApi;

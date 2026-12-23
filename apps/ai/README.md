@@ -39,19 +39,20 @@ pnpm ai:painel
 Abra `http://127.0.0.1:4310`. Só o próprio PC alcança o painel, e ele só roda os comandos fixos de
 `painel/server/domain/pipeline.ts`.
 
-| Run | O que faz |
+A tela tem três abas, na ordem do trabalho:
+
+| Aba | O que faz |
 |---|---|
-| Ensaio | gera as frases e treina 10 passos, para ver velocidade e memória. Não salva o modelo |
-| Treino completo | gera as frases, treina 2 voltas e passa a prova. Não troca o modelo em uso |
+| Frases | traz do chat o que você mandou e o que confirmou; você corrige o gabarito e separa **treino** de **prova** |
+| Variantes | multiplica as frases de treino: por código (troca valores, horas, dias, nomes) ou pelo `qwen2.5:7b` do Ollama, com conferência e amostra para revisar |
+| Treinos | **Ensaio** (10 passos, não salva) ou **Treino completo** (frases geradas mais as suas, 2 épocas e as provas). Não troca o modelo em uso |
 
-Cada run fica em `D:/ia/prumo-treino/runs/<data>-<tipo>`, com o registro, as frases, as peças treinadas e a
-nota. Fechar o painel para o run. Juntar e converter o modelo ainda é à mão
-(`doc/experiments/ia-local/gastos/treinado.md`).
+As suas frases são pessoais: ficam em `D:/ia/prumo-treino/frases`, fora do repositório. As de prova nunca entram no
+treino, e o que for parecido demais com elas é descartado.
 
-Se as pastas forem outras, crie `apps/ai/.env`:
+Cada run fica em `D:/ia/prumo-treino/runs/<data>-<tipo>`. Fechar o painel para o run. Juntar e converter o modelo
+ainda é à mão (`doc/experiments/ia-local/gastos/treinado.md`).
 
-```
-PRUMO_TREINO=D:/ia/prumo-treino
-PRUMO_PYTHON=D:/ia/prumo-treino/venv/Scripts/python.exe
-PRUMO_PAINEL_PORTA=4310
-```
+Para trazer as frases, copie `.env.example` para `.env` e preencha `PRUMO_API_URL` e `PRUMO_API_CHAVE`
+(a chave sai de `pnpm api:key create "Painel"`). A API precisa estar com a migração `0010`, que passa a guardar como você corrigiu
+os cartões de **tarefa**; antes dela, só a correção dos gastos era guardada.

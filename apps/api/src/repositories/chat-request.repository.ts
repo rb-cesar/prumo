@@ -13,6 +13,8 @@ export type ChatRequestRepository = {
   /** Cria a conversa se ela ainda não existe. */
   save(request: ChatRequest): Promise<void>;
   saveReview(requestId: string, review: ChatReview): Promise<void>;
+  /** Os pedidos de criar, do mais antigo para o mais novo: é deles que sai o treino. */
+  listCreations(): Promise<ChatRequest[]>;
 };
 
 export class PostgresChatRequestRepository implements ChatRequestRepository {
@@ -44,9 +46,20 @@ export class PostgresChatRequestRepository implements ChatRequestRepository {
   async listOfSession(sessionId: string): Promise<ChatRequest[]> {
     const rows = await this.database<ChatRequestModel[]>`
       SELECT id, session_id, phrase, mode, sent_on, engine, envelope_names, reply, failure, outcome,
-             reviewed_cards
+             reviewed_cards, reviewed_tasks
         FROM chat_requests
        WHERE session_id = ${sessionId} AND deleted_at IS NULL
+       ORDER BY created_at, id
+    `;
+    return rows.map((row) => this.mapper.fromDatabase(row));
+  }
+
+  async listCreations(): Promise<ChatRequest[]> {
+    const rows = await this.database<ChatRequestModel[]>`
+      SELECT id, session_id, phrase, mode, sent_on, engine, envelope_names, reply, failure, outcome,
+             reviewed_cards, reviewed_tasks
+        FROM chat_requests
+       WHERE mode = 'create' AND deleted_at IS NULL
        ORDER BY created_at, id
     `;
     return rows.map((row) => this.mapper.fromDatabase(row));
@@ -75,7 +88,7 @@ export class PostgresChatRequestRepository implements ChatRequestRepository {
     await this.database`
       UPDATE chat_requests
          SET outcome = ${review.outcome}, reviewed_cards = ${this.json(review.cards)},
-             updated_at = now()
+             reviewed_tasks = ${this.json(review.tasks)}, updated_at = now()
        WHERE id = ${requestId}
     `;
   }
@@ -116,6 +129,10 @@ export class InMemoryChatRequestRepository implements ChatRequestRepository {
   async saveReview(requestId: string, review: ChatReview): Promise<void> {
     const request = this.requestsById.get(requestId);
     if (request !== undefined) this.requestsById.set(requestId, { ...request, review });
+  }
+
+  async listCreations(): Promise<ChatRequest[]> {
+    return [...this.requestsById.values()].filter((request) => request.mode === "create");
   }
 
   private ofSession(sessionId: string): ChatRequest[] {

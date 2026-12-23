@@ -74,3 +74,58 @@ button:disabled {
 .run-row[aria-pressed="true"] strong {
   color: var(--steel-ink);
 }
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.field input,
+.field select {
+  width: 100%;
+  min-height: var(--size-button);
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.item {
+  border: 0;
+}
+.phrase > .stack {
+  padding-bottom: var(--space-5);
+}
+.run-row .chip {
+  display: table;
+  margin-top: var(--space-1);
+  white-space: normal;
+}
+.run-row.row .chip {
+  display: inline-flex;
+  margin-top: 0;
+  white-space: nowrap;
+}
+.sample {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  background: none;
+  color: inherit;
+}
+.sample[aria-pressed="true"] {
+  background: var(--neg-bg);
+  color: var(--neg-ink);
+}
+.link {
+  align-self: flex-start;
+}

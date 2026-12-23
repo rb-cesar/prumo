@@ -9,6 +9,13 @@ export type Config = {
   python: string;
   modelFolder: string;
   runsFolder: string;
+  phrasesFolder: string;
+  /** As peças do modelo em uso, para comparar com o novo nas suas frases. */
+  currentAdapter: string;
+  apiUrl: string;
+  apiKey: string | null;
+  ollamaUrl: string;
+  ollamaModel: string;
 };
 
 export function readConfig(env: NodeJS.ProcessEnv): Config {
@@ -20,5 +27,11 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     python: env.PRUMO_PYTHON ?? join(trainingRoot, "venv/Scripts/python.exe"),
     modelFolder: join(trainingRoot, "modelo"),
     runsFolder: join(trainingRoot, "runs"),
+    phrasesFolder: join(trainingRoot, "frases"),
+    currentAdapter: join(trainingRoot, "saida/chat-1"),
+    apiUrl: env.PRUMO_API_URL ?? "http://127.0.0.1:3000",
+    apiKey: env.PRUMO_API_CHAVE || null,
+    ollamaUrl: env.PRUMO_OLLAMA_URL ?? "http://127.0.0.1:11434",
+    ollamaModel: env.PRUMO_OLLAMA_MODELO ?? "qwen2.5:7b",
   };
 }

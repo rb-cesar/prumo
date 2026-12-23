@@ -35,6 +35,12 @@ export function RunDetail({ run, log, onStop }: RunDetailProps) {
             Nota na prova: <strong>{scoreText(run.score)}</strong>
           </p>
         ) : null}
+        {run.mineScore ? (
+          <p>
+            Nas suas frases: <strong>{scoreText(run.mineScore)}</strong>
+            {run.currentMineScore ? ` · o modelo atual fez ${scoreText(run.currentMineScore)}` : ""}
+          </p>
+        ) : null}
         <LogView text={log} />
         {running ? <StopButton key={run.id} onStop={() => onStop(run.id)} /> : null}
       </Section.Card>
