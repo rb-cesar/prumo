@@ -20,6 +20,7 @@
     "@hono/node-server": "^2.1.13",
     "@hono/zod-validator": "^0.9.1",
     "@jitl/quickjs-wasmfile-release-sync": "^0.32.0",
+    "@prumo/event-log": "workspace:*",
     "@prumo/shared": "workspace:*",
     "hono": "^5.0.3",
     "postgres": "^4.3.0",

@@ -16,7 +16,8 @@ src/
 ├── kernel/     o núcleo: recebe o evento, dá os passos e registra os plugins
 ├── events/     o que faz o motor andar
 ├── ports/      o que o motor pede para fora
-├── plugins/    os blocos, agrupados por assunto
+├── node/       o Node comum, que trata os dados com o código de quem monta
+├── plugins/    os Triggers e as Actions, um plugin por pasta
 ├── model/      os dados: fluxo, execução e diagrama
 ├── editor/     ajuda a tela a montar um fluxo
 └── testing/    versões falsas das portas, para testes
@@ -28,16 +29,18 @@ src/
 | `kernel/progress.ts` | Lê até onde uma execução chegou e diz que passos vêm depois |
 | `kernel/registry.ts` | Recebe a lista dos plugins e responde sobre um bloco pelo tipo |
 | `kernel/block.ts` | O contrato que todo bloco segue |
-| `events/signal.ts` | Os eventos: tarefa criada, tarefa fechada, relógio |
+| `events/signal.ts` | Os sinais: o que aconteceu com uma tarefa, o prazo de uma tarefa, o relógio |
 | `ports/` | Uma porta por arquivo: ler fluxos, guardar execuções, mexer em tarefas, avisar, rodar script. `flow-tools.ts` junta as que os blocos usam |
 | `plugins/index.ts` | A lista dos blocos ligados |
-| `plugins/logic/`, `clock/`, `tasks/`, `notices/` | Um arquivo por bloco. Cada um se descreve inteiro: ajustes, o que espera, exemplo e o que faz |
+| `node/node.ts` | O Node comum: os campos que entram, o código e os campos que saem |
+| `plugins/internal/` | `task/`, `milestone/`, `schedule/`, `notice/`. Um arquivo por Trigger ou Action, que se descreve inteiro: ajustes, o que espera, exemplo e o que faz |
 | `model/flow.ts`, `run.ts`, `data.ts` | Os formatos: o fluxo, a execução e os dados |
 | `model/diagram.ts` | Lê o desenho: o que se liga a quê, que dados passam, o que falta |
 | `model/moments.ts` | Contas com dia e hora de um fuso |
 | `editor/diagram-editing.ts` | Muda o desenho: pôr, trocar e tirar blocos e ligações |
 | `editor/diagram-inspection.ts` | Confere o desenho para a tela: o que cada bloco recebe e o que falta |
-| `editor/script-writing.ts` | Ajuda o editor a escrever o script |
+| `editor/node-writing.ts` | O ponto de partida de um Node novo |
+| `editor/rehearsal.ts` | O teste: roda o fluxo com exemplos, sem criar nem mudar nada |
 
 São duas portas de entrada: `index.ts` (`trama-engine`), com o motor, e `editor.ts`
 (`trama-engine/editor`), só com o que uma tela precisa para montar um fluxo.
@@ -48,8 +51,8 @@ São duas portas de entrada: `index.ts` (`trama-engine`), com o motor, e `editor
 
 1. A API grava a tarefa e entrega o evento (`events/signal.ts`) ao motor, em `receive`.
 2. O `kernel` pergunta a cada fluxo ligado se o bloco de entrada responde a esse evento. Quem responde
-   (`plugins/tasks/task-created.block.ts`) ganha uma execução.
-3. Em `advance`, o `kernel` dá o próximo passo e chama o bloco (`plugins/notices/notify.block.ts`), sem saber
+   (`plugins/internal/milestone/task-created.block.ts`) ganha uma execução.
+3. Em `advance`, o `kernel` dá o próximo passo e chama o bloco (`plugins/internal/notice/notify.block.ts`), sem saber
    qual é.
 4. O bloco pede o aviso pela porta `ports/notices.ts`.
 5. A API, que implementa a porta, guarda o aviso no banco.
@@ -64,8 +67,8 @@ O lint (`biome.json`, na raiz) barra quem quebrar.
 
 ## Criar um bloco
 
-1. Crie `src/plugins/<plugin>/<nome>.block.ts` com `defineInput`, `defineTreatment` ou `defineOutput`. O
-   `plugins/logic/wait.block.ts` é um bom exemplo curto. Um assunto novo é uma pasta nova em `plugins/`: ponha
+1. Crie o arquivo em `src/plugins/internal/<plugin>/` com `defineInput` (Trigger) ou `defineOutput` (Action).
+   O `plugins/internal/schedule/daily.block.ts` é um bom exemplo curto. Um plugin novo é uma pasta nova: ponha
    o nome dela também na regra dos plugins em `biome.json`.
 2. Acrescente uma linha em `src/plugins/index.ts`.
 3. Diga como ele aparece na tela em `apps/mobile/src/app/shared/flow-block-displays.ts` e que frase ele mostra em
@@ -80,7 +83,8 @@ Se o bloco precisa de algo novo do mundo de fora (uma agenda, por exemplo), isso
 - **Repetir não duplica.** O id do passo é a execução mais o bloco, e a tarefa criada usa esse id.
 - **Cada bloco roda no máximo uma vez por execução.** Quando dois caminhos se juntam, o bloco espera os
   dois chegarem ou serem descartados pela decisão.
-- **Dinheiro que passou por um script pede ok**, mesmo que o bloco não esteja marcado para pedir.
+- **`null` no código de um Node para o caminho**, sem erro.
+- **Dinheiro que passou por um código pede ok**, mesmo que o bloco não esteja marcado para pedir.
 - **Um sinal começa cada fluxo uma vez só**, porque a chave do sinal faz parte do id da execução.
 - **Mudar o fluxo não muda o que já está em andamento**: a execução leva uma cópia do diagrama.
 - **Bloco que falha não derruba o motor**: vira um passo que falhou, e dá para tentar só ele de novo.
@@ -99,7 +103,7 @@ e muda a última coluna desta tabela.
 | [n8n](https://github.com/n8n-io/n8n) | Sustainable Use License | O diagrama é só um dado (blocos e ligações), a fila de blocos prontos e a espera de quem tem mais de uma entrada | `model/flow.ts`, `advance` em `kernel/trama-engine.ts`, `kernel/progress.ts` | Só a ideia. A licença não permite copiar |
 | [Activepieces](https://github.com/activepieces/activepieces) | MIT, fora de `ee` | Cada bloco se descreve inteiro, com os ajustes em Zod e uma função `run`; a execução termina na versão do fluxo em que começou | `kernel/block.ts`, `plugins/`, `kernel/registry.ts`, `diagram` em `model/run.ts` | Nenhum trecho |
 | [Node-RED](https://github.com/node-red/node-red) | Apache 2.0 | Os dados andam como mensagem de um bloco ao próximo; laços precisam de trava. Lá é um contador; aqui o laço nem se desenha | `model/data.ts`, `link` em `model/diagram.ts` | Nenhum trecho |
-| [Huginn](https://github.com/huginn/huginn) | MIT | Gravar o acontecimento antes de agir e lembrar o último lido | `receive` e a chave do sinal aqui; `task_events`, com `is_read_by_flows`, na API | Nenhum trecho |
+| [Huginn](https://github.com/huginn/huginn) | MIT | Gravar o acontecimento antes de agir e lembrar o último lido | `receive` e a chave do sinal aqui; `events`, com `is_read_by_flows`, na API | Nenhum trecho |
 | [vFlow](https://github.com/ChaoMixian/vFlow) | GPL-2.0 ou posterior | Escolher o dado do bloco anterior sem digitar fórmula | `needs` de cada bloco | Nenhum trecho |
 
 Fora do pacote, o Prumo usa duas bibliotecas do mesmo estudo: o React Flow (MIT), no desenho das telas, e o QuickJS

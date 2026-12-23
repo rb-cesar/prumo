@@ -17,7 +17,7 @@ const paint = {
 
 async function setUp(...flows: Flow[]) {
   const test = createTestAutomation();
-  await test.milestoneRepository.add(room);
+  await test.milestoneRepository.add(room, []);
   for (const flow of flows) await test.flowRepository.add(flow);
   return {
     ...test,
@@ -214,6 +214,33 @@ describe("AutomationService", () => {
     clock.moveTo("2026-12-22");
 
     await automation.catchUp();
+    await automation.catchUp();
+
+    expect(await noticeTexts()).toEqual(["Comprar tinta"]);
+  });
+
+  it.each([
+    ["reopened", { status: "open" }],
+    ["due-changed", { dueDate: "2026-12-30" }],
+    ["amount-changed", { money: { amountInCents: 100, direction: "expense", envelopeId: null } }],
+  ] as const)("dispara o Trigger de Tarefa pelo que o log registra: %s", async (event, change) => {
+    const { automation, taskService, createPaint, noticeTexts } = await setUp(
+      makeFlow(
+        [
+          makeNode("in", "task-trigger", { taskId: paintId, event, daysBefore: 0 }),
+          makeNode("out", "notify"),
+        ],
+        [makeEdge("in", "out")],
+      ),
+    );
+    await createPaint();
+    if ("status" in change) {
+      await taskService.changeStatus(paintId, "closed");
+      await taskService.changeStatus(paintId, change.status);
+    } else {
+      await taskService.edit(paintId, change);
+    }
+
     await automation.catchUp();
 
     expect(await noticeTexts()).toEqual(["Comprar tinta"]);

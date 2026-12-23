@@ -1,3 +1,4 @@
+import type { EventStore } from "@prumo/event-log";
 import { SerialQueue } from "@prumo/shared/helpers/serial-queue";
 import type { StepAnswer } from "@prumo/shared/schemas/flow.schema";
 import {
@@ -11,7 +12,6 @@ import { NotFoundError, ValidationError } from "../helpers/application-error.ts"
 import type { Clock } from "../infra/clock.ts";
 import type { FlowRepository } from "../repositories/flow.repository.ts";
 import type { FlowRunRepository } from "../repositories/flow-run.repository.ts";
-import type { TaskRepository } from "../repositories/task.repository.ts";
 import type { CalendarReading } from "./calendar.service.ts";
 import type { FlowRunCanceller } from "./flow.service.ts";
 import type { FlowTaskService } from "./flow-task.service.ts";
@@ -19,7 +19,7 @@ import type { FlowTaskService } from "./flow-task.service.ts";
 type AutomationDependencies = {
   flowRepository: FlowRepository;
   flowRunRepository: FlowRunRepository;
-  taskRepository: TaskRepository;
+  eventStore: EventStore;
   flowTaskService: FlowTaskService;
   notices: Notices;
   calendar: { read(): Promise<CalendarReading> };
@@ -34,14 +34,14 @@ type AutomationDependencies = {
 export class AutomationService implements FlowRunCanceller {
   private readonly queue = new SerialQueue();
   private readonly engine: TramaEngine;
-  private readonly taskRepository: TaskRepository;
+  private readonly eventStore: EventStore;
   private readonly flowTaskService: FlowTaskService;
   private readonly calendar: AutomationDependencies["calendar"];
   private readonly clock: Clock;
 
   constructor(dependencies: AutomationDependencies) {
     const { flowRepository, flowRunRepository, notices, scripts } = dependencies;
-    this.taskRepository = dependencies.taskRepository;
+    this.eventStore = dependencies.eventStore;
     this.flowTaskService = dependencies.flowTaskService;
     this.clock = dependencies.clock;
     this.calendar = dependencies.calendar;
@@ -64,7 +64,7 @@ export class AutomationService implements FlowRunCanceller {
    */
   catchUp({ readsCalendar = true } = {}): Promise<void> {
     return this.queue.add(async () => {
-      await this.receiveTaskEvents();
+      await this.receivePrumoEvents();
       if (readsCalendar) await this.receiveCalendarChanges();
       const { timeZone } = this.clock;
       await this.engine.receive({ kind: "tick", now: this.clock.now(), timeZone });
@@ -94,11 +94,11 @@ export class AutomationService implements FlowRunCanceller {
   }
 
   /** Só conta como lido depois que o motor guardou o acontecimento: nada se perde. */
-  private async receiveTaskEvents(): Promise<void> {
-    for (const event of await this.taskRepository.listEventsUnreadByFlows()) {
+  private async receivePrumoEvents(): Promise<void> {
+    for (const event of await this.eventStore.listUnreadByFlows()) {
       const signal = await this.flowTaskService.signalOf(event);
       if (signal !== null) await this.engine.receive(signal);
-      await this.taskRepository.markEventReadByFlows(event.sequence);
+      await this.eventStore.markReadByFlows(event.sequence);
     }
   }
 

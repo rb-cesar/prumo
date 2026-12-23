@@ -6,6 +6,8 @@ const DATE_TYPE = 1082;
 
 export type Database = ReturnType<typeof connectDatabase>;
 export type JsonValue = postgres.JSONValue;
+/** A conexão dentro de um `begin`. */
+export type Transaction = postgres.TransactionSql<{ cents: number; day: string }>;
 
 export function connectDatabase(
   url: string,

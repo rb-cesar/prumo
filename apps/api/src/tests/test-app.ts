@@ -12,10 +12,12 @@ import { createPlanDrafter } from "../infra/chat-engines/create-plan-drafter.ts"
 import type { PhraseInterpreter } from "../infra/chat-engines/phrase-interpreter.ts";
 import type { GoogleCalendarApi } from "../infra/google/google-calendar-api.ts";
 import { WorkerScriptSandbox } from "../infra/script-sandbox/worker-script-sandbox.ts";
+import { TaskEventMapper } from "../mappers/task-event.mapper.ts";
 import { InMemoryAccessKeyRepository } from "../repositories/access-key.repository.ts";
 import { InMemoryCalendarLinkRepository } from "../repositories/calendar-link.repository.ts";
 import { InMemoryChatRequestRepository } from "../repositories/chat-request.repository.ts";
 import { InMemoryEnvelopeRepository } from "../repositories/envelope.repository.ts";
+import { InMemoryEventRepository } from "../repositories/event.repository.ts";
 import { InMemoryFlowRepository } from "../repositories/flow.repository.ts";
 import { InMemoryFlowNoticeRepository } from "../repositories/flow-notice.repository.ts";
 import { InMemoryFlowRunRepository } from "../repositories/flow-run.repository.ts";
@@ -56,8 +58,9 @@ export async function createTestApp(
 ) {
   const clock = new FixedClock(today);
   const accessKeyService = new AccessKeyService(new InMemoryAccessKeyRepository(), clock);
-  const taskRepository = new InMemoryTaskRepository();
-  const milestoneRepository = new InMemoryMilestoneRepository();
+  const eventRepository = new InMemoryEventRepository();
+  const taskRepository = new InMemoryTaskRepository(eventRepository);
+  const milestoneRepository = new InMemoryMilestoneRepository(eventRepository);
   const envelopeRepository = new InMemoryEnvelopeRepository([housing, groceries, leisure]);
   const openingBalanceRepository = new InMemoryOpeningBalanceRepository();
   const ledgerService = new LedgerService();
@@ -74,6 +77,8 @@ export async function createTestApp(
     envelopeRepository,
     new TaskListService(),
     clock,
+    eventRepository,
+    new TaskEventMapper(),
   );
   const milestoneService = new MilestoneService(
     milestoneRepository,
@@ -124,7 +129,7 @@ export async function createTestApp(
   const automationService = new AutomationService({
     flowRepository,
     flowRunRepository,
-    taskRepository,
+    eventStore: eventRepository,
     flowTaskService,
     notices: flowNoticeService,
     calendar: new CalendarService({
