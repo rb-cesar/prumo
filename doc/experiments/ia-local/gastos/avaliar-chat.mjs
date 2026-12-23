@@ -1,7 +1,7 @@
 // Prova do chat que cria gastos e tarefas, com a data de hoje no pedido e a nota por campo.
 // Uso, na raiz do projeto:
 //   node doc/experiments/ia-local/gastos/avaliar-chat.mjs [--conjunto=prova|dono|gastos] [--detalhes]
-//        [--rotulo=nome] [--dono=D:/ia/prumo-treino/pedidos/gabarito-dono.json]
+//        [--rotulo=nome] [--dono=D:/ia/prumo-treino/pedidos/gabarito-dono.json] [--saida=nota.json]
 //
 // Conjuntos:
 //   prova   os casos escritos à mão em prova-chat.mjs
@@ -28,6 +28,7 @@ const serverUrl = option("servidor", null);
 const requestsFile = option("exportar", null);
 const answersFile = option("respostas", null);
 const ownerFile = option("dono", "D:/ia/prumo-treino/pedidos/gabarito-dono.json");
+const outputFile = option("saida", null);
 const showDetails = flags.includes("--detalhes");
 const locksFormat = !flags.includes("--sem-trava");
 
@@ -168,9 +169,12 @@ if (showDetails) {
   }
 }
 // O conjunto do dono guarda frases reais: o resultado dele fica fora do repositório.
-const outputUrl =
+const defaultOutputUrl =
   phraseSet === "dono"
     ? new URL(`file:///D:/ia/prumo-treino/medicao/resultado-chat-dono-${label}.json`)
     : new URL(`./resultado-chat-${phraseSet}-${label}.json`, import.meta.url);
 const savedFailures = failures.map(({ fields, ...rest }) => rest);
-writeFileSync(outputUrl, `${JSON.stringify({ ...summary, falhas: savedFailures }, null, 2)}\n`);
+writeFileSync(
+  outputFile ?? defaultOutputUrl,
+  `${JSON.stringify({ ...summary, falhas: savedFailures }, null, 2)}\n`,
+);

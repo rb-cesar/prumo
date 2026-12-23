@@ -1,0 +1,16 @@
+import type { RunDto } from "../../shared/run.ts";
+import { readProgress, readScore } from "../domain/output.ts";
+import { SCORE_FILE } from "../domain/pipeline.ts";
+import type { RunRecord, RunRepository } from "../repositories/run.repository.ts";
+
+/** Só o fim da saída da etapa interessa para saber o andamento. */
+const PROGRESS_TAIL = 4_000;
+
+export function toRunDto(run: RunRecord, repository: RunRepository): RunDto {
+  const { stepOffset, ...fields } = run;
+  return {
+    ...fields,
+    progress: readProgress(repository.readLog(run.id, PROGRESS_TAIL, stepOffset)),
+    score: readScore(repository.readFile(run.id, SCORE_FILE)),
+  };
+}
