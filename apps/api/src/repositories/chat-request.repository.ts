@@ -3,7 +3,7 @@ import type { ChatRequestMapper } from "../mappers/chat-request.mapper.ts";
 import type { ChatRequestModel } from "../models/chat-request.model.ts";
 import type { ChatRequest, ChatReview } from "../schemas/chat-request.schema.ts";
 
-export type ChatSession = { id: string; title: string };
+export type ChatSession = { id: string; title: string; updatedAt: string };
 
 export type ChatRequestRepository = {
   /** Da conversa usada por último para a mais antiga; o título é a primeira frase. */
@@ -25,8 +25,8 @@ export class PostgresChatRequestRepository implements ChatRequestRepository {
   }
 
   async listSessions(): Promise<ChatSession[]> {
-    const rows = await this.database<ChatSession[]>`
-      SELECT s.id,
+    const rows = await this.database<Array<{ id: string; title: string; updated_at: Date }>>`
+      SELECT s.id, s.updated_at,
              (SELECT phrase FROM chat_requests r
                WHERE r.session_id = s.id AND r.deleted_at IS NULL
                ORDER BY r.created_at, r.id LIMIT 1) AS title
@@ -34,12 +34,16 @@ export class PostgresChatRequestRepository implements ChatRequestRepository {
        WHERE s.deleted_at IS NULL
        ORDER BY s.updated_at DESC, s.id
     `;
-    return rows.map(({ id, title }) => ({ id, title }));
+    return rows.map(({ id, title, updated_at }) => ({
+      id,
+      title,
+      updatedAt: new Date(updated_at).toISOString(),
+    }));
   }
 
   async listOfSession(sessionId: string): Promise<ChatRequest[]> {
     const rows = await this.database<ChatRequestModel[]>`
-      SELECT id, session_id, phrase, sent_on, engine, envelope_names, reply, failure, outcome,
+      SELECT id, session_id, phrase, mode, sent_on, engine, envelope_names, reply, failure, outcome,
              reviewed_cards
         FROM chat_requests
        WHERE session_id = ${sessionId} AND deleted_at IS NULL
@@ -55,9 +59,9 @@ export class PostgresChatRequestRepository implements ChatRequestRepository {
       ON CONFLICT (id) DO UPDATE SET updated_at = now()
     `;
     await this.database`
-      INSERT INTO chat_requests (id, session_id, phrase, sent_on, engine, envelope_names, reply,
+      INSERT INTO chat_requests (id, session_id, phrase, mode, sent_on, engine, envelope_names, reply,
                                  failure)
-      VALUES (${row.id}, ${row.session_id}, ${row.phrase}, ${row.sent_on}, ${row.engine},
+      VALUES (${row.id}, ${row.session_id}, ${row.phrase}, ${row.mode}, ${row.sent_on}, ${row.engine},
               ${this.json(row.envelope_names)}, ${this.json(row.reply)}, ${row.failure})
       ON CONFLICT (id) DO UPDATE SET
         engine = excluded.engine,
@@ -85,11 +89,13 @@ export class InMemoryChatRequestRepository implements ChatRequestRepository {
   private readonly requestsById = new Map<string, ChatRequest>();
   /** A última é a usada por último. */
   private sessionIds: string[] = [];
+  private readonly usedAt = new Map<string, string>();
 
   async listSessions(): Promise<ChatSession[]> {
     return [...this.sessionIds].reverse().map((id) => ({
       id,
       title: this.ofSession(id)[0]?.phrase ?? "",
+      updatedAt: this.usedAt.get(id) ?? "",
     }));
   }
 
@@ -102,6 +108,7 @@ export class InMemoryChatRequestRepository implements ChatRequestRepository {
       ...this.sessionIds.filter((id) => id !== request.sessionId),
       request.sessionId,
     ];
+    this.usedAt.set(request.sessionId, new Date().toISOString());
     const review = this.requestsById.get(request.id)?.review ?? request.review;
     this.requestsById.set(request.id, { ...request, review });
   }

@@ -1,5 +1,7 @@
+import type { SessionView } from "./session-list.mapper";
+
 type SessionListProps = {
-  sessions: Array<{ id: string; title: string; isOpen: boolean }>;
+  sessions: SessionView[];
   onOpen: (sessionId: string) => void;
   onStart: () => void;
   onClose: () => void;
@@ -31,7 +33,8 @@ export function SessionList({ sessions, onOpen, onStart, onClose }: SessionListP
                   aria-current={session.isOpen}
                   onClick={() => onOpen(session.id)}
                 >
-                  {session.title}
+                  <span>{session.title}</span>
+                  <span className="small muted chat-session-when">{session.whenText}</span>
                 </button>
               </li>
             ))}

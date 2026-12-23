@@ -1,4 +1,5 @@
 import {
+  chatLookupRequestSchema,
   chatMessageRequestSchema,
   chatPlanChangeRequestSchema,
   chatPlanRequestSchema,
@@ -20,6 +21,11 @@ export class ChatController {
   readonly send = factory.createHandlers(
     validateRequest("json", chatMessageRequestSchema),
     async (context) => context.json(await this.chatService.send(context.req.valid("json")), 200),
+  );
+
+  readonly lookup = factory.createHandlers(
+    validateRequest("json", chatLookupRequestSchema),
+    async (context) => context.json(await this.chatService.lookup(context.req.valid("json")), 200),
   );
 
   readonly check = factory.createHandlers(

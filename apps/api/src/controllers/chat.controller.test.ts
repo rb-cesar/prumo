@@ -1,4 +1,8 @@
-import type { ChatMessageResponse, ChatPlan } from "@prumo/shared/schemas/chat.schema";
+import type {
+  ChatMessageResponse,
+  ChatPlan,
+  ChatSessionResponse,
+} from "@prumo/shared/schemas/chat.schema";
 import { hc } from "hono/client";
 import { describe, expect, it } from "vitest";
 import type { AppType } from "../app.ts";
@@ -29,6 +33,24 @@ async function setUp() {
 }
 
 describe("/chat", () => {
+  it("pesquisa o que existe, guarda o pedido na conversa e não muda nada", async () => {
+    const { client, sessionId, send } = await setUp();
+    const { plan } = await send("preciso ligar para o dentista amanhã");
+    await client.chat.plan.confirm.$post({ json: { plan } });
+
+    const response = await client.chat.lookups.$post({
+      json: { requestId: crypto.randomUUID(), sessionId, mode: "delete", phrase: "dentista" },
+    });
+
+    expect(await response.json()).toEqual({ found: [{ type: "task", id: plan.tasks[0]?.id }] });
+    const session = await client.chat.sessions[":sessionId"].$get({ param: { sessionId } });
+    const { requests } = (await session.json()) as ChatSessionResponse;
+    expect(requests.map(({ mode, found }) => [mode, found.length])).toEqual([
+      ["create", 0],
+      ["delete", 1],
+    ]);
+  });
+
   it("monta o plano da frase sem gravar nada", async () => {
     const { client, send } = await setUp();
 
@@ -112,7 +134,9 @@ describe("/chat", () => {
     expect((await (await client.tasks.$get()).json()).tasks).toEqual([]);
     expect(await (await client.chat.sessions.$get()).json()).toEqual({
       engine: "rules",
-      sessions: [{ id: sessionId, title: "preciso ligar para o dentista" }],
+      sessions: [
+        { id: sessionId, title: "preciso ligar para o dentista", updatedAt: expect.any(String) },
+      ],
     });
   });
 

@@ -21,6 +21,7 @@ const request = (change: Partial<ChatRequest> = {}): ChatRequest => ({
   id: crypto.randomUUID(),
   sessionId: crypto.randomUUID(),
   phrase: "paguei 45 no mercado",
+  mode: "create",
   sentOn: "2026-11-13",
   engine: "rules",
   envelopeNames: ["Mercado"],
@@ -66,8 +67,8 @@ describe.each<[string, () => ChatRequestRepository]>([
     await requests.save(request({ sessionId: older.sessionId, phrase: "terceira" }));
 
     expect(await requests.listSessions()).toEqual([
-      { id: older.sessionId, title: "primeira" },
-      { id: newer.sessionId, title: "segunda" },
+      { id: older.sessionId, title: "primeira", updatedAt: expect.any(String) },
+      { id: newer.sessionId, title: "segunda", updatedAt: expect.any(String) },
     ]);
   });
 });

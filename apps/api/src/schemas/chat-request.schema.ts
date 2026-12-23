@@ -1,4 +1,4 @@
-import { planDrafterEngineSchema } from "@prumo/shared/schemas/chat.schema";
+import { chatModeSchema, planDrafterEngineSchema } from "@prumo/shared/schemas/chat.schema";
 import { z } from "zod";
 
 /** Um pedido feito no chat, guardado para treinar a IA de novo. */
@@ -20,6 +20,7 @@ export const chatRequestSchema = z.object({
   id: z.uuid(),
   sessionId: z.uuid(),
   phrase: z.string(),
+  mode: chatModeSchema,
   /** O dia que o motor recebeu: dá sentido a "ontem" e "sexta". */
   sentOn: z.string(),
   engine: planDrafterEngineSchema,
