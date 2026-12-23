@@ -20,7 +20,7 @@ beforeAll(async () => {
 });
 afterAll(() => testDatabase.drop());
 beforeEach(async () => {
-  await testDatabase.database`TRUNCATE flows, flow_runs, flow_steps, flow_notices, task_events, tasks`;
+  await testDatabase.database`TRUNCATE flows, flow_runs, flow_steps, flow_notices, task_events, tasks CASCADE`;
 });
 
 const flow = makeFlow(

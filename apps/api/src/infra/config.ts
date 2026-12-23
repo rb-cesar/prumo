@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AiSettings } from "./chat-engines/create-plan-drafter.ts";
+import type { GoogleSettings } from "./google/google-calendar-api.ts";
 
 /** `true` para um fuso que existe, como `America/Sao_Paulo`. */
 function isTimeZone(value: string): boolean {
@@ -20,6 +21,9 @@ const configSchema = z.object({
   AI_URL: z.url({ protocol: /^https?$/ }).optional(),
   AI_API_KEY: z.string().min(1).optional(),
   AI_TIMEOUT_MS: z.coerce.number().int().positive().default(10_000),
+  /** Sem os dois, a Agenda do Google fica indisponível. */
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
 });
 
 export type Config = {
@@ -27,6 +31,7 @@ export type Config = {
   port: number;
   timeZone: string;
   ai: AiSettings | null;
+  google: GoogleSettings | null;
 };
 
 /** Falha na subida dizendo o que falta, sem mostrar o valor. */
@@ -40,9 +45,12 @@ export function readConfig(environment: NodeJS.ProcessEnv): Config {
     throw new Error(`Configuração ausente ou inválida: ${names}. Veja apps/api/.env.example.`);
   }
   const { DATABASE_URL, PORT, TIME_ZONE, AI_URL, AI_API_KEY, AI_TIMEOUT_MS } = result.data;
+  const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = result.data;
   return {
     databaseUrl: DATABASE_URL,
     port: PORT,
+    google:
+      clientId === undefined || clientSecret === undefined ? null : { clientId, clientSecret },
     timeZone: TIME_ZONE,
     ai:
       AI_URL === undefined

@@ -2,7 +2,7 @@
 
 export type { RehearsedDiagram } from "./editor/script-writing.ts";
 export { rehearseScripts } from "./editor/script-writing.ts";
-export type { FlowSignal } from "./events/signal.ts";
+export type { CalendarSignalEvent, FlowSignal } from "./events/signal.ts";
 export type { StepOutcome, StepRefusal } from "./kernel/trama-engine.ts";
 export { TramaEngine } from "./kernel/trama-engine.ts";
 export type { FlowData } from "./model/data.ts";
@@ -11,9 +11,16 @@ export type { FlowLinkRefusal, FlowProblemReason } from "./model/diagram.ts";
 export { problemOf } from "./model/diagram.ts";
 export type { Flow, FlowDiagram, FlowNode } from "./model/flow.ts";
 export { flowDiagramSchema, flowSchema } from "./model/flow.ts";
+export { dayOf, momentAt, timeOf } from "./model/moments.ts";
 export type { FlowRun, FlowRunStatus, FlowStep } from "./model/run.ts";
 export { flowRunSchema, flowStepSchema } from "./model/run.ts";
 export type { ActiveFlows } from "./ports/active-flows.ts";
+export type {
+  CalendarActions,
+  CalendarMove,
+  CalendarOutcome,
+  NewCalendarEvent,
+} from "./ports/calendar.ts";
 export type { Notices } from "./ports/notices.ts";
 export type { RunStore } from "./ports/run-store.ts";
 export type { ScriptOutcome, ScriptRequest, ScriptSandbox } from "./ports/script-sandbox.ts";

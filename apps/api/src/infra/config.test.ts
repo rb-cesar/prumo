@@ -10,6 +10,7 @@ describe("readConfig", () => {
       port: 8080,
       timeZone: "UTC",
       ai: null,
+      google: null,
     });
     expect(readConfig({ DATABASE_URL })).toMatchObject({
       port: 3000,

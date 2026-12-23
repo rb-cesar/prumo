@@ -145,7 +145,13 @@
                     "message": "a Trama Engine não conhece o app: fale com ele por uma porta (ports/)"
                   },
                   {
-                    "group": ["../clock/**", "../logic/**", "../notices/**", "../tasks/**"],
+                    "group": [
+                      "../clock/**",
+                      "../google-calendar/**",
+                      "../logic/**",
+                      "../notices/**",
+                      "../tasks/**"
+                    ],
                     "message": "um plugin não importa outro: o que for comum vai para o kernel ou o model"
                   }
                 ]

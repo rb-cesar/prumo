@@ -16,6 +16,9 @@ export const FIELDS = {
   direction: { name: "tipo", kind: "text" },
   dueDate: { name: "prazo", kind: "date" },
   priority: { name: "prioridade", kind: "text" },
+  time: { name: "hora", kind: "text" },
+  /** Qual evento da agenda é; é por ele que a saída acha o que mudar. */
+  eventId: { name: "evento", kind: "text" },
 } as const satisfies Record<string, FlowField>;
 
 /** A tarefa de exemplo do editor: os mesmos nomes que chegam de verdade. */
@@ -24,6 +27,7 @@ export const SAMPLE_TASK: FlowData = {
   valor: 240,
   tipo: "despesa",
   prazo: "2026-12-23",
+  hora: "14:00",
   prioridade: "alta",
   milestone: "Reforma do quarto",
 };
@@ -33,6 +37,16 @@ function fits(value: unknown, kind: FlowFieldKind): boolean {
   if (kind === "date") return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
   return typeof value === "string" && value.trim() !== "";
 }
+
+/** O evento de exemplo do editor: os mesmos nomes que chegam da agenda. */
+export const SAMPLE_EVENT: FlowData = {
+  titulo: "Reunião com a pintora",
+  prazo: "2026-12-23",
+  hora: "14:00",
+  local: "Sala 2",
+  situacao: "marcado",
+  evento: "exemplo",
+};
 
 /** Os campos esperados que os dados não trazem, ou trazem com o tipo errado. */
 export function missingFields(data: FlowData, fields: readonly FlowField[]): FlowField[] {

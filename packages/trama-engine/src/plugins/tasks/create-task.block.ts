@@ -30,26 +30,33 @@ export const createTaskBlock = defineOutput({
     /** Se leva o valor e o tipo que chegaram. */
     hasReceivedMoney: z.boolean(),
     isBornClosed: z.boolean(),
+    /** Se a tarefa nasce com o prazo que chegou. Fluxos antigos não têm este ajuste. */
+    hasReceivedDueDate: z.boolean().default(false),
   }),
   initialSettings: {
     milestoneId: null,
     title: null,
     hasReceivedMoney: false,
     isBornClosed: false,
+    hasReceivedDueDate: false,
   },
   needsTask: false,
   touchesMoney: ({ hasReceivedMoney }) => hasReceivedMoney,
   isMissingText: ({ title }) => title?.trim() === "",
-  needs: ({ title, hasReceivedMoney }) => [
+  needs: ({ title, hasReceivedMoney, hasReceivedDueDate }) => [
     ...(title === null ? [FIELDS.title] : []),
     ...(hasReceivedMoney ? [FIELDS.amount, FIELDS.direction] : []),
+    ...(hasReceivedDueDate ? [FIELDS.dueDate] : []),
   ],
   async run({ settings, input, stepId, tools }) {
     const title = settings.title?.trim() ?? textOf(input, FIELDS.title);
     if (title === null || title === "") return failed("missing-title");
     const money = settings.hasReceivedMoney ? moneyOf(input) : null;
     if (money === "invalid") return failed("invalid-data");
+    const dueDate = settings.hasReceivedDueDate ? textOf(input, FIELDS.dueDate) : null;
     await tools.tasks.create({
+      dueDate,
+      eventId: textOf(input, FIELDS.eventId),
       id: stepId,
       title,
       milestoneId: settings.milestoneId,

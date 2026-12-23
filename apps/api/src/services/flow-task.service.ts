@@ -4,6 +4,7 @@ import type { FlowData, FlowSignal, NewFlowTask, TaskActions } from "trama-engin
 import { NotFoundError } from "../helpers/application-error.ts";
 import { stableId } from "../helpers/stable-id.ts";
 import type { Clock } from "../infra/clock.ts";
+import type { CalendarLinkRepository } from "../repositories/calendar-link.repository.ts";
 import type { MilestoneRepository } from "../repositories/milestone.repository.ts";
 import type { TaskRepository } from "../repositories/task.repository.ts";
 import type { TaskService } from "./task.service.ts";
@@ -23,17 +24,20 @@ export class FlowTaskService implements TaskActions {
   private readonly taskService: TaskService;
   private readonly taskRepository: TaskRepository;
   private readonly milestoneRepository: MilestoneRepository;
+  private readonly calendarLinkRepository: CalendarLinkRepository;
   private readonly clock: Clock;
 
   constructor(
     taskService: TaskService,
     taskRepository: TaskRepository,
     milestoneRepository: MilestoneRepository,
+    calendarLinkRepository: CalendarLinkRepository,
     clock: Clock,
   ) {
     this.taskService = taskService;
     this.taskRepository = taskRepository;
     this.milestoneRepository = milestoneRepository;
+    this.calendarLinkRepository = calendarLinkRepository;
     this.clock = clock;
   }
 
@@ -55,13 +59,15 @@ export class FlowTaskService implements TaskActions {
   }
 
   /** Se o milestone escolhido foi excluído, a tarefa nasce solta. */
-  async create({ id, title, milestoneId, money, isBornClosed }: NewFlowTask): Promise<void> {
+  async create(task: NewFlowTask): Promise<void> {
+    const { id, title, milestoneId, money, isBornClosed, dueDate, eventId } = task;
+    const taskId = stableId(id);
     await this.taskService.create(
       {
-        id: stableId(id),
+        id: taskId,
         title,
         priority: "medium",
-        dueDate: null,
+        dueDate,
         dueTime: null,
         milestoneId: (await this.milestoneOf(milestoneId))?.id ?? null,
         money: money === null ? null : { ...money, envelopeId: null },
@@ -69,6 +75,14 @@ export class FlowTaskService implements TaskActions {
       },
       "flow",
     );
+    if (eventId === null) return;
+    // A tarefa que veio de um evento fica ligada a ele: remarcar um alcança o outro.
+    const link = await this.calendarLinkRepository.findByEvent(eventId);
+    await this.calendarLinkRepository.save({
+      eventId,
+      taskId,
+      writtenVersion: link?.writtenVersion ?? null,
+    });
   }
 
   async changeDueDate(taskId: string, dueDate: string): Promise<boolean> {
@@ -95,6 +109,7 @@ export class FlowTaskService implements TaskActions {
       valor: task.money === null ? null : task.money.amountInCents / 100,
       tipo: task.money === null ? null : DIRECTION_NAMES[task.money.direction],
       prazo: task.dueDate,
+      hora: task.dueTime,
       prioridade: PRIORITY_NAMES[task.priority],
       milestone: milestone?.title ?? null,
     };

@@ -28,6 +28,14 @@ const paintData = { titulo: "Comprar tinta", valor: 240.5, tipo: "despesa" };
 const answersSent = () => fakeApi.requestsTo("POST /flow-runs/answers").map(({ body }) => body);
 
 describe("FlowsPage", () => {
+  it("mostra a agenda por conectar, na tela do TramaFlow", async () => {
+    openAppAt("/flows");
+
+    expect(await screen.findByText("Agenda do Google")).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "TramaFlow" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Conectar" })).not.toBeNull();
+  });
+
   it("liga e desliga um fluxo", async () => {
     const savedFlows = keepFlows({ ...noticeFlow, activeSince: null });
     openAppAt("/flows");

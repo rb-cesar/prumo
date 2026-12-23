@@ -1,6 +1,7 @@
 import { SerialQueue } from "@prumo/shared/helpers/serial-queue";
 import type { StepAnswer } from "@prumo/shared/schemas/flow.schema";
 import {
+  type CalendarActions,
   type Notices,
   type ScriptSandbox,
   type StepOutcome,
@@ -12,6 +13,7 @@ import type { Clock } from "../infra/clock.ts";
 import type { FlowRepository } from "../repositories/flow.repository.ts";
 import type { FlowRunRepository } from "../repositories/flow-run.repository.ts";
 import type { TaskRepository } from "../repositories/task.repository.ts";
+import type { CalendarReading } from "./calendar.service.ts";
 import type { FlowRunCanceller } from "./flow.service.ts";
 import type { FlowTaskService } from "./flow-task.service.ts";
 
@@ -21,6 +23,7 @@ type AutomationDependencies = {
   taskRepository: TaskRepository;
   flowTaskService: FlowTaskService;
   notices: Notices;
+  calendar: CalendarActions & { read(): Promise<CalendarReading> };
   scripts: ScriptSandbox;
   clock: Clock;
 };
@@ -34,6 +37,7 @@ export class AutomationService implements FlowRunCanceller {
   private readonly engine: TramaEngine;
   private readonly taskRepository: TaskRepository;
   private readonly flowTaskService: FlowTaskService;
+  private readonly calendar: AutomationDependencies["calendar"];
   private readonly clock: Clock;
 
   constructor(dependencies: AutomationDependencies) {
@@ -41,6 +45,7 @@ export class AutomationService implements FlowRunCanceller {
     this.taskRepository = dependencies.taskRepository;
     this.flowTaskService = dependencies.flowTaskService;
     this.clock = dependencies.clock;
+    this.calendar = dependencies.calendar;
     this.engine = new TramaEngine({
       flows: flowRepository,
       runs: flowRunRepository,
@@ -50,14 +55,19 @@ export class AutomationService implements FlowRunCanceller {
         tasks: this.flowTaskService,
         notices,
         scripts,
+        calendar: this.calendar,
       },
     });
   }
 
-  /** Põe o motor em dia com o que aconteceu e com o relógio. */
-  catchUp(): Promise<void> {
+  /**
+   * Põe o motor em dia com o que aconteceu e com o relógio. A agenda fica de fora depois de uma
+   * gravação: perguntar ao Google atrasaria a resposta ao app.
+   */
+  catchUp({ readsCalendar = true } = {}): Promise<void> {
     return this.queue.add(async () => {
       await this.receiveTaskEvents();
+      if (readsCalendar) await this.receiveCalendarChanges();
       const { timeZone } = this.clock;
       await this.engine.receive({ kind: "tick", now: this.clock.now(), timeZone });
       await this.engine.advance();
@@ -88,6 +98,17 @@ export class AutomationService implements FlowRunCanceller {
       const signal = await this.flowTaskService.signalOf(event);
       if (signal !== null) await this.engine.receive(signal);
       await this.taskRepository.markEventReadByFlows(event.sequence);
+    }
+  }
+
+  /** A agenda fora do ar não para o resto: a próxima passada lê de onde parou. */
+  private async receiveCalendarChanges(): Promise<void> {
+    try {
+      const { signals, commit } = await this.calendar.read();
+      for (const signal of signals) await this.engine.receive(signal);
+      await commit();
+    } catch (error) {
+      console.error(error);
     }
   }
 

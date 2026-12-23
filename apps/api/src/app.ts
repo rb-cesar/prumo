@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { AccessController } from "./controllers/access.controller.ts";
 import type { ChatController } from "./controllers/chat.controller.ts";
+import type { ConnectionController } from "./controllers/connection.controller.ts";
 import type { FinanceController } from "./controllers/finance.controller.ts";
 import type { FlowController } from "./controllers/flow.controller.ts";
 import type { HealthController } from "./controllers/health.controller.ts";
@@ -13,6 +14,7 @@ import { runFlowsAfterWriting } from "./middlewares/automation.middleware.ts";
 import { respondToError } from "./middlewares/error.middleware.ts";
 import { accessRoutes } from "./routes/access.routes.ts";
 import { chatRoutes } from "./routes/chat.routes.ts";
+import { connectionCallbackRoutes, connectionRoutes } from "./routes/connection.routes.ts";
 import { financeRoutes } from "./routes/finance.routes.ts";
 import { flowRoutes } from "./routes/flow.routes.ts";
 import { healthRoutes } from "./routes/health.routes.ts";
@@ -36,6 +38,7 @@ export type AppDependencies = {
   chatController: ChatController;
   flowController: FlowController;
   voiceController: VoiceController;
+  connectionController: ConnectionController;
 };
 
 /** A ordem importa: tudo depois de requireAccessKey pede a chave. */
@@ -45,6 +48,7 @@ export function createApp(dependencies: AppDependencies) {
     .notFound((context) => context.json({ reason: "route-not-found" }, 404))
     .use(cors({ maxAge: CORS_MAX_AGE_IN_SECONDS }))
     .route("/", healthRoutes(dependencies.healthController))
+    .route("/", connectionCallbackRoutes(dependencies.connectionController))
     .use(requireAccessKey(dependencies.accessKeyService))
     .use("/tasks/*", runFlowsAfterWriting(dependencies.automationService))
     .use("/chat/*", runFlowsAfterWriting(dependencies.automationService))
@@ -54,7 +58,8 @@ export function createApp(dependencies: AppDependencies) {
     .route("/", milestoneRoutes(dependencies.milestoneController))
     .route("/", chatRoutes(dependencies.chatController))
     .route("/", flowRoutes(dependencies.flowController))
-    .route("/", voiceRoutes(dependencies.voiceController));
+    .route("/", voiceRoutes(dependencies.voiceController))
+    .route("/", connectionRoutes(dependencies.connectionController));
 }
 
 /** Usado pelo app para tipar o cliente. */

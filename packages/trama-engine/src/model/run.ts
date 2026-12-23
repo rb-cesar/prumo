@@ -37,6 +37,8 @@ const flowStepFailureSchema = z.enum([
   "missing-due-date",
   "invalid-data",
   "task-not-found",
+  "event-not-found",
+  "calendar-not-connected",
   "notices-not-allowed",
   "unexpected",
 ]);

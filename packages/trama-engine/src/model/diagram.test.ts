@@ -106,6 +106,7 @@ describe("dados que passam", () => {
       "valor",
       "tipo",
       "prazo",
+      "hora",
       "prioridade",
       "milestone",
     ]);

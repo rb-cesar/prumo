@@ -2,6 +2,9 @@
 
 import type { FlowData } from "../model/data.ts";
 
+/** O evento da agenda, com a tarefa ligada a ele, se houver. */
+export type CalendarSignalEvent = { taskId: string | null; data: FlowData };
+
 /** Algo que aconteceu fora do motor e pode começar um fluxo. */
 export type FlowSignal =
   | {
@@ -10,5 +13,23 @@ export type FlowSignal =
       /** Diferente para cada acontecimento: o mesmo sinal nunca começa duas execuções. */
       key: string;
       task: { id: string; milestoneId: string | null; data: FlowData };
+    }
+  | {
+      kind: "calendar";
+      change: "created" | "changed" | "cancelled";
+      /** Diferente para cada acontecimento. */
+      key: string;
+      /** Quando o evento foi mexido na agenda. */
+      changedAt: Date;
+      event: CalendarSignalEvent;
+    }
+  | {
+      /** Um evento com hora que vai começar. Chega de novo a cada olhada, até começar. */
+      kind: "calendar-upcoming";
+      now: Date;
+      startsAt: Date;
+      /** O evento e o horário: remarcar avisa de novo. */
+      key: string;
+      event: CalendarSignalEvent;
     }
   | { kind: "tick"; now: Date; timeZone?: string };

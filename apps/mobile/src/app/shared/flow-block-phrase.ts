@@ -156,6 +156,54 @@ const PHRASES: { [Type in Exclude<FlowNodeType, "script">]: PhraseMaker<Type> } 
       },
     }),
   ],
+  "event-created": () => [text("Quando um evento for criado na agenda")],
+  "event-changed": (settings) => [
+    text("Quando "),
+    word({
+      key: "which",
+      options: choices(settings, "which", [
+        ["linked", "um evento ligado a uma tarefa"],
+        ["any", "qualquer evento"],
+      ]),
+    }),
+    text(" for remarcado ou cancelado"),
+  ],
+  "event-starting": (settings) => [
+    text("Quando faltar "),
+    word({
+      key: "minutes",
+      options: choices(settings, "minutesBefore", [
+        [10, "10 minutos"],
+        [30, "30 minutos"],
+        [60, "1 hora"],
+      ]),
+    }),
+    text(" para um evento"),
+  ],
+  "create-event": (settings) => [
+    text("Marcar um evento chamado "),
+    writtenWord(settings, "title", "Nome do evento"),
+    text(" no dia do prazo que chegou, com "),
+    word({
+      key: "duration",
+      options: choices(settings, "durationInMinutes", [
+        [30, "30 minutos"],
+        [60, "1 hora"],
+        [120, "2 horas"],
+      ]),
+    }),
+  ],
+  "move-event": (settings) => [
+    text("Remarcar o evento para "),
+    word({
+      key: "change",
+      options: choices(settings, "change", [
+        ["tomorrow", "amanhã"],
+        ["in-one-week", "daqui a 1 semana"],
+        ["received", "o prazo que chegou"],
+      ]),
+    }),
+  ],
   condition: (settings) => [
     text("A tarefa "),
     word({
@@ -193,6 +241,14 @@ const PHRASES: { [Type in Exclude<FlowNodeType, "script">]: PhraseMaker<Type> } 
     milestoneWord(settings, milestones, "sem milestone", "em "),
     text(", com "),
     writtenWord(settings, "title", "Nome da tarefa"),
+    text(", "),
+    word({
+      key: "due",
+      options: choices(settings, "hasReceivedDueDate", [
+        [false, "sem prazo"],
+        [true, "com o prazo que chegou"],
+      ]),
+    }),
     text(", "),
     word({
       key: "money",

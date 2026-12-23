@@ -54,6 +54,7 @@ function setUp(...flows: Flow[]) {
         },
       },
       scripts: { run: async () => world.script },
+      calendar: { create: async () => "done" as const, move: async () => "done" as const },
     },
   });
   const signal = async (received: FlowSignal) => {
@@ -249,6 +250,8 @@ describe("TramaEngine: saída", () => {
     expect(world.createdTasks).toEqual([
       {
         id: "flow:in:7/out",
+        dueDate: null,
+        eventId: null,
         title: "Comprar tinta",
         milestoneId: null,
         money: { amountInCents: 1999, direction: "expense" },

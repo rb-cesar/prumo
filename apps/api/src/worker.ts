@@ -26,6 +26,9 @@ type Environment = {
   /** Quem entende o chat: `workers-ai` ou `tunnel` (o prumo-chat no PC). */
   CHAT_ENGINE?: string;
   TIME_ZONE: string;
+  /** Segredos do Worker; sem os dois, a agenda fica indisponível. */
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
   /** O túnel até o llama-server do PC (Workers VPC). Sem ele, o chat usa só as regras. */
   LLAMA?: { fetch: FetchLike };
 };
@@ -51,6 +54,11 @@ function chatEngines(environment: Environment) {
   return { ai: aiThroughTunnel(environment), interpreter: null };
 }
 
+function googleOf({ GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET }: Environment) {
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) return null;
+  return { clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET };
+}
+
 /**
  * A API inteira mora num objeto só (Durable Object): a fila do motor de fluxos precisa ser uma só, e o
  * alarme dele faz o papel do relógio que no PC é o `setTimeout`.
@@ -71,6 +79,7 @@ export class PrumoApi extends DurableObject<Environment> {
         newQuickJSWASMModuleFromVariant(newVariant(variant, { wasmModule })),
       ),
       transcriber: new WorkersAiTranscriber(environment.AI),
+      google: googleOf(environment),
     });
   }
 

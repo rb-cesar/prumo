@@ -8,7 +8,7 @@ import { useFinanceQueries } from "@/queries/finance.queries";
 import { useFlowRunQueries } from "@/queries/flow-run.queries";
 import { useTaskQueries } from "@/queries/task.queries";
 
-/** Quantas execuções cabem em Hoje; as outras ficam na tela de Fluxos. */
+/** Quantas execuções cabem em Hoje; as outras ficam no TramaFlow. */
 const SHOWN_RUNS = 3;
 
 export function useTodayPage() {

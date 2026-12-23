@@ -27,6 +27,26 @@ export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
     dataName: "a tarefa",
   },
   daily: { title: "Todo dia", icon: "clock", source: "Relógio", dataName: "a data e a hora" },
+  "event-created": {
+    title: "Evento criado",
+    icon: "calendar",
+    source: "Agenda",
+    dataName: "o evento",
+  },
+  "event-changed": {
+    title: "Evento mudou",
+    icon: "calendar",
+    source: "Agenda",
+    dataName: "o evento",
+  },
+  "event-starting": {
+    title: "Evento vai começar",
+    icon: "clock",
+    source: "Agenda",
+    dataName: "o evento",
+  },
+  "create-event": { title: "Criar evento", icon: "calendar", source: "Agenda", dataName: null },
+  "move-event": { title: "Mudar o evento", icon: "calendar", source: "Agenda", dataName: null },
   condition: {
     title: "Sim ou não?",
     icon: "split",

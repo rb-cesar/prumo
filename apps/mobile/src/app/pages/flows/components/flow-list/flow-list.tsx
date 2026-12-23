@@ -1,6 +1,7 @@
 import { Icon } from "@/app/components/atoms/icon";
 import { EmptyCard } from "@/app/components/molecules/empty-card";
 import { Notice } from "@/app/components/molecules/notice";
+import { CalendarConnection } from "../calendar-connection";
 import { FlowCard } from "../flow-card";
 import { useFlowList } from "./use-flow-list";
 
@@ -9,6 +10,7 @@ export function FlowList() {
   const { view, actions } = useFlowList();
   return (
     <div className="stack">
+      <CalendarConnection />
       {view.flows.length === 0 ? (
         <EmptyCard
           title="Nenhum fluxo ainda"

@@ -2,6 +2,7 @@ import type { ScriptSandbox } from "trama-engine";
 import { createApp } from "./app.ts";
 import { AccessController } from "./controllers/access.controller.ts";
 import { ChatController } from "./controllers/chat.controller.ts";
+import { ConnectionController } from "./controllers/connection.controller.ts";
 import { FinanceController } from "./controllers/finance.controller.ts";
 import { FlowController } from "./controllers/flow.controller.ts";
 import { HealthController } from "./controllers/health.controller.ts";
@@ -13,6 +14,7 @@ import { createPlanDrafter } from "./infra/chat-engines/create-plan-drafter.ts";
 import type { PhraseInterpreter } from "./infra/chat-engines/phrase-interpreter.ts";
 import type { Clock } from "./infra/clock.ts";
 import type { Database } from "./infra/database/database.ts";
+import { type GoogleSettings, HttpGoogleCalendarApi } from "./infra/google/google-calendar-api.ts";
 import type { SpeechTranscriber } from "./infra/speech/speech-transcriber.ts";
 import { AccessKeyMapper } from "./mappers/access-key.mapper.ts";
 import { ChatRequestMapper } from "./mappers/chat-request.mapper.ts";
@@ -25,16 +27,20 @@ import { MilestoneMapper } from "./mappers/milestone.mapper.ts";
 import { TaskMapper } from "./mappers/task.mapper.ts";
 import { TaskEventMapper } from "./mappers/task-event.mapper.ts";
 import { PostgresAccessKeyRepository } from "./repositories/access-key.repository.ts";
+import { PostgresCalendarLinkRepository } from "./repositories/calendar-link.repository.ts";
 import { PostgresChatRequestRepository } from "./repositories/chat-request.repository.ts";
 import { PostgresEnvelopeRepository } from "./repositories/envelope.repository.ts";
 import { PostgresFlowRepository } from "./repositories/flow.repository.ts";
 import { PostgresFlowNoticeRepository } from "./repositories/flow-notice.repository.ts";
 import { PostgresFlowRunRepository } from "./repositories/flow-run.repository.ts";
+import { PostgresGoogleConnectionRepository } from "./repositories/google-connection.repository.ts";
 import { PostgresMilestoneRepository } from "./repositories/milestone.repository.ts";
 import { PostgresOpeningBalanceRepository } from "./repositories/opening-balance.repository.ts";
 import { PostgresTaskRepository } from "./repositories/task.repository.ts";
 import { AccessKeyService } from "./services/access-key.service.ts";
 import { AutomationService } from "./services/automation.service.ts";
+import { CalendarService } from "./services/calendar.service.ts";
+import { CalendarConnectionService } from "./services/calendar-connection.service.ts";
 import { CardAlertsService } from "./services/card-alerts.service.ts";
 import { ChatService } from "./services/chat.service.ts";
 import { ChatPlanService } from "./services/chat-plan.service.ts";
@@ -66,11 +72,13 @@ export type Pieces = {
   scripts: ScriptSandbox;
   /** `null`: não há transcrição de voz neste lugar. */
   transcriber: SpeechTranscriber | null;
+  /** `null`: faltam as credenciais do Google, e a agenda fica indisponível. */
+  google: GoogleSettings | null;
 };
 
 /** Monta a API com as peças de quem a hospeda: o Node, no PC, ou o Cloudflare. */
 export function composeApi(pieces: Pieces) {
-  const { database, clock, ai, interpreter, scripts, transcriber } = pieces;
+  const { database, clock, ai, interpreter, scripts, transcriber, google } = pieces;
   const accessKeyRepository = new PostgresAccessKeyRepository(database, new AccessKeyMapper());
   const envelopeRepository = new PostgresEnvelopeRepository(database, new EnvelopeMapper());
   const openingBalanceRepository = new PostgresOpeningBalanceRepository(database);
@@ -135,10 +143,18 @@ export function composeApi(pieces: Pieces) {
     new FlowRunMapper(),
     new FlowStepMapper(),
   );
+  const calendarLinkRepository = new PostgresCalendarLinkRepository(database);
+  const connectionRepository = new PostgresGoogleConnectionRepository(database);
+  const connectionService = new CalendarConnectionService(
+    connectionRepository,
+    google === null ? null : new HttpGoogleCalendarApi(google),
+    clock,
+  );
   const flowTaskService = new FlowTaskService(
     taskService,
     taskRepository,
     milestoneRepository,
+    calendarLinkRepository,
     clock,
   );
   const flowNoticeService = new FlowNoticeService(
@@ -150,6 +166,12 @@ export function composeApi(pieces: Pieces) {
     taskRepository,
     flowTaskService,
     notices: flowNoticeService,
+    calendar: new CalendarService({
+      connectionService,
+      connectionRepository,
+      linkRepository: calendarLinkRepository,
+      clock,
+    }),
     scripts,
     clock,
   });
@@ -170,6 +192,7 @@ export function composeApi(pieces: Pieces) {
     milestoneController: new MilestoneController(milestoneService),
     chatController: new ChatController(chatService),
     flowController,
+    connectionController: new ConnectionController(connectionService),
     voiceController: new VoiceController(new TranscriptionService(transcriber)),
   });
 

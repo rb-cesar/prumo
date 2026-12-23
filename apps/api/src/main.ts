@@ -20,6 +20,7 @@ const { app, automationService } = composeApi({
   interpreter: null,
   scripts: new WorkerScriptSandbox(),
   transcriber: null,
+  google: config.google,
 });
 
 const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {

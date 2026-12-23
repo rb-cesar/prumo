@@ -7,6 +7,10 @@ export type NewFlowTask = {
   milestoneId: string | null;
   money: { amountInCents: number; direction: "expense" | "income" } | null;
   isBornClosed: boolean;
+  /** `AAAA-MM-DD`, ou `null` para nascer sem prazo. */
+  dueDate: string | null;
+  /** O evento da agenda de onde a tarefa veio; os dois ficam ligados. */
+  eventId: string | null;
 };
 
 export type TaskActions = {

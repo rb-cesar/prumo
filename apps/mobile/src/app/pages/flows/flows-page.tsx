@@ -8,7 +8,7 @@ export function FlowsPage() {
   const { state, view, controls } = useFlowsPage();
   return (
     <Screen>
-      <Screen.Header title="Fluxos" subtitle={view.subtitle} />
+      <Screen.Header title="TramaFlow" subtitle={view.subtitle} />
       <Screen.Body>
         <Segmented
           kind="tabs"
