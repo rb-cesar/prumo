@@ -18,6 +18,15 @@ export { dayOf, momentAt, timeOf } from "./model/moments.ts";
 export type { FlowRun, FlowRunStatus, FlowStep } from "./model/run.ts";
 export { flowRunSchema, flowStepSchema } from "./model/run.ts";
 export type {
+  GitHubEventType,
+  GitHubItem,
+} from "./plugins/external/github/events/index.ts";
+export {
+  GITHUB_EVENT_TYPES,
+  gitHubEventFactory,
+} from "./plugins/external/github/events/index.ts";
+export { GITHUB_SERVICE } from "./plugins/external/github/service.ts";
+export type {
   CalendarEventType,
   CalendarItem,
 } from "./plugins/external/google-calendar/events/index.ts";
@@ -31,6 +40,7 @@ export type {
   CalendarOutcome,
   NewCalendarEvent,
 } from "./ports/calendar.ts";
+export type { CreatedIssue, GitHubActions, GitHubFailure } from "./ports/github.ts";
 export type { Notices } from "./ports/notices.ts";
 export type { RunStore } from "./ports/run-store.ts";
 export type { ScriptOutcome, ScriptRequest, ScriptSandbox } from "./ports/script-sandbox.ts";

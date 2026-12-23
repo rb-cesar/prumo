@@ -17,7 +17,9 @@ export function BlockSheet(props: BlockSheetProps) {
   const { node } = block;
   /** Antes de escolher o que a Action faz, não há o que salvar. */
   const isChoosing =
-    (node.type === "task-action" || node.type === "calendar-action") &&
+    (node.type === "task-action" ||
+      node.type === "calendar-action" ||
+      node.type === "github-action") &&
     node.settings.operation === null;
 
   return (

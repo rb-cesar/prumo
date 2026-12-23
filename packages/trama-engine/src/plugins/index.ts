@@ -4,6 +4,8 @@
  */
 
 import { commonNode } from "../node/node.ts";
+import { gitHubAction } from "./external/github/github.action.ts";
+import { gitHubTrigger } from "./external/github/github.trigger.ts";
 import { calendarAction } from "./external/google-calendar/calendar.action.ts";
 import { calendarTrigger } from "./external/google-calendar/calendar.trigger.ts";
 import { milestoneAction } from "./internal/milestone/milestone.action.ts";
@@ -18,9 +20,11 @@ export const BLOCKS = [
   taskTrigger,
   scheduleTrigger,
   calendarTrigger,
+  gitHubTrigger,
   commonNode,
   milestoneAction,
   taskAction,
   calendarAction,
+  gitHubAction,
   noticeAction,
 ] as const;

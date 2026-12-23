@@ -5,6 +5,7 @@ import { ChatController } from "../controllers/chat.controller.ts";
 import { ConnectionController } from "../controllers/connection.controller.ts";
 import { FinanceController } from "../controllers/finance.controller.ts";
 import { FlowController } from "../controllers/flow.controller.ts";
+import { GitHubConnectionController } from "../controllers/github-connection.controller.ts";
 import { HealthController } from "../controllers/health.controller.ts";
 import { MilestoneController } from "../controllers/milestone.controller.ts";
 import { TaskController } from "../controllers/task.controller.ts";
@@ -22,6 +23,8 @@ import { InMemoryEventRepository } from "../repositories/event.repository.ts";
 import { InMemoryFlowRepository } from "../repositories/flow.repository.ts";
 import { InMemoryFlowNoticeRepository } from "../repositories/flow-notice.repository.ts";
 import { InMemoryFlowRunRepository } from "../repositories/flow-run.repository.ts";
+import { InMemoryGitHubConnectionRepository } from "../repositories/github-connection.repository.ts";
+import { InMemoryGitHubWriteRepository } from "../repositories/github-write.repository.ts";
 import { InMemoryGoogleConnectionRepository } from "../repositories/google-connection.repository.ts";
 import { InMemoryMilestoneRepository } from "../repositories/milestone.repository.ts";
 import { InMemoryOpeningBalanceRepository } from "../repositories/opening-balance.repository.ts";
@@ -43,6 +46,8 @@ import { FlowService } from "../services/flow.service.ts";
 import { FlowHistoryService } from "../services/flow-history.service.ts";
 import { FlowNoticeService } from "../services/flow-notice.service.ts";
 import { FlowTaskService } from "../services/flow-task.service.ts";
+import { GitHubService } from "../services/github.service.ts";
+import { GitHubConnectionService } from "../services/github-connection.service.ts";
 import { LedgerService } from "../services/ledger.service.ts";
 import { MilestoneService } from "../services/milestone.service.ts";
 import { MilestoneListService } from "../services/milestone-list.service.ts";
@@ -51,6 +56,7 @@ import { TaskService } from "../services/task.service.ts";
 import { TaskListService } from "../services/task-list.service.ts";
 import { TaskPlanService } from "../services/task-plan.service.ts";
 import { TranscriptionService } from "../services/transcription.service.ts";
+import { FakeGitHub } from "./fake-github.ts";
 import { groceries, housing, leisure } from "./finances.ts";
 import { FixedClock, today } from "./fixed-clock.ts";
 
@@ -119,6 +125,11 @@ export async function createTestApp(
   const calendarLinkRepository = new InMemoryCalendarLinkRepository();
   const connectionRepository = new InMemoryGoogleConnectionRepository();
   const connectionService = new CalendarConnectionService(connectionRepository, google, clock);
+  const gitHubConnectionRepository = new InMemoryGitHubConnectionRepository();
+  const gitHubConnectionService = new GitHubConnectionService(
+    gitHubConnectionRepository,
+    new FakeGitHub(),
+  );
   const flowTaskService = new FlowTaskService(
     taskService,
     taskRepository,
@@ -138,6 +149,12 @@ export async function createTestApp(
       connectionService,
       connectionRepository,
       linkRepository: calendarLinkRepository,
+      clock,
+    }),
+    github: new GitHubService({
+      connectionService: gitHubConnectionService,
+      connectionRepository: gitHubConnectionRepository,
+      writeRepository: new InMemoryGitHubWriteRepository(),
       clock,
     }),
     scripts,
@@ -162,6 +179,7 @@ export async function createTestApp(
     chatController: new ChatController(chatService),
     flowController,
     connectionController: new ConnectionController(connectionService),
+    gitHubConnectionController: new GitHubConnectionController(gitHubConnectionService),
     voiceController: new VoiceController(new TranscriptionService(null)),
   });
   const key = await accessKeyService.create("Celular");

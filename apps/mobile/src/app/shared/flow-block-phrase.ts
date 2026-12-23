@@ -19,6 +19,7 @@ import type {
 import { localToday } from "@/helpers/local-today";
 import { calendarActionPhrase, calendarTriggerPhrase } from "./calendar-phrases";
 import { chosen, type Option, type Part, type PhrasePart, text, word } from "./flow-phrase-parts";
+import { gitHubActionPhrase, gitHubTriggerPhrase } from "./github-phrases";
 
 export type { PhrasePart, PhraseWord } from "./flow-phrase-parts";
 
@@ -167,6 +168,8 @@ const PHRASES: { [Type in Exclude<FlowNodeType, "node">]: PhraseMaker<Type> } = 
   "calendar-trigger": calendarTriggerPhrase,
   "calendar-action": calendarActionPhrase,
   "milestone-action": milestoneActionPhrase,
+  "github-trigger": gitHubTriggerPhrase,
+  "github-action": gitHubActionPhrase,
   "notice-action": ({ message }) => [
     text("Me avisar: "),
     chosen("message", sourceText(message, quotedText)),

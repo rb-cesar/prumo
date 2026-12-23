@@ -1,6 +1,7 @@
 import type { FlowField, FlowNodeOf, TaskOperation } from "trama-engine/editor";
 import { VALUE_KIND_BY_OPERATION } from "trama-engine/editor";
 import { Field } from "@/app/components/molecules/field";
+import { OperationChoice } from "../operation-choice";
 import { ValueField } from "../value-field";
 
 const OPERATIONS: ReadonlyArray<readonly [TaskOperation, string, string]> = [
@@ -27,22 +28,11 @@ export function TaskActionForm({ node, tasks, incoming, onChange }: TaskActionFo
 
   if (operation === null) {
     return (
-      <div className="palette">
-        <p className="small muted">O que fazer com a tarefa?</p>
-        {OPERATIONS.map(([choice, title, description]) => (
-          <button
-            key={choice}
-            className="palette-block"
-            type="button"
-            onClick={() => change({ operation: choice })}
-          >
-            <span>
-              <strong className="block">{title}</strong>
-              <span className="tiny">{description}</span>
-            </span>
-          </button>
-        ))}
-      </div>
+      <OperationChoice
+        question="O que fazer com a tarefa?"
+        operations={OPERATIONS}
+        onPick={(choice) => change({ operation: choice })}
+      />
     );
   }
 

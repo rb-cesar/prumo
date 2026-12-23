@@ -5,6 +5,7 @@ import {
   type CalendarActions,
   deliverExternalSignals,
   type ExternalAdapter,
+  type GitHubActions,
   listenedChannels,
   type Notices,
   type ScriptSandbox,
@@ -26,6 +27,7 @@ type AutomationDependencies = {
   flowTaskService: FlowTaskService;
   notices: Notices;
   calendar: ExternalAdapter & CalendarActions;
+  github: ExternalAdapter & GitHubActions;
   scripts: ScriptSandbox;
   clock: Clock;
 };
@@ -50,7 +52,7 @@ export class AutomationService implements FlowRunCanceller {
     this.flowTaskService = dependencies.flowTaskService;
     this.clock = dependencies.clock;
     this.flowRepository = flowRepository;
-    this.adapters = [dependencies.calendar];
+    this.adapters = [dependencies.calendar, dependencies.github];
     this.engine = new TramaEngine({
       flows: flowRepository,
       runs: flowRunRepository,
@@ -60,6 +62,7 @@ export class AutomationService implements FlowRunCanceller {
         tasks: this.flowTaskService,
         notices,
         calendar: dependencies.calendar,
+        github: dependencies.github,
         scripts,
       },
     });

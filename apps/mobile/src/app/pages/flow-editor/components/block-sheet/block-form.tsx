@@ -3,6 +3,8 @@ import type { FlowBlockView } from "@/app/shared/flow-block.mapper";
 import type { PhraseContext } from "@/app/shared/flow-block-phrase";
 import { CalendarActionForm } from "../calendar-action-form";
 import { CalendarTriggerForm } from "../calendar-trigger-form";
+import { GitHubActionForm } from "../github-action-form";
+import { GitHubTriggerForm } from "../github-trigger-form";
 import { MilestoneActionForm } from "../milestone-action-form";
 import { MilestoneTriggerForm } from "../milestone-trigger-form";
 import { NodeForm } from "../node-form";
@@ -66,6 +68,10 @@ export function BlockForm({ block, view, diagram, context, isNew, onChange }: Bl
       return <CalendarTriggerForm node={node} phrase={view.phrase} onChange={onChange} />;
     case "calendar-action":
       return <CalendarActionForm node={node} incoming={incoming} onChange={onChange} />;
+    case "github-trigger":
+      return <GitHubTriggerForm node={node} phrase={view.phrase} onChange={onChange} />;
+    case "github-action":
+      return <GitHubActionForm node={node} incoming={incoming} onChange={onChange} />;
     case "schedule-trigger":
       return (
         <>

@@ -1,3 +1,4 @@
+import type { GitHubApi } from "../infra/github/github-api.ts";
 import type { GoogleCalendarApi } from "../infra/google/google-calendar-api.ts";
 import { WorkerScriptSandbox } from "../infra/script-sandbox/worker-script-sandbox.ts";
 import { TaskEventMapper } from "../mappers/task-event.mapper.ts";
@@ -7,6 +8,8 @@ import { InMemoryEventRepository } from "../repositories/event.repository.ts";
 import { InMemoryFlowRepository } from "../repositories/flow.repository.ts";
 import { InMemoryFlowNoticeRepository } from "../repositories/flow-notice.repository.ts";
 import { InMemoryFlowRunRepository } from "../repositories/flow-run.repository.ts";
+import { InMemoryGitHubConnectionRepository } from "../repositories/github-connection.repository.ts";
+import { InMemoryGitHubWriteRepository } from "../repositories/github-write.repository.ts";
 import { InMemoryGoogleConnectionRepository } from "../repositories/google-connection.repository.ts";
 import { InMemoryMilestoneRepository } from "../repositories/milestone.repository.ts";
 import { InMemoryTaskRepository } from "../repositories/task.repository.ts";
@@ -15,12 +18,20 @@ import { CalendarService } from "../services/calendar.service.ts";
 import { CalendarConnectionService } from "../services/calendar-connection.service.ts";
 import { FlowNoticeService } from "../services/flow-notice.service.ts";
 import { FlowTaskService } from "../services/flow-task.service.ts";
+import { GitHubService } from "../services/github.service.ts";
+import { GitHubConnectionService } from "../services/github-connection.service.ts";
 import { TaskService } from "../services/task.service.ts";
 import { TaskListService } from "../services/task-list.service.ts";
+import { FakeGitHub } from "./fake-github.ts";
 import { FixedClock } from "./fixed-clock.ts";
 
+const unusedGitHub: GitHubApi = new FakeGitHub();
+
 /** A automação inteira, com tudo na memória. */
-export function createTestAutomation(google: GoogleCalendarApi | null = null) {
+export function createTestAutomation(
+  google: GoogleCalendarApi | null = null,
+  github = unusedGitHub,
+) {
   const clock = new FixedClock("2026-12-22");
   const eventRepository = new InMemoryEventRepository();
   const taskRepository = new InMemoryTaskRepository(eventRepository);
@@ -40,6 +51,8 @@ export function createTestAutomation(google: GoogleCalendarApi | null = null) {
   const calendarLinkRepository = new InMemoryCalendarLinkRepository();
   const connectionRepository = new InMemoryGoogleConnectionRepository();
   const connectionService = new CalendarConnectionService(connectionRepository, google, clock);
+  const gitHubConnectionRepository = new InMemoryGitHubConnectionRepository();
+  const gitHubConnectionService = new GitHubConnectionService(gitHubConnectionRepository, github);
   const automation = new AutomationService({
     flowRepository,
     flowRunRepository,
@@ -55,6 +68,12 @@ export function createTestAutomation(google: GoogleCalendarApi | null = null) {
       connectionService,
       connectionRepository,
       linkRepository: calendarLinkRepository,
+      clock,
+    }),
+    github: new GitHubService({
+      connectionService: gitHubConnectionService,
+      connectionRepository: gitHubConnectionRepository,
+      writeRepository: new InMemoryGitHubWriteRepository(),
       clock,
     }),
     notices: new FlowNoticeService(flowNoticeRepository),
@@ -73,5 +92,6 @@ export function createTestAutomation(google: GoogleCalendarApi | null = null) {
     flowNoticeRepository,
     calendarLinkRepository,
     connectionRepository,
+    gitHubConnectionRepository,
   };
 }

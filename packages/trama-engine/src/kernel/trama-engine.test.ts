@@ -69,6 +69,11 @@ function setUp(...flows: Flow[]) {
         },
       },
       calendar: { create: async () => "done", change: async () => "done" },
+      github: {
+        create: async () => ({ number: 1, link: "" }),
+        comment: async () => "done",
+        close: async () => "done",
+      },
       notices: {
         send: async ({ text, at }) => {
           if (world.allowsNotices) world.notices.push({ text, at });

@@ -5,6 +5,7 @@
  */
 
 import type { CalendarActions } from "./calendar.ts";
+import type { GitHubActions } from "./github.ts";
 import type { Notices } from "./notices.ts";
 import type { ScriptSandbox } from "./script-sandbox.ts";
 import type { TaskActions } from "./task-actions.ts";
@@ -17,5 +18,6 @@ export type FlowTools = {
   tasks: TaskActions;
   notices: Notices;
   calendar: CalendarActions;
+  github: GitHubActions;
   scripts: ScriptSandbox;
 };

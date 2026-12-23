@@ -153,7 +153,8 @@
                       "../notice/**",
                       "../schedule/**",
                       "../task/**",
-                      "../google-calendar/**"
+                      "../google-calendar/**",
+                      "../github/**"
                     ],
                     "message": "um plugin não importa outro: o que for comum vai para o kernel ou o model"
                   }

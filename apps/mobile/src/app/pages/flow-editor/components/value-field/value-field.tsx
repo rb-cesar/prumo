@@ -20,12 +20,23 @@ type ValueFieldProps = {
   fixedLabel: string;
   /** O que a opção vazia diz. */
   emptyText?: string;
+  /** Sem "Escrever aqui": o valor só faz sentido se chegar pelo fluxo. */
+  isFromFlowOnly?: boolean;
   onChange: (value: ValueSource | null) => void;
 };
 
 /** De onde vem o valor de um campo: um campo que chegou, ou o que se escreve aqui. */
 export function ValueField(props: ValueFieldProps) {
-  const { label, kind, value, incoming, fixedLabel, emptyText = "Escolher…", onChange } = props;
+  const {
+    label,
+    kind,
+    value,
+    incoming,
+    fixedLabel,
+    emptyText = "Escolher…",
+    isFromFlowOnly,
+    onChange,
+  } = props;
   const fields = incoming.filter((field) => field.kind === kind);
   const selected = value === null ? "" : value.from === "fixed" ? FIXED : `field:${value.name}`;
 
@@ -45,7 +56,7 @@ export function ValueField(props: ValueFieldProps) {
               {name}, do Node anterior
             </option>
           ))}
-          <option value={FIXED}>Escrever aqui</option>
+          {isFromFlowOnly ? null : <option value={FIXED}>Escrever aqui</option>}
         </Field.Select>
       </Field>
       {value?.from !== "fixed" ? null : (

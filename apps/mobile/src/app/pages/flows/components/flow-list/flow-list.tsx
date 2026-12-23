@@ -3,6 +3,7 @@ import { EmptyCard } from "@/app/components/molecules/empty-card";
 import { Notice } from "@/app/components/molecules/notice";
 import { CalendarConnection } from "../calendar-connection";
 import { FlowCard } from "../flow-card";
+import { GitHubConnection } from "../github-connection";
 import { useFlowList } from "./use-flow-list";
 
 /** Os fluxos da pessoa e onde se começa um novo. */
@@ -11,6 +12,7 @@ export function FlowList() {
   return (
     <div className="stack">
       <CalendarConnection />
+      <GitHubConnection />
       {view.flows.length === 0 ? (
         <EmptyCard
           title="Nenhum fluxo ainda"

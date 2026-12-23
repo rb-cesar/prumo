@@ -6,6 +6,7 @@ import type { ChatController } from "./controllers/chat.controller.ts";
 import type { ConnectionController } from "./controllers/connection.controller.ts";
 import type { FinanceController } from "./controllers/finance.controller.ts";
 import type { FlowController } from "./controllers/flow.controller.ts";
+import type { GitHubConnectionController } from "./controllers/github-connection.controller.ts";
 import type { HealthController } from "./controllers/health.controller.ts";
 import type { MilestoneController } from "./controllers/milestone.controller.ts";
 import type { TaskController } from "./controllers/task.controller.ts";
@@ -19,6 +20,7 @@ import { chatRoutes } from "./routes/chat.routes.ts";
 import { connectionCallbackRoutes, connectionRoutes } from "./routes/connection.routes.ts";
 import { financeRoutes } from "./routes/finance.routes.ts";
 import { flowRoutes } from "./routes/flow.routes.ts";
+import { gitHubConnectionRoutes } from "./routes/github-connection.routes.ts";
 import { healthRoutes } from "./routes/health.routes.ts";
 import { milestoneRoutes } from "./routes/milestone.routes.ts";
 import { taskRoutes } from "./routes/task.routes.ts";
@@ -42,6 +44,7 @@ export type AppDependencies = {
   flowController: FlowController;
   voiceController: VoiceController;
   connectionController: ConnectionController;
+  gitHubConnectionController: GitHubConnectionController;
 };
 
 /** A ordem importa: tudo depois de requireAccessKey pede a chave. */
@@ -63,7 +66,8 @@ export function createApp(dependencies: AppDependencies) {
     .route("/", chatRoutes(dependencies.chatController))
     .route("/", flowRoutes(dependencies.flowController))
     .route("/", voiceRoutes(dependencies.voiceController))
-    .route("/", connectionRoutes(dependencies.connectionController));
+    .route("/", connectionRoutes(dependencies.connectionController))
+    .route("/", gitHubConnectionRoutes(dependencies.gitHubConnectionController));
 }
 
 /** Usado pelo app para tipar o cliente. */

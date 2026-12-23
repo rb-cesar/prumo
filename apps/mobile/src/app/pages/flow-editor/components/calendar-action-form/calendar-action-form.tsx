@@ -1,10 +1,20 @@
-import type { CalendarActionSettings, FlowField, FlowNodeOf } from "trama-engine/editor";
+import type {
+  CalendarActionSettings,
+  CalendarOperation,
+  FlowField,
+  FlowNodeOf,
+} from "trama-engine/editor";
 import { Switch } from "@/app/components/atoms/switch";
 import { Field } from "@/app/components/molecules/field";
 import { CalendarSelect } from "../calendar-select";
+import { OperationChoice } from "../operation-choice";
 import { ValueField } from "../value-field";
 import { ExtraFields } from "./extra-fields";
-import { OperationChoice } from "./operation-choice";
+
+const OPERATIONS: ReadonlyArray<readonly [CalendarOperation, string, string]> = [
+  ["create", "Criar evento", "um evento novo"],
+  ["change", "Mudar evento", "um evento que chegou pelo fluxo"],
+];
 
 const DURATIONS = [
   [30, "30 minutos"],
@@ -29,6 +39,8 @@ export function CalendarActionForm({ node, incoming, onChange }: CalendarActionF
     const arrived = incoming.some((field) => field.name === "evento");
     return (
       <OperationChoice
+        question="O que fazer na agenda?"
+        operations={OPERATIONS}
         onPick={(choice) =>
           change({
             operation: choice,

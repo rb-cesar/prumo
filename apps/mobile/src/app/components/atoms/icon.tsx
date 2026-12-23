@@ -28,6 +28,8 @@ const ICON_PATHS = {
   split:
     '<path d="M12 3.5V8M12 8c0 6-6 4-6 11M12 8c0 6 6 4 6 11M3.5 16.5 6 19l2.5-2.5M15.5 16.5 18 19l2.5-2.5"/>',
   code: '<path d="M9 7.5 4.5 12 9 16.5M15 7.5l4.5 4.5-4.5 4.5"/>',
+  github:
+    '<circle cx="7" cy="6" r="2.5"/><circle cx="7" cy="18" r="2.5"/><circle cx="17" cy="8" r="2.5"/><path d="M7 8.5v7M17 10.5c0 4-5 3.5-9.5 5.5"/>',
   bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4"/>',
   entry: '<path d="M4 12h10M10 8l4 4-4 4M18 5v14"/>',
   treatment: '<path d="m12 4 8 8-8 8-8-8z"/>',

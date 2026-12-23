@@ -2,6 +2,7 @@ import type { CalendarTriggerEvent, FlowNodeOf } from "trama-engine/editor";
 import { Field } from "@/app/components/molecules/field";
 import type { PhrasePart } from "@/app/shared/flow-block-phrase";
 import { CalendarSelect } from "../calendar-select";
+import { TriggerPhrase } from "../trigger-phrase";
 
 const EVENT_LABELS: ReadonlyArray<readonly [CalendarTriggerEvent, string]> = [
   ["created", "for criado"],
@@ -29,16 +30,7 @@ export function CalendarTriggerForm({ node, phrase, onChange }: CalendarTriggerF
 
   return (
     <>
-      <p className="phrase">
-        {phrase.map((part, index) =>
-          part.kind === "text" ? (
-            // biome-ignore lint/suspicious/noArrayIndexKey: os pedaços de uma frase não mudam de lugar
-            <span key={index}>{part.text}</span>
-          ) : (
-            <strong key={part.key}>{part.isMissing ? "…" : part.text}</strong>
-          ),
-        )}
-      </p>
+      <TriggerPhrase phrase={phrase} />
       <Field label="Quando">
         <Field.Select
           value={event ?? ""}

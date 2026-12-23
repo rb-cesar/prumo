@@ -42,6 +42,12 @@ export type {
 export type { FlowRunStatus, FlowStepFailure } from "./model/run.ts";
 export type { ValueSource } from "./model/value-source.ts";
 export type { NodeInputField, NodeOutputField } from "./node/node.ts";
+export type { GitHubEventType } from "./plugins/external/github/events/index.ts";
+export type {
+  GitHubActionSettings,
+  GitHubOperation,
+} from "./plugins/external/github/github.action.ts";
+export type { GitHubTriggerSettings } from "./plugins/external/github/github.trigger.ts";
 export type {
   CalendarActionSettings,
   CalendarDuration,

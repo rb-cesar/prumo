@@ -33,6 +33,12 @@ export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
     source: "Google Agenda",
     dataName: "o evento",
   },
+  "github-trigger": {
+    title: "GitHub",
+    icon: "github",
+    source: "GitHub",
+    dataName: "a issue ou o pull request",
+  },
   node: { title: "Node", icon: "code", source: "Node", dataName: "o que foi tratado" },
   "milestone-action": { title: "Criar tarefa", icon: "flag", source: "Milestone", dataName: null },
   "task-action": { title: "Tarefa", icon: "tasks", source: "Tarefa", dataName: null },
@@ -42,6 +48,7 @@ export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
     source: "Google Agenda",
     dataName: null,
   },
+  "github-action": { title: "GitHub", icon: "github", source: "GitHub", dataName: null },
   "notice-action": { title: "Aviso", icon: "bell", source: "Aviso", dataName: null },
 };
 
@@ -93,6 +100,13 @@ export const PLUGINS: readonly PluginDisplay[] = [
     type: "calendar-trigger",
   },
   {
+    title: "GitHub",
+    description: "issues e pull requests",
+    icon: "github",
+    family: "input",
+    type: "github-trigger",
+  },
+  {
     title: "Milestone",
     description: "criar tarefa nele",
     icon: "flag",
@@ -112,6 +126,13 @@ export const PLUGINS: readonly PluginDisplay[] = [
     icon: "calendar",
     family: "output",
     type: "calendar-action",
+  },
+  {
+    title: "GitHub",
+    description: "criar, comentar ou fechar issue",
+    icon: "github",
+    family: "output",
+    type: "github-action",
   },
   {
     title: "Aviso",

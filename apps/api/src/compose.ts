@@ -6,6 +6,7 @@ import { ChatController } from "./controllers/chat.controller.ts";
 import { ConnectionController } from "./controllers/connection.controller.ts";
 import { FinanceController } from "./controllers/finance.controller.ts";
 import { FlowController } from "./controllers/flow.controller.ts";
+import { GitHubConnectionController } from "./controllers/github-connection.controller.ts";
 import { HealthController } from "./controllers/health.controller.ts";
 import { MilestoneController } from "./controllers/milestone.controller.ts";
 import { TaskController } from "./controllers/task.controller.ts";
@@ -15,6 +16,7 @@ import { createPlanDrafter } from "./infra/chat-engines/create-plan-drafter.ts";
 import type { PhraseInterpreter } from "./infra/chat-engines/phrase-interpreter.ts";
 import type { Clock } from "./infra/clock.ts";
 import type { Database } from "./infra/database/database.ts";
+import { type GitHubApi, HttpGitHubApi } from "./infra/github/github-api.ts";
 import { type GoogleSettings, HttpGoogleCalendarApi } from "./infra/google/google-calendar-api.ts";
 import type { SpeechTranscriber } from "./infra/speech/speech-transcriber.ts";
 import { AccessKeyMapper } from "./mappers/access-key.mapper.ts";
@@ -36,6 +38,8 @@ import { PostgresEventRepository } from "./repositories/event.repository.ts";
 import { PostgresFlowRepository } from "./repositories/flow.repository.ts";
 import { PostgresFlowNoticeRepository } from "./repositories/flow-notice.repository.ts";
 import { PostgresFlowRunRepository } from "./repositories/flow-run.repository.ts";
+import { PostgresGitHubConnectionRepository } from "./repositories/github-connection.repository.ts";
+import { PostgresGitHubWriteRepository } from "./repositories/github-write.repository.ts";
 import { PostgresGoogleConnectionRepository } from "./repositories/google-connection.repository.ts";
 import { PostgresMilestoneRepository } from "./repositories/milestone.repository.ts";
 import { PostgresOpeningBalanceRepository } from "./repositories/opening-balance.repository.ts";
@@ -57,6 +61,8 @@ import { FlowService } from "./services/flow.service.ts";
 import { FlowHistoryService } from "./services/flow-history.service.ts";
 import { FlowNoticeService } from "./services/flow-notice.service.ts";
 import { FlowTaskService } from "./services/flow-task.service.ts";
+import { GitHubService } from "./services/github.service.ts";
+import { GitHubConnectionService } from "./services/github-connection.service.ts";
 import { LedgerService } from "./services/ledger.service.ts";
 import { MilestoneService } from "./services/milestone.service.ts";
 import { MilestoneListService } from "./services/milestone-list.service.ts";
@@ -78,11 +84,14 @@ export type Pieces = {
   transcriber: SpeechTranscriber | null;
   /** `null`: faltam as credenciais do Google, e a agenda fica indisponível. */
   google: GoogleSettings | null;
+  /** Só os testes trocam: a chave do GitHub é a pessoa que cola no app. */
+  github?: GitHubApi;
 };
 
 /** Monta a API com as peças de quem a hospeda: o Node, no PC, ou o Cloudflare. */
 export function composeApi(pieces: Pieces) {
   const { database, clock, ai, interpreter, scripts, transcriber, google } = pieces;
+  const { github = new HttpGitHubApi() } = pieces;
   const accessKeyRepository = new PostgresAccessKeyRepository(database, new AccessKeyMapper());
   const envelopeRepository = new PostgresEnvelopeRepository(database, new EnvelopeMapper());
   const openingBalanceRepository = new PostgresOpeningBalanceRepository(database);
@@ -157,6 +166,8 @@ export function composeApi(pieces: Pieces) {
     google === null ? null : new HttpGoogleCalendarApi(google),
     clock,
   );
+  const gitHubConnectionRepository = new PostgresGitHubConnectionRepository(database);
+  const gitHubConnectionService = new GitHubConnectionService(gitHubConnectionRepository, github);
   const flowTaskService = new FlowTaskService(
     taskService,
     taskRepository,
@@ -177,6 +188,12 @@ export function composeApi(pieces: Pieces) {
       connectionService,
       connectionRepository,
       linkRepository: calendarLinkRepository,
+      clock,
+    }),
+    github: new GitHubService({
+      connectionService: gitHubConnectionService,
+      connectionRepository: gitHubConnectionRepository,
+      writeRepository: new PostgresGitHubWriteRepository(database),
       clock,
     }),
     scripts,
@@ -201,6 +218,7 @@ export function composeApi(pieces: Pieces) {
     chatController: new ChatController(chatService),
     flowController,
     connectionController: new ConnectionController(connectionService),
+    gitHubConnectionController: new GitHubConnectionController(gitHubConnectionService),
     voiceController: new VoiceController(new TranscriptionService(transcriber)),
   });
 

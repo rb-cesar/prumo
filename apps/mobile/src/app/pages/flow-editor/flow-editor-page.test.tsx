@@ -185,6 +185,61 @@ describe("FlowEditorPage", () => {
     );
   });
 
+  it("monta o Trigger do GitHub com o repositório escolhido", async () => {
+    const savedFlows = keepFlows(makeFlow([], [], { id: "f", activeSince: null }));
+    fakeApi.answer("GET /connections/github/repositories", 200, { repositories: ["ana/casa"] });
+    openAppAt("/flows/f");
+
+    await click("Node");
+    await click(/GitHub/);
+    const sheet = await screen.findByRole("dialog", { name: "GitHub" });
+    await within(sheet).findByRole("option", { name: "ana/casa" });
+    const choose = (label: string, value: string) =>
+      fireEvent.change(within(sheet).getByLabelText(label), { target: { value } });
+    choose("Quando", "issue-opened");
+    choose("Repositório", "ana/casa");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Adicionar ao fluxo" }));
+
+    await waitFor(() =>
+      expect(savedFlows()[0]?.diagram.nodes[0]).toMatchObject({
+        type: "github-trigger",
+        settings: { event: "issue-opened", repository: "ana/casa" },
+      }),
+    );
+  });
+
+  it("monta a Action que comenta a issue que chegou, já pedindo o ok", async () => {
+    const savedFlows = keepFlows(
+      makeFlow(
+        [makeNode("in", "github-trigger", { event: "issue-opened", repository: "ana/casa" })],
+        [],
+        { id: "f", activeSince: null },
+      ),
+    );
+    fakeApi.answer("GET /connections/github/repositories", 200, { repositories: ["ana/casa"] });
+    openAppAt("/flows/f");
+
+    fireEvent.click(await screen.findByLabelText("Criar Action aqui"));
+    await click(/GitHub/);
+    await click(/Comentar em uma issue/);
+    const sheet = await screen.findByRole("dialog", { name: "GitHub" });
+    await within(sheet).findByRole("option", { name: "ana/casa" });
+    const choose = (label: string, value: string) =>
+      fireEvent.change(within(sheet).getByLabelText(label), { target: { value } });
+    choose("Repositório", "ana/casa");
+    choose("Comentário", "fixed");
+    choose("Texto do comentário", "Vi aqui");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Adicionar ao fluxo" }));
+
+    await waitFor(() =>
+      expect(savedFlows()[0]?.diagram.nodes[1]).toMatchObject({
+        type: "github-action",
+        asksFirst: true,
+        settings: { operation: "comment", issue: { from: "field", name: "numero" } },
+      }),
+    );
+  });
+
   it("Cancelar não mexe no fluxo", async () => {
     const savedFlows = keepFlows(makeFlow([], [], { id: "f", activeSince: null }));
     openAppAt("/flows/f");

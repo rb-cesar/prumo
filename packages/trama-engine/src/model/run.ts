@@ -41,6 +41,9 @@ const flowStepFailureSchema = z.enum([
   "task-without-money",
   "event-not-found",
   "calendar-not-connected",
+  "issue-not-found",
+  "github-not-connected",
+  "github-not-allowed",
   "notices-not-allowed",
   "unexpected",
 ]);
