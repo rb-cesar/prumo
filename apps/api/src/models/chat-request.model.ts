@@ -13,6 +13,7 @@ export const chatRequestModel = z.object({
   failure: z.string().nullable(),
   outcome: z.enum(["confirmed", "cancelled"]).nullable(),
   reviewed_cards: z.unknown(),
+  reviewed_tasks: z.unknown(),
 });
 
 export type ChatRequestModel = z.infer<typeof chatRequestModel>;

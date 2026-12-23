@@ -92,10 +92,10 @@ menos, os campos não entram nesta tabela: o zero das regras não quer dizer que
 Na raiz do projeto, com o Ollama ligado:
 
 ```powershell
-node --test doc/experiments/ia-local/gastos/pontuar.test.mjs
-node doc/experiments/ia-local/gastos/avaliar.mjs regras --detalhes
-node doc/experiments/ia-local/gastos/avaliar.mjs modelo --detalhes
-node doc/experiments/ia-local/gastos/avaliar.mjs exemplos --detalhes
+node --test apps/ai/treino/prova/pontuar.test.mjs
+node apps/ai/treino/prova/avaliar-gastos.mjs regras --detalhes
+node apps/ai/treino/prova/avaliar-gastos.mjs modelo --detalhes
+node apps/ai/treino/prova/avaliar-gastos.mjs exemplos --detalhes
 ```
 
 Nesta rodada, o Ollama aberto no PC não enxergava os modelos de `D:\ollama\models`. Foi usada uma segunda

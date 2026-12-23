@@ -10,9 +10,7 @@ import { ModelPrompt } from "./model-prompt.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const appInstructions = read("./trained-model-instructions.txt");
-const experimentInstructions = read(
-  "../../../../../doc/experiments/ia-local/gastos/instrucoes.txt",
-);
+const experimentInstructions = read("../../../../ai/treino/prova/instrucoes.txt");
 
 const envelopeNames = ["Mercado", "Lazer"];
 

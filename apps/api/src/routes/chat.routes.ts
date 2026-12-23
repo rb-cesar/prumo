@@ -4,6 +4,7 @@ import type { ChatController } from "../controllers/chat.controller.ts";
 export const chatRoutes = (chatController: ChatController) =>
   new Hono()
     .get("/chat/sessions", ...chatController.listSessions)
+    .get("/chat/training-phrases", ...chatController.listTrainingPhrases)
     .get("/chat/sessions/:sessionId", ...chatController.readSession)
     .post("/chat/messages", ...chatController.send)
     .post("/chat/lookups", ...chatController.lookup)

@@ -16,6 +16,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r --no-bail test",
     "test:watch": "pnpm --filter @prumo/mobile test:watch",
+    "ai:painel": "pnpm --filter @prumo/ai painel",
     "api:db": "pnpm --filter @prumo/api db",
     "api:migrate": "pnpm --filter @prumo/api migrate",
     "api:dev": "pnpm --filter @prumo/api dev",

@@ -15,6 +15,7 @@ import type {
   PlanDrafterEngine,
 } from "@prumo/shared/schemas/chat.schema";
 import { type CreateTaskRequest, createTaskRequestSchema } from "@prumo/shared/schemas/task.schema";
+import type { TrainingPhraseListResponse } from "@prumo/shared/schemas/training.schema";
 import { ValidationError } from "../helpers/application-error.ts";
 import { findByPhrase, type Searchable } from "../helpers/find-by-phrase.ts";
 import type { PlanDrafter, PlanDraftResult } from "../infra/chat-engines/plan-drafter.ts";
@@ -163,6 +164,20 @@ export class ChatService {
     };
   }
 
+  /** As frases de criar, com o que o motor propôs e como a pessoa deixou os cartões. */
+  async trainingPhrases(): Promise<TrainingPhraseListResponse> {
+    const requests = await this.dependencies.chatRequestRepository.listCreations();
+    return {
+      phrases: requests.map(({ id, phrase, sentOn, reply, review }) => ({
+        id,
+        phrase,
+        sentOn,
+        reply,
+        review,
+      })),
+    };
+  }
+
   async session(sessionId: string): Promise<ChatSessionResponse> {
     const requests = await this.dependencies.chatRequestRepository.listOfSession(sessionId);
     const items = await this.searchables();
@@ -230,11 +245,12 @@ export class ChatService {
     plan: ChatPlan,
     context: PlanContext,
   ): Promise<void> {
-    const { expensePlanService, chatRequestRepository } = this.dependencies;
+    const { expensePlanService, taskPlanService, chatRequestRepository } = this.dependencies;
     for (const { requestId, cardIds } of plan.requests) {
       if (cardIds.length === 0) continue;
       const cards = expensePlanService.reviewedCards(plan.expenses, cardIds, context);
-      await chatRequestRepository.saveReview(requestId, { outcome, cards });
+      const tasks = taskPlanService.reviewedCards(plan.tasks, cardIds);
+      await chatRequestRepository.saveReview(requestId, { outcome, cards, tasks });
     }
   }
 

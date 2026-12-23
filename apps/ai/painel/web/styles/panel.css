@@ -1,0 +1,184 @@
+/* O que só o painel tem. Só tokens: nenhuma cor literal. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.4;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+:focus-visible {
+  outline: 2px solid var(--steel);
+  outline-offset: 2px;
+}
+.panel {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-7);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.actions {
+  display: flex;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.actions .btn {
+  padding-inline: 18px;
+}
+.track {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.track > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.log {
+  max-height: 260px;
+  overflow: auto;
+  font-size: 12px;
+  color: var(--ink-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.run-row {
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  padding: var(--space-4) 0;
+}
+.run-list > * + * {
+  border-top: 1px solid var(--line);
+}
+.run-row[aria-pressed="true"] strong {
+  color: var(--steel-ink);
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.field input,
+.field select {
+  width: 100%;
+  min-height: var(--size-button);
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+}
+.item {
+  border: 0;
+}
+.phrase > .stack {
+  padding-bottom: var(--space-5);
+}
+.phrase .chip {
+  display: table;
+  margin-top: var(--space-1);
+  white-space: normal;
+}
+.sample {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  background: none;
+  color: inherit;
+}
+.sample[aria-pressed="true"] {
+  background: var(--neg-bg);
+  color: var(--neg-ink);
+}
+.link {
+  align-self: flex-start;
+}
+.stage {
+  padding: var(--space-5) var(--space-6);
+}
+.stage-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.stage-head .grow span {
+  display: block;
+}
+.stage-head .chip {
+  flex: none;
+}
+.stage-number {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-round);
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+.stage-head[aria-expanded="true"] .stage-number {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.stage-body {
+  padding-top: var(--space-5);
+}
+.stage-notice {
+  align-self: flex-start;
+  white-space: normal;
+}
+.details summary {
+  cursor: pointer;
+  color: var(--steel-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.details dl > div {
+  padding-top: var(--space-4);
+}
+.details dt {
+  font-size: 13px;
+  font-weight: 600;
+}
+.details dd {
+  font-size: 13px;
+  color: var(--ink-2);
+}

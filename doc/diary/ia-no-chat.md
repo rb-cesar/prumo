@@ -86,7 +86,7 @@ Instância temporária, e o avaliador apontado para ela:
 
 ```bash
 OLLAMA_HOST=127.0.0.1:11435 OLLAMA_MODELS='D:\ollama\models' ollama serve
-OLLAMA_URL=http://127.0.0.1:11435 node doc/experiments/ia-local/gastos/avaliar.mjs modelo --detalhes
+OLLAMA_URL=http://127.0.0.1:11435 node apps/ai/treino/prova/avaliar-gastos.mjs modelo --detalhes
 ```
 
 **Naquele momento:** o RAG pela escrita não ajudou de forma visível o modelo pequeno e piorou o grande. A
@@ -141,7 +141,7 @@ Detalhes: [teste no celular](../experiments/ia-local/gastos/celular.md).
   às das provas.
 - Um ensaio curto antes do treino completo. As três falhas abaixo apareceram nele.
 
-#### Detalhe técnico: a montagem do treino ([treinar.py](../experiments/ia-local/gastos/treino/treinar.py))
+#### Detalhe técnico: a montagem do treino ([treinar.py](../../apps/ai/treino/modelo/treinar.py))
 
 - **LoRA:** posto `r=16`, `lora_alpha=32`, `lora_dropout=0.05`. Aprendem 10.822.656 de 863.808.576 parâmetros
   (1,25%). Modelo carregado em `bfloat16`.
@@ -165,7 +165,7 @@ Detalhes: [teste no celular](../experiments/ia-local/gastos/celular.md).
   `model\.language_model\.layers\.\d+\.(linear_attn|mlp|self_attn)\.\w+`
 - O modelo é **híbrido**: parte das camadas usa `linear_attn`, que tem uma convolução, e parte usa
   `self_attn`. O `peft` só aceita LoRA em convolução quando o posto (16) é divisível por `groups` (6144).
-- **Filtro corrigido** (`TEXT_LAYERS`, em [comum.py](../experiments/ia-local/gastos/treino/comum.py)), com os
+- **Filtro corrigido** (`TEXT_LAYERS`, em [comum.py](../../apps/ai/treino/modelo/comum.py)), com os
   nomes escritos um a um:
   - `linear_attn`: `in_proj_qkv`, `in_proj_z`, `in_proj_b`, `in_proj_a`, `out_proj`;
   - `self_attn`: `q_proj`, `k_proj`, `v_proj`, `o_proj`;
@@ -245,7 +245,7 @@ Detalhes: [primeiro treino](../experiments/ia-local/gastos/treinado.md).
 - **Solução:** partir do arquivo original e trocar **só os 186 pesos treinados**. As 65 respostas continuaram
   iguais.
 
-#### Detalhe técnico ([juntar.py](../experiments/ia-local/gastos/treino/juntar.py))
+#### Detalhe técnico ([juntar.py](../../apps/ai/treino/modelo/juntar.py))
 
 1. Carregar o modelo, aplicar o adaptador com `PeftModel.from_pretrained` e juntar com `merge_and_unload()`.
 2. Ler o `safetensors` **original** com `safe_open`.
@@ -345,7 +345,7 @@ Detalhes: [plugin](../experiments/ia-local/gastos/plugin.md).
 - **Causa:** o conversor, mais novo, **junta** dois pares de peças. O motor do plugin, mais antigo, espera as
   quatro **separadas**.
 - **Solução:** separar de volta as linhas de cada par, sem treinar nem converter de novo. Escrevemos o teste
-  antes do código ([separar.mjs](../experiments/ia-local/gastos/treino/separar.mjs)) e conferimos o arquivo
+  antes do código ([separar.mjs](../../apps/ai/treino/celular/separar.mjs)) e conferimos o arquivo
   byte a byte: de 284 para 320 peças, **nenhum número mudou**.
 - **Por que o PC não avisou:** o `llama.cpp` usado no PC era mais novo que o de dentro do plugin.
 
@@ -384,7 +384,7 @@ texto, no formato `blk.%d.<nome>`. O nome do pré-tokenizador, `qwen35`, estava 
 **5. Gerar e copiar o arquivo** (o app precisa ser uma versão de depuração, por causa do `run-as`):
 
 ```bash
-node doc/experiments/ia-local/gastos/treino/escrever-modelo-celular.mjs <sem-mtp.gguf> <celular.gguf>
+node apps/ai/treino/celular/escrever-modelo-celular.mjs <sem-mtp.gguf> <celular.gguf>
 adb push <celular.gguf> /data/local/tmp/prumo-gastos.gguf
 adb shell run-as app.prumo cp /data/local/tmp/prumo-gastos.gguf files/prumo-gastos.gguf
 adb shell run-as app.prumo sha256sum files/prumo-gastos.gguf

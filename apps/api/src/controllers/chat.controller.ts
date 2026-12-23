@@ -53,6 +53,10 @@ export class ChatController {
     },
   );
 
+  readonly listTrainingPhrases = factory.createHandlers(async (context) =>
+    context.json(await this.chatService.trainingPhrases(), 200),
+  );
+
   readonly listSessions = factory.createHandlers(async (context) =>
     context.json(await this.chatService.sessions(), 200),
   );

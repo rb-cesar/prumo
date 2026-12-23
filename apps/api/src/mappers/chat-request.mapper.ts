@@ -14,7 +14,13 @@ export class ChatRequestMapper {
       reply: model.reply ?? null,
       failure: model.failure,
       review:
-        model.outcome === null ? null : { outcome: model.outcome, cards: model.reviewed_cards },
+        model.outcome === null
+          ? null
+          : {
+              outcome: model.outcome,
+              cards: model.reviewed_cards,
+              tasks: model.reviewed_tasks ?? null,
+            },
     });
   }
 
@@ -31,6 +37,7 @@ export class ChatRequestMapper {
       failure: request.failure,
       outcome: request.review?.outcome ?? null,
       reviewed_cards: request.review?.cards ?? null,
+      reviewed_tasks: request.review?.tasks ?? null,
     });
   }
 }

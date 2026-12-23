@@ -104,7 +104,7 @@ espaço.
 
 ## Os dados do treino do `prumo-chat` (2026-12-02)
 
-O gerador (`treino/gerar.mjs`) agora faz gasto, tarefa e o que não cria nada. Cada exemplo diz em que dia a
+O gerador (`apps/ai/treino/gerador/gerar.mjs`) agora faz gasto, tarefa e o que não cria nada. Cada exemplo diz em que dia a
 frase foi escrita (um dia qualquer de 2026 a 2028); a mensagem da pessoa é `Hoje é quarta-feira, 2 de
 dezembro de 2026.` e, na linha de baixo, a frase. O texto da data é o mesmo do app (um teste do app confere).
 
@@ -149,9 +149,9 @@ As 19 frases reais do dono, com o gabarito que ele corrigiu, ficam **fora do rep
 dessa prova também é gravado fora (`D:/ia/prumo-treino/medicao`).
 
 ```powershell
-node doc/experiments/ia-local/gastos/avaliar-chat.mjs --conjunto=prova --exportar=D:/ia/prumo-treino/medicao/pedidos-chat-prova.json
-python doc/experiments/ia-local/gastos/treino/responder.py --modelo D:/ia/prumo-treino/modelo [--adaptador PASTA] --pedidos D:/ia/prumo-treino/medicao/pedidos-chat-prova.json --saida D:/ia/prumo-treino/medicao/respostas-chat-X-prova.json
-node doc/experiments/ia-local/gastos/avaliar-chat.mjs --conjunto=prova --respostas=D:/ia/prumo-treino/medicao/respostas-chat-X-prova.json --rotulo=X --detalhes
+node apps/ai/treino/prova/avaliar-chat.mjs --conjunto=prova --exportar=D:/ia/prumo-treino/medicao/pedidos-chat-prova.json
+python apps/ai/treino/modelo/responder.py --modelo D:/ia/prumo-treino/modelo [--adaptador PASTA] --pedidos D:/ia/prumo-treino/medicao/pedidos-chat-prova.json --saida D:/ia/prumo-treino/medicao/respostas-chat-X-prova.json
+node apps/ai/treino/prova/avaliar-chat.mjs --conjunto=prova --respostas=D:/ia/prumo-treino/medicao/respostas-chat-X-prova.json --rotulo=X --detalhes
 ```
 
 Com um `llama-server` no ar, `--servidor=http://127.0.0.1:18080` pergunta direto, com o formato travado como no app.

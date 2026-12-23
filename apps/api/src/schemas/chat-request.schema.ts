@@ -10,10 +10,24 @@ const reviewedCardSchema = z.object({
   wasMarked: z.boolean(),
 });
 
+const reviewedTaskSchema = z.object({
+  title: z.string(),
+  /** `AAAA-MM-DD`, ou vazio. */
+  dueDate: z.string(),
+  /** `HH:MM`, ou vazio. */
+  dueTime: z.string(),
+  amountInCents: z.number().int().nullable(),
+  direction: z.enum(["expense", "income"]),
+  isDone: z.boolean(),
+  wasMarked: z.boolean(),
+});
+
 export const chatReviewSchema = z.object({
   outcome: z.enum(["confirmed", "cancelled"]),
   /** Na mesma ordem dos gastos que o motor propôs para a frase. */
   cards: z.array(reviewedCardSchema),
+  /** Na mesma ordem das tarefas propostas. `null` nos pedidos de antes de isso ser guardado. */
+  tasks: z.array(reviewedTaskSchema).nullable(),
 });
 
 export const chatRequestSchema = z.object({
@@ -33,5 +47,6 @@ export const chatRequestSchema = z.object({
 });
 
 export type ReviewedCard = z.infer<typeof reviewedCardSchema>;
+export type ReviewedTask = z.infer<typeof reviewedTaskSchema>;
 export type ChatReview = z.infer<typeof chatReviewSchema>;
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
