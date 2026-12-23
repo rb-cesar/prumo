@@ -39,7 +39,6 @@ Capturas do app no navegador, no tamanho de um celular, com dados de exemplo.
 | `packages/trama-engine/` | o motor dos fluxos; o guia está no README dele |
 | `doc/adr/` | decisões de stack e estrutura (o desenho atual está no `0011`, no `0012` e no `0013`) |
 | `doc/standards/` | o padrão de desenvolvimento; o guia está em `doc/standards/README.md` |
-| `doc/business-rules/` | regras de negócio, do dono do produto |
 | `prumo.html` | protótipo visual das telas, só referência |
 | `CLAUDE.md` | instruções para a IA |
 

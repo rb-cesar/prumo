@@ -1,4 +1,4 @@
-/** Finanças: uma visão das tarefas que têm valor (doc/business-rules/finances.md). */
+/** Finanças: uma visão das tarefas que têm valor. */
 
 import { z } from "zod";
 import { nonNegativeCentsSchema } from "./_schema.base.ts";

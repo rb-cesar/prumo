@@ -34,7 +34,5 @@ API começam com `pnpm api:` (README); os testes dela precisam do Docker ligado.
 
 ## Regras de negócio
 
-- `doc/business-rules/` é do dono do produto. **Não leia, liste nem busque nessa pasta por conta própria:
-  só entre nela quando ele pedir** (ou apontar um arquivo). Só crie ou altere um arquivo ali se ele pedir.
-- Se faltar a regra de negócio para o que está implementando, ou ela for ambígua, **pergunte a ele**;
-  não vá procurar na pasta e não invente a regra.
+- Se faltar a regra de negócio para o que está implementando, ou ela for ambígua, **pergunte a ele**
+  e não invente a regra.
