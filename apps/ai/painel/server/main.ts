@@ -40,7 +40,7 @@ const variantService = new VariantService(
 );
 
 /** Grava na pasta do run uma cópia das suas frases, como estavam ao começar; continuar usa a mesma. */
-const prepareSteps = (kind: RunKind, id: string, folder: string) => {
+const prepareSteps = (kind: RunKind, id: string, folder: string, crud: boolean) => {
   const trainingFile = join(folder, TRAINING_FILE);
   const examFile = join(folder, EXAM_FILE);
   if (!existsSync(trainingFile)) {
@@ -50,11 +50,12 @@ const prepareSteps = (kind: RunKind, id: string, folder: string) => {
     writeFileSync(examFile, JSON.stringify(datasets.exam));
   }
   const hasAny = (file: string) => JSON.parse(readFileSync(file, "utf8")).length > 0;
-  return stepsFor(kind, id, folder, config, {
+  const own = {
     hasTraining: hasAny(trainingFile),
     hasExam: hasAny(examFile),
     hasCurrent: existsSync(config.currentAdapter),
-  });
+  };
+  return stepsFor(kind, id, folder, config, own, crud);
 };
 
 const service = new RunService({

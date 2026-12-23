@@ -33,4 +33,4 @@ node apps/ai/treino/prova/avaliar-chat.mjs --conjunto=crud --servidor=http://127
 node apps/ai/treino/prova/avaliar-chat.mjs --conjunto=prova --crud --servidor=http://127.0.0.1:18080
 ```
 
-A API e o painel ainda não usam essas ações.
+No painel, é a caixa "CRUD" do ensaio e do treino. A API ainda não usa essas ações.

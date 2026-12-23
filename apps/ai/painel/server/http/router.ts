@@ -69,9 +69,9 @@ export function createRouter(dependencies: RouterDependencies) {
   };
 
   const startRun = async (request: IncomingMessage, response: ServerResponse) => {
-    const kind = readKind(await readBody(request));
-    if (!kind) return sendJson(response, 400, { error: "Tipo de run inválido." });
-    answerWithRun(response, () => service.start(kind));
+    const order = readOrder(await readBody(request));
+    if (!order) return sendJson(response, 400, { error: "Tipo de run inválido." });
+    answerWithRun(response, () => service.start(order.kind, order.crud));
   };
 
   /** O que impede de rodar vira recusa com o motivo. */
@@ -139,10 +139,11 @@ async function readBody(request: IncomingMessage): Promise<string> {
   return body;
 }
 
-function readKind(body: string): RunKind | null {
+function readOrder(body: string): { kind: RunKind; crud: boolean } | null {
   try {
-    const { kind } = JSON.parse(body);
-    return RUN_KINDS.find((known) => known === kind) ?? null;
+    const { kind, crud } = JSON.parse(body);
+    const known = RUN_KINDS.find((one) => one === kind);
+    return known ? { kind: known, crud: crud === true } : null;
   } catch {
     return null;
   }

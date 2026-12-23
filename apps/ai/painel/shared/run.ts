@@ -16,6 +16,8 @@ export type Progress = { done: number; total: number };
 export type RunDto = {
   id: string;
   kind: RunKind;
+  /** O modelo deste run também pesquisa, muda e apaga. */
+  crud: boolean;
   status: RunStatus;
   startedAt: string;
   finishedAt: string | null;
@@ -29,6 +31,8 @@ export type RunDto = {
   /** Parou no meio e há um ponto de salvamento de onde continuar. */
   canResume: boolean;
   score: Score | null;
+  /** Só no CRUD: a prova de pesquisar, mudar, apagar e criar milestone. */
+  crudScore: Score | null;
   /** Nas suas frases de prova: o modelo novo e o atual. */
   mineScore: Score | null;
   currentMineScore: Score | null;

@@ -19,6 +19,8 @@ import { CHECKPOINT_FILES, PAUSE_FILE } from "../domain/pipeline.ts";
 export type RunRecord = {
   id: string;
   kind: RunKind;
+  /** Os runs antigos não têm o campo: eram só de criar. */
+  crud?: boolean;
   status: RunStatus;
   startedAt: string;
   finishedAt: string | null;

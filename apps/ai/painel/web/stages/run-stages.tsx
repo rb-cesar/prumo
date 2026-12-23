@@ -19,6 +19,20 @@ function Problems({ panel }: { panel: Panel }) {
   ));
 }
 
+/** Vale para o ensaio e para o treino: o ensaio mede a placa com as mesmas frases do treino. */
+function Scope({ panel }: { panel: Panel }) {
+  return (
+    <label className="row">
+      <input
+        type="checkbox"
+        checked={panel.crud}
+        onChange={(event) => panel.setCrud(event.target.checked)}
+      />
+      <span>Ensinar também a pesquisar, mudar e apagar (CRUD)</span>
+    </label>
+  );
+}
+
 function Current({ panel }: { panel: Panel }) {
   const run = panel.shownRun;
   return run ? (
@@ -41,6 +55,7 @@ export function RehearsalStage({ panel }: { panel: Panel }) {
         para ver se a placa enche.
       </p>
       <Problems panel={panel} />
+      <Scope panel={panel} />
       <div className="actions">
         <Button
           variant="secondary"
@@ -67,10 +82,11 @@ export function TrainingStage({ panel }: { panel: Panel }) {
     <>
       <p className="small muted">
         Usa as frases geradas mais as suas de treino, e no fim passa as provas. O último levou
-        13h19. Salva a cada 200 ajustes: dá para pausar e continuar depois. O modelo em uso não é
-        trocado.
+        13h19; com o CRUD são mais frases, então espere pelo menos metade a mais. Salva a cada 200
+        ajustes: dá para pausar e continuar depois. O modelo em uso não é trocado.
       </p>
       <Problems panel={panel} />
+      <Scope panel={panel} />
       <div className="actions">
         <Button variant="primary" disabled={isBlocked(panel)} onClick={() => panel.start("treino")}>
           Treino completo
@@ -129,6 +145,11 @@ export function ExamStage({ current, runs }: { current: Score | null; runs: RunD
       ) : (
         <p className="small muted">O treino completo passa a prova sozinho, no fim.</p>
       )}
+      {graded?.crudScore ? (
+        <p>
+          Nas operações novas: <strong>{scoreText(graded.crudScore)}</strong>
+        </p>
+      ) : null}
       {graded?.mineScore ? (
         <p>
           Nas suas frases: <strong>{scoreText(graded.mineScore)}</strong>

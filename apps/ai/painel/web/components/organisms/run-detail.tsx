@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { RunDto } from "../../../shared/run.ts";
-import { durationText, KIND_LABELS, STATUS_DISPLAYS, scoreText } from "../../run-texts.ts";
+import { durationText, runLabel, STATUS_DISPLAYS, scoreText } from "../../run-texts.ts";
 import { Button } from "../atoms/button.tsx";
 import { Chip } from "../atoms/chip.tsx";
 
@@ -22,7 +22,7 @@ export function RunDetail({ run, log, busy, onStop, onPause, onResume }: RunDeta
     <div className="stack run-detail">
       <div className="row between">
         <strong>
-          {KIND_LABELS[run.kind]} · {durationText(run, new Date())}
+          {runLabel(run)} · {durationText(run, new Date())}
         </strong>
         <Chip label={status.label} tone={status.tone} />
       </div>
@@ -38,6 +38,11 @@ export function RunDetail({ run, log, busy, onStop, onPause, onResume }: RunDeta
       {run.score ? (
         <p>
           Nota na prova: <strong>{scoreText(run.score)}</strong>
+        </p>
+      ) : null}
+      {run.crudScore ? (
+        <p>
+          Nas operações novas: <strong>{scoreText(run.crudScore)}</strong>
         </p>
       ) : null}
       {run.mineScore ? (

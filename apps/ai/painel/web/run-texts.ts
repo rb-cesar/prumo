@@ -15,6 +15,8 @@ export const STATUS_DISPLAYS: Record<RunStatus, { label: string; tone: string }>
   interrompido: { label: "Interrompido", tone: "near" },
 };
 
+export const runLabel = ({ kind, crud }: RunDto) => `${KIND_LABELS[kind]}${crud ? " · CRUD" : ""}`;
+
 export const scoreText = ({ right, total }: Score) => `${right} de ${total}`;
 
 export const startedText = (run: RunDto) =>

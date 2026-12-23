@@ -11,7 +11,7 @@ export class NotResumableError extends Error {}
 export type RunServiceDependencies = {
   repository: RunRepository;
   runner: ProcessRunner;
-  stepsFor: (kind: RunKind, id: string, folder: string) => Step[];
+  stepsFor: (kind: RunKind, id: string, folder: string, crud: boolean) => Step[];
   /** O que falta no PC; vazio quando dá para começar. */
   findProblems: () => string[];
   workingFolder: string;
@@ -37,15 +37,16 @@ export class RunService {
     }
   }
 
-  start(kind: RunKind): RunRecord {
+  start(kind: RunKind, crud = false): RunRecord {
     this.ensureFree();
     const startedAt = this.now();
     const id = `${startedAt.replaceAll(/\D/g, "").slice(0, 14)}-${kind}`;
     const folder = this.dependencies.repository.folderOf(id);
-    const steps = this.dependencies.stepsFor(kind, id, folder);
+    const steps = this.dependencies.stepsFor(kind, id, folder, crud);
     const run: RunRecord = {
       id,
       kind,
+      crud,
       status: "rodando",
       startedAt,
       finishedAt: null,
@@ -65,7 +66,7 @@ export class RunService {
     if (!saved || !repository.hasCheckpoint(id)) {
       throw new NotResumableError("Esse run não tem de onde continuar.");
     }
-    const steps = stepsFor(saved.kind, id, repository.folderOf(id));
+    const steps = stepsFor(saved.kind, id, repository.folderOf(id), saved.crud === true);
     const from = steps.findIndex((step) => step.resumeArgs);
     const training = steps[from];
     if (!training) throw new NotResumableError("Esse tipo de run não continua.");
