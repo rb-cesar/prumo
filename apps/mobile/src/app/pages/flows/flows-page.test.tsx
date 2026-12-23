@@ -118,17 +118,6 @@ describe("Os fluxos em Hoje", () => {
 
     expect(await screen.findByText("Criar a tarefa “Conferir a nota”, sem valor")).not.toBeNull();
   });
-
-  it("conta o que aconteceu sozinho hoje", async () => {
-    const done = recordedRun(noteFlow, "done", [
-      { nodeId: "in", output: paintData },
-      { nodeId: "out", output: { ...paintData, titulo: "Conferir a nota" } },
-    ]);
-    fakeApi.answer("GET /flow-runs", 200, { today, recentRuns: [done], runsAwaitingApproval: [] });
-    openAppAt("/");
-
-    expect(await screen.findByText("Tarefa criada: Conferir a nota.")).not.toBeNull();
-  });
 });
 
 describe("Os avisos dos fluxos", () => {

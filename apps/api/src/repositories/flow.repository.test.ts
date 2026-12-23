@@ -174,4 +174,15 @@ describe("PostgresEventRepository", () => {
 
     expect(await events.listUnreadByFlows()).toEqual([closed]);
   });
+
+  it("entrega os últimos acontecimentos, do mais novo para o mais antigo", async () => {
+    const events = new PostgresEventRepository(testDatabase.database, new EventMapper());
+    const tasks = new PostgresTaskRepository(testDatabase.database, new TaskMapper(), events);
+    const paid = task({ closedDate: "2026-12-22" });
+    await tasks.add([{ task: paid, events: taskCreationEvents(paid, "chat") }]);
+
+    const [newest] = await events.listRecent(1);
+
+    expect(newest).toMatchObject({ type: "task.closed", actor: "chat" });
+  });
 });

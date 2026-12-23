@@ -1,5 +1,6 @@
 import { createApp } from "../app.ts";
 import { AccessController } from "../controllers/access.controller.ts";
+import { ActivityController } from "../controllers/activity.controller.ts";
 import { ChatController } from "../controllers/chat.controller.ts";
 import { ConnectionController } from "../controllers/connection.controller.ts";
 import { FinanceController } from "../controllers/finance.controller.ts";
@@ -26,6 +27,7 @@ import { InMemoryMilestoneRepository } from "../repositories/milestone.repositor
 import { InMemoryOpeningBalanceRepository } from "../repositories/opening-balance.repository.ts";
 import { InMemoryTaskRepository } from "../repositories/task.repository.ts";
 import { AccessKeyService } from "../services/access-key.service.ts";
+import { ActivityService } from "../services/activity.service.ts";
 import { AutomationService } from "../services/automation.service.ts";
 import { CalendarService } from "../services/calendar.service.ts";
 import { CalendarConnectionService } from "../services/calendar-connection.service.ts";
@@ -153,6 +155,7 @@ export async function createTestApp(
     automationService,
     healthController: new HealthController(),
     accessController: new AccessController(),
+    activityController: new ActivityController(new ActivityService(eventRepository, clock)),
     financeController: new FinanceController(financeService),
     taskController: new TaskController(taskService),
     milestoneController: new MilestoneController(milestoneService),

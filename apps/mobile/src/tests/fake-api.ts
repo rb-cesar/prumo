@@ -21,6 +21,7 @@ type Answerer = (request: ApiRequest) => Answer | null;
 const DEFAULT_ANSWERS: Record<string, Answer> = {
   "GET /health": { status: 200, body: { status: "ok" } },
   "GET /access": { status: 204 },
+  "GET /activity": { status: 200, body: { today, items: [] } },
   "GET /chat/sessions": { status: 200, body: { engine: "rules", sessions: [] } },
   "GET /tasks": { status: 200, body: { today, tasks: [] } },
   "GET /milestones": { status: 200, body: { today, milestones: [], looseOpenCount: 0 } },
