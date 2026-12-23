@@ -4,9 +4,17 @@ import { durationText, KIND_LABELS, STATUS_DISPLAYS, scoreText } from "../../run
 import { Button } from "../atoms/button.tsx";
 import { Chip } from "../atoms/chip.tsx";
 
-type RunDetailProps = { run: RunDto; log: string; onStop: (id: string) => void };
+type RunDetailProps = {
+  run: RunDto;
+  log: string;
+  /** Outro run está ocupando a placa. */
+  busy: boolean;
+  onStop: (id: string) => void;
+  onPause: (id: string) => void;
+  onResume: (id: string) => void;
+};
 
-export function RunDetail({ run, log, onStop }: RunDetailProps) {
+export function RunDetail({ run, log, busy, onStop, onPause, onResume }: RunDetailProps) {
   const status = STATUS_DISPLAYS[run.status];
   const running = run.status === "rodando";
   const { progress } = run;
@@ -39,7 +47,23 @@ export function RunDetail({ run, log, onStop }: RunDetailProps) {
         </p>
       ) : null}
       <LogView text={log} />
-      {running ? <StopButton key={run.id} onStop={() => onStop(run.id)} /> : null}
+      {running ? (
+        <div className="actions">
+          {run.canPause ? (
+            <Button variant="secondary" onClick={() => onPause(run.id)}>
+              Pausar
+            </Button>
+          ) : null}
+          <StopButton key={run.id} onStop={() => onStop(run.id)} />
+        </div>
+      ) : null}
+      {run.canResume ? (
+        <div className="actions">
+          <Button variant="primary" disabled={busy} onClick={() => onResume(run.id)}>
+            Continuar de onde parou
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -67,14 +91,12 @@ function LogView({ text }: { text: string }) {
   );
 }
 
-/** Parar perde a volta em andamento: por isso são dois toques. */
+/** Parar perde o que veio depois do último salvamento: por isso são dois toques. */
 function StopButton({ onStop }: { onStop: () => void }) {
   const [confirming, setConfirming] = useState(false);
   return (
-    <div className="actions">
-      <Button variant="danger" onClick={() => (confirming ? onStop() : setConfirming(true))}>
-        {confirming ? "Confirmar: parar e perder a volta atual" : "Parar"}
-      </Button>
-    </div>
+    <Button variant="danger" onClick={() => (confirming ? onStop() : setConfirming(true))}>
+      {confirming ? "Confirmar: parar já" : "Parar"}
+    </Button>
   );
 }

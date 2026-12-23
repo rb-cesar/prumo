@@ -3,7 +3,23 @@ import { join } from "node:path";
 import type { RunKind } from "../../shared/run.ts";
 import type { Config } from "../config.ts";
 
-export type Step = { name: string; command: string; args: string[] };
+export type Step = {
+  name: string;
+  command: string;
+  args: string[];
+  /** Só na etapa que pausa e continua: o que ela recebe a mais ao continuar. */
+  resumeArgs?: string[];
+};
+
+/** O código de saída com que `treinar.py` diz que pausou. */
+export const PAUSED_EXIT = 3;
+export const TRAINING_STEP = "Treinar";
+const WEIGHTS_FOLDER = "pecas";
+/** Os mesmos nomes que `treinar.py` usa ao lado de `--saida`. */
+export const PAUSE_FILE = `${WEIGHTS_FOLDER}.pausar`;
+export const CHECKPOINT_FILES = ["-checkpoint", "-checkpoint-anterior"].map(
+  (suffix) => `${WEIGHTS_FOLDER}${suffix}/estado.pt`,
+);
 
 const SCRIPTS = "apps/ai/treino";
 const TRAINING_PHRASES = "8000";
@@ -34,10 +50,10 @@ export function stepsFor(
   });
 
   const data = join(folder, "dados");
-  const weights = join(folder, "pecas");
+  const weights = join(folder, WEIGHTS_FOLDER);
   const train = (...extra: string[]) =>
     python(
-      kind === "treino" ? "Treinar" : "Ensaiar",
+      kind === "treino" ? TRAINING_STEP : "Ensaiar",
       "treinar.py",
       "--modelo",
       config.modelFolder,
@@ -46,6 +62,7 @@ export function stepsFor(
       "--saida",
       weights,
       ...BATCH,
+      ...(config.vramLimit ? ["--teto-vram", config.vramLimit] : []),
       ...extra,
     );
   const writeData = node(
@@ -91,7 +108,7 @@ export function stepsFor(
   const mine = ["--conjunto=dono", `--dono=${join(folder, EXAM_FILE)}`];
   return [
     writeData,
-    train("--epocas", EPOCHS),
+    { ...train("--epocas", EPOCHS), resumeArgs: ["--retomar"] },
     ...exam("a prova", ["--conjunto=prova"], weights, SCORE_FILE),
     ...(own.hasExam ? exam("as suas frases", mine, weights, MINE_SCORE_FILE) : []),
     ...(own.hasExam && own.hasCurrent

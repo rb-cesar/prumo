@@ -1,16 +1,18 @@
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readProgress, readScore } from "../domain/output.ts";
 import type { ProcessRunner } from "../infra/process-runner.ts";
 import { RunRepository } from "../repositories/run.repository.ts";
-import { RunInProgressError, RunService } from "./run.service.ts";
+import { NotResumableError, RunInProgressError, RunService } from "./run.service.ts";
 
 /** Cada etapa espera o teste mandar terminar. */
 function setup() {
   const exits: ((code: number | null) => void)[] = [];
-  const runner: ProcessRunner = () => {
+  const commands: string[] = [];
+  const runner: ProcessRunner = (command, args) => {
+    commands.push([command, ...args].join(" "));
     let exit: (code: number | null) => void = () => {};
     const finished = new Promise<number | null>((resolve) => {
       exit = resolve;
@@ -22,7 +24,11 @@ function setup() {
   const service = new RunService({
     repository,
     runner,
-    stepsFor: () => ["a", "b"].map((name) => ({ name, command: name, args: [] })),
+    stepsFor: () => [
+      { name: "a", command: "a", args: [] },
+      { name: "b", command: "b", args: [], resumeArgs: ["--retomar"] },
+      { name: "c", command: "c", args: [] },
+    ],
     findProblems: () => [],
     workingFolder: ".",
   });
@@ -31,7 +37,7 @@ function setup() {
     exits.at(-1)?.(code);
     await settle();
   };
-  return { service, repository, exit, settle };
+  return { service, repository, exit, settle, commands };
 }
 
 describe("RunService", () => {
@@ -40,6 +46,7 @@ describe("RunService", () => {
     const { id } = service.start("ensaio");
     await exit(0);
     expect(repository.find(id)).toMatchObject({ status: "rodando", currentStep: 1 });
+    await exit(0);
     await exit(0);
     expect(repository.find(id)).toMatchObject({ status: "concluido" });
   });
@@ -58,6 +65,26 @@ describe("RunService", () => {
     expect(service.stop(id)).toBe(true);
     await settle();
     expect(repository.find(id)).toMatchObject({ status: "parado" });
+  });
+
+  it("pausa e continua do treino, sem repetir o que veio antes", async () => {
+    const { service, repository, exit, commands } = setup();
+    const { id } = service.start("treino");
+    await exit(0);
+    expect(service.pause(id)).toBe(true);
+    await exit(3);
+    expect(repository.find(id)).toMatchObject({ status: "pausado", currentStep: 1 });
+
+    expect(() => service.resume(id)).toThrow(NotResumableError);
+    const checkpoint = join(repository.folderOf(id), "pecas-checkpoint");
+    mkdirSync(checkpoint);
+    writeFileSync(join(checkpoint, "estado.pt"), "");
+    service.resume(id);
+    await exit(0);
+    await exit(0);
+
+    expect(commands).toEqual(["a", "b", "b --retomar", "c"]);
+    expect(repository.find(id)).toMatchObject({ status: "concluido" });
   });
 
   it("marca como interrompido o run de um painel que fechou", () => {

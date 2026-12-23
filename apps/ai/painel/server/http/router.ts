@@ -5,9 +5,14 @@ import { extname, join, resolve, sep } from "node:path";
 import { type PanelDto, RUN_KINDS, type RunKind, type RunLogDto } from "../../shared/run.ts";
 import { toRunDto } from "../mappers/run.mapper.ts";
 import type { PhraseRepository } from "../repositories/phrase.repository.ts";
-import type { RunRepository } from "../repositories/run.repository.ts";
+import type { RunRecord, RunRepository } from "../repositories/run.repository.ts";
 import type { PhraseService } from "../services/phrase.service.ts";
-import { MissingSetupError, RunInProgressError, type RunService } from "../services/run.service.ts";
+import {
+  MissingSetupError,
+  NotResumableError,
+  RunInProgressError,
+  type RunService,
+} from "../services/run.service.ts";
 import type { VariantService } from "../services/variant.service.ts";
 import { createDataRoutes } from "./data-routes.ts";
 
@@ -24,7 +29,8 @@ export type RouterDependencies = {
 
 const LOG_TAIL = 20_000;
 const MAX_BODY = 200_000;
-const RUN_ROUTE = /^\/api\/runs\/(\d{14}-(?:ensaio|ensaio-longo|treino))\/(log|parar)$/;
+const RUN_ROUTE =
+  /^\/api\/runs\/(\d{14}-(?:ensaio|ensaio-longo|treino))\/(log|parar|pausar|continuar)$/;
 const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",
@@ -65,12 +71,19 @@ export function createRouter(dependencies: RouterDependencies) {
   const startRun = async (request: IncomingMessage, response: ServerResponse) => {
     const kind = readKind(await readBody(request));
     if (!kind) return sendJson(response, 400, { error: "Tipo de run inválido." });
+    answerWithRun(response, () => service.start(kind));
+  };
+
+  /** O que impede de rodar vira recusa com o motivo. */
+  const answerWithRun = (response: ServerResponse, launch: () => RunRecord) => {
     try {
-      sendJson(response, 201, toRunDto(service.start(kind), repository));
+      sendJson(response, 201, toRunDto(launch(), repository));
     } catch (error) {
-      const known = error instanceof RunInProgressError || error instanceof MissingSetupError;
+      const known = [RunInProgressError, MissingSetupError, NotResumableError].some(
+        (refusal) => error instanceof refusal,
+      );
       if (!known) throw error;
-      sendJson(response, 409, { error: error.message });
+      sendJson(response, 409, { error: (error as Error).message });
     }
   };
 
@@ -96,6 +109,14 @@ export function createRouter(dependencies: RouterDependencies) {
       return service.stop(id)
         ? sendJson(response, 202, {})
         : sendJson(response, 409, { error: "Esse run não está rodando." });
+    }
+    if (id && action === "pausar" && request.method === "POST") {
+      return service.pause(id)
+        ? sendJson(response, 202, {})
+        : sendJson(response, 409, { error: "Esse run não está rodando." });
+    }
+    if (id && action === "continuar" && request.method === "POST") {
+      return answerWithRun(response, () => service.resume(id));
     }
     if (request.method === "GET") return sendFile(response, pathname);
     sendJson(response, 404, { error: "Não encontrado." });

@@ -39,15 +39,20 @@ const variantService = new VariantService(
   ollamaRewriter(config.ollamaUrl, config.ollamaModel),
 );
 
-/** Grava na pasta do run uma cópia das suas frases, como estavam ao começar. */
+/** Grava na pasta do run uma cópia das suas frases, como estavam ao começar; continuar usa a mesma. */
 const prepareSteps = (kind: RunKind, id: string, folder: string) => {
-  const { training, exam } = phraseService.datasets();
-  mkdirSync(folder, { recursive: true });
-  writeFileSync(join(folder, TRAINING_FILE), JSON.stringify(training));
-  writeFileSync(join(folder, EXAM_FILE), JSON.stringify(exam));
+  const trainingFile = join(folder, TRAINING_FILE);
+  const examFile = join(folder, EXAM_FILE);
+  if (!existsSync(trainingFile)) {
+    const datasets = phraseService.datasets();
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(trainingFile, JSON.stringify(datasets.training));
+    writeFileSync(examFile, JSON.stringify(datasets.exam));
+  }
+  const hasAny = (file: string) => JSON.parse(readFileSync(file, "utf8")).length > 0;
   return stepsFor(kind, id, folder, config, {
-    hasTraining: training.length > 0,
-    hasExam: exam.length > 0,
+    hasTraining: hasAny(trainingFile),
+    hasExam: hasAny(examFile),
     hasCurrent: existsSync(config.currentAdapter),
   });
 };

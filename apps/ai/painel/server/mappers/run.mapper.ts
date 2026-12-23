@@ -1,6 +1,11 @@
 import type { RunDto } from "../../shared/run.ts";
 import { readProgress, readScore, readValidation } from "../domain/output.ts";
-import { CURRENT_SCORE_FILE, MINE_SCORE_FILE, SCORE_FILE } from "../domain/pipeline.ts";
+import {
+  CURRENT_SCORE_FILE,
+  MINE_SCORE_FILE,
+  SCORE_FILE,
+  TRAINING_STEP,
+} from "../domain/pipeline.ts";
 import type { RunRecord, RunRepository } from "../repositories/run.repository.ts";
 
 /** Só o fim da saída da etapa interessa para saber o andamento. */
@@ -13,6 +18,8 @@ export function toRunDto(run: RunRecord, repository: RunRepository): RunDto {
   return {
     ...fields,
     progress: readProgress(repository.readLog(run.id, PROGRESS_TAIL, stepOffset)),
+    canPause: run.status === "rodando" && run.steps[run.currentStep] === TRAINING_STEP,
+    canResume: run.status !== "rodando" && repository.hasCheckpoint(run.id),
     score: score(SCORE_FILE),
     mineScore: score(MINE_SCORE_FILE),
     currentMineScore: score(CURRENT_SCORE_FILE),
