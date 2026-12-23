@@ -1,4 +1,4 @@
-/** Envelope (doc/business-rules/finances.md, BR-F01). */
+/** Envelope. */
 
 import { z } from "zod";
 import { positiveCentsSchema, requiredTextSchema } from "./_schema.base.ts";
