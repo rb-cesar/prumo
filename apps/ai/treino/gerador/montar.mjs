@@ -11,16 +11,7 @@ const PAYMENT_ENDINGS = [
   " no crédito",
   " só hoje",
 ];
-const CONNECTORS = [
-  " e ",
-  " e ",
-  ", ",
-  ", e ",
-  " e depois ",
-  " e também ",
-  ". ",
-  " e ainda ",
-];
+const CONNECTORS = [" e ", " e ", ", ", ", e ", " e depois ", " e também ", ". ", " e ainda "];
 export const JOINING_CONNECTORS = [" e ", " e ", ", "];
 
 const withoutAccents = (text) => text.normalize("NFD").replace(/\p{M}/gu, "");
