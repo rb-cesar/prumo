@@ -1,0 +1,130 @@
+import type { ChatMessageResponse, ChatPlan } from "@prumo/shared/schemas/chat.schema";
+import { hc } from "hono/client";
+import { describe, expect, it } from "vitest";
+import type { AppType } from "../app.ts";
+import { createTestApp } from "../tests/test-app.ts";
+
+const emptyPlan: ChatPlan = {
+  requests: [],
+  expenses: [],
+  tasks: [],
+  writtenAmounts: [],
+  unsupportedPieces: [],
+};
+
+async function setUp() {
+  const { app, key } = await createTestApp();
+  const client = hc<AppType>("http://api.test", {
+    headers: { Authorization: `Bearer ${key}` },
+    fetch: (input: string | URL | Request, init?: RequestInit) => app.request(input, init),
+  });
+  const sessionId = crypto.randomUUID();
+  const send = async (phrase: string, plan = emptyPlan) => {
+    const response = await client.chat.messages.$post({
+      json: { requestId: crypto.randomUUID(), sessionId, phrase, plan },
+    });
+    return (await response.json()) as ChatMessageResponse;
+  };
+  return { client, sessionId, send };
+}
+
+describe("/chat", () => {
+  it("monta o plano da frase sem gravar nada", async () => {
+    const { client, send } = await setUp();
+
+    const { board, notice, engine } = await send("paguei 45 no mercado");
+
+    expect({ notice, engine }).toEqual({ notice: null, engine: "rules" });
+    expect(board).toMatchObject({ cardCount: 1, markedCount: 0 });
+    expect(board.expenses[0]).toMatchObject({ amountInCents: 4500 });
+    const finances = await (await client.finances.$get()).json();
+    expect(JSON.stringify(finances)).not.toContain("4500");
+  });
+
+  it("ajusta, confirma, e o gasto e a tarefa passam a existir", async () => {
+    const { client, sessionId, send } = await setUp();
+    const first = await send("paguei 45 no mercado");
+    const { plan } = await send("preciso ligar para o dentista amanhã", first.plan);
+    const [expense] = plan.expenses;
+
+    const changed = await client.chat.plan.change.$post({
+      json: {
+        plan,
+        change: {
+          type: "change-expense",
+          cardId: expense?.id ?? "",
+          change: { envelopeId: "groceries" },
+        },
+      },
+    });
+    const adjusted = (await changed.json()) as ChatMessageResponse;
+    expect(adjusted.board.markedCount).toBe(2);
+
+    const confirmed = await client.chat.plan.confirm.$post({ json: { plan: adjusted.plan } });
+
+    expect(await confirmed.json()).toMatchObject({
+      expenses: [{ amountInCents: 4500, envelopeId: "groceries" }],
+      tasks: [{}],
+    });
+    const tasks = await (await client.tasks.$get()).json();
+    // O gasto é uma tarefa que já nasce paga; a outra fica aberta.
+    expect(tasks.tasks.map(({ status }) => status)).toEqual(["open", "closed"]);
+    const session = await client.chat.sessions[":sessionId"].$get({ param: { sessionId } });
+    expect(await session.json()).toMatchObject({
+      requests: [
+        { phrase: "paguei 45 no mercado", outcome: "confirmed", expenses: [{ wasMarked: true }] },
+        { outcome: "confirmed", expenses: [] },
+      ],
+    });
+  });
+
+  it("reconferir o plano refaz os avisos com o que foi gravado depois", async () => {
+    const { client, send } = await setUp();
+    const chooseEnvelope = async ({ plan }: ChatMessageResponse) => {
+      const cardId = plan.expenses[0]?.id ?? "";
+      const change = {
+        type: "change-expense",
+        cardId,
+        change: { envelopeId: "groceries" },
+      } as const;
+      const response = await client.chat.plan.change.$post({ json: { plan, change } });
+      return (await response.json()) as ChatMessageResponse;
+    };
+    const first = await chooseEnvelope(await send("paguei 45 no mercado"));
+    await client.chat.plan.confirm.$post({ json: { plan: first.plan } });
+    const repeated = await chooseEnvelope(await send("paguei 45 no mercado"));
+    expect(repeated.board.expenses[0]?.attention).toContainEqual({ kind: "duplicate-today" });
+    const [entry] = (await (await client.finances.$get()).json()).entries;
+    await client.tasks[":taskId"].$delete({ param: { taskId: entry?.taskId ?? "" } });
+
+    const checked = await client.chat.plan.check.$post({ json: { plan: repeated.plan } });
+
+    const { board } = (await checked.json()) as ChatMessageResponse;
+    expect(board.expenses[0]?.attention).toEqual([]);
+  });
+
+  it("cancelar não grava, e a conversa aparece na lista", async () => {
+    const { client, sessionId, send } = await setUp();
+    const { plan } = await send("preciso ligar para o dentista");
+
+    expect((await client.chat.plan.cancel.$post({ json: { plan } })).status).toBe(204);
+
+    expect((await (await client.tasks.$get()).json()).tasks).toEqual([]);
+    expect(await (await client.chat.sessions.$get()).json()).toEqual({
+      engine: "rules",
+      sessions: [{ id: sessionId, title: "preciso ligar para o dentista" }],
+    });
+  });
+
+  it("recusa a frase em branco e a confirmação sem nada marcado", async () => {
+    const { client, sessionId } = await setUp();
+
+    const blank = await client.chat.messages.$post({
+      json: { requestId: crypto.randomUUID(), sessionId, phrase: " ", plan: emptyPlan },
+    });
+    const nothing = await client.chat.plan.confirm.$post({ json: { plan: emptyPlan } });
+
+    expect(await blank.json()).toEqual({ reason: "phrase-required" });
+    expect(await nothing.json()).toEqual({ reason: "nothing-marked" });
+  });
+});

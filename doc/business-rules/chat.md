@@ -75,7 +75,7 @@ A pessoa pede em linguagem comum, **sem sair do Prumo**, o que quer registrar. O
 - A frase **inteira, com os valores que a pessoa disser**, a **data de hoje** e os **nomes atuais** dos envelopes e das metas. Numa correção por conversa (BR-C10), recebe também o rascunho que está na tela, sem dados gravados.
 - **Não recebe o que está gravado** no app: saldo, lançamentos, pendências nem os valores deles, nem os que aparecem nos alertas.
 - Os nomes vão a cada pedido; o modelo não os decora.
-- Se o motor de IA for **externo** (os dados saem do celular), antes do primeiro envio a pessoa vê um aviso do que sai e confirma o acesso.
+- Se a IA for de **outra empresa**, antes do primeiro envio a pessoa vê um aviso do que sai e confirma o acesso. A IA do próprio Prumo, mesmo fora do celular, não precisa do aviso.
 
 ### BR-C10 Entrada e conversa
 - O chat tem uma **caixa de texto comum**, como a de qualquer chat. A pessoa **pode digitar** normalmente; **ditar é uma opção, não uma exigência**. Tudo o que o chat faz funciona dos dois jeitos.
@@ -101,6 +101,14 @@ A pessoa pede em linguagem comum, **sem sair do Prumo**, o que quer registrar. O
 - Tocar fora, ou no "Mais" de novo, fecha.
 - O chat ocupa a **tela inteira**, sem a barra de baixo.
 - No alto há uma **barra de cabeçalho**, com fundo próprio, e uma **seta de voltar à esquerda** do título. Ela volta para a tela de onde a pessoa veio; o gesto de voltar do Android faz o mesmo.
+
+### BR-C13 Conversas guardadas
+*Decidido pelo dono do produto em 2026-12-19.*
+- O chat guarda as **conversas**, e uma **lista lateral** mostra as antigas, para abrir de novo.
+- Ao abrir o Chat, a pessoa **continua a última conversa**. Um botão começa outra.
+- O **título** é a primeira frase da conversa, e a pessoa pode renomear.
+- Confirmar ou cancelar um plano **não apaga** a conversa da tela.
+- Apagar uma conversa **não apaga** os gastos nem as tarefas criados nela.
 
 ## Em aberto
 

@@ -1,7 +1,8 @@
 # 0003 — Classes no domínio das telas
 
 - **Data:** 2026-11-24
-- **Status:** aceita para as classes de exibição; o lugar delas e a regra em classe de domínio foram substituídos pelo ADR 0007. As classes de exibição viraram funções no ADR 0009.
+- **Status:** substituída pelos ADRs 0007, 0009 e 0011. Não há mais classes de domínio nas telas: as contas são dos
+  services da API, e o que a tela mostra sai dos arquivos `.mapper.ts`.
 - **Referências:** `doc/standards/PADRAO-NUCLEO.md` §3.6; `doc/standards/PADRAO-FRONTEND.md` §6.3 e §11.3
 
 ## Contexto

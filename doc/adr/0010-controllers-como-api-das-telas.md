@@ -1,8 +1,9 @@
 # 0010 — Os controllers são a API das telas
 
 - **Data:** 2026-12-08
-- **Status:** aceita. Substitui, no ADR 0007, "para contas, a tela chama o
-  service direto" e um hook de controller por operação; no 0009, `useServicesController()` nos hooks das telas.
+- **Status:** substituída pelo ADR 0011: no app, `controllers/` virou `queries/`, e services e repositories passaram
+  para a API. Continua valendo a ideia: a tela informa a escolha e recebe o resultado pronto, sem fazer contas. O
+  texto abaixo é o desenho de antes, guardado como histórico.
 - **Referências:** ADR 0007; ADR 0009; `doc/standards/PADRAO-FRONTEND.md` §6.10
 
 ## Contexto

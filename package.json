@@ -9,48 +9,20 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "pnpm --filter @prumo/mobile dev",
+    "build": "pnpm --filter @prumo/mobile build",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "lint": "biome check .",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest"
-  },
-  "dependencies": {
-    "@cantoo/capacitor-llama": "0.1.6",
-    "@capacitor-community/sqlite": "^8.1.1",
-    "@capacitor/core": "^8.6.2",
-    "@fontsource-variable/bricolage-grotesque": "^5.3.0",
-    "@fontsource-variable/inter": "^5.3.0",
-    "@tanstack/react-query": "^5.108.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.5",
-    "sql.js": "^1.16.0",
-    "zod": "^4.6.7"
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --no-bail test",
+    "test:watch": "pnpm --filter @prumo/mobile test:watch",
+    "api:db": "pnpm --filter @prumo/api db",
+    "api:migrate": "pnpm --filter @prumo/api migrate",
+    "api:dev": "pnpm --filter @prumo/api dev",
+    "api:key": "pnpm --filter @prumo/api key"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
-    "@capacitor/android": "^8.6.2",
-    "@capacitor/cli": "^8.6.2",
-    "@testing-library/react": "^16.3.3",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@types/sql.js": "^1.4.11",
-    "@vitejs/plugin-react": "^6.3.0",
-    "autoprefixer": "^10.6.2",
-    "jsdom": "^31.0.1",
-    "postcss": "^8.5.33",
-    "tailwindcss": "~3.4.19",
-    "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.0"
-  },
-  "pnpm": {
-    "overrides": {
-      "@cantoo/capacitor-llama>node-llama-cpp": "-"
-    }
+    "vite": "^8.3.8"
   }
 }

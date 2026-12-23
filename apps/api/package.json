@@ -1,0 +1,35 @@
+{
+  "name": "@prumo/api",
+  "private": true,
+  "version": "0.0.0",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "exports": {
+    "./app": "./src/app.ts"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch src/main.ts",
+    "start": "node src/main.ts",
+    "db": "docker compose up -d --wait",
+    "migrate": "node --env-file-if-exists=.env src/commands/migrate.ts",
+    "key": "node --env-file-if-exists=.env src/commands/access-key.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@hono/zod-validator": "^0.9.1",
+    "@jitl/quickjs-wasmfile-release-sync": "^0.32.0",
+    "@prumo/shared": "workspace:*",
+    "hono": "^5.0.3",
+    "postgres": "^4.3.0",
+    "quickjs-emscripten-core": "^0.32.0",
+    "trama-engine": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

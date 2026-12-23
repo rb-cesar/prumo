@@ -1,153 +1,186 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
-  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
   "files": {
     "ignoreUnknown": false,
     "includes": [
       "**",
-      "!android",
-      "!dist",
+      "!apps/mobile/android",
+      "!**/dist",
       "!pnpm-lock.yaml",
       "!**/*.md",
       "!doc/design/chat-canvas"
     ]
   },
-  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
-  "linter": { "enabled": true, "rules": { "preset": "recommended" } },
-  "javascript": { "formatter": { "quoteStyle": "double" } },
-  "css": { "parser": { "tailwindDirectives": true } },
-  "assist": { "enabled": true, "actions": { "source": { "organizeImports": "on" } } },
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended"
+    }
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double"
+    }
+  },
+  "css": {
+    "parser": {
+      "tailwindDirectives": true
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
   "overrides": [
     {
-      "includes": ["src/app/styles/*.css"],
+      "includes": ["apps/mobile/src/app/styles/*.css"],
       "linter": {
         "rules": {
-          "suspicious": { "noUnknownAtRules": "off" },
-          "complexity": { "noImportantStyles": "off" },
-          "style": { "noDescendingSpecificity": "off" }
-        }
-      }
-    },
-    {
-      "includes": ["src/app/**"],
-      "linter": {
-        "rules": {
+          "suspicious": {
+            "noUnknownAtRules": "off"
+          },
+          "complexity": {
+            "noImportantStyles": "off"
+          },
           "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "patterns": [
-                  {
-                    "group": ["**/services/**", "**/repositories/**", "**/infra/**"],
-                    "message": "a tela só usa controllers, schemas e helpers (ADR 0010)"
-                  }
-                ]
-              }
-            }
+            "noDescendingSpecificity": "off"
           }
         }
       }
     },
     {
-      "includes": ["src/app/pages/**/*.ts", "!src/app/pages/**/use-*.ts", "src/app/shared/**"],
+      "includes": ["packages/trama-engine/**"],
       "linter": {
         "rules": {
           "style": {
             "noRestrictedImports": {
               "level": "error",
               "options": {
-                "paths": {
-                  "react": "esta camada é código puro: não importa React (R1, §3.6)",
-                  "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
-                  "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
-                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
-                },
-                "patterns": [
-                  {
-                    "group": ["**/services/**", "**/repositories/**", "**/infra/**"],
-                    "message": "a tela só usa controllers, schemas e helpers (ADR 0010)"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["src/services/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "paths": {
-                  "react": "esta camada é código puro: não importa React (R1, §3.6)",
-                  "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
-                  "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
-                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
-                },
-                "patterns": [
-                  {
-                    "group": ["**/controllers/**", "**/app/**"],
-                    "message": "service não conhece controllers nem telas"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["src/repositories/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "paths": {
-                  "react": "esta camada é código puro: não importa React (R1, §3.6)",
-                  "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
-                  "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
-                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
-                },
-                "patterns": [
-                  {
-                    "group": ["**/services/**", "**/controllers/**", "**/app/**"],
-                    "message": "repository não conhece services, controllers nem telas"
-                  }
-                ]
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "includes": ["src/schemas/**"],
-      "linter": {
-        "rules": {
-          "style": {
-            "noRestrictedImports": {
-              "level": "error",
-              "options": {
-                "paths": {
-                  "react": "esta camada é código puro: não importa React (R1, §3.6)",
-                  "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
-                  "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
-                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
-                },
                 "patterns": [
                   {
                     "group": [
-                      "**/services/**",
-                      "**/repositories/**",
-                      "**/controllers/**",
-                      "**/app/**"
+                      "@/**",
+                      "@prumo/**",
+                      "../../../**",
+                      "@capacitor/**",
+                      "react",
+                      "react-dom"
                     ],
+                    "message": "a Trama Engine não conhece o app: fale com ele por uma porta (ports.ts)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/mobile/src/app/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/infra/**", "@prumo/api/**"],
+                    "message": "a tela só usa queries, stores e helpers (ADRs 0010 e 0011)"
+                  }
+                ],
+                "paths": {
+                  "trama-engine": "a tela só monta fluxos: importe de trama-engine/editor (ADR 0013)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/mobile/src/app/pages/**/*.ts",
+        "!apps/mobile/src/app/pages/**/use-*.ts",
+        "apps/mobile/src/app/shared/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": "esta camada é código puro: não importa React (R1, §3.6)",
+                  "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
+                  "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
+                  "@tanstack/react-query": "esta camada é código puro: consultas ficam em queries e hooks (R1)",
+                  "trama-engine": "a tela só monta fluxos: importe de trama-engine/editor (ADR 0013)"
+                },
+                "patterns": [
+                  {
+                    "group": ["**/infra/**", "@prumo/api/**"],
+                    "message": "a tela só usa queries, stores e helpers (ADRs 0010 e 0011)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/mobile/src/queries/**", "apps/mobile/src/stores/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["**/app/**", "@prumo/api/**"],
+                    "message": "query e store só falam com a API, pelo api-client (ADR 0011)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/shared/src/schemas/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": "esta camada é código puro: não importa React (R1, §3.6)",
+                  "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
+                  "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
+                  "@tanstack/react-query": "esta camada é código puro: consultas ficam em queries e hooks (R1)"
+                },
+                "patterns": [
+                  {
+                    "group": ["**/services/**", "**/repositories/**", "**/app/**"],
                     "message": "schema só usa helpers"
                   }
                 ]
@@ -158,7 +191,7 @@
       }
     },
     {
-      "includes": ["src/helpers/**"],
+      "includes": ["apps/mobile/src/helpers/**", "packages/shared/src/helpers/**"],
       "linter": {
         "rules": {
           "style": {
@@ -169,18 +202,105 @@
                   "react": "esta camada é código puro: não importa React (R1, §3.6)",
                   "react-dom": "esta camada é código puro: não importa React (R1, §3.6)",
                   "react-router-dom": "esta camada é código puro: não importa a interface (R1, §3.6)",
-                  "@tanstack/react-query": "esta camada é código puro: consultas ficam nos controllers e hooks (R1)"
+                  "@tanstack/react-query": "esta camada é código puro: consultas ficam em queries e hooks (R1)"
+                },
+                "patterns": [
+                  {
+                    "group": ["**/schemas/**", "**/services/**", "**/repositories/**", "**/app/**"],
+                    "message": "helper não conhece as camadas do app"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/api/src/services/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "hono": "só rotas, controllers e middlewares conhecem o Hono (ADR 0011)",
+                  "hono/factory": "só rotas, controllers e middlewares conhecem o Hono (ADR 0011)",
+                  "postgres": "só a infra conhece o driver do banco (ADR 0011)"
                 },
                 "patterns": [
                   {
                     "group": [
-                      "**/schemas/**",
-                      "**/services/**",
-                      "**/repositories/**",
+                      "**/routes/**",
                       "**/controllers/**",
-                      "**/app/**"
+                      "**/middlewares/**",
+                      "**/models/**",
+                      "**/infra/database/**"
                     ],
-                    "message": "helper não conhece as camadas do app"
+                    "message": "service não conhece rotas, controllers, models nem o banco (ADR 0011)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/api/src/repositories/**", "apps/api/src/mappers/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "hono": "só rotas, controllers e middlewares conhecem o Hono (ADR 0011)",
+                  "hono/factory": "só rotas, controllers e middlewares conhecem o Hono (ADR 0011)",
+                  "postgres": "só a infra conhece o driver do banco (ADR 0011)"
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "**/routes/**",
+                      "**/controllers/**",
+                      "**/middlewares/**",
+                      "**/services/**"
+                    ],
+                    "message": "repository e mapper não conhecem services nem o que vem antes deles (ADR 0011)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "apps/api/src/routes/**",
+        "apps/api/src/controllers/**",
+        "apps/api/src/middlewares/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "postgres": "só a infra conhece o driver do banco (ADR 0011)"
+                },
+                "patterns": [
+                  {
+                    "group": [
+                      "**/repositories/**",
+                      "**/mappers/**",
+                      "**/models/**",
+                      "**/infra/database/**"
+                    ],
+                    "message": "rota, controller e middleware chegam ao banco só pelo service (ADR 0011)"
                   }
                 ]
               }
