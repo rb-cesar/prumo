@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findByPhrase, findByTarget, type Searchable } from "./find-by-phrase.ts";
+import { findByPhrase, findByTarget, lookupModeOf, type Searchable } from "./find-by-phrase.ts";
 
 const today = "2026-12-22"; // terça
 
@@ -55,5 +55,19 @@ describe("findByTarget", () => {
   it("não troca por outra quando o nome não existe", () => {
     expect(byTarget({ name: "faxina" })).toEqual([]);
     expect(byTarget({ type: "milestone", name: "dentista" })).toEqual([]);
+  });
+});
+
+describe("lookupModeOf", () => {
+  it("o verbo que dá a ordem diz o que fazer", () => {
+    expect(lookupModeOf("apaga a academia")).toBe("delete");
+    expect(lookupModeOf("Por favor, adia o dentista para sexta")).toBe("edit");
+    expect(lookupModeOf("quais estão atrasadas?")).toBe("find");
+  });
+
+  it("sem ordem no começo, é para criar", () => {
+    expect(lookupModeOf("preciso apagar as luzes")).toBeNull();
+    expect(lookupModeOf("apagar o quadro amanhã")).toBeNull();
+    expect(lookupModeOf("paguei 45 no mercado")).toBeNull();
   });
 });

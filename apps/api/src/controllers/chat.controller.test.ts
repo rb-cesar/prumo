@@ -66,6 +66,22 @@ describe("/chat", () => {
     expect(await (await client.tasks.$get()).json()).toEqual(before);
   });
 
+  it("sem a IA, o verbo da frase faz a busca e nada é criado", async () => {
+    const { client, sessionId, send } = await setUp();
+    const { plan } = await send("preciso ligar para o dentista amanhã");
+    await client.chat.plan.confirm.$post({ json: { plan } });
+
+    const answer = await send("apaga o dentista");
+
+    expect(answer).toMatchObject({ engine: "rules", board: { cardCount: 0 } });
+    const session = await client.chat.sessions[":sessionId"].$get({ param: { sessionId } });
+    const { requests } = (await session.json()) as ChatSessionResponse;
+    expect(requests.at(-1)).toMatchObject({
+      mode: "delete",
+      found: [{ type: "task", id: plan.tasks[0]?.id }],
+    });
+  });
+
   it("pesquisa o que existe, guarda o pedido na conversa e não muda nada", async () => {
     const { client, sessionId, send } = await setUp();
     const { plan } = await send("preciso ligar para o dentista amanhã");

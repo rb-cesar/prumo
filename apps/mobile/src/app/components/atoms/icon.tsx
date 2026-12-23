@@ -22,6 +22,7 @@ const ICON_PATHS = {
   arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   history:
     '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.8v4.7h4.7"/><path d="M12 7.5V12l3 2"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
   stop: '<rect x="7" y="7" width="10" height="10" rx="2"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   split:

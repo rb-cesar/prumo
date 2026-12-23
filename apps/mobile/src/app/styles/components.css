@@ -975,7 +975,7 @@
   background: var(--surface-2);
   color: var(--ink-3);
 }
-/* O que fazer e a caixa de texto, num box solto das bordas. */
+/* A caixa de texto, num box solto das bordas. */
 .chat-float {
   flex: none;
   display: flex;
@@ -990,12 +990,32 @@
 }
 .chat-composer {
   display: flex;
+  align-items: flex-end;
   gap: var(--space-3);
+}
+/* Cresce com o texto, para a fala transcrita aparecer inteira. */
+.chat-input {
+  min-height: var(--size-composer);
+  max-height: 160px;
+  padding: 15px 14px;
+  line-height: 20px;
+  resize: none;
+  field-sizing: content;
+}
+.chat-discard {
+  flex: none;
+  width: var(--size-touch);
+  height: var(--size-composer);
+  display: grid;
+  place-items: center;
+  background: none;
+  border: 0;
+  color: var(--ink-3);
 }
 .chat-send {
   flex: none;
-  width: var(--size-input);
-  min-height: var(--size-input);
+  width: var(--size-composer);
+  height: var(--size-composer);
   display: grid;
   place-items: center;
   border: 0;

@@ -12,8 +12,8 @@
 - O banco continua no **Supabase**, acessado pelo **Hyperdrive**, com o usuário `prumo_api`. O RLS continua ligado sem
   nenhuma permissão: só esse usuário (que passa por cima dele) e o dono do banco leem.
 - **No PC nada muda:** `src/main.ts` roda no Node, e os dois montam as peças pelo mesmo `src/compose.ts`.
-- **Voz:** `POST /voice/transcriptions` recebe o áudio em base64 e devolve o texto, pelo Whisper do Workers AI. O app
-  ainda não grava áudio. No PC, o endereço responde `voice-unavailable`.
+- **Voz:** `POST /voice/transcriptions` recebe o áudio em base64 e devolve o texto, pelo Whisper do Workers AI. O chat do
+  app grava (até 2 minutos) e põe o texto na caixa, sem enviar. No PC, o endereço responde `voice-unavailable`.
 - **O chat usa as regras** enquanto o túnel até a IA do PC não estiver ligado (`apps/ai/README.md`): o `prumo-chat` não roda no Cloudflare.
 
 ## O que o Cloudflare obriga

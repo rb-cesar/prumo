@@ -22,7 +22,7 @@ const IGNORED_WORDS = new Set(
     "tenho tem ver mostra mostre mostrar lista liste listar busca busque buscar procura " +
     "procure procurar pesquisa pesquise pesquisar edita edite editar muda mude mudar altera " +
     "altere alterar apaga apague apagar exclui exclua excluir remove remova remover deleta " +
-    "delete deletar quais qual quero tudo todas todos"
+    "delete deletar deleta adia adie remarca remarque renomeia renomeie quais qual quero tudo todas todos"
   ).split(" "),
 );
 
@@ -59,6 +59,21 @@ function dayOf(match: RegExpMatchArray, today: string): string | null {
   if (dayNumber !== undefined) return nextDayOfMonth(Number(dayNumber), today);
   const ahead = (WEEKDAYS.indexOf(weekday as string) - parseIsoDate(today).getUTCDay() + 7) % 7;
   return addDays(today, ahead);
+}
+
+/* Só o verbo no começo e dando uma ordem: "preciso apagar as luzes" continua sendo uma tarefa. */
+const REQUESTS: Array<[ChatLookupMode, RegExp]> = [
+  ["delete", /^(apaga|apague|exclui|exclua|remove|remova|deleta|delete)\b/],
+  ["edit", /^(muda|mude|altera|altere|edita|edite|adia|adie|remarca|remarque|renomeia|renomeie)\b/],
+  ["find", /^(pesquisa|pesquise|procura|procure|mostra|mostre|lista|liste|quais)\b/],
+];
+
+/** Sem a IA, é o verbo que diz se a frase pede para achar, mudar ou apagar. `null`: é para criar. */
+export function lookupModeOf(phrase: string): ChatLookupMode | null {
+  const said = plain(phrase)
+    .trim()
+    .replace(/^por favor,? /, "");
+  return REQUESTS.find(([, verb]) => verb.test(said))?.[0] ?? null;
 }
 
 /** Plural simples: "contas" acha "conta". */

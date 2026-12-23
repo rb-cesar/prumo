@@ -19,7 +19,12 @@ import { chatUnderstandingSchema } from "@prumo/shared/schemas/chat.schema";
 import { type CreateTaskRequest, createTaskRequestSchema } from "@prumo/shared/schemas/task.schema";
 import type { TrainingPhraseListResponse } from "@prumo/shared/schemas/training.schema";
 import { ValidationError } from "../helpers/application-error.ts";
-import { findByPhrase, findByTarget, type Searchable } from "../helpers/find-by-phrase.ts";
+import {
+  findByPhrase,
+  findByTarget,
+  lookupModeOf,
+  type Searchable,
+} from "../helpers/find-by-phrase.ts";
 import type { PhraseInterpreter } from "../infra/chat-engines/phrase-interpreter.ts";
 import type { PlanDrafter, PlanDraftResult } from "../infra/chat-engines/plan-drafter.ts";
 import type { Clock } from "../infra/clock.ts";
@@ -89,21 +94,30 @@ export class ChatService {
     const understanding = await this.understandingOf(message.understanding, phrase, "create");
     const context = await this.context();
 
-    // "adia o dentista" escrito em Criar: vira um pedido de editar, e o plano fica como está.
-    if (understanding?.kind === "lookup") {
-      await this.lookup({ requestId, sessionId, phrase, mode: understanding.mode, understanding });
+    // "adia o dentista": vira um pedido de editar, e o plano fica como está. Sem a IA, decide o verbo.
+    const lookupMode =
+      understanding === null
+        ? lookupModeOf(phrase)
+        : understanding.kind === "lookup"
+          ? understanding.mode
+          : null;
+    if (lookupMode !== null) {
+      await this.lookup({ requestId, sessionId, phrase, mode: lookupMode, understanding });
       return {
         plan,
         board: chatPlanService.boardOf(chatPlanService.settled(plan, context), context),
         notice: null,
-        engine: "trained-model",
+        engine: understanding === null ? "rules" : "trained-model",
       };
     }
 
     const envelopeNames = context.envelopes.map((envelope) => envelope.name);
     let result: PlanDraftResult = { engine, response: null };
     let failure: string | null = null;
-    if (understanding !== null && parsePlanDraft({ items: understanding.items }) !== null) {
+    if (
+      understanding?.kind === "create" &&
+      parsePlanDraft({ items: understanding.items }) !== null
+    ) {
       result = { engine: "trained-model", response: { items: understanding.items } };
     } else {
       try {
