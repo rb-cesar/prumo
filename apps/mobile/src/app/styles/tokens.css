@@ -5,12 +5,12 @@
   --bg: #f0f3f6;
   --surface: #ffffff;
   --surface-2: #e5eaf0;
-  --ink: #19222d;
+  --ink: #121a29;
   --ink-2: #44546a;
   --ink-3: #586880;
   --line: #d2dbe5;
   --accent: #ffc21a;
-  --on-accent: #19222d;
+  --on-accent: #121a29;
   --steel: #3b6690;
   --pos: #0e8559;
   --neg: #d13f45;
@@ -24,30 +24,30 @@
   --pos-ink: #0a6b49;
   --neg-ink: #a1262c;
   --near-ink: #7a5400;
-  --hero-bg: #263342;
+  --hero-bg: #192130;
   --hero-fg: #f4f7fb;
   --hero-fg-2: #b9c6d8;
   --hero-track: rgba(255, 255, 255, 0.16);
   --hero-warn: #ff8f85;
-  --overlay: rgba(25, 34, 45, 0.5);
+  --overlay: rgba(18, 26, 41, 0.5);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #19222d;
-    --surface: #263342;
-    --surface-2: #324255;
+    --bg: #0d121c;
+    --surface: #192130;
+    --surface-2: #242e42;
     --ink: #edf2f8;
     --ink-2: #c2cedd;
-    --ink-3: #a3b3c7;
-    --line: #4a5d73;
+    --ink-3: #95a4bb;
+    --line: #3a475e;
     --steel: #7db4e6;
     --pos: #48d9a4;
     --neg: #ff8c90;
     --near: #f5c542;
-    --on-pos: #19222d;
-    --steel-bg: #2b4563;
+    --on-pos: #0d121c;
+    --steel-bg: #1f3452;
     --pos-bg: #1c473a;
     --neg-bg: #4b2b34;
     --near-bg: #48401f;
@@ -55,27 +55,27 @@
     --pos-ink: #7ee9bf;
     --neg-ink: #ffb2b5;
     --near-ink: #fbd976;
-    --hero-bg: #2e3e52;
+    --hero-bg: #212c41;
     --hero-track: rgba(255, 255, 255, 0.14);
-    --overlay: rgba(8, 12, 18, 0.64);
+    --overlay: rgba(3, 5, 10, 0.66);
     color-scheme: dark;
   }
 }
 
 :root[data-theme="dark"] {
-  --bg: #19222d;
-  --surface: #263342;
-  --surface-2: #324255;
+  --bg: #0d121c;
+  --surface: #192130;
+  --surface-2: #242e42;
   --ink: #edf2f8;
   --ink-2: #c2cedd;
-  --ink-3: #a3b3c7;
-  --line: #4a5d73;
+  --ink-3: #95a4bb;
+  --line: #3a475e;
   --steel: #7db4e6;
   --pos: #48d9a4;
   --neg: #ff8c90;
   --near: #f5c542;
-  --on-pos: #19222d;
-  --steel-bg: #2b4563;
+  --on-pos: #0d121c;
+  --steel-bg: #1f3452;
   --pos-bg: #1c473a;
   --neg-bg: #4b2b34;
   --near-bg: #48401f;
@@ -83,9 +83,9 @@
   --pos-ink: #7ee9bf;
   --neg-ink: #ffb2b5;
   --near-ink: #fbd976;
-  --hero-bg: #2e3e52;
+  --hero-bg: #212c41;
   --hero-track: rgba(255, 255, 255, 0.14);
-  --overlay: rgba(8, 12, 18, 0.64);
+  --overlay: rgba(3, 5, 10, 0.66);
   color-scheme: dark;
 }
 
