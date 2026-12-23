@@ -2,7 +2,9 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import type { Config } from "../config.ts";
 import { readProgress, readScore } from "../domain/output.ts";
+import { stepsFor } from "../domain/pipeline.ts";
 import type { ProcessRunner } from "../infra/process-runner.ts";
 import { RunRepository } from "../repositories/run.repository.ts";
 import { NotResumableError, RunInProgressError, RunService } from "./run.service.ts";
@@ -92,6 +94,24 @@ describe("RunService", () => {
     const { id } = service.start("treino");
     service.closeAbandonedRuns();
     expect(repository.find(id)).toMatchObject({ status: "interrompido" });
+  });
+});
+
+describe("etapas do CRUD", () => {
+  const config = { python: "py", modelFolder: "m", currentAdapter: "atual" } as Config;
+  const own = { hasTraining: false, hasExam: true, hasCurrent: true };
+  const argsOf = (crud: boolean) =>
+    stepsFor("treino", "id", "pasta", config, own, crud).map(({ args }) => args.join(" "));
+
+  it("gera e prova com o CRUD, e o modelo atual fica com as instruções dele", () => {
+    const args = argsOf(true);
+    expect(args[0]).toContain("12000 --crud");
+    expect(args.some((line) => line.includes("--conjunto=crud"))).toBe(true);
+    expect(args.at(-1)).not.toContain("--crud");
+  });
+
+  it("sem pedir, fica como antes", () => {
+    expect(argsOf(false).join(" ")).not.toContain("crud");
   });
 });
 

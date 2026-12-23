@@ -18,7 +18,7 @@ async function request<Body>(path: string, body?: object): Promise<Body> {
 export const panelApi = {
   read: () => request<PanelDto>("/api/painel"),
   readLog: (id: string) => request<RunLogDto>(`/api/runs/${id}/log`),
-  start: (kind: RunKind) => request("/api/runs", { kind }),
+  start: (kind: RunKind, crud: boolean) => request("/api/runs", { kind, crud }),
   stop: (id: string) => request(`/api/runs/${id}/parar`, {}),
   pause: (id: string) => request(`/api/runs/${id}/pausar`, {}),
   resume: (id: string) => request(`/api/runs/${id}/continuar`, {}),

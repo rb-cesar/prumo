@@ -9,6 +9,7 @@ export function usePanel(api: PanelApi, kinds: readonly RunKind[]) {
   const [panel, setPanel] = useState<PanelDto | null>(null);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [log, setLog] = useState("");
+  const [crud, setCrud] = useState(false);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -51,9 +52,12 @@ export function usePanel(api: PanelApi, kinds: readonly RunKind[]) {
     shownRun: listed.find((run) => run.id === chosenId) ?? listed[0] ?? null,
     runningRun: runs.find((run) => run.status === "rodando") ?? null,
     choose: setChosenId,
+    /** O que o próximo ensaio ou treino ensina. */
+    crud,
+    setCrud,
     start: (kind: RunKind) => {
       setChosenId(null);
-      return act(() => api.start(kind));
+      return act(() => api.start(kind, crud));
     },
     stop: (id: string) => act(() => api.stop(id)),
     pause: (id: string) => act(() => api.pause(id)),

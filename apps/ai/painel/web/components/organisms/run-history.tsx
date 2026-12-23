@@ -1,7 +1,7 @@
 import type { RunDto } from "../../../shared/run.ts";
 import {
   durationText,
-  KIND_LABELS,
+  runLabel,
   STATUS_DISPLAYS,
   scoreText,
   startedText,
@@ -27,7 +27,7 @@ export function RunHistory({ runs, chosenId, onChoose }: RunHistoryProps) {
             onClick={() => onChoose(run.id)}
           >
             <span className="grow">
-              <strong>{KIND_LABELS[run.kind]}</strong>
+              <strong>{runLabel(run)}</strong>
               <span className="tiny">
                 {" "}
                 {startedText(run)} · {durationText(run, new Date())}

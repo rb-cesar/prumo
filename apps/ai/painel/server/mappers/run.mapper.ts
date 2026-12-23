@@ -1,6 +1,7 @@
 import type { RunDto } from "../../shared/run.ts";
 import { readProgress, readScore, readValidation } from "../domain/output.ts";
 import {
+  CRUD_SCORE_FILE,
   CURRENT_SCORE_FILE,
   MINE_SCORE_FILE,
   SCORE_FILE,
@@ -17,10 +18,12 @@ export function toRunDto(run: RunRecord, repository: RunRepository): RunDto {
   const score = (file: string) => readScore(repository.readFile(run.id, file));
   return {
     ...fields,
+    crud: run.crud === true,
     progress: readProgress(repository.readLog(run.id, PROGRESS_TAIL, stepOffset)),
     canPause: run.status === "rodando" && run.steps[run.currentStep] === TRAINING_STEP,
     canResume: run.status !== "rodando" && repository.hasCheckpoint(run.id),
     score: score(SCORE_FILE),
+    crudScore: score(CRUD_SCORE_FILE),
     mineScore: score(MINE_SCORE_FILE),
     currentMineScore: score(CURRENT_SCORE_FILE),
     validation: readValidation(repository.readLog(run.id, WHOLE_LOG)),

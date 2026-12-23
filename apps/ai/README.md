@@ -68,6 +68,10 @@ A tela é um caminho de oito etapas, cada uma com uma explicação e um "Detalhe
 6. **Validação** e 7. **Prova e nota:** os números do último treino ao lado dos do modelo atual.
 8. **Publicar:** só a explicação; juntar e converter ainda é à mão.
 
+No ensaio e no treino, a caixa **Ensinar também a pesquisar, mudar e apagar (CRUD)** troca os dados e as
+instruções, gera 12.000 frases em vez de 8.000 e passa também a prova dessas operações. O app ainda não usa essas
+ações.
+
 As suas frases são pessoais: ficam em `D:/ia/prumo-treino/frases`, fora do repositório. As de prova nunca entram no
 treino, e o que for parecido demais com elas é descartado.
 
