@@ -5,7 +5,7 @@ import type { PanelApi } from "../infra/panel-api.ts";
 const REFRESH_MS = 2_000;
 
 /** O estado do painel, lido de tempos em tempos, e o registro do run escolhido. */
-export function usePanel(api: PanelApi) {
+export function usePanel(api: PanelApi, kinds: readonly RunKind[]) {
   const [panel, setPanel] = useState<PanelDto | null>(null);
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [log, setLog] = useState("");
@@ -16,13 +16,14 @@ export function usePanel(api: PanelApi) {
     try {
       const read = await api.read();
       setPanel(read);
-      const id = chosenId ?? read.runs[0]?.id;
+      const listed = read.runs.filter((run) => kinds.includes(run.kind));
+      const id = (listed.find((run) => run.id === chosenId) ?? listed[0])?.id;
       setLog(id ? (await api.readLog(id)).text : "");
       setConnectionError(null);
     } catch {
       setConnectionError("Sem resposta do painel. Ele ainda está rodando no terminal?");
     }
-  }, [api, chosenId]);
+  }, [api, chosenId, kinds]);
 
   useEffect(() => {
     void refresh();
@@ -41,11 +42,13 @@ export function usePanel(api: PanelApi) {
   };
 
   const runs = panel?.runs ?? [];
+  const listed = runs.filter((run) => kinds.includes(run.kind));
   return {
     panel,
+    listed,
     log,
     error: actionError ?? connectionError,
-    shownRun: runs.find((run) => run.id === chosenId) ?? runs[0] ?? null,
+    shownRun: listed.find((run) => run.id === chosenId) ?? listed[0] ?? null,
     runningRun: runs.find((run) => run.status === "rodando") ?? null,
     choose: setChosenId,
     start: (kind: RunKind) => {

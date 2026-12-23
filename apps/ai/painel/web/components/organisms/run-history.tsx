@@ -7,18 +7,17 @@ import {
   startedText,
 } from "../../run-texts.ts";
 import { Chip } from "../atoms/chip.tsx";
-import { Section } from "../molecules/section.tsx";
 
 type RunHistoryProps = { runs: RunDto[]; chosenId?: string; onChoose: (id: string) => void };
 
 export function RunHistory({ runs, chosenId, onChoose }: RunHistoryProps) {
   return (
-    <Section>
-      <Section.Title title="Runs">
-        <span className="count">{runs.length}</span>
-      </Section.Title>
+    <div>
+      <h3 className="section-title">
+        Treinos feitos <span className="count">{runs.length}</span>
+      </h3>
       <div className="card flush run-list">
-        {runs.length === 0 ? <p className="empty">Nenhum run ainda.</p> : null}
+        {runs.length === 0 ? <p className="empty">Nenhum treino ainda.</p> : null}
         {runs.map((run) => (
           <button
             key={run.id}
@@ -39,6 +38,6 @@ export function RunHistory({ runs, chosenId, onChoose }: RunHistoryProps) {
           </button>
         ))}
       </div>
-    </Section>
+    </div>
   );
 }

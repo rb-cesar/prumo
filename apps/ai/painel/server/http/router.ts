@@ -24,7 +24,7 @@ export type RouterDependencies = {
 
 const LOG_TAIL = 20_000;
 const MAX_BODY = 200_000;
-const RUN_ROUTE = /^\/api\/runs\/(\d{14}-(?:ensaio|treino))\/(log|parar)$/;
+const RUN_ROUTE = /^\/api\/runs\/(\d{14}-(?:ensaio|ensaio-longo|treino))\/(log|parar)$/;
 const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript",

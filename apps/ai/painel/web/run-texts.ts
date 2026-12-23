@@ -1,6 +1,10 @@
 import type { RunDto, RunKind, RunStatus, Score } from "../shared/run.ts";
 
-export const KIND_LABELS: Record<RunKind, string> = { ensaio: "Ensaio", treino: "Treino" };
+export const KIND_LABELS: Record<RunKind, string> = {
+  ensaio: "Ensaio curto",
+  "ensaio-longo": "Ensaio longo",
+  treino: "Treino",
+};
 
 export const STATUS_DISPLAYS: Record<RunStatus, { label: string; tone: string }> = {
   rodando: { label: "Rodando", tone: "steel" },

@@ -10,6 +10,13 @@ export function readProgress(text: string): Progress | null {
   return { done: Number(last[1] ?? last[3]), total: Number(last[2] ?? last[4]) };
 }
 
+/** `treinar.py` escreve "validacao no passo 1000: erro 0.0046" ao fim de cada época. */
+export const readValidation = (text: string) =>
+  [...text.matchAll(/^validacao no passo (\d+): erro ([\d.]+)/gm)].map(([, step, loss]) => ({
+    step: Number(step),
+    loss: Number(loss),
+  }));
+
 /** O resumo que `avaliar-chat.mjs` grava: `{ frases, vereditos: { certa } }`. */
 export function readScore(json: string | null): Score | null {
   if (json === null) return null;

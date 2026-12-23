@@ -39,13 +39,15 @@ pnpm ai:painel
 Abra `http://127.0.0.1:4310`. Só o próprio PC alcança o painel, e ele só roda os comandos fixos de
 `painel/server/domain/pipeline.ts`.
 
-A tela tem três abas, na ordem do trabalho:
+A tela é um caminho de oito etapas, cada uma com uma explicação e um "Detalhes técnicos":
 
-| Aba | O que faz |
-|---|---|
-| Frases | traz do chat o que você mandou e o que confirmou; você corrige o gabarito e separa **treino** de **prova** |
-| Variantes | multiplica as frases de treino: por código (troca valores, horas, dias, nomes) ou pelo `qwen2.5:7b` do Ollama, com conferência e amostra para revisar |
-| Treinos | **Ensaio** (10 passos, não salva) ou **Treino completo** (frases geradas mais as suas, 2 épocas e as provas). Não troca o modelo em uso |
+1. **Coletar:** traz do chat o que você mandou e o que confirmou; você corrige o gabarito.
+2. **Separar:** o que é treino e o que é prova.
+3. **Gerar variantes:** por código ou pelo `qwen2.5:7b` do Ollama, com conferência e amostra.
+4. **Ensaio:** curto (10 passos) ou longo (200, para ver se a placa enche). Não salva o modelo.
+5. **Treino:** frases geradas mais as suas, 2 épocas e as provas. Não troca o modelo em uso.
+6. **Validação** e 7. **Prova e nota:** os números do último treino ao lado dos do modelo atual.
+8. **Publicar:** só a explicação; juntar e converter ainda é à mão.
 
 As suas frases são pessoais: ficam em `D:/ia/prumo-treino/frases`, fora do repositório. As de prova nunca entram no
 treino, e o que for parecido demais com elas é descartado.

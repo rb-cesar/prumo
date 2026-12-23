@@ -31,7 +31,7 @@ button:disabled {
   padding: var(--space-7);
   display: flex;
   flex-direction: column;
-  gap: var(--space-7);
+  gap: var(--space-4);
 }
 .actions {
   display: flex;
@@ -102,15 +102,10 @@ button:disabled {
 .phrase > .stack {
   padding-bottom: var(--space-5);
 }
-.run-row .chip {
+.phrase .chip {
   display: table;
   margin-top: var(--space-1);
   white-space: normal;
-}
-.run-row.row .chip {
-  display: inline-flex;
-  margin-top: 0;
-  white-space: nowrap;
 }
 .sample {
   display: flex;
@@ -128,4 +123,62 @@ button:disabled {
 }
 .link {
   align-self: flex-start;
+}
+.stage {
+  padding: var(--space-5) var(--space-6);
+}
+.stage-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+.stage-head .grow span {
+  display: block;
+}
+.stage-head .chip {
+  flex: none;
+}
+.stage-number {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-round);
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+.stage-head[aria-expanded="true"] .stage-number {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.stage-body {
+  padding-top: var(--space-5);
+}
+.stage-notice {
+  align-self: flex-start;
+  white-space: normal;
+}
+.details summary {
+  cursor: pointer;
+  color: var(--steel-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.details dl > div {
+  padding-top: var(--space-4);
+}
+.details dt {
+  font-size: 13px;
+  font-weight: 600;
+}
+.details dd {
+  font-size: 13px;
+  color: var(--ink-2);
 }

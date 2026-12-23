@@ -7,7 +7,7 @@ export type Step = { name: string; command: string; args: string[] };
 
 const SCRIPTS = "doc/experiments/ia-local/gastos";
 const TRAINING_PHRASES = "8000";
-const REHEARSAL_STEPS = "10";
+const REHEARSAL_STEPS = { ensaio: "10", "ensaio-longo": "200" };
 /** Uma frase por vez, ajustando a cada 8: é o que coube nos 8 GB da placa. */
 const BATCH = ["--lote", "1", "--acumula", "8"];
 const EPOCHS = "2";
@@ -37,7 +37,7 @@ export function stepsFor(
   const weights = join(folder, "pecas");
   const train = (...extra: string[]) =>
     python(
-      kind === "ensaio" ? "Ensaiar" : "Treinar",
+      kind === "treino" ? "Treinar" : "Ensaiar",
       "treinar.py",
       "--modelo",
       config.modelFolder,
@@ -57,7 +57,7 @@ export function stepsFor(
     ...(own.hasExam ? [`--reservadas=${join(folder, EXAM_FILE)}`] : []),
   );
 
-  if (kind === "ensaio") return [writeData, train("--passos", REHEARSAL_STEPS)];
+  if (kind !== "treino") return [writeData, train("--passos", REHEARSAL_STEPS[kind])];
 
   /** Uma prova são três etapas: preparar os pedidos, o modelo responder e dar a nota. */
   const exam = (who: string, set: string[], adapter: string, scoreFile: string): Step[] => {
