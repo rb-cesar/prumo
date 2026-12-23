@@ -1,14 +1,14 @@
 /* Fluxos de exemplo para os testes. */
 
-import {
-  blockOf,
-  type Flow,
-  type FlowEdge,
-  type FlowNode,
-  type FlowNodeType,
-  type FlowPort,
-  type FlowSettingsOf,
-} from "../flow.ts";
+import { blockOf } from "../kernel/registry.ts";
+import type {
+  Flow,
+  FlowEdge,
+  FlowNode,
+  FlowNodeType,
+  FlowPort,
+  FlowSettingsOf,
+} from "../model/flow.ts";
 
 /** Um bloco com os ajustes de fábrica, menos os que o teste muda. */
 export function makeNode<Type extends FlowNodeType>(

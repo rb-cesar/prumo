@@ -1,5 +1,5 @@
-import type { RunStore } from "../ports.ts";
-import type { FlowRun, FlowRunStatus, FlowStep } from "../run.ts";
+import type { FlowRun, FlowRunStatus, FlowStep } from "../model/run.ts";
+import type { RunStore } from "../ports/run-store.ts";
 
 /** As execuções na memória: para os testes. */
 export class MemoryRunStore implements RunStore {

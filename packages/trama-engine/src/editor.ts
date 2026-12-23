@@ -3,17 +3,7 @@
  * executor: quem desenha o fluxo não precisa saber rodá-lo.
  */
 
-export type { FlowBlockFamily } from "./block.ts";
-export type { ConditionTest } from "./blocks/condition.block.ts";
-export type { FlowData, FlowField, FlowFieldKind } from "./data.ts";
-export type {
-  FlowLinkOutcome,
-  FlowLinkRefusal,
-  FlowProblem,
-  FlowProblemReason,
-} from "./diagram.ts";
-export { link } from "./diagram.ts";
-export type { AddedBlock, BlockPlace } from "./diagram-editing.ts";
+export type { AddedBlock, BlockPlace } from "./editor/diagram-editing.ts";
 export {
   addBlock,
   BLOCK_WIDTH,
@@ -22,9 +12,24 @@ export {
   removeBlock,
   removeEdge,
   replaceBlock,
-} from "./diagram-editing.ts";
-export type { InspectedBlock, InspectedDiagram, InspectedScript } from "./diagram-inspection.ts";
-export { inspectDiagram } from "./diagram-inspection.ts";
+} from "./editor/diagram-editing.ts";
+export type {
+  InspectedBlock,
+  InspectedDiagram,
+  InspectedScript,
+} from "./editor/diagram-inspection.ts";
+export { inspectDiagram } from "./editor/diagram-inspection.ts";
+export type { RehearsedDiagram } from "./editor/script-writing.ts";
+export { adoptSamples } from "./editor/script-writing.ts";
+export type { FlowBlockFamily } from "./kernel/block.ts";
+export type { FlowData, FlowField, FlowFieldKind } from "./model/data.ts";
+export type {
+  FlowLinkOutcome,
+  FlowLinkRefusal,
+  FlowProblem,
+  FlowProblemReason,
+} from "./model/diagram.ts";
+export { link } from "./model/diagram.ts";
 export type {
   Flow,
   FlowDiagram,
@@ -34,7 +39,6 @@ export type {
   FlowNodeType,
   FlowPort,
   FlowSettingsOf,
-} from "./flow.ts";
-export type { FlowRunStatus, FlowStepFailure } from "./run.ts";
-export type { RehearsedDiagram } from "./script-writing.ts";
-export { adoptSamples } from "./script-writing.ts";
+} from "./model/flow.ts";
+export type { FlowRunStatus, FlowStepFailure } from "./model/run.ts";
+export type { ConditionTest } from "./plugins/logic/condition.block.ts";
