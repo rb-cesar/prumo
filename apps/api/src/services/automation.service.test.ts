@@ -1,6 +1,12 @@
 import { createTaskRequestSchema } from "@prumo/shared/schemas/task.schema";
 import type { Flow } from "trama-engine";
-import { makeEdge, makeFlow, makeNode } from "trama-engine/testing";
+import {
+  makeEdge,
+  makeFlow,
+  makeMilestoneTrigger,
+  makeNode,
+  makeNotice,
+} from "trama-engine/testing";
 import { describe, expect, it } from "vitest";
 import { createTestAutomation } from "../tests/automation.ts";
 import { milestone } from "../tests/tasks.ts";
@@ -32,7 +38,7 @@ async function setUp(...flows: Flow[]) {
 /** Tarefa fechada → aviso com o título. */
 const noticeFlow = (fields: Partial<Flow> = {}) =>
   makeFlow(
-    [makeNode("in", "task-closed"), makeNode("out", "notify")],
+    [makeMilestoneTrigger("in", "closed", room.id), makeNotice("out")],
     [makeEdge("in", "out")],
     fields,
   );
@@ -40,7 +46,7 @@ const noticeFlow = (fields: Partial<Flow> = {}) =>
 /** Tarefa criada → muda o prazo, com ok. */
 const askingFlow = makeFlow(
   [
-    makeNode("in", "task-created"),
+    makeMilestoneTrigger("in", "created", room.id),
     makeNode(
       "out",
       "task-action",
@@ -87,14 +93,14 @@ describe("AutomationService", () => {
     const { automation, createPaint, noticeTexts } = await setUp(
       makeFlow(
         [
-          makeNode("in", "task-created"),
+          makeMilestoneTrigger("in", "created", room.id),
           makeNode("js", "node", {
             inputs,
             body,
             outputs: [{ name: "titulo", kind: "text" }],
             sampleOutput: { titulo: "x" },
           }),
-          makeNode("out", "notify"),
+          makeNotice("out"),
         ],
         [makeEdge("in", "js"), makeEdge("js", "out")],
       ),
@@ -112,12 +118,11 @@ describe("AutomationService", () => {
     const { automation, taskRepository, createPaint, firstRun } = await setUp(
       makeFlow(
         [
-          makeNode("in", "task-created"),
-          makeNode("out", "create-task", {
-            title: "Conferir a nota",
+          makeMilestoneTrigger("in", "created", room.id),
+          makeNode("out", "milestone-action", {
             milestoneId: "nada",
-            hasReceivedMoney: true,
-            isBornClosed: true,
+            title: { from: "fixed", value: "Conferir a nota" },
+            amount: { from: "field", name: "valor" },
           }),
         ],
         [makeEdge("in", "out")],
@@ -133,7 +138,6 @@ describe("AutomationService", () => {
     expect(created).toMatchObject({
       title: "Conferir a nota",
       milestoneId: null,
-      closedDate: "2026-12-22",
       money: paint.money,
     });
     expect(others).toEqual([]);
@@ -164,7 +168,7 @@ describe("AutomationService", () => {
   it("conclui a tarefa depois do ok", async () => {
     const flow = makeFlow(
       [
-        makeNode("in", "task-created"),
+        makeMilestoneTrigger("in", "created", room.id),
         makeNode("out", "task-action", { operation: "complete" }, true),
       ],
       [makeEdge("in", "out")],
@@ -181,7 +185,7 @@ describe("AutomationService", () => {
   it("muda o valor da tarefa e mantém que é despesa", async () => {
     const flow = makeFlow(
       [
-        makeNode("in", "task-created"),
+        makeMilestoneTrigger("in", "created", room.id),
         makeNode("out", "task-action", {
           operation: "change-amount",
           value: { from: "fixed", value: 99.9 },
@@ -205,7 +209,7 @@ describe("AutomationService", () => {
     const flow = makeFlow(
       [
         makeNode("in", "task-trigger", { taskId: paintId, event: "due-soon", daysBefore: 0 }),
-        makeNode("out", "notify"),
+        makeNotice("out"),
       ],
       [makeEdge("in", "out")],
     );
@@ -228,7 +232,7 @@ describe("AutomationService", () => {
       makeFlow(
         [
           makeNode("in", "task-trigger", { taskId: paintId, event, daysBefore: 0 }),
-          makeNode("out", "notify"),
+          makeNotice("out"),
         ],
         [makeEdge("in", "out")],
       ),

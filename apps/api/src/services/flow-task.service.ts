@@ -99,7 +99,7 @@ export class FlowTaskService implements TaskActions {
 
   /** Se o milestone escolhido foi excluído, a tarefa nasce solta. */
   async create(task: NewFlowTask): Promise<void> {
-    const { id, title, milestoneId, money, isBornClosed, dueDate, eventId } = task;
+    const { id, title, milestoneId, money, dueDate, eventId } = task;
     const taskId = stableId(id);
     await this.taskService.create(
       {
@@ -110,7 +110,7 @@ export class FlowTaskService implements TaskActions {
         dueTime: null,
         milestoneId: (await this.milestoneOf(milestoneId))?.id ?? null,
         money: money === null ? null : { ...money, envelopeId: null },
-        closedDate: isBornClosed ? this.clock.today() : null,
+        closedDate: null,
       },
       "flow",
     );

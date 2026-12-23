@@ -14,20 +14,19 @@ type BlockDisplay = {
 
 /** Um bloco novo do motor precisa de uma linha aqui, e o TypeScript cobra. */
 export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
-  "task-created": {
-    title: "Tarefa criada",
-    icon: "flag",
-    source: "Milestone",
-    dataName: "a tarefa",
-  },
-  "task-closed": {
-    title: "Tarefa concluída",
+  "milestone-trigger": {
+    title: "Milestone",
     icon: "flag",
     source: "Milestone",
     dataName: "a tarefa",
   },
   "task-trigger": { title: "Tarefa", icon: "tasks", source: "Tarefa", dataName: "a tarefa" },
-  daily: { title: "Horário", icon: "clock", source: "Horário", dataName: "a data e a hora" },
+  "schedule-trigger": {
+    title: "Horário",
+    icon: "clock",
+    source: "Horário",
+    dataName: "a data e a hora",
+  },
   "calendar-trigger": {
     title: "Google Agenda",
     icon: "calendar",
@@ -35,7 +34,7 @@ export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
     dataName: "o evento",
   },
   node: { title: "Node", icon: "code", source: "Node", dataName: "o que foi tratado" },
-  "create-task": { title: "Criar tarefa", icon: "flag", source: "Milestone", dataName: null },
+  "milestone-action": { title: "Criar tarefa", icon: "flag", source: "Milestone", dataName: null },
   "task-action": { title: "Tarefa", icon: "tasks", source: "Tarefa", dataName: null },
   "calendar-action": {
     title: "Google Agenda",
@@ -43,7 +42,7 @@ export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
     source: "Google Agenda",
     dataName: null,
   },
-  notify: { title: "Aviso", icon: "bell", source: "Aviso", dataName: null },
+  "notice-action": { title: "Aviso", icon: "bell", source: "Aviso", dataName: null },
 };
 
 export const FAMILY_DISPLAYS: Record<
@@ -56,78 +55,69 @@ export const FAMILY_DISPLAYS: Record<
 };
 
 export type PluginDisplay = {
-  id: string;
   title: string;
   description: string;
   icon: IconName;
   family: "input" | "output";
-  types: readonly FlowNodeType[];
+  type: FlowNodeType;
 };
 
-/** O que aparece para escolher em cada aba: só plugins. */
+/** O que aparece para escolher em cada aba: só plugins, um Node de cada plugin por aba. */
 export const PLUGINS: readonly PluginDisplay[] = [
   {
-    id: "milestone-trigger",
     title: "Milestone",
     description: "tarefas de um milestone",
     icon: "flag",
     family: "input",
-    types: ["task-closed", "task-created"],
+    type: "milestone-trigger",
   },
   {
-    id: "task-trigger",
     title: "Tarefa",
     description: "uma tarefa específica",
     icon: "tasks",
     family: "input",
-    types: ["task-trigger"],
+    type: "task-trigger",
   },
   {
-    id: "schedule",
     title: "Horário",
     description: "todo dia, numa hora",
     icon: "clock",
     family: "input",
-    types: ["daily"],
+    type: "schedule-trigger",
   },
   {
-    id: "calendar-trigger",
     title: "Google Agenda",
     description: "um evento da sua agenda",
     icon: "calendar",
     family: "input",
-    types: ["calendar-trigger"],
+    type: "calendar-trigger",
   },
   {
-    id: "milestone-action",
     title: "Milestone",
     description: "criar tarefa nele",
     icon: "flag",
     family: "output",
-    types: ["create-task"],
+    type: "milestone-action",
   },
   {
-    id: "task-action",
     title: "Tarefa",
     description: "concluir, mudar prazo ou valor",
     icon: "tasks",
     family: "output",
-    types: ["task-action"],
+    type: "task-action",
   },
   {
-    id: "calendar-action",
     title: "Google Agenda",
     description: "criar ou mudar um evento",
     icon: "calendar",
     family: "output",
-    types: ["calendar-action"],
+    type: "calendar-action",
   },
   {
-    id: "notice",
     title: "Aviso",
     description: "mostrar uma mensagem no Prumo",
     icon: "bell",
     family: "output",
-    types: ["notify"],
+    type: "notice-action",
   },
 ];

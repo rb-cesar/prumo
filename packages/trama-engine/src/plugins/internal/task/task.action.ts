@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { type BlockResult, defineOutput, failed, finished } from "../../../kernel/block.ts";
 import { FIELDS, type FlowData, fits } from "../../../model/data.ts";
-import { resolveValue, valueSourceSchema } from "../../../model/value-source.ts";
+import {
+  fieldNeededBy,
+  isBlank,
+  resolveValue,
+  valueSourceSchema,
+} from "../../../model/value-source.ts";
 import type { FlowTools } from "../../../ports/flow-tools.ts";
 
 const operationSchema = z.enum(["complete", "change-due-date", "change-amount"]);
@@ -38,7 +43,7 @@ async function act(
       ? finished({ ...input, [FIELDS.situation.name]: "concluída" })
       : failed("task-not-found");
   }
-  const received = value === null ? null : resolveValue(value, input);
+  const received = resolveValue(value, input);
   if (operation === "change-due-date") {
     if (!fits(received, "date")) return failed("missing-due-date");
     return (await tasks.changeDueDate(taskId, received as string))
@@ -64,11 +69,10 @@ export const taskAction = defineOutput({
   isMissingText: ({ operation, target, value }) =>
     operation === null ||
     (target.from === "task" && target.taskId === null) ||
-    (operation !== "complete" &&
-      (value === null || (value.from === "fixed" && value.value === ""))),
+    (operation !== "complete" && (value === null || isBlank(value))),
   needs({ operation, value }) {
     const kind = operation === null ? null : VALUE_KIND_BY_OPERATION[operation];
-    return kind === null || value?.from !== "field" ? [] : [{ name: value.name, kind }];
+    return kind === null ? [] : fieldNeededBy(value, kind);
   },
   async run({ settings, input, taskId, tools }) {
     const { target } = settings;

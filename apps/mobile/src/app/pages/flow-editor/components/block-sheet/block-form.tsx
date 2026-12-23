@@ -1,0 +1,77 @@
+import type { FlowDiagram, FlowNode, InspectedBlock } from "trama-engine/editor";
+import type { FlowBlockView } from "@/app/shared/flow-block.mapper";
+import type { PhraseContext } from "@/app/shared/flow-block-phrase";
+import { CalendarActionForm } from "../calendar-action-form";
+import { CalendarTriggerForm } from "../calendar-trigger-form";
+import { MilestoneActionForm } from "../milestone-action-form";
+import { MilestoneTriggerForm } from "../milestone-trigger-form";
+import { NodeForm } from "../node-form";
+import { NoticeActionForm } from "../notice-action-form";
+import { TaskActionForm } from "../task-action-form";
+import { TaskTriggerForm } from "../task-trigger-form";
+import { PhraseEditor } from "./phrase-editor";
+
+export type BlockFormProps = {
+  block: InspectedBlock;
+  view: FlowBlockView;
+  /** O fluxo com este bloco como está na folha. */
+  diagram: FlowDiagram;
+  /** As tarefas e os milestones que dá para escolher. */
+  context: PhraseContext;
+  /** Ainda não entrou no fluxo. */
+  isNew: boolean;
+  onChange: (node: FlowNode) => void;
+};
+
+/** O formulário do plugin deste bloco. */
+export function BlockForm({ block, view, diagram, context, isNew, onChange }: BlockFormProps) {
+  const { node, incoming } = block;
+  const { tasks, milestones } = context;
+  switch (node.type) {
+    case "node":
+      return (
+        <NodeForm
+          node={node}
+          diagram={diagram}
+          isIncomplete={block.isIncomplete}
+          isNew={isNew}
+          onChange={onChange}
+        />
+      );
+    case "milestone-trigger":
+      return (
+        <MilestoneTriggerForm
+          node={node}
+          phrase={view.phrase}
+          milestones={milestones}
+          onChange={onChange}
+        />
+      );
+    case "milestone-action":
+      return (
+        <MilestoneActionForm
+          node={node}
+          milestones={milestones}
+          incoming={incoming}
+          onChange={onChange}
+        />
+      );
+    case "task-trigger":
+      return <TaskTriggerForm node={node} phrase={view.phrase} tasks={tasks} onChange={onChange} />;
+    case "task-action":
+      return <TaskActionForm node={node} tasks={tasks} incoming={incoming} onChange={onChange} />;
+    case "notice-action":
+      return <NoticeActionForm node={node} incoming={incoming} onChange={onChange} />;
+    case "calendar-trigger":
+      return <CalendarTriggerForm node={node} phrase={view.phrase} onChange={onChange} />;
+    case "calendar-action":
+      return <CalendarActionForm node={node} incoming={incoming} onChange={onChange} />;
+    case "schedule-trigger":
+      return (
+        <>
+          <PhraseEditor phrase={view.phrase} onChange={onChange} />
+          <p className="small muted">Sai: a data e a hora.</p>
+        </>
+      );
+  }
+}

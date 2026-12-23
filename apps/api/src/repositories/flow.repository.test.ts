@@ -1,5 +1,11 @@
 import { type FlowRun, type FlowStep, flowSchema } from "trama-engine";
-import { makeEdge, makeFlow, makeNode } from "trama-engine/testing";
+import {
+  makeEdge,
+  makeFlow,
+  makeMilestoneTrigger,
+  makeNode,
+  makeNotice,
+} from "trama-engine/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { taskCreationEvents } from "../helpers/task-events.ts";
 import { EventMapper } from "../mappers/event.mapper.ts";
@@ -27,10 +33,10 @@ beforeEach(async () => {
 
 const flow = makeFlow(
   [
-    makeNode("in", "task-closed"),
+    makeMilestoneTrigger("in", "closed"),
     // A ordem dos campos do exemplo é a dos argumentos do script: o banco não pode trocá-la.
     makeNode("js", "node", { body: "return {};", sampleOutput: { valor: 1, titulo: "x" } }),
-    makeNode("out", "notify"),
+    makeNotice("out"),
   ],
   [makeEdge("in", "js"), makeEdge("js", "out")],
   { id: "5d3b3f7e-2b1a-4f43-9a2f-6a0c3a3b9e21" },

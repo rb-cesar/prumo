@@ -1,6 +1,7 @@
 import type { FlowNodeOf, TaskTriggerEvent } from "trama-engine/editor";
 import { Field } from "@/app/components/molecules/field";
 import { DAYS_BEFORE_LABELS, type PhrasePart } from "@/app/shared/flow-block-phrase";
+import { TriggerPhrase } from "../trigger-phrase";
 
 const EVENT_LABELS: ReadonlyArray<readonly [TaskTriggerEvent, string]> = [
   ["completed", "concluída"],
@@ -25,16 +26,7 @@ export function TaskTriggerForm({ node, phrase, tasks, onChange }: TaskTriggerFo
 
   return (
     <>
-      <p className="phrase">
-        {phrase.map((part, index) =>
-          part.kind === "text" ? (
-            // biome-ignore lint/suspicious/noArrayIndexKey: os pedaços de uma frase não mudam de lugar
-            <span key={index}>{part.text}</span>
-          ) : (
-            <strong key={part.key}>{part.isMissing ? "…" : part.text}</strong>
-          ),
-        )}
-      </p>
+      <TriggerPhrase phrase={phrase} />
       <Field label="Tarefa">
         <Field.Select value={taskId ?? ""} onChange={(value) => change({ taskId: value || null })}>
           <option value="">Escolher…</option>

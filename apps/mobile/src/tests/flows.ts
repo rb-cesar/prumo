@@ -5,7 +5,13 @@ import { type Flow, type FlowDiagram, inspectDiagram } from "trama-engine/editor
 import { makeFlow } from "trama-engine/testing";
 import { type Answer, type ApiRequest, fakeApi } from "./fake-api";
 
-export { makeEdge, makeFlow, makeNode } from "trama-engine/testing";
+export {
+  makeEdge,
+  makeFlow,
+  makeMilestoneTrigger,
+  makeNode,
+  makeNotice,
+} from "trama-engine/testing";
 
 export const inspectedOf = (flow: Flow) => inspectDiagram(flow.diagram);
 

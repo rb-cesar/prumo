@@ -3,12 +3,7 @@ import type { FlowBlockFamily, FlowNodeType } from "trama-engine/editor";
 import { Icon, type IconName } from "@/app/components/atoms/icon";
 import { Segmented } from "@/app/components/molecules/segmented";
 import { BottomSheet } from "@/app/components/organisms/bottom-sheet";
-import {
-  BLOCK_DISPLAYS,
-  FAMILY_DISPLAYS,
-  PLUGINS,
-  type PluginDisplay,
-} from "@/app/shared/flow-block-displays";
+import { FAMILY_DISPLAYS, PLUGINS } from "@/app/shared/flow-block-displays";
 
 type BlockPaletteSheetProps = {
   title: string;
@@ -50,18 +45,10 @@ export function BlockPaletteSheet({
   onClose,
 }: BlockPaletteSheetProps) {
   const [family, setFamily] = useState(initialFamily);
-  /** O plugin que tem mais de uma opção e foi aberto. */
-  const [openPlugin, setOpenPlugin] = useState<PluginDisplay | null>(null);
-
-  const pick = (plugin: PluginDisplay) => {
-    const [only, ...others] = plugin.types;
-    if (only !== undefined && others.length === 0) onPick(only);
-    else setOpenPlugin(plugin);
-  };
 
   return (
-    <BottomSheet title={openPlugin?.title ?? title} onClose={onClose}>
-      {families.length === 1 || openPlugin !== null ? null : (
+    <BottomSheet title={title} onClose={onClose}>
+      {families.length === 1 ? null : (
         <Segmented
           kind="tabs"
           label="O que criar"
@@ -71,18 +58,7 @@ export function BlockPaletteSheet({
         />
       )}
       <div className="palette">
-        {openPlugin !== null ? (
-          openPlugin.types.map((type) => (
-            <Choice
-              key={type}
-              family={openPlugin.family}
-              icon={openPlugin.icon}
-              title={BLOCK_DISPLAYS[type].title}
-              description={openPlugin.description}
-              onClick={() => onPick(type)}
-            />
-          ))
-        ) : family === "treatment" ? (
+        {family === "treatment" ? (
           <Choice
             family="treatment"
             icon="code"
@@ -92,7 +68,7 @@ export function BlockPaletteSheet({
           />
         ) : (
           PLUGINS.filter((plugin) => plugin.family === family).map((plugin) => (
-            <Choice key={plugin.id} {...plugin} onClick={() => pick(plugin)} />
+            <Choice key={plugin.type} {...plugin} onClick={() => onPick(plugin.type)} />
           ))
         )}
       </div>

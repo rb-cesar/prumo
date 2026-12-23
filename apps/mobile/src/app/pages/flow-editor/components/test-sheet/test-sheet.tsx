@@ -11,7 +11,7 @@ const dataText = (data: FlowData) =>
     .join(", ");
 
 function roleOf({ type }: FlowNode) {
-  const plugin = PLUGINS.find((candidate) => candidate.types.includes(type));
+  const plugin = PLUGINS.find((candidate) => candidate.type === type);
   return { isTrigger: plugin?.family === "input", isAction: plugin?.family === "output" };
 }
 

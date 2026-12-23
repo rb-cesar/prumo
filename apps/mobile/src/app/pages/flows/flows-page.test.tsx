@@ -1,7 +1,15 @@
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fakeApi } from "@/tests/fake-api";
-import { keepFlows, makeEdge, makeFlow, makeNode, recordedRun } from "@/tests/flows";
+import {
+  keepFlows,
+  makeEdge,
+  makeFlow,
+  makeMilestoneTrigger,
+  makeNode,
+  makeNotice,
+  recordedRun,
+} from "@/tests/flows";
 import { freezeDay, today } from "@/tests/freeze-day";
 import { testNotifier } from "@/tests/notifier";
 import { openAppAt } from "@/tests/open-app";
@@ -10,15 +18,24 @@ beforeEach(() => freezeDay());
 afterEach(cleanup);
 
 const noticeFlow = makeFlow(
-  [makeNode("in", "task-created"), makeNode("out", "notify")],
+  [makeMilestoneTrigger("in", "created"), makeNotice("out")],
   [makeEdge("in", "out")],
   { name: "Avisar" },
 );
 
 const noteFlow = makeFlow(
   [
-    makeNode("in", "task-created"),
-    makeNode("out", "create-task", { title: "Conferir a nota", hasReceivedMoney: true }, true),
+    makeMilestoneTrigger("in", "created"),
+    makeNode(
+      "out",
+      "milestone-action",
+      {
+        milestoneId: "casa",
+        title: { from: "fixed", value: "Conferir a nota" },
+        amount: { from: "field", name: "valor" },
+      },
+      true,
+    ),
   ],
   [makeEdge("in", "out")],
   { name: "Nota" },

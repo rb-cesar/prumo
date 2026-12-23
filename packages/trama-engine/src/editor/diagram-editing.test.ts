@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { link, rehearsalOf } from "../model/diagram.ts";
 import type { FlowDiagram } from "../model/flow.ts";
-import { makeEdge, makeNode } from "../testing/flow-builders.ts";
+import { makeEdge, makeMilestoneTrigger, makeNode, makeNotice } from "../testing/flow-builders.ts";
 import { addBlock, removeBlock } from "./diagram-editing.ts";
 
 const empty: FlowDiagram = { nodes: [], edges: [] };
@@ -9,18 +9,21 @@ const empty: FlowDiagram = { nodes: [], edges: [] };
 /** n1: tarefa fechada → n2: avisar. */
 const pair: FlowDiagram = {
   nodes: [
-    makeNode("n1", "task-closed"),
-    { ...makeNode("n2", "notify"), position: { x: 0, y: 216 } },
+    makeMilestoneTrigger("n1", "closed"),
+    { ...makeNotice("n2"), position: { x: 0, y: 216 } },
   ],
   edges: [makeEdge("n1", "n2")],
 };
 
 describe("diagram-editing", () => {
   it("põe o primeiro bloco onde foi pedido", () => {
-    const added = addBlock(empty, "daily", { kind: "free", position: { x: 10, y: 20 } });
+    const added = addBlock(empty, "schedule-trigger", { kind: "free", position: { x: 10, y: 20 } });
 
     expect(added.nodeId).toBe("n1");
-    expect(added.diagram.nodes[0]).toMatchObject({ type: "daily", position: { x: 10, y: 20 } });
+    expect(added.diagram.nodes[0]).toMatchObject({
+      type: "schedule-trigger",
+      position: { x: 10, y: 20 },
+    });
   });
 
   it("põe abaixo o bloco solto que cairia em cima de outro", () => {

@@ -2,9 +2,9 @@ import { z } from "zod";
 import { defineInput } from "../../../kernel/block.ts";
 import { dayOf, momentAt } from "../../../model/moments.ts";
 
-/** Entrada: todo dia, num horário. */
-export const dailyBlock = defineInput({
-  type: "daily",
+/** Trigger: todo dia, num horário. */
+export const scheduleTrigger = defineInput({
+  type: "schedule-trigger",
   family: "input",
   settings: z.object({ time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "invalid-time") }),
   initialSettings: { time: "08:00" },

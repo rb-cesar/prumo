@@ -132,7 +132,7 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
         [inspected, diagram.edges, context, focus],
       ),
       edges: useMemo(() => canvasEdges(diagram, focus), [diagram, focus]),
-      tasks: allTasks,
+      context,
       sheet:
         sheet === null || focus?.kind !== "block"
           ? null

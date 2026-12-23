@@ -6,7 +6,7 @@ export type Option<Choice> = { label: string; isSelected: boolean; choice: Choic
 
 /** O valor que se escreve, quando as opções não bastam. */
 export type Field<Choice> = {
-  kind: "text" | "time" | "money";
+  kind: "time";
   label: string;
   value: string;
   /** `null` se o que foi escrito não serve. */

@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeApi } from "@/tests/fake-api";
-import { keepFlows, makeFlow, makeNode } from "@/tests/flows";
+import { keepFlows, makeFlow, makeMilestoneTrigger, makeNode } from "@/tests/flows";
 import { freezeDay } from "@/tests/freeze-day";
 import { openAppAt } from "@/tests/open-app";
+import { milestoneSummary } from "@/tests/tasks";
 
 /** O jsdom não mede nada: o React Flow só precisa que o observador exista. */
 class SilentObserver {
@@ -38,10 +39,16 @@ describe("FlowEditorPage", () => {
 
     fireEvent.click(await screen.findByLabelText("Criar Action aqui"));
     await click(/Aviso/);
+    expect(((await button("Adicionar ao fluxo")) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(await screen.findByLabelText("Mensagem"), { target: { value: "fixed" } });
+    fireEvent.change(await screen.findByLabelText("Texto"), { target: { value: "Veja o dia" } });
     await click("Adicionar ao fluxo");
 
     await waitFor(() =>
-      expect(savedFlows()[0]?.diagram.nodes.map((node) => node.type)).toEqual(["daily", "notify"]),
+      expect(savedFlows()[0]?.diagram.nodes.map((node) => node.type)).toEqual([
+        "schedule-trigger",
+        "notice-action",
+      ]),
     );
     expect(savedFlows()[0]).toMatchObject({ name: "Fluxo 1", activeSince: null });
     expect(savedFlows()[0]?.diagram.edges).toHaveLength(1);
@@ -49,7 +56,7 @@ describe("FlowEditorPage", () => {
 
   it("muda o Trigger pela palavra da frase, salva, e Desfazer volta", async () => {
     const savedFlows = keepFlows(
-      makeFlow([makeNode("in", "daily")], [], { id: "f", activeSince: null }),
+      makeFlow([makeNode("in", "schedule-trigger")], [], { id: "f", activeSince: null }),
     );
     openAppAt("/flows/f");
     fireEvent.click(await screen.findByLabelText("Horário, Trigger"));
@@ -68,9 +75,45 @@ describe("FlowEditorPage", () => {
     );
   });
 
+  it("monta o Trigger e a Action de Milestone pelos campos", async () => {
+    const id = "7a1c2f64-9d0e-4f6b-8b0a-2c5d1e9f3a44";
+    fakeApi.hasMilestones([milestoneSummary({ id, title: "Casa" })]);
+    const savedFlows = keepFlows(makeFlow([], [], { id: "f", activeSince: null }));
+    openAppAt("/flows/f");
+    const choose = async (label: string, value: string) =>
+      fireEvent.change(await screen.findByRole("combobox", { name: label }), { target: { value } });
+
+    await click("Node");
+    await click(/Milestone/);
+    await choose("Quando", "closed");
+    await screen.findByRole("option", { name: "Casa" });
+    await choose("Milestone", id);
+    await click("Adicionar ao fluxo");
+
+    fireEvent.click(await screen.findByLabelText("Criar Action aqui"));
+    await click(/Milestone.*criar tarefa/);
+    await choose("Milestone", id);
+    await choose("Título", "field:titulo");
+    await choose("Valor", "field:valor");
+    await click("Receita");
+    await click("Adicionar ao fluxo");
+
+    await waitFor(() => expect(savedFlows()[0]?.diagram.nodes).toHaveLength(2));
+    expect(savedFlows()[0]?.diagram.nodes.map((node) => node.settings)).toEqual([
+      { milestoneId: id, event: "closed" },
+      {
+        milestoneId: id,
+        title: { from: "field", name: "titulo" },
+        dueDate: null,
+        amount: { from: "field", name: "valor" },
+        direction: "income",
+      },
+    ]);
+  });
+
   it("cria um Node com o código escrito na folha", async () => {
     const savedFlows = keepFlows(
-      makeFlow([makeNode("in", "task-closed")], [], { id: "f", activeSince: null }),
+      makeFlow([makeMilestoneTrigger("in", "closed")], [], { id: "f", activeSince: null }),
     );
     openAppAt("/flows/f");
 
@@ -114,7 +157,7 @@ describe("FlowEditorPage", () => {
 
   it("monta a Action que cria um evento, campo a campo", async () => {
     const savedFlows = keepFlows(
-      makeFlow([makeNode("in", "task-closed")], [], { id: "f", activeSince: null }),
+      makeFlow([makeMilestoneTrigger("in", "closed")], [], { id: "f", activeSince: null }),
     );
     fakeApi.answer("GET /connections/google/calendars", 200, {
       calendars: [{ id: "pessoal", name: "Pessoal" }],
@@ -155,7 +198,7 @@ describe("FlowEditorPage", () => {
   });
 
   it("testa o fluxo mesmo sem Action, e avisa que nada foi mudado", async () => {
-    keepFlows(makeFlow([makeNode("in", "daily")], [], { id: "f", activeSince: null }));
+    keepFlows(makeFlow([makeNode("in", "schedule-trigger")], [], { id: "f", activeSince: null }));
     openAppAt("/flows/f");
 
     await click("Testar");
@@ -167,7 +210,7 @@ describe("FlowEditorPage", () => {
 
   it("não liga um fluxo sem Action, e diz o que falta", async () => {
     const savedFlows = keepFlows(
-      makeFlow([makeNode("in", "daily")], [], { id: "f", activeSince: null }),
+      makeFlow([makeNode("in", "schedule-trigger")], [], { id: "f", activeSince: null }),
     );
     openAppAt("/flows/f");
 

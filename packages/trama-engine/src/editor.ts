@@ -51,6 +51,8 @@ export type {
   CalendarTriggerEvent,
   CalendarTriggerSettings,
 } from "./plugins/external/google-calendar/calendar.trigger.ts";
+export type { MilestoneActionSettings } from "./plugins/internal/milestone/milestone.action.ts";
+export type { MilestoneTriggerEvent } from "./plugins/internal/milestone/milestone.trigger.ts";
 export type { TaskActionSettings, TaskOperation } from "./plugins/internal/task/task.action.ts";
 export { VALUE_KIND_BY_OPERATION } from "./plugins/internal/task/task.action.ts";
 export type { TaskTriggerEvent } from "./plugins/internal/task/task.trigger.ts";

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { makeEdge, makeNode } from "../testing/flow-builders.ts";
+import { makeEdge, makeMilestoneTrigger, makeNode, makeNotice } from "../testing/flow-builders.ts";
 import { argumentNamesOf, link, problemOf, rehearsalOf } from "./diagram.ts";
 import { type FlowDiagram, flowDiagramSchema } from "./flow.ts";
 
 /** Tarefa fechada → Node → criar tarefa com valor. */
 const withNode = (sampleOutput: Record<string, string | number> | null): FlowDiagram => ({
   nodes: [
-    makeNode("in", "task-closed"),
+    makeMilestoneTrigger("in", "closed"),
     makeNode("js", "node", {
       inputs: [{ name: "titulo", kind: "text", example: "Tinta" }],
       outputs: [
@@ -16,7 +16,11 @@ const withNode = (sampleOutput: Record<string, string | number> | null): FlowDia
       ],
       sampleOutput,
     }),
-    makeNode("out", "create-task", { hasReceivedMoney: true }),
+    makeNode("out", "milestone-action", {
+      milestoneId: "quarto",
+      title: { from: "field", name: "titulo" },
+      amount: { from: "field", name: "valor" },
+    }),
   ],
   edges: [makeEdge("in", "js"), makeEdge("js", "out")],
 });
@@ -25,7 +29,7 @@ const codeless = (id: string) => makeNode(id, "node");
 
 describe("link", () => {
   const diagram: FlowDiagram = {
-    nodes: [makeNode("in", "task-closed"), codeless("a"), codeless("b"), makeNode("out", "notify")],
+    nodes: [makeMilestoneTrigger("in", "closed"), codeless("a"), codeless("b"), makeNotice("out")],
     edges: [makeEdge("in", "a"), makeEdge("a", "b")],
   };
 
@@ -50,26 +54,26 @@ describe("link", () => {
 });
 
 describe("problemOf", () => {
-  const input = makeNode("in", "task-closed");
-  const daily = makeNode("in", "daily");
+  const input = makeMilestoneTrigger("in", "closed");
+  const daily = makeNode("in", "schedule-trigger");
   const joined = [makeEdge("in", "out")];
 
   it("aceita um diagrama completo", () => {
-    expect(problemOf({ nodes: [input, makeNode("out", "notify")], edges: joined })).toBeNull();
+    expect(problemOf({ nodes: [input, makeNotice("out")], edges: joined })).toBeNull();
   });
 
   it.each([
-    ["não há entrada", { nodes: [makeNode("out", "notify")], edges: [] }, "no-input", null],
+    ["não há entrada", { nodes: [makeNotice("out")], edges: [] }, "no-input", null],
     ["não há saída", { nodes: [input], edges: [] }, "no-output", null],
     [
       "sobra um bloco solto",
-      { nodes: [input, makeNode("out", "notify"), codeless("x")], edges: joined },
+      { nodes: [input, makeNotice("out"), codeless("x")], edges: joined },
       "loose-block",
       "x",
     ],
     [
       "falta escrever o texto",
-      { nodes: [input, makeNode("out", "notify", { text: " " })], edges: joined },
+      { nodes: [input, makeNotice("out", " ")], edges: joined },
       "missing-text",
       "out",
     ],
@@ -89,7 +93,7 @@ describe("problemOf", () => {
     ],
     [
       "o relógio não traz o título",
-      { nodes: [daily, makeNode("out", "notify")], edges: joined },
+      { nodes: [daily, makeNotice("out")], edges: joined },
       "missing-data",
       "out",
     ],
@@ -98,7 +102,7 @@ describe("problemOf", () => {
   });
 
   it("acusa o Trigger de Tarefa sem escolha", () => {
-    const nodes = [makeNode("in", "task-trigger"), makeNode("out", "notify")];
+    const nodes = [makeNode("in", "task-trigger"), makeNotice("out")];
 
     expect(problemOf({ nodes, edges: joined })).toEqual({ reason: "missing-choice", nodeId: "in" });
   });
@@ -111,7 +115,7 @@ describe("problemOf", () => {
           inputs: [{ name: "titulo", kind: "text", example: "x" }],
           sampleOutput: {},
         }),
-        makeNode("out", "notify", { text: "Oi" }),
+        makeNotice("out", "Oi"),
       ],
       edges: [makeEdge("in", "js"), makeEdge("js", "out")],
     };
@@ -143,7 +147,7 @@ describe("dados que passam", () => {
 
   it("acende o teste passo a passo", () => {
     const diagram: FlowDiagram = {
-      nodes: [makeNode("in", "task-closed"), codeless("js"), makeNode("out", "notify")],
+      nodes: [makeMilestoneTrigger("in", "closed"), codeless("js"), makeNotice("out")],
       edges: [makeEdge("in", "js"), makeEdge("js", "out")],
     };
 
@@ -159,7 +163,7 @@ describe("flowDiagramSchema", () => {
   });
 
   it("recusa um ajuste fora do formato do bloco", () => {
-    const node = makeNode("a", "daily", { time: "25:00" });
+    const node = makeNode("a", "schedule-trigger", { time: "25:00" });
 
     expect(flowDiagramSchema.safeParse({ nodes: [node], edges: [] }).success).toBe(false);
   });

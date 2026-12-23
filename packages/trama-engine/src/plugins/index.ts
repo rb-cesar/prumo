@@ -6,23 +6,21 @@
 import { commonNode } from "../node/node.ts";
 import { calendarAction } from "./external/google-calendar/calendar.action.ts";
 import { calendarTrigger } from "./external/google-calendar/calendar.trigger.ts";
-import { createTaskBlock } from "./internal/milestone/create-task.block.ts";
-import { taskClosedBlock } from "./internal/milestone/task-closed.block.ts";
-import { taskCreatedBlock } from "./internal/milestone/task-created.block.ts";
-import { notifyBlock } from "./internal/notice/notify.block.ts";
-import { dailyBlock } from "./internal/schedule/daily.block.ts";
+import { milestoneAction } from "./internal/milestone/milestone.action.ts";
+import { milestoneTrigger } from "./internal/milestone/milestone.trigger.ts";
+import { noticeAction } from "./internal/notice/notice.action.ts";
+import { scheduleTrigger } from "./internal/schedule/schedule.trigger.ts";
 import { taskAction } from "./internal/task/task.action.ts";
 import { taskTrigger } from "./internal/task/task.trigger.ts";
 
 export const BLOCKS = [
-  taskCreatedBlock,
-  taskClosedBlock,
+  milestoneTrigger,
   taskTrigger,
-  dailyBlock,
+  scheduleTrigger,
   calendarTrigger,
   commonNode,
-  createTaskBlock,
+  milestoneAction,
   taskAction,
   calendarAction,
-  notifyBlock,
+  noticeAction,
 ] as const;

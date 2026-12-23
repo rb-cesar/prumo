@@ -94,7 +94,7 @@ export function useFlowQueries() {
     /** Se o fluxo avisa, a permissão do celular é pedida aqui, com o app aberto. */
     turnOn: ({ id, diagram }: Flow) =>
       write<FlowRefusal>(async () => {
-        const sendsNotices = diagram.nodes.some((node) => node.type === "notify");
+        const sendsNotices = diagram.nodes.some((node) => node.type === "notice-action");
         if (sendsNotices && !(await localNotifier.askPermission())) {
           throw new ValidationError("notices-not-allowed" satisfies FlowRefusal);
         }

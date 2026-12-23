@@ -1,17 +1,21 @@
 import { describe, expect, it } from "vitest";
 import type { FlowDiagram } from "../model/flow.ts";
-import { makeEdge, makeNode } from "../testing/flow-builders.ts";
+import { makeEdge, makeMilestoneTrigger, makeNode } from "../testing/flow-builders.ts";
 import { inspectDiagram } from "./diagram-inspection.ts";
 
 /** Tarefa fechada → Node → criar tarefa com valor; um Node solto. */
 const diagram: FlowDiagram = {
   nodes: [
-    makeNode("in", "task-closed"),
+    makeMilestoneTrigger("in", "closed"),
     makeNode("js", "node", {
       outputs: [{ name: "valor", kind: "number" }],
       sampleOutput: { valor: 10 },
     }),
-    makeNode("out", "create-task", { hasReceivedMoney: true }),
+    makeNode("out", "milestone-action", {
+      milestoneId: "quarto",
+      title: { from: "field", name: "titulo" },
+      amount: { from: "field", name: "valor" },
+    }),
     makeNode("solto", "node"),
   ],
   edges: [makeEdge("in", "js"), makeEdge("js", "out")],
@@ -22,7 +26,7 @@ const blockOf = (nodeId: string) =>
 
 describe("diagram-inspection", () => {
   it("diz de onde vêm os dados e o que chega", () => {
-    expect(blockOf("js")?.dataFrom).toBe("task-closed");
+    expect(blockOf("js")?.dataFrom).toBe("milestone-trigger");
     expect(blockOf("out")).toMatchObject({
       dataFrom: "node",
       incoming: [{ name: "valor", kind: "number" }],

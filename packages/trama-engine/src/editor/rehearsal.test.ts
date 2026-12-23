@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { FlowDiagram, FlowNodeOf } from "../model/flow.ts";
-import { makeEdge, makeNode } from "../testing/flow-builders.ts";
+import { makeEdge, makeMilestoneTrigger, makeNode, makeNotice } from "../testing/flow-builders.ts";
 import { PlainScriptSandbox } from "../testing/plain-script-sandbox.ts";
 import { adoptSamples, rehearse } from "./rehearsal.ts";
 
 const flow = (body: string): FlowDiagram => ({
   nodes: [
-    makeNode("in", "task-closed"),
+    makeMilestoneTrigger("in", "closed"),
     makeNode("js", "node", {
       inputs: [{ name: "valor", kind: "number", example: 10 }],
       body,
       outputs: [{ name: "dobro", kind: "number" }],
     }),
-    makeNode("out", "notify", { text: "Oi" }),
+    makeNotice("out", "Oi"),
   ],
   edges: [makeEdge("in", "js"), makeEdge("js", "out")],
 });

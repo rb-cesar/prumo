@@ -86,7 +86,7 @@ function EditorScreen(props: FlowEditorProps) {
           block={sheet.block}
           view={sheet.view}
           diagram={sheet.diagram}
-          tasks={view.tasks}
+          context={view.context}
           isNew={sheet.isNew}
           problemText={sheet.problemText}
           onChange={actions.editBlock}

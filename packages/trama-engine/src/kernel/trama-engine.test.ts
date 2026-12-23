@@ -6,7 +6,13 @@ import type { TaskActionSettings } from "../plugins/internal/task/task.action.ts
 import type { TaskTriggerEvent } from "../plugins/internal/task/task.trigger.ts";
 import type { ScriptOutcome } from "../ports/script-sandbox.ts";
 import type { ChangeAmountOutcome, NewFlowTask } from "../ports/task-actions.ts";
-import { makeEdge, makeFlow, makeNode } from "../testing/flow-builders.ts";
+import {
+  makeEdge,
+  makeFlow,
+  makeMilestoneTrigger,
+  makeNode,
+  makeNotice,
+} from "../testing/flow-builders.ts";
 import { MemoryRunStore } from "../testing/memory-run-store.ts";
 import { TramaEngine } from "./trama-engine.ts";
 
@@ -82,9 +88,16 @@ function setUp(...flows: Flow[]) {
 
 const statuses = (runs: MemoryRunStore) => runs.runs.map((run) => run.status);
 
+/** Uma Action que cria uma tarefa com o título que chegou, sem valor. */
+const newTask = (id: string) =>
+  makeNode(id, "milestone-action", {
+    milestoneId: "quarto",
+    title: { from: "field", name: "titulo" },
+  });
+
 /** Tarefa fechada → aviso com o título. */
 const noticeFlow = () =>
-  makeFlow([makeNode("in", "task-closed"), makeNode("out", "notify")], [makeEdge("in", "out")]);
+  makeFlow([makeMilestoneTrigger("in", "closed"), makeNotice("out")], [makeEdge("in", "out")]);
 
 describe("TramaEngine: começo", () => {
   it("leva os dados da entrada até a saída", async () => {
@@ -106,7 +119,7 @@ describe("TramaEngine: começo", () => {
 
   it("não começa com tarefa de outro milestone", async () => {
     const flow = makeFlow(
-      [makeNode("in", "task-closed", { milestoneId: "site" }), makeNode("out", "notify")],
+      [makeMilestoneTrigger("in", "closed", "site"), makeNotice("out")],
       [makeEdge("in", "out")],
     );
     const { signal } = setUp(flow);
@@ -124,7 +137,7 @@ describe("TramaEngine: começo", () => {
   });
 
   it("não roda um diagrama incompleto", async () => {
-    const flow = makeFlow([makeNode("in", "task-closed"), makeNode("out", "notify")], []);
+    const flow = makeFlow([makeMilestoneTrigger("in", "closed"), makeNotice("out")], []);
     const { signal, runs } = setUp(flow);
 
     await signal(taskSignal("closed"));
@@ -136,10 +149,7 @@ describe("TramaEngine: começo", () => {
 describe("TramaEngine: todo dia", () => {
   const dailyFlow = (activeSince: Date) =>
     makeFlow(
-      [
-        makeNode("in", "daily", { time: "08:00" }),
-        makeNode("out", "notify", { text: "Veja o dia" }),
-      ],
+      [makeNode("in", "schedule-trigger", { time: "08:00" }), makeNotice("out", "Veja o dia")],
       [makeEdge("in", "out")],
       { activeSince: activeSince.toISOString() },
     );
@@ -177,7 +187,7 @@ const codeNode = (id: string, body = "return { titulo };") =>
 describe("TramaEngine: Node", () => {
   const nodeFlow = () =>
     makeFlow(
-      [makeNode("in", "task-closed"), codeNode("js"), makeNode("out", "notify")],
+      [makeMilestoneTrigger("in", "closed"), codeNode("js"), makeNotice("out")],
       [makeEdge("in", "js"), makeEdge("js", "out")],
     );
 
@@ -236,10 +246,7 @@ describe("TramaEngine: Node", () => {
 describe("TramaEngine: Trigger de Tarefa", () => {
   const taskTriggerFlow = (event: TaskTriggerEvent, daysBefore: 0 | 1 = 1) =>
     makeFlow(
-      [
-        makeNode("in", "task-trigger", { taskId: "t1", event, daysBefore }),
-        makeNode("out", "notify"),
-      ],
+      [makeNode("in", "task-trigger", { taskId: "t1", event, daysBefore }), makeNotice("out")],
       [makeEdge("in", "out")],
       { activeSince: new Date(2026, 11, 20).toISOString() },
     );
@@ -257,10 +264,7 @@ describe("TramaEngine: Trigger de Tarefa", () => {
 
   it("não começa com outra tarefa", async () => {
     const flow = makeFlow(
-      [
-        makeNode("in", "task-trigger", { taskId: "outra", event: "completed" }),
-        makeNode("out", "notify"),
-      ],
+      [makeNode("in", "task-trigger", { taskId: "outra", event: "completed" }), makeNotice("out")],
       [makeEdge("in", "out")],
     );
 
@@ -296,7 +300,7 @@ describe("TramaEngine: Trigger de Tarefa", () => {
 describe("TramaEngine: Action de Tarefa", () => {
   const actionFlow = (settings: Partial<TaskActionSettings>, asksFirst = false) =>
     makeFlow(
-      [makeNode("in", "task-closed"), makeNode("out", "task-action", settings, asksFirst)],
+      [makeMilestoneTrigger("in", "closed"), makeNode("out", "task-action", settings, asksFirst)],
       [makeEdge("in", "out")],
     );
 
@@ -358,9 +362,16 @@ describe("TramaEngine: Action de Tarefa", () => {
 
 describe("TramaEngine: saída", () => {
   const taskFlow = (data: FlowData = {}, asksFirst = false) => {
-    const settings = { hasReceivedMoney: true, isBornClosed: true };
+    const settings = {
+      milestoneId: "quarto",
+      title: { from: "field", name: "titulo" },
+      amount: { from: "field", name: "valor" },
+    } as const;
     const flow = makeFlow(
-      [makeNode("in", "task-closed"), makeNode("out", "create-task", settings, asksFirst)],
+      [
+        makeMilestoneTrigger("in", "closed"),
+        makeNode("out", "milestone-action", settings, asksFirst),
+      ],
       [makeEdge("in", "out")],
     );
     return { ...setUp(flow), received: taskSignal("closed", data) };
@@ -379,15 +390,14 @@ describe("TramaEngine: saída", () => {
         dueDate: null,
         eventId: null,
         title: "Comprar tinta",
-        milestoneId: null,
+        milestoneId: "quarto",
         money: { amountInCents: 1999, direction: "expense" },
-        isBornClosed: true,
       },
     ]);
   });
 
   it("cria a tarefa sem valor quando a que chegou não tem", async () => {
-    const { engine, signal, received, world } = taskFlow({ valor: null, tipo: null });
+    const { engine, signal, received, world } = taskFlow({ valor: null });
 
     await signal(received);
     await engine.approve("flow:in:7/out");
@@ -399,7 +409,6 @@ describe("TramaEngine: saída", () => {
   it.each([
     ["valor negativo", { valor: -5 }],
     ["valor que não é número", { valor: "muito" }],
-    ["tipo desconhecido", { tipo: "troco" }],
   ])("recusa %s", async (_name, data) => {
     const { engine, signal, received, runs, world } = taskFlow(data);
 
@@ -409,22 +418,6 @@ describe("TramaEngine: saída", () => {
 
     expect(runs.steps.at(-1)?.failure).toBe("invalid-data");
     expect(world.createdTasks).toEqual([]);
-  });
-
-  it.each([
-    ["hoje, antes das 18h", new Date(2026, 11, 22, 10), new Date(2026, 11, 22, 18)],
-    ["amanhã, depois das 18h", new Date(2026, 11, 22, 18, 1), new Date(2026, 11, 23, 18)],
-  ])("marca o aviso das 18h para %s", async (_name, now, at) => {
-    const flow = makeFlow(
-      [makeNode("in", "task-closed"), makeNode("out", "notify", { time: "at-18" })],
-      [makeEdge("in", "out")],
-    );
-    const { signal, world } = setUp(flow);
-    world.now = now;
-
-    await signal(taskSignal("closed"));
-
-    expect(world.notices[0]?.at).toEqual(at);
   });
 
   it("espera o ok antes de agir, quando o bloco pede", async () => {
@@ -468,18 +461,13 @@ describe("TramaEngine: saída", () => {
 describe("TramaEngine: caminhos que se juntam", () => {
   const joinFlow = () =>
     makeFlow(
-      [
-        makeNode("in", "task-closed"),
-        codeNode("a"),
-        makeNode("b", "create-task"),
-        makeNode("out", "notify"),
-      ],
+      [makeMilestoneTrigger("in", "closed"), codeNode("a"), newTask("b"), makeNotice("out")],
       [makeEdge("in", "a"), makeEdge("in", "b"), makeEdge("a", "out")],
     );
 
   it("roda cada caminho e junta os dados de quem chega", async () => {
     const flow = makeFlow(
-      [makeNode("in", "task-closed"), codeNode("a"), makeNode("out", "notify")],
+      [makeMilestoneTrigger("in", "closed"), codeNode("a"), makeNotice("out")],
       [makeEdge("in", "a"), makeEdge("in", "out"), makeEdge("a", "out")],
     );
     const { signal, runs, world } = setUp(flow);
@@ -504,11 +492,18 @@ describe("TramaEngine: caminhos que se juntam", () => {
 });
 
 describe("TramaEngine: dinheiro", () => {
-  const moneyFlow = (hasReceivedMoney: boolean) =>
-    makeFlow(
-      [makeNode("in", "task-closed"), makeNode("out", "create-task", { hasReceivedMoney })],
+  const moneyFlow = (hasMoney: boolean) => {
+    const amount = hasMoney ? ({ from: "field", name: "valor" } as const) : null;
+    const settings = {
+      milestoneId: "quarto",
+      title: { from: "field", name: "titulo" },
+      amount,
+    } as const;
+    return makeFlow(
+      [makeMilestoneTrigger("in", "closed"), makeNode("out", "milestone-action", settings)],
       [makeEdge("in", "out")],
     );
+  };
 
   it("pede o ok mesmo que o bloco não peça", async () => {
     const { signal, runs, world } = setUp(moneyFlow(true));
@@ -531,11 +526,7 @@ describe("TramaEngine: dinheiro", () => {
 describe("TramaEngine: falhas e paradas", () => {
   it("tenta de novo só o que faltou", async () => {
     const flow = makeFlow(
-      [
-        makeNode("in", "task-closed"),
-        makeNode("task", "create-task"),
-        makeNode("notice", "notify"),
-      ],
+      [makeMilestoneTrigger("in", "closed"), newTask("task"), makeNotice("notice")],
       [makeEdge("in", "task"), makeEdge("in", "notice")],
     );
     const { engine, signal, runs, world } = setUp(flow);
@@ -567,7 +558,7 @@ describe("TramaEngine: falhas e paradas", () => {
 
   it("para o que esperava o ok quando o fluxo é desligado", async () => {
     const flow = makeFlow(
-      [makeNode("in", "task-closed"), makeNode("out", "notify", {}, true)],
+      [makeMilestoneTrigger("in", "closed"), makeNotice("out", undefined, true)],
       [makeEdge("in", "out")],
     );
     const { engine, signal, runs, world } = setUp(flow);

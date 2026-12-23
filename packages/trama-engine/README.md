@@ -39,6 +39,7 @@ src/
 | `plugins/external/google-calendar/` | Trigger, Action e a tradução (`events/`, um arquivo por tipo) |
 | `model/flow.ts`, `run.ts`, `data.ts` | Os formatos: o fluxo, a execução e os dados |
 | `model/diagram.ts` | Lê o desenho: o que se liga a quê, que dados passam, o que falta |
+| `model/value-source.ts` | De onde vem o valor de um campo de Action: do Node anterior ou escrito nela |
 | `model/moments.ts` | Contas com dia e hora de um fuso |
 | `editor/diagram-editing.ts` | Muda o desenho: pôr, trocar e tirar blocos e ligações |
 | `editor/diagram-inspection.ts` | Confere o desenho para a tela: o que cada bloco recebe e o que falta |
@@ -54,8 +55,8 @@ São duas portas de entrada: `index.ts` (`trama-engine`), com o motor, e `editor
 
 1. A API grava a tarefa e entrega o evento (`events/signal.ts`) ao motor, em `receive`.
 2. O `kernel` pergunta a cada fluxo ligado se o bloco de entrada responde a esse evento. Quem responde
-   (`plugins/internal/milestone/task-created.block.ts`) ganha uma execução.
-3. Em `advance`, o `kernel` dá o próximo passo e chama o bloco (`plugins/internal/notice/notify.block.ts`), sem saber
+   (`plugins/internal/milestone/milestone.trigger.ts`) ganha uma execução.
+3. Em `advance`, o `kernel` dá o próximo passo e chama o bloco (`plugins/internal/notice/notice.action.ts`), sem saber
    qual é.
 4. O bloco pede o aviso pela porta `ports/notices.ts`.
 5. A API, que implementa a porta, guarda o aviso no banco.
@@ -78,7 +79,7 @@ O lint (`biome.json`, na raiz) barra quem quebrar.
 ## Criar um bloco
 
 1. Crie o arquivo em `src/plugins/internal/<plugin>/` com `defineInput` (Trigger) ou `defineOutput` (Action).
-   O `plugins/internal/schedule/daily.block.ts` é um bom exemplo curto. Um plugin novo é uma pasta nova: ponha
+   O `plugins/internal/schedule/schedule.trigger.ts` é um bom exemplo curto. Um plugin novo é uma pasta nova: ponha
    o nome dela também na regra dos plugins em `biome.json`.
 2. Acrescente uma linha em `src/plugins/index.ts`.
 3. Diga como ele aparece na tela em `apps/mobile/src/app/shared/flow-block-displays.ts` e que frase ele mostra em

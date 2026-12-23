@@ -12,7 +12,9 @@ import type {
   FlowNodeType,
   FlowSettingsOf,
   InspectedBlock,
+  MilestoneTriggerEvent,
   TaskTriggerEvent,
+  ValueSource,
 } from "trama-engine/editor";
 import { localToday } from "@/helpers/local-today";
 import { calendarActionPhrase, calendarTriggerPhrase } from "./calendar-phrases";
@@ -31,43 +33,6 @@ function choices<Settings, Key extends keyof Settings>(
     isSelected: settings[key] === value,
     choice: { ...settings, [key]: value },
   }));
-}
-
-function milestoneWord<Settings extends { milestoneId: string | null }>(
-  settings: Settings,
-  milestones: readonly Milestone[],
-  noneLabel: string,
-  prefix = "",
-): Part<Settings> {
-  return word({
-    key: "milestone",
-    options: choices(settings, "milestoneId", [
-      [null, noneLabel],
-      ...milestones.map(({ id, title }) => [id, `${prefix}${title}`] as const),
-    ]),
-  });
-}
-
-/** O nome do que chegou ou um texto que a pessoa escreve. */
-function writtenWord<Key extends string, Settings extends Record<Key, string | null>>(
-  settings: Settings,
-  key: Key,
-  fieldLabel: string,
-): Part<Settings> {
-  const written: string | null = settings[key];
-  const withText = (value: string | null): Settings => ({ ...settings, [key]: value });
-  return word({
-    key,
-    text: written === null ? undefined : written.trim() === "" ? "" : `“${written}”`,
-    options: [
-      { label: "o nome do que chegou", isSelected: written === null, choice: withText(null) },
-      { label: "outro texto", isSelected: written !== null, choice: withText(written ?? "") },
-    ],
-    field:
-      written === null
-        ? null
-        : { kind: "text", label: fieldLabel, value: written, choiceOf: withText },
-  });
 }
 
 const DAILY_TIMES = ["08:00", "12:00", "18:00"];
@@ -100,13 +65,52 @@ export const DAYS_BEFORE_LABELS = [
   [7, "7 dias antes"],
 ] as const;
 
-function actionValueText({ operation, value }: FlowSettingsOf<"task-action">): string | undefined {
-  if (value === null || value.from === "field")
-    return value?.name && `o que vier em “${value.name}”`;
-  if (value.value === "") return undefined;
-  return operation === "change-amount"
-    ? Money.ofCents(Math.round(Number(value.value) * 100)).format()
-    : describeDay(String(value.value), localToday()).toLowerCase();
+export const MILESTONE_EVENT_LABELS: Record<MilestoneTriggerEvent, string> = {
+  created: "criada",
+  closed: "concluída",
+};
+
+const moneyText = (value: string | number) =>
+  Money.ofCents(Math.round(Number(value) * 100)).format();
+
+const dayText = (value: string | number) => describeDay(String(value), localToday()).toLowerCase();
+
+const quotedText = (value: string | number) => `“${value}”`;
+
+/** Como se lê um campo de Action; `undefined` enquanto falta escolher ou escrever. */
+function sourceText(
+  source: ValueSource | null,
+  format: (value: string | number) => string,
+): string | undefined {
+  if (source === null) return undefined;
+  if (source.from === "field") return `o que vier em “${source.name}”`;
+  return source.value === "" ? undefined : format(source.value);
+}
+
+const titleOfMilestone = (milestones: readonly Milestone[], milestoneId: string | null) =>
+  milestones.find((milestone) => milestone.id === milestoneId)?.title;
+
+function milestoneActionPhrase(
+  { milestoneId, title, dueDate, amount, direction }: FlowSettingsOf<"milestone-action">,
+  { milestones }: PhraseContext,
+): Array<Part<FlowSettingsOf<"milestone-action">>> {
+  const due =
+    dueDate === null ? [] : [text(", prazo "), chosen("due", sourceText(dueDate, dayText))];
+  const money =
+    amount === null
+      ? []
+      : [
+          text(direction === "expense" ? ", despesa de " : ", receita de "),
+          chosen("amount", sourceText(amount, moneyText)),
+        ];
+  return [
+    text("Criar a tarefa "),
+    chosen("title", sourceText(title, quotedText)),
+    text(" no milestone "),
+    chosen("milestone", titleOfMilestone(milestones, milestoneId)),
+    ...due,
+    ...money,
+  ] as Array<Part<FlowSettingsOf<"milestone-action">>>;
 }
 
 type PhraseMaker<Type extends FlowNodeType> = (
@@ -115,15 +119,13 @@ type PhraseMaker<Type extends FlowNodeType> = (
 ) => Array<Part<FlowSettingsOf<Type>>>;
 
 const PHRASES: { [Type in Exclude<FlowNodeType, "node">]: PhraseMaker<Type> } = {
-  "task-created": (settings, { milestones }) => [
-    text("Quando eu criar uma tarefa em "),
-    milestoneWord(settings, milestones, "qualquer milestone"),
+  "milestone-trigger": ({ milestoneId, event }, { milestones }) => [
+    text("Quando uma tarefa for "),
+    chosen("event", event === null ? undefined : MILESTONE_EVENT_LABELS[event]),
+    text(" no milestone "),
+    chosen("milestone", titleOfMilestone(milestones, milestoneId)),
   ],
-  "task-closed": (settings, { milestones }) => [
-    text("Quando eu concluir uma tarefa de "),
-    milestoneWord(settings, milestones, "qualquer milestone"),
-  ],
-  daily: (settings) => [
+  "schedule-trigger": (settings) => [
     text("Todo dia, às "),
     word({
       key: "time",
@@ -156,53 +158,18 @@ const PHRASES: { [Type in Exclude<FlowNodeType, "node">]: PhraseMaker<Type> } = 
       text(`Mudar ${what} de `),
       chosen("task", task),
       text(" para "),
-      chosen("value", actionValueText(settings)),
+      chosen(
+        "value",
+        sourceText(settings.value, operation === "change-amount" ? moneyText : dayText),
+      ),
     ];
   },
   "calendar-trigger": calendarTriggerPhrase,
   "calendar-action": calendarActionPhrase,
-  "create-task": (settings, { milestones }) => [
-    text("Criar uma tarefa "),
-    milestoneWord(settings, milestones, "sem milestone", "em "),
-    text(", com "),
-    writtenWord(settings, "title", "Nome da tarefa"),
-    text(", "),
-    word({
-      key: "due",
-      options: choices(settings, "hasReceivedDueDate", [
-        [false, "sem prazo"],
-        [true, "com o prazo que chegou"],
-      ]),
-    }),
-    text(", "),
-    word({
-      key: "money",
-      options: choices(settings, "hasReceivedMoney", [
-        [false, "sem valor"],
-        [true, "com o valor que chegou"],
-      ]),
-    }),
-    text(" e "),
-    word({
-      key: "closed",
-      options: choices(settings, "isBornClosed", [
-        [false, "aberta"],
-        [true, "já fechada"],
-      ]),
-    }),
-  ],
-  notify: (settings) => [
-    text("Me avisar "),
-    word({
-      key: "time",
-      options: choices(settings, "time", [
-        ["now", "agora"],
-        ["at-18", "às 18:00"],
-        ["tomorrow-morning", "amanhã, às 8:00"],
-      ]),
-    }),
-    text(": "),
-    writtenWord(settings, "text", "Texto do aviso"),
+  "milestone-action": milestoneActionPhrase,
+  "notice-action": ({ message }) => [
+    text("Me avisar: "),
+    chosen("message", sourceText(message, quotedText)),
   ],
 };
 

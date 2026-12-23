@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { inspectedOf, makeEdge, makeFlow, makeNode } from "@/tests/flows";
+import {
+  inspectedOf,
+  makeEdge,
+  makeFlow,
+  makeMilestoneTrigger,
+  makeNode,
+  makeNotice,
+} from "@/tests/flows";
 import { flowCardMapper } from "./flow-card.mapper";
 import { MINI_HEIGHT, MINI_WIDTH } from "./mini-diagram";
 
 const viewOf = (flow: ReturnType<typeof makeFlow>) =>
   flowCardMapper.toView(flow, inspectedOf(flow));
 
-const notify = { ...makeNode("n", "notify"), position: { x: -100, y: 400 } };
+const notify = { ...makeNotice("n"), position: { x: -100, y: 400 } };
 const change = {
   ...makeNode("c", "task-action", { operation: "complete" }),
   position: { x: 100, y: 400 },
@@ -15,7 +22,7 @@ const change = {
 describe("flowCardMapper", () => {
   it("diz de onde vem e para onde vai, sem repetir", () => {
     const flow = makeFlow(
-      [makeNode("in", "task-closed"), notify, change, { ...notify, id: "n2" }],
+      [makeMilestoneTrigger("in", "closed"), notify, change, { ...notify, id: "n2" }],
       [makeEdge("in", "n"), makeEdge("in", "c"), makeEdge("in", "n2")],
     );
 
@@ -37,7 +44,7 @@ describe("flowCardMapper", () => {
 
   it("cabe o diagrama inteiro na miniatura", () => {
     const flow = makeFlow(
-      [makeNode("in", "task-closed"), notify, change],
+      [makeMilestoneTrigger("in", "closed"), notify, change],
       [makeEdge("in", "n"), makeEdge("in", "c")],
     );
     const { boxes, wires } = viewOf(flow).miniDiagram;

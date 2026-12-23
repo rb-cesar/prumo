@@ -1,23 +1,29 @@
 import { createTaskRequestSchema } from "@prumo/shared/schemas/task.schema";
 import type { Flow } from "trama-engine";
-import { makeEdge, makeFlow, makeNode } from "trama-engine/testing";
+import {
+  makeEdge,
+  makeFlow,
+  makeMilestoneTrigger,
+  makeNode,
+  makeNotice,
+} from "trama-engine/testing";
 import { describe, expect, it } from "vitest";
 import { createTestAutomation } from "../tests/automation.ts";
 import { FakeGoogleCalendar } from "../tests/fake-google-calendar.ts";
+import { milestone } from "../tests/tasks.ts";
 
 const taskId = "0b8f5d0e-6d3c-4b6e-9a57-0f2a7f6a1c11";
 const personal = { id: "pessoal", name: "Pessoal" };
+const room = milestone({ title: "Reforma do quarto" });
 const fromField = (name: string) => ({ from: "field" as const, name });
 
 const onEvent = (event: "created" | "changed") =>
   makeNode("in", "calendar-trigger", { event, calendar: personal });
 
 /** Evento criado → aviso com o título. */
-const eventToNotice = makeFlow(
-  [onEvent("created"), makeNode("out", "notify")],
-  [makeEdge("in", "out")],
-  { id: "a" },
-);
+const eventToNotice = makeFlow([onEvent("created"), makeNotice("out")], [makeEdge("in", "out")], {
+  id: "a",
+});
 
 /** Evento remarcado → muda o título do mesmo evento. */
 const renameMoved = makeFlow(
@@ -36,7 +42,7 @@ const renameMoved = makeFlow(
 /** Tarefa criada → evento de dia inteiro na agenda Pessoal. */
 const taskToEvent = makeFlow(
   [
-    makeNode("in", "task-created"),
+    makeMilestoneTrigger("in", "created", room.id),
     makeNode("out", "calendar-action", {
       operation: "create",
       calendar: personal,
@@ -52,6 +58,7 @@ const taskToEvent = makeFlow(
 async function setUp(...flows: Flow[]) {
   const google = new FakeGoogleCalendar();
   const test = createTestAutomation(google);
+  await test.milestoneRepository.add(room, []);
   for (const flow of flows) await test.flowRepository.add(flow);
   const connection = await test.connectionRepository.find();
   await test.connectionRepository.save({ ...connection, refreshToken: "acesso" });
@@ -94,7 +101,12 @@ describe("Agenda nos fluxos", () => {
     const { automation, google, taskService } = await setUp(taskToEvent);
 
     await taskService.create(
-      createTaskRequestSchema.parse({ id: taskId, title: "Pintar", dueDate: "2027-01-02" }),
+      createTaskRequestSchema.parse({
+        id: taskId,
+        title: "Pintar",
+        milestoneId: room.id,
+        dueDate: "2027-01-02",
+      }),
     );
     await automation.catchUp();
     await automation.catchUp();

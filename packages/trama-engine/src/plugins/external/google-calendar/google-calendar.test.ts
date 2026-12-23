@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { listenedChannels } from "../../../external/listening.ts";
-import { makeEdge, makeFlow, makeNode } from "../../../testing/flow-builders.ts";
+import { makeEdge, makeFlow, makeNode, makeNotice } from "../../../testing/flow-builders.ts";
 import { calendarAction } from "./calendar.action.ts";
 import { calendarTrigger } from "./calendar.trigger.ts";
 import { type CalendarItem, calendarEventFactory } from "./events/index.ts";
@@ -57,7 +57,7 @@ describe("plugin da Google Agenda", () => {
 
   it("só pede para escutar as agendas dos fluxos ligados e completos", () => {
     const trigger = makeNode("in", "calendar-trigger", { event: "created", calendar: home });
-    const nodes = [trigger, makeNode("out", "notify")];
+    const nodes = [trigger, makeNotice("out")];
     const flow = makeFlow(nodes, [makeEdge("in", "out")]);
 
     expect(listenedChannels([flow])).toEqual(new Map([["google-calendar", ["casa"]]]));
