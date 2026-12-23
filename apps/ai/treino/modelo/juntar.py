@@ -8,20 +8,12 @@ transformers perderia a parte "mtp", que ele não carrega, e a precisão de algu
 """
 
 import argparse
-import re
-import shutil
 from pathlib import Path
 
-import torch
 from peft import PeftModel
-from safetensors import safe_open
-from safetensors.torch import save_file
 
-from comum import TEXT_LAYERS, load_model
-
-WEIGHTS_FILE = "model.safetensors-00001-of-00001.safetensors"
-TRAINED_WEIGHT = TEXT_LAYERS + r"\.weight"
-
+from comum import load_model
+from pesos import WEIGHTS_FILE, read_weights, swap_trained, write_model
 
 def parse_arguments():
     parser = argparse.ArgumentParser()
@@ -36,12 +28,6 @@ def merged_weights(model_folder, adapter_folder):
     return adapted.merge_and_unload().state_dict()
 
 
-def read_weights(file):
-    with safe_open(file, framework="pt") as weights:
-        tensors = {name: weights.get_tensor(name) for name in weights.keys()}
-        return tensors, weights.metadata()
-
-
 def main():
     arguments = parse_arguments()
     source = Path(arguments.modelo)
@@ -50,22 +36,9 @@ def main():
 
     merged = merged_weights(source, arguments.adaptador)
     weights, metadata = read_weights(source / WEIGHTS_FILE)
-    trained_names = [name for name in weights if re.fullmatch(TRAINED_WEIGHT, name)]
-    unchanged = []
-    for name in trained_names:
-        trained = merged[name].to(device="cpu", dtype=weights[name].dtype)
-        if torch.equal(trained, weights[name]):
-            unchanged.append(name)
-        weights[name] = trained
-    if not trained_names or unchanged:
-        raise SystemExit(f"{len(trained_names)} pesos treinados; sem mudança: {unchanged[:5]}")
-
-    # Configuração e tokenizador vão como vieram: o treino não mexe neles.
-    for file in source.iterdir():
-        if file.is_file() and file.name != WEIGHTS_FILE:
-            shutil.copy2(file, destination / file.name)
-    save_file(weights, destination / WEIGHTS_FILE, metadata=metadata)
-    print(f"{len(trained_names)} de {len(weights)} pesos trocados; modelo salvo em {destination}")
+    swapped = swap_trained(weights, merged)
+    write_model(source, destination, weights, metadata)
+    print(f"{swapped} de {len(weights)} pesos trocados; modelo salvo em {destination}")
 
 
 if __name__ == "__main__":
