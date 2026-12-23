@@ -32,24 +32,18 @@ const outputFieldSchema = z.object({ name: nameSchema, kind: flowFieldKindSchema
 export type NodeInputField = z.output<typeof inputFieldSchema>;
 export type NodeOutputField = z.output<typeof outputFieldSchema>;
 
-const EXAMPLE_BY_KIND: Record<FlowFieldKind, string | number> = {
-  text: "texto",
-  number: 1,
-  date: "2026-12-31",
-  time: "08:00",
-};
-
-/** O que sai, com um valor de exemplo em cada campo: o que o ensaio deu ou um qualquer do tipo. */
+/**
+ * O que sai, campo a campo: o que o ensaio deu, ou vazio. Um Node nunca inventa valor: se o campo não
+ * veio no teste, ou veio de outro tipo, fica vazio.
+ */
 export function examplesOf(
   outputs: readonly NodeOutputField[],
   rehearsed: FlowData = {},
 ): FlowData {
   return Object.fromEntries(
     outputs.map(({ name, kind }) => {
-      const value = rehearsed[name];
-      // O que veio vazio fica vazio: inventar um valor esconderia isso.
-      if (value === null) return [name, null];
-      return [name, fits(value, kind) ? (value as string | number) : EXAMPLE_BY_KIND[kind]];
+      const value = rehearsed[name] ?? null;
+      return [name, value !== null && fits(value, kind) ? value : null];
     }),
   );
 }

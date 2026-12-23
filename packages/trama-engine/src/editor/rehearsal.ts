@@ -7,7 +7,7 @@ import { blockOf } from "../kernel/registry.ts";
 import { type FlowData, fits } from "../model/data.ts";
 import { inFlowOrder, linkedNodeIds, sampleInputOf } from "../model/diagram.ts";
 import type { FlowDiagram, FlowNode, FlowNodeOf } from "../model/flow.ts";
-import { type NodeInputField, shapeOutput } from "../node/node.ts";
+import { examplesOf, type NodeInputField, shapeOutput } from "../node/node.ts";
 import type { ScriptSandbox } from "../ports/script-sandbox.ts";
 
 /** Um passo do teste. */
@@ -68,7 +68,7 @@ async function sampled(node: FlowNode, sandbox: ScriptSandbox) {
     sandbox,
   );
   // Parar o caminho não é erro: o Node continua valendo, com exemplos do tipo combinado.
-  const sampleOutput = error === null ? (output ?? {}) : null;
+  const sampleOutput = error === null ? examplesOf(node.settings.outputs, output ?? {}) : null;
   return { node: { ...node, settings: { ...node.settings, sampleOutput } }, returned, error };
 }
 

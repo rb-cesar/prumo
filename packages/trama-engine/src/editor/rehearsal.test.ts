@@ -37,7 +37,8 @@ describe("rehearse", () => {
     const result = await rehearse(flow("return null;"), sandbox);
 
     expect(result.errorByNodeId).toEqual({});
-    expect(sampleOf(result.diagram)).toEqual({});
+    // Parou antes de entregar: o campo fica vazio, sem valor inventado.
+    expect(sampleOf(result.diagram)).toEqual({ dobro: null });
     expect(result.steps.map((step) => step.nodeId)).toEqual(["in", "js"]);
   });
 

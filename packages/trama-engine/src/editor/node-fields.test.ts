@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { arrivingFields } from "../model/diagram.ts";
 import type { FlowDiagram, FlowNodeOf } from "../model/flow.ts";
 import { makeEdge, makeNode } from "../testing/flow-builders.ts";
 import { PlainScriptSandbox } from "../testing/plain-script-sandbox.ts";
@@ -102,6 +103,34 @@ describe("outputsOfReturn", () => {
 });
 
 describe("rehearse", () => {
+  it("não inventa valor num Node: o que não veio no teste fica vazio", async () => {
+    const stops = makeNode("a", "node", {
+      inputs: [],
+      body: "return null;",
+      outputs: [
+        { name: "texto", kind: "text" },
+        { name: "numero", kind: "number" },
+        { name: "dia", kind: "date" },
+      ],
+      sampleOutput: null,
+    });
+    const next = emptyNode("b");
+    const { diagram: rehearsed } = await rehearse(
+      { nodes: [stops, next], edges: [makeEdge("a", "b")] },
+      new PlainScriptSandbox(),
+    );
+
+    const empty = { texto: null, numero: null, dia: null };
+    expect(arrivingFields(rehearsed, "b").map(({ name, example }) => [name, example])).toEqual(
+      Object.entries(empty),
+    );
+    expect(arrivingFields(rehearsed, "b").map((field) => field.kind)).toEqual([
+      "text",
+      "number",
+      "date",
+    ]);
+  });
+
   it("conta o que o código devolveu, mesmo fora do combinado", async () => {
     const node = makeNode("a", "node", {
       inputs: [],
