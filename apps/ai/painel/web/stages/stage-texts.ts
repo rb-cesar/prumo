@@ -54,8 +54,8 @@ export const STAGES = {
       [
         "O que houve",
         "No último treino a placa só encheu depois de uns cem passos, e o passo foi de 6,5 para até 24 segundos. " +
-          "Agora o treino deixa 1 GB da placa livre, para se a RAM livre cair abaixo de 4 GB e testa o maior caso antes " +
-          "de começar. Isso ainda não rodou na placa; o ensaio longo, de 200, é o que confirma.",
+          "Agora o treino deixa 1 GB da placa livre, testa o maior caso antes de começar e, se faltar memória, repete o " +
+          "passo ou pausa sem perder o que fez. Isso ainda não rodou na placa; o ensaio longo, de 200, é o que confirma.",
       ],
     ],
   },

@@ -7,7 +7,7 @@
 export const RUN_KINDS = ["ensaio", "ensaio-longo", "treino"] as const;
 export type RunKind = (typeof RUN_KINDS)[number];
 
-export type RunStatus = "rodando" | "concluido" | "falhou" | "parado" | "interrompido";
+export type RunStatus = "rodando" | "concluido" | "falhou" | "parado" | "pausado" | "interrompido";
 
 export type Score = { right: number; total: number };
 
@@ -24,6 +24,10 @@ export type RunDto = {
   currentStep: number;
   /** Andamento dentro da etapa atual, quando o script informa. */
   progress: Progress | null;
+  /** Está treinando e aceita um pedido de pausa. */
+  canPause: boolean;
+  /** Parou no meio e há um ponto de salvamento de onde continuar. */
+  canResume: boolean;
   score: Score | null;
   /** Nas suas frases de prova: o modelo novo e o atual. */
   mineScore: Score | null;

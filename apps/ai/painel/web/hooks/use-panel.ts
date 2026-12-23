@@ -56,5 +56,7 @@ export function usePanel(api: PanelApi, kinds: readonly RunKind[]) {
       return act(() => api.start(kind));
     },
     stop: (id: string) => act(() => api.stop(id)),
+    pause: (id: string) => act(() => api.pause(id)),
+    resume: (id: string) => act(() => api.resume(id)),
   };
 }

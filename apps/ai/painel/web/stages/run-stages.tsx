@@ -21,7 +21,16 @@ function Problems({ panel }: { panel: Panel }) {
 
 function Current({ panel }: { panel: Panel }) {
   const run = panel.shownRun;
-  return run ? <RunDetail run={run} log={panel.log} onStop={panel.stop} /> : null;
+  return run ? (
+    <RunDetail
+      run={run}
+      log={panel.log}
+      busy={isBlocked(panel)}
+      onStop={panel.stop}
+      onPause={panel.pause}
+      onResume={panel.resume}
+    />
+  ) : null;
 }
 
 export function RehearsalStage({ panel }: { panel: Panel }) {
@@ -58,7 +67,8 @@ export function TrainingStage({ panel }: { panel: Panel }) {
     <>
       <p className="small muted">
         Usa as frases geradas mais as suas de treino, e no fim passa as provas. O último levou
-        13h19. O modelo em uso não é trocado.
+        13h19. Salva a cada 200 ajustes: dá para pausar e continuar depois. O modelo em uso não é
+        trocado.
       </p>
       <Problems panel={panel} />
       <div className="actions">

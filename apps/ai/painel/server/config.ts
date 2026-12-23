@@ -12,6 +12,8 @@ export type Config = {
   phrasesFolder: string;
   /** As peças do modelo em uso, para comparar com o novo nas suas frases. */
   currentAdapter: string;
+  /** GB da placa que o treino pode usar; `null` deixa o `treinar.py` decidir. */
+  vramLimit: string | null;
   apiUrl: string;
   apiKey: string | null;
   ollamaUrl: string;
@@ -29,6 +31,7 @@ export function readConfig(env: NodeJS.ProcessEnv): Config {
     runsFolder: join(trainingRoot, "runs"),
     phrasesFolder: join(trainingRoot, "frases"),
     currentAdapter: join(trainingRoot, "saida/chat-1"),
+    vramLimit: Number(env.PRUMO_TETO_VRAM) > 0 ? String(Number(env.PRUMO_TETO_VRAM)) : null,
     apiUrl: env.PRUMO_API_URL ?? "http://127.0.0.1:3000",
     apiKey: env.PRUMO_API_CHAVE || null,
     ollamaUrl: env.PRUMO_OLLAMA_URL ?? "http://127.0.0.1:11434",

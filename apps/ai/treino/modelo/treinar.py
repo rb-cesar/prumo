@@ -4,8 +4,12 @@ Uso, com o Python do ambiente de treino:
   python treinar.py --modelo D:/ia/prumo-treino/modelo --dados D:/ia/prumo-treino/dados \
       --saida D:/ia/prumo-treino/saida/gastos-1
   --passos 10   só um ensaio, para medir velocidade e memória
-  --folga-vram 1   GB da placa que ficam livres; o que não couber no resto vira erro, sem ir para a RAM
+  --folga-vram 1   GB da placa que ficam livres; o treino não pede mais que o resto, para não ir à RAM
+  --teto-vram 6    GB que o treino pode usar da placa, se quiser menos que o livre menos a folga
   --ram-livre 4    para o treino se a RAM livre do PC ficar abaixo disso, em GB
+  --salvar-a-cada 200   ajustes entre um ponto de salvamento (em SAIDA-checkpoint) e o outro
+  --retomar        continua do último salvamento, com os mesmos dados e opções
+  --pausa ARQUIVO  se esse arquivo aparecer, salva e para (padrão: SAIDA.pausar)
   --continuar PASTA   parte das peças já treinadas (de uma volta anterior) em vez de peças novas
 """
 
@@ -21,10 +25,11 @@ os.environ.setdefault("PYTORCH_ALLOC_CONF", "expandable_segments:True")
 import torch
 from peft import LoraConfig, PeftModel, get_peft_model
 
+from checkpoint import Checkpoint
 from comum import TEXT_LAYERS, load_model, load_tokenizer
 from conversas import load_examples
-from laco import Plan, Trainer, learning_rate_share
-from memoria import LowMemory, limit_vram, ram_guard
+from laco import OUT_OF_MEMORY, Paused, Plan, Trainer, learning_rate_share
+from memoria import limit_vram, ram_guard
 
 def parse_arguments():
     parser = argparse.ArgumentParser()
@@ -38,7 +43,11 @@ def parse_arguments():
     parser.add_argument("--taxa", type=float, default=2e-4)
     parser.add_argument("--semente", type=int, default=1)
     parser.add_argument("--folga-vram", type=float, default=1.0, help="GB livres na placa")
+    parser.add_argument("--teto-vram", type=float, help="GB da placa que o treino pode usar")
     parser.add_argument("--ram-livre", type=float, default=4.0, help="GB de RAM que ficam livres")
+    parser.add_argument("--salvar-a-cada", type=int, default=200)
+    parser.add_argument("--retomar", action="store_true")
+    parser.add_argument("--pausa", default="", help="arquivo que pede a pausa")
     parser.add_argument("--continuar", default="", help="pasta com peças já treinadas")
     return parser.parse_args()
 
@@ -63,44 +72,78 @@ def plan_for(arguments, phrase_count):
         steps_per_epoch=steps_per_epoch,
         total_steps=arguments.passos or steps_per_epoch * arguments.epocas,
         is_rehearsal=bool(arguments.passos),
+        save_every=arguments.salvar_a_cada,
     )
 
 
-def train_within_limits(trainer, training, validation, save_partial):
-    """Treina. Se faltar memória, guarda o que aprendeu e para, em vez de travar o PC."""
+# Código de saída que o painel lê como "pausado".
+PAUSED_EXIT = 3
+
+
+def checkpoint_for(arguments, plan, phrase_count):
+    """O salvamento deste treino, com o que precisa ser igual para continuá-lo."""
+    same = {
+        "frases": phrase_count,
+        "lote": plan.batch_size,
+        "acumula": plan.accumulation,
+        "passos": plan.total_steps,
+        "taxa": arguments.taxa,
+        "semente": arguments.semente,
+    }
+    return Checkpoint(f"{arguments.saida}-checkpoint", same)
+
+
+def train_within_limits(trainer, training, validation, first_step, pause_file):
+    """Treina. Se pedirem pausa, ou faltar memória mesmo depois de limpar, guarda onde está e pausa."""
     started = False
     try:
         trainer.try_largest(training)
         started = True
-        return trainer.run(training, validation)
-    except (LowMemory, torch.cuda.OutOfMemoryError) as reason:
+        return trainer.run(training, validation, first_step)
+    except Paused as pause:
+        print(pause)
+        pause_file.unlink(missing_ok=True)  # pedido atendido
+    except OUT_OF_MEMORY as reason:
+        # Sem nada treinado (nem salvo de antes), não há o que pausar.
+        if trainer.plan.is_rehearsal or not (started or first_step):
+            raise SystemExit(f"não coube na memória: {reason}")
         if started:
-            save_partial()
-        raise SystemExit(f"treino parado por falta de memória: {reason}")
+            trainer.checkpoint(trainer.step)
+        step = trainer.step if started else first_step
+        print(f"treino pausado no passo {step} por falta de memória: {reason}")
+        print("nada se perdeu: libere memória e continue (--retomar, ou Continuar no painel)")
+    raise SystemExit(PAUSED_EXIT)
 
 
 def main():
     arguments = parse_arguments()
-    random.seed(arguments.semente)
     torch.manual_seed(arguments.semente)
 
-    limit = limit_vram(arguments.folga_vram)
+    limit = limit_vram(arguments.folga_vram, arguments.teto_vram)
     print(f"placa: o treino pode usar até {limit:.1f} GB")
     check_memory = ram_guard(arguments.ram_livre)
     tokenizer = load_tokenizer(arguments.modelo)
     training = load_examples(tokenizer, Path(arguments.dados) / "treino.jsonl")
     validation = load_examples(tokenizer, Path(arguments.dados) / "validacao.jsonl")
 
-    model = model_to_train(arguments.modelo, arguments.continuar)
+    plan = plan_for(arguments, len(training))
+    checkpoint = checkpoint_for(arguments, plan, len(training))
+    saved = checkpoint.found()
+    if arguments.retomar and not saved:
+        raise SystemExit(f"Não há salvamento em {checkpoint.folder}.")
+    model = model_to_train(arguments.modelo, saved if arguments.retomar else arguments.continuar)
     model.print_trainable_parameters()
     model.train()
-
-    plan = plan_for(arguments, len(training))
     learnable = [parameter for parameter in model.parameters() if parameter.requires_grad]
     optimizer = torch.optim.AdamW(learnable, lr=arguments.taxa, weight_decay=0.01)
     schedule = torch.optim.lr_scheduler.LambdaLR(
         optimizer, lambda step: learning_rate_share(step, plan.total_steps)
     )
+
+    first_step = checkpoint.restore(optimizer, schedule) if arguments.retomar else 0
+    if first_step:
+        print(f"continuando do passo {first_step}")
+    pause_file = Path(arguments.pausa or f"{arguments.saida}.pausar")
 
     longest = max(len(ids) for ids, _ in training)
     print(f"{len(training)} frases, {plan.total_steps} passos, maior conversa: {longest} tokens")
@@ -113,16 +156,13 @@ def main():
         plan,
         save=lambda: model.save_pretrained(arguments.saida),
         check_memory=check_memory,
+        checkpoint=lambda step: checkpoint.save(model, optimizer, schedule, step),
+        should_pause=pause_file.exists,
+        shuffle=random.Random(arguments.semente).shuffle,
     )
-
-    def save_partial():
-        # Um ensaio não guarda nada. A pasta é outra, para não cobrir as peças de uma volta completa.
-        if not plan.is_rehearsal:
-            partial = f"{arguments.saida}-parcial"
-            model.save_pretrained(partial)
-            print(f"peças até aqui salvas em {partial} (dá para usar em --continuar)")
-
-    minutes = train_within_limits(trainer, training, validation, save_partial)
+    minutes = train_within_limits(trainer, training, validation, first_step, pause_file)
+    if not plan.is_rehearsal:
+        checkpoint.discard()
 
     print(f"treino terminado em {minutes:.1f} min")
     if not arguments.passos:

@@ -52,10 +52,15 @@ A tela é um caminho de oito etapas, cada uma com uma explicação e um "Detalhe
 As suas frases são pessoais: ficam em `D:/ia/prumo-treino/frases`, fora do repositório. As de prova nunca entram no
 treino, e o que for parecido demais com elas é descartado.
 
-O treino e as provas deixam 1 GB da placa livre, e o treino para se a RAM livre ficar abaixo de 4 GB
-(`--folga-vram` e `--ram-livre` em `treino/modelo/treinar.py`). Como garantia a mais no Windows, no Painel de
+O treino e as provas deixam 1 GB da placa livre (um teto menor vai em `PRUMO_TETO_VRAM`), e o treino vigia a RAM
+livre, com mínimo de 4 GB. Ao chegar num dos limites, ele limpa a memória e repete o passo; se ainda não couber,
+salva e pausa, sem perder o que fez. Como garantia a mais no Windows, no Painel de
 Controle da NVIDIA, em "Gerenciar as configurações 3D", ponha "CUDA - Sysmem Fallback Policy" do `python.exe`
 do ambiente de treino em "Prefer No Sysmem Fallback".
+
+O treino completo salva a cada 200 ajustes (cerca de 20 minutos no ritmo normal). **Pausar** salva e para no
+ajuste em andamento; **Continuar de onde parou** segue dali, também depois de fechar o painel. No terminal, o mesmo
+é criar o arquivo `SAIDA.pausar` e rodar de novo com `--retomar`.
 
 Cada run fica em `D:/ia/prumo-treino/runs/<data>-<tipo>`. Fechar o painel para o run. Juntar e converter o modelo
 ainda é à mão (`doc/experiments/ia-local/gastos/treinado.md`).

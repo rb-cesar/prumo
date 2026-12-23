@@ -12,17 +12,20 @@ class LowMemory(Exception):
     """O PC ficou com pouca RAM livre."""
 
 
-def limit_vram(headroom_gb):
-    """Deixa `headroom_gb` livres na placa e devolve o teto, em GB.
+def limit_vram(headroom_gb, ceiling_gb=None):
+    """Deixa `headroom_gb` livres na placa, não passa de `ceiling_gb` e devolve o teto, em GB.
 
     Sem teto, quando a placa enche o driver do Windows continua na RAM, até travar o PC. Com ele, o que
     não couber vira erro. O teto parte do que está livre agora: outros programas também usam a placa.
     """
     free, total = torch.cuda.mem_get_info()
     limit = free - headroom_gb * GB
+    if ceiling_gb is not None:
+        limit = min(limit, ceiling_gb * GB)
     if limit < SMALLEST_VRAM_LIMIT_GB * GB:
         raise SystemExit(
-            f"Só há {free / GB:.1f} GB livres na placa. Feche o que a estiver usando e rode de novo."
+            f"Só há {free / GB:.1f} GB livres na placa e o teto ficaria em {limit / GB:.1f} GB. "
+            "Feche o que a estiver usando, ou suba o teto, e rode de novo."
         )
     torch.cuda.set_per_process_memory_fraction(limit / total)
     return limit / GB

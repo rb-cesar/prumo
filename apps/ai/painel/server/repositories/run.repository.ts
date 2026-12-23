@@ -9,10 +9,12 @@ import {
   readdirSync,
   readFileSync,
   readSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import type { RunKind, RunStatus } from "../../shared/run.ts";
+import { CHECKPOINT_FILES, PAUSE_FILE } from "../domain/pipeline.ts";
 
 export type RunRecord = {
   id: string;
@@ -58,6 +60,19 @@ export class RunRepository {
   readFile(id: string, name: string): string | null {
     const file = join(this.folderOf(id), name);
     return existsSync(file) ? readFileSync(file, "utf8") : null;
+  }
+
+  hasCheckpoint(id: string): boolean {
+    return CHECKPOINT_FILES.some((file) => existsSync(join(this.folderOf(id), file)));
+  }
+
+  /** O treino vê o arquivo ao fim do ajuste, salva e para. */
+  requestPause(id: string): void {
+    writeFileSync(join(this.folderOf(id), PAUSE_FILE), "");
+  }
+
+  clearPauseRequest(id: string): void {
+    rmSync(join(this.folderOf(id), PAUSE_FILE), { force: true });
   }
 
   appendLog(id: string, text: string | Buffer): void {

@@ -11,6 +11,7 @@ export const STATUS_DISPLAYS: Record<RunStatus, { label: string; tone: string }>
   concluido: { label: "Concluído", tone: "pos" },
   falhou: { label: "Falhou", tone: "neg" },
   parado: { label: "Parado", tone: "near" },
+  pausado: { label: "Pausado", tone: "steel" },
   interrompido: { label: "Interrompido", tone: "near" },
 };
 
