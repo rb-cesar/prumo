@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cases as chatCases } from "../prova/prova-chat.mjs";
-import { userMessage } from "./calendario.mjs";
+import { asConversation } from "./conversa.mjs";
 import { generateDataset } from "./gerar.mjs";
 
 const positional = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
@@ -46,21 +46,15 @@ const dataset = generateDataset({
   measuredPhrases,
 });
 
-const asConversation = ({ hoje, frase, itens }) =>
-  JSON.stringify({
-    mensagens: [
-      { role: "system", content: instructions },
-      { role: "user", content: userMessage(hoje, frase) },
-      { role: "assistant", content: JSON.stringify({ items: itens }) },
-    ],
-  });
-
 mkdirSync(outputFolder, { recursive: true });
 const files = {
   "treino.jsonl": [...dataset.slice(0, TRAINING_PHRASES), ...examplesOf("extras")],
   "validacao.jsonl": dataset.slice(TRAINING_PHRASES),
 };
 for (const [file, examples] of Object.entries(files)) {
-  writeFileSync(join(outputFolder, file), `${examples.map(asConversation).join("\n")}\n`);
+  writeFileSync(
+    join(outputFolder, file),
+    `${examples.map((example) => asConversation(instructions, example)).join("\n")}\n`,
+  );
   console.log(`${file}: ${examples.length} frases`);
 }

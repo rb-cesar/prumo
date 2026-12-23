@@ -14,14 +14,19 @@
 //   --respostas=respostas.json          julga as respostas gravadas por modelo/responder.py
 import { readFileSync, writeFileSync } from "node:fs";
 import { runnerImport } from "vite";
-import { userMessage } from "../gerador/calendario.mjs";
-import { judge } from "./pontuar.mjs";
-import { expectedItems, judgeChat, tallyFields } from "./pontuar-chat.mjs";
+import { ENVELOPES } from "./envelopes.mjs";
+import { llamaServer, recordedAnswers } from "./modelos.mjs";
+import {
+  casesFromExpensePhrases,
+  judgeCase,
+  keyOf,
+  messagesFor,
+  summarizeChat,
+} from "./nota-chat.mjs";
+import { readOptions } from "./opcoes.mjs";
 import { cases } from "./prova-chat.mjs";
 
-const flags = process.argv.slice(2);
-const option = (name, fallback) =>
-  flags.find((flag) => flag.startsWith(`--${name}=`))?.split("=")[1] ?? fallback;
+const { option, has } = readOptions(process.argv.slice(2));
 const phraseSet = option("conjunto", "prova");
 const label = option("rotulo", "sem-rotulo");
 const serverUrl = option("servidor", null);
@@ -29,139 +34,53 @@ const requestsFile = option("exportar", null);
 const answersFile = option("respostas", null);
 const ownerFile = option("dono", "D:/ia/prumo-treino/pedidos/gabarito-dono.json");
 const outputFile = option("saida", null);
-const showDetails = flags.includes("--detalhes");
-const locksFormat = !flags.includes("--sem-trava");
+const showDetails = has("detalhes");
+const locksFormat = !has("sem-trava");
 
 /** Onde ficam os resultados guardados. */
 const RECORDS = new URL("../../../../doc/experiments/ia-local/gastos/", import.meta.url);
 const readHere = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
+const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 const instructions = readHere("./instrucoes.txt");
-const ENVELOPES = [
-  "Moradia",
-  "Mercado",
-  "Transporte",
-  "Lazer",
-  "Saúde",
-  "Assinaturas",
-  "Restaurantes",
-];
-const OLD_TODAY = "2026-11-27";
 
-function loadCases() {
-  if (phraseSet === "prova") return cases;
-  if (phraseSet === "dono") return JSON.parse(readFileSync(ownerFile, "utf8"));
-  if (phraseSet === "gastos") {
-    return JSON.parse(readHere("./frases.json")).prova.map(({ grupo, frase, gastos }) => ({
-      grupo,
-      hoje: OLD_TODAY,
-      frase,
-      gastos,
-      itens: [],
-    }));
-  }
-  throw new Error("Conjunto: prova, dono ou gastos.");
-}
-
-const chosen = loadCases();
-const keyOf = ({ hoje, frase }) => `${hoje}|${frase}`;
-const messagesFor = ({ hoje, frase }) => [
-  { role: "system", content: instructions },
-  { role: "user", content: userMessage(hoje, frase) },
-];
+const CASE_SETS = {
+  prova: () => cases,
+  dono: () => readJson(ownerFile),
+  gastos: () => casesFromExpensePhrases(JSON.parse(readHere("./frases.json")).prova),
+};
+if (!Object.hasOwn(CASE_SETS, phraseSet)) throw new Error("Conjunto: prova, dono ou gastos.");
+const chosen = CASE_SETS[phraseSet]();
 
 if (requestsFile) {
-  const requests = chosen.map((one) => ({ frase: keyOf(one), mensagens: messagesFor(one) }));
+  const requests = chosen.map((one) => ({
+    frase: keyOf(one),
+    mensagens: messagesFor(instructions, one),
+  }));
   writeFileSync(requestsFile, JSON.stringify(requests));
   console.log(`${requests.length} pedidos gravados em ${requestsFile}`);
   process.exit(0);
 }
 
-async function askServer(one, schema) {
-  const response = await fetch(`${serverUrl}/v1/chat/completions`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      messages: messagesFor(one),
-      temperature: 0,
-      max_tokens: 600,
-      chat_template_kwargs: { enable_thinking: false },
-      ...(locksFormat && {
-        response_format: { type: "json_schema", json_schema: { schema, strict: true } },
-      }),
-    }),
-  });
-  const body = await response.json();
-  if (body.error) throw new Error(JSON.stringify(body.error));
-  return body.choices[0].message.content;
-}
-
-const recorded = answersFile ? JSON.parse(readFileSync(answersFile, "utf8")) : null;
-if (!recorded && !serverUrl) throw new Error("Diga --servidor, --exportar ou --respostas.");
+if (!answersFile && !serverUrl) throw new Error("Diga --servidor, --exportar ou --respostas.");
 const { AnswerFormat } = (await runnerImport("/apps/api/src/infra/chat-engines/answer-format.ts"))
   .module;
 const schema = new AnswerFormat(ENVELOPES).toSchema();
-
-/** Os itens que o modelo escreveu, ou null se a resposta não dá para ler. */
-function readItems(text) {
-  try {
-    const { items } = JSON.parse(text);
-    return Array.isArray(items) ? items : null;
-  } catch {
-    return null;
-  }
-}
+const ask = answersFile
+  ? recordedAnswers(readJson(answersFile))
+  : llamaServer({ url: serverUrl, schema: locksFormat ? schema : null });
 
 const results = [];
 for (const one of chosen) {
-  const text = recorded ? (recorded[keyOf(one)] ?? "") : await askServer(one, schema);
-  const items = readItems(text);
-  let judgement;
-  if (phraseSet === "gastos") {
-    const cards = (items ?? [])
-      .filter((item) => item.action === "createExpense")
-      .map((item) => ({
-        amountInCents:
-          typeof item.amount === "number" && item.amount > 0 ? Math.round(item.amount * 100) : null,
-        envelopeName: item.envelopeName ?? null,
-      }));
-    judgement =
-      items === null
-        ? { verdict: "errada", problems: ["resposta inválida"], fields: [] }
-        : { ...judge(one.gastos, cards), fields: [] };
-  } else {
-    judgement = judgeChat(expectedItems(one), items);
-  }
-  results.push({
-    grupo: one.grupo,
-    hoje: one.hoje,
-    frase: one.frase,
-    ...judgement,
-    resposta: items,
-  });
+  const { text } = await ask(keyOf(one), messagesFor(instructions, one));
+  results.push(judgeCase(phraseSet, one, text));
 }
 
-const countBy = (values) =>
-  values.reduce((counts, value) => {
-    counts[value] = (counts[value] ?? 0) + 1;
-    return counts;
-  }, {});
-
-const groups = [...new Set(results.map((result) => result.grupo))];
-const summary = {
-  conjunto: phraseSet,
-  rotulo: label,
-  frases: results.length,
-  formatoTravado: serverUrl ? locksFormat : false,
-  vereditos: { certa: 0, incompleta: 0, errada: 0, ...countBy(results.map((r) => r.verdict)) },
-  problemas: countBy(results.flatMap((result) => result.problems)),
-  certasPorGrupo: Object.fromEntries(
-    groups.map((group) => {
-      const inGroup = results.filter((result) => result.grupo === group);
-      return [group, `${inGroup.filter((r) => r.verdict === "certa").length}/${inGroup.length}`];
-    }),
-  ),
-  ...(phraseSet !== "gastos" && { acertosPorCampo: tallyFields(results) }),
-};
+const summary = summarizeChat({
+  phraseSet,
+  label,
+  locksFormat: serverUrl ? locksFormat : false,
+  results,
+});
 
 console.log(JSON.stringify(summary, null, 2));
 const failures = results.filter((result) => result.verdict !== "certa");

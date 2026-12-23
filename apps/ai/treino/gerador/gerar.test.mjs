@@ -2,9 +2,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { similarity } from "../prova/pontuar.mjs";
+import { similarity } from "../prova/semelhanca.mjs";
 import { describeToday } from "./calendario.mjs";
-import { createRandom, generateDataset, LEAK_THRESHOLD } from "./gerar.mjs";
+import { generateDataset, LEAK_THRESHOLD } from "./gerar.mjs";
+import { createRandom } from "./sorteio.mjs";
 import { numberInWords, randomAmount } from "./valores.mjs";
 
 const { ajuste, prova, dono } = JSON.parse(

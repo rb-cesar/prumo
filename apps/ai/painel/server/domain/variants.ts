@@ -2,10 +2,11 @@
 // IA só vale se passar pela conferência.
 
 import { addDays } from "../../../treino/gerador/calendario.mjs";
-import { createRandom, LEAK_THRESHOLD } from "../../../treino/gerador/gerar.mjs";
+import { LEAK_THRESHOLD } from "../../../treino/gerador/gerar.mjs";
 import { roughened } from "../../../treino/gerador/ruido.mjs";
+import { createRandom } from "../../../treino/gerador/sorteio.mjs";
 import { NUMBER_WORDS, randomAmount } from "../../../treino/gerador/valores.mjs";
-import { similarity } from "../../../treino/prova/pontuar.mjs";
+import { similarity } from "../../../treino/prova/semelhanca.mjs";
 import type { Item, Phrase } from "../../shared/phrases.ts";
 
 export type Draft = { hoje: string; frase: string; itens: Item[] };

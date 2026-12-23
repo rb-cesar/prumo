@@ -2,8 +2,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { addDays, dayOfMonthOf, weekdayOf } from "./calendario.mjs";
-import { createRandom } from "./gerar.mjs";
 import { randomDeadline, randomOverdue } from "./prazos.mjs";
+import { createRandom } from "./sorteio.mjs";
 
 const WEEKDAY_STEMS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const random = createRandom(11);

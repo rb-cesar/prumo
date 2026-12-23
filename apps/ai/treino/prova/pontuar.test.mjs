@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { judge, mostSimilar, similarity } from "./pontuar.mjs";
+import { judge } from "./pontuar.mjs";
+import { mostSimilar, similarity } from "./semelhanca.mjs";
 
 const read = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
 
