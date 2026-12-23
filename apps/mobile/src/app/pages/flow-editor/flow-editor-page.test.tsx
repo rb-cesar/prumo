@@ -122,7 +122,11 @@ describe("FlowEditorPage", () => {
     fireEvent.change(within(sheet).getByLabelText("Código do Node"), {
       target: { value: "  return null;" },
     });
-    fireEvent.click(within(sheet).getByRole("button", { name: "Adicionar ao fluxo" }));
+    const add = within(sheet).getByRole<HTMLButtonElement>("button", {
+      name: "Adicionar ao fluxo",
+    });
+    await waitFor(() => expect(add.disabled).toBe(false), { timeout: 3000 });
+    fireEvent.click(add);
 
     await waitFor(() =>
       expect(savedFlows()[0]?.diagram.nodes[1]).toMatchObject({
@@ -238,6 +242,85 @@ describe("FlowEditorPage", () => {
         settings: { operation: "comment", issue: { from: "field", name: "numero" } },
       }),
     );
+  });
+
+  it("preenche a entrada de um Node solto quando ele é ligado", async () => {
+    const savedFlows = keepFlows(
+      makeFlow(
+        [
+          makeNode("in", "task-trigger", { taskId: "t", event: "completed" }),
+          makeNode("js", "node", { inputs: [], body: "return {};", outputs: [], sampleOutput: {} }),
+        ],
+        [],
+        { id: "f", activeSince: null },
+      ),
+    );
+    openAppAt("/flows/f");
+
+    fireEvent.click(await screen.findByLabelText("Ligar a saída de Tarefa"));
+    fireEvent.click(await screen.findByLabelText("Node, Node"));
+
+    await waitFor(() => {
+      const node = savedFlows()[0]?.diagram.nodes[1];
+      const inputs = node?.type === "node" ? node.settings.inputs : [];
+      expect(inputs.map((field) => field.name)).toContain("titulo");
+    });
+  });
+
+  it("a aba Sai reconhece os campos do return, e só salva depois de testar", async () => {
+    const savedFlows = keepFlows(
+      makeFlow(
+        [makeNode("js", "node", { inputs: [], body: "return {};", outputs: [], sampleOutput: {} })],
+        [],
+        { id: "f", activeSince: null },
+      ),
+    );
+    openAppAt("/flows/f");
+    fireEvent.click(await screen.findByLabelText("Node, Node"));
+    const sheet = await screen.findByRole("dialog", { name: "Node" });
+
+    fireEvent.click(within(sheet).getByRole("tab", { name: "Código" }));
+    fireEvent.change(within(sheet).getByLabelText("Código do Node"), {
+      target: { value: "return { total: 2 };" },
+    });
+    const save = within(sheet).getByRole<HTMLButtonElement>("button", { name: "Salvar" });
+    expect(save.disabled).toBe(true);
+    await waitFor(() => expect(save.disabled).toBe(false), { timeout: 3000 });
+    fireEvent.click(within(sheet).getByRole("tab", { name: "Sai" }));
+    const name = within(sheet).getByLabelText<HTMLInputElement>("Nome do campo 1");
+    await waitFor(() => expect(name.value).toBe("total"));
+    await waitFor(() => expect(save.disabled).toBe(false), { timeout: 3000 });
+    fireEvent.click(save);
+
+    await waitFor(() =>
+      expect(savedFlows()[0]?.diagram.nodes[0]?.settings).toMatchObject({
+        outputs: [{ name: "total", kind: "number" }],
+      }),
+    );
+  });
+
+  it("diz para atualizar o app quando a API não conhece o desenho", async () => {
+    keepFlows(
+      makeFlow(
+        [makeNode("js", "node", { inputs: [], body: "return {};", outputs: [], sampleOutput: {} })],
+        [],
+        { id: "f", activeSince: null },
+      ),
+    );
+    openAppAt("/flows/f");
+    fireEvent.click(await screen.findByLabelText("Node, Node"));
+    const sheet = await screen.findByRole("dialog", { name: "Node" });
+    fakeApi.answerWith(({ endpoint }) =>
+      endpoint === "POST /flow-rehearsals"
+        ? { status: 422, body: { reason: "unknown-block" } }
+        : null,
+    );
+    fireEvent.click(within(sheet).getByRole("tab", { name: "Código" }));
+    fireEvent.change(within(sheet).getByLabelText("Código do Node"), {
+      target: { value: "return { a: 1 };" },
+    });
+
+    expect(await within(sheet).findByText(/Atualize o app/, {}, { timeout: 3000 })).not.toBeNull();
   });
 
   it("Cancelar não mexe no fluxo", async () => {

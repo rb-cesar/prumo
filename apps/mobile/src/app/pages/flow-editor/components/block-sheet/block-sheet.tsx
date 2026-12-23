@@ -1,9 +1,10 @@
+import { useState } from "react";
 import { Icon } from "@/app/components/atoms/icon";
 import { Switch } from "@/app/components/atoms/switch";
 import { BottomSheet } from "@/app/components/organisms/bottom-sheet";
 import { BlockForm, type BlockFormProps } from "./block-form";
 
-type BlockSheetProps = BlockFormProps & {
+type BlockSheetProps = Omit<BlockFormProps, "onPendingChange"> & {
   /** O que falta neste bloco para o fluxo funcionar. */
   problemText: string | null;
   onSave: () => void;
@@ -15,6 +16,8 @@ type BlockSheetProps = BlockFormProps & {
 export function BlockSheet(props: BlockSheetProps) {
   const { block, view, isNew, problemText, onChange } = props;
   const { node } = block;
+  /** O código de um Node ainda está sendo testado: salvar agora guardaria a saída antiga. */
+  const [isPending, setIsPending] = useState(false);
   /** Antes de escolher o que a Action faz, não há o que salvar. */
   const isChoosing =
     (node.type === "task-action" ||
@@ -48,6 +51,7 @@ export function BlockSheet(props: BlockSheetProps) {
         context={props.context}
         isNew={isNew}
         onChange={onChange}
+        onPendingChange={setIsPending}
       />
 
       {block.family !== "output" || isChoosing ? null : (
@@ -75,7 +79,7 @@ export function BlockSheet(props: BlockSheetProps) {
           <button
             className="btn btn-primary grow"
             type="button"
-            disabled={block.isIncomplete}
+            disabled={block.isIncomplete || isPending}
             onClick={props.onSave}
           >
             {isNew ? "Adicionar ao fluxo" : "Salvar"}

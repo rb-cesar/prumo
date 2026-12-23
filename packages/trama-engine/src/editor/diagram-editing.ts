@@ -5,6 +5,9 @@ import { blockOf, portsOf, registeredBlocks } from "../kernel/registry.ts";
 import { isSameEdge, link, requireNode, sampleInputOf } from "../model/diagram.ts";
 import type { FlowDiagram, FlowEdge, FlowNode, FlowNodeType, FlowPort } from "../model/flow.ts";
 import { starterSettings } from "./node-writing.ts";
+import { replaceBlock } from "./replace-block.ts";
+
+export { replaceBlock };
 
 type Position = { x: number; y: number };
 
@@ -43,12 +46,6 @@ export function addBlock(diagram: FlowDiagram, type: FlowNodeType, place: BlockP
   const withNode = { ...roomy, nodes: [...roomy.nodes, node] };
   const linked = linkPlaced(withNode, node, place);
   return { diagram: withStarterNode(linked, node), nodeId };
-}
-
-/** Troca um bloco inteiro: os ajustes, a posição ou o "pedir ok". */
-export function replaceBlock(diagram: FlowDiagram, node: FlowNode): FlowDiagram {
-  const nodes = diagram.nodes.map((other) => (other.id === node.id ? node : other));
-  return { ...diagram, nodes };
 }
 
 /** Tira o bloco e as ligações dele. */

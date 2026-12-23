@@ -23,10 +23,12 @@ export type BlockFormProps = {
   /** Ainda não entrou no fluxo. */
   isNew: boolean;
   onChange: (node: FlowNode) => void;
+  onPendingChange: (isPending: boolean) => void;
 };
 
 /** O formulário do plugin deste bloco. */
-export function BlockForm({ block, view, diagram, context, isNew, onChange }: BlockFormProps) {
+export function BlockForm(props: BlockFormProps) {
+  const { block, view, diagram, context, isNew, onChange } = props;
   const { node, incoming } = block;
   const { tasks, milestones } = context;
   switch (node.type) {
@@ -38,6 +40,7 @@ export function BlockForm({ block, view, diagram, context, isNew, onChange }: Bl
           isIncomplete={block.isIncomplete}
           isNew={isNew}
           onChange={onChange}
+          onPendingChange={props.onPendingChange}
         />
       );
     case "milestone-trigger":

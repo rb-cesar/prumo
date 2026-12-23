@@ -34,6 +34,13 @@ const nodeFieldsSchema = z.object({
   settings: z.unknown(),
 });
 
+/**
+ * O motivo que o bloco deu, como `invalid-time`. Sem um, o desenho está num formato que este lado não
+ * conhece: o app e a API são de versões diferentes.
+ */
+const refusalOf = (message: string | undefined) =>
+  message !== undefined && /^[a-z]+(-[a-z]+)+$/.test(message) ? message : "unknown-block";
+
 /** Confere os ajustes pelo formato que o próprio bloco declara. */
 const flowNodeSchema = nodeFieldsSchema.transform((node, context): FlowNode => {
   const block = findBlock(node.type);
@@ -41,7 +48,7 @@ const flowNodeSchema = nodeFieldsSchema.transform((node, context): FlowNode => {
   if (settings?.success) return { ...node, settings: settings.data } as FlowNode;
   context.addIssue({
     code: "custom",
-    message: settings?.error.issues[0]?.message ?? "unknown-block",
+    message: refusalOf(settings?.error.issues[0]?.message),
   });
   return z.NEVER;
 });

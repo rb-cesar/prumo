@@ -24,6 +24,8 @@ export type FlowRefusal =
   | "invalid-amount"
   | "invalid-field-name"
   | "flow-not-found"
+  /** Um Node que este lado não conhece: app e API de versões diferentes. */
+  | "unknown-block"
   /** Dito pelo aparelho, antes de o pedido sair. */
   | "notices-not-allowed";
 

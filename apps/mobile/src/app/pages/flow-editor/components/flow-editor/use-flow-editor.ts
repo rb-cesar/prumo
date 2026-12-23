@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 import {
   addBlock,
   type BlockPlace,
+  connectBlocks,
   type Flow,
   type FlowBlockFamily,
   type FlowDiagram,
@@ -12,7 +13,6 @@ import {
   type FlowPort,
   type FlowProblem,
   inspectDiagram,
-  link,
   removeBlock,
   removeEdge,
   replaceBlock,
@@ -49,12 +49,12 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
   const isOn = flow.activeSince !== null;
 
   /** A folha mostra o bloco no fluxo como ele fica se for salvo. */
-  function openSheet(): { block: (typeof inspected.blocks)[number]; diagram: FlowDiagram } | null {
+  function openSheet() {
     if (focus?.kind !== "block") return null;
-    const block = inspectDiagram(focus.diagram, errorByNodeId).blocks.find(
-      (candidate) => candidate.node.id === focus.nodeId,
-    );
-    return block === undefined ? null : { block, diagram: focus.diagram };
+    // O que falta é lido do que está na folha, e não do que foi guardado antes.
+    const { blocks, problem } = inspectDiagram(focus.diagram, errorByNodeId);
+    const block = blocks.find((candidate) => candidate.node.id === focus.nodeId);
+    return block === undefined ? null : { block, problem, diagram: focus.diagram };
   }
 
   function openNode(node: FlowNode, from: FlowDiagram = diagram): void {
@@ -69,7 +69,7 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
   }
 
   function connect(edge: FlowEdge): void {
-    const outcome = link(diagram, edge);
+    const outcome = connectBlocks(diagram, edge);
     if (outcome.ok) draft.change(outcome.diagram);
     else fail(outcome.reason);
     setFocus(null);
@@ -137,12 +137,13 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
         sheet === null || focus?.kind !== "block"
           ? null
           : {
-              ...sheet,
+              block: sheet.block,
+              diagram: sheet.diagram,
               isNew: focus.isNew,
               view: flowBlockMapper.toView(sheet.block, context),
               problemText:
-                !focus.isNew && inspected.problem?.nodeId === sheet.block.node.id
-                  ? flowFailureText(inspected.problem.reason)
+                !focus.isNew && sheet.problem?.nodeId === sheet.block.node.id
+                  ? flowFailureText(sheet.problem.reason)
                   : null,
             },
       palette:

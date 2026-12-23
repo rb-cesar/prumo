@@ -17,6 +17,16 @@ export const inspectedOf = (flow: Flow) => inspectDiagram(flow.diagram);
 
 type FlowRequest = { id: string; name: string; diagram: FlowDiagram; isOn: boolean };
 
+/** O objeto que o código de cada Node devolve, quando ele não usa a entrada. */
+function returnedBy({ nodes }: FlowDiagram): Record<string, unknown> {
+  return Object.fromEntries(
+    nodes.flatMap((node) => {
+      if (node.type !== "node" || node.settings.inputs.length > 0) return [];
+      return [[node.id, new Function(node.settings.body)()]];
+    }),
+  );
+}
+
 /** A API passa a guardar os fluxos. Devolve como ler o que está guardado. */
 export function keepFlows(...seeds: Flow[]): () => Flow[] {
   let flows = seeds;
@@ -33,7 +43,9 @@ export function keepFlows(...seeds: Flow[]): () => Flow[] {
         output: { titulo: "Aluguel" },
         error: null,
       }));
-      return { status: 200, body: { diagram: request.diagram, errorByNodeId: {}, steps } };
+      const returnedByNodeId = returnedBy(request.diagram);
+      const answered = { diagram: request.diagram, errorByNodeId: {}, returnedByNodeId, steps };
+      return { status: 200, body: answered };
     }
     if (method === undefined) return null;
     if (method === "GET") return { status: 200, body: { flows } };

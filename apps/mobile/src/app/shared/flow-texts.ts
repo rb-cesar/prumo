@@ -24,6 +24,7 @@ const REFUSAL_TEXTS: Record<FlowRefusal, string> = {
   "invalid-time": "Horário inválido.",
   "invalid-amount": "Valor inválido.",
   "flow-not-found": "Este fluxo não existe mais.",
+  "unknown-block": "Atualize o app: ele está em uma versão diferente da do servidor.",
   "notices-not-allowed": "O celular não deixou o Prumo avisar. Libere os avisos nos ajustes dele.",
   "invalid-id": "Não foi possível criar o fluxo. Tente de novo.",
   "step-not-found": "Este passo não existe mais.",

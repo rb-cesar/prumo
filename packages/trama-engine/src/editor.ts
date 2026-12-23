@@ -17,6 +17,12 @@ export type {
   InspectedDiagram,
 } from "./editor/diagram-inspection.ts";
 export { inspectDiagram } from "./editor/diagram-inspection.ts";
+export {
+  connectBlocks,
+  newInputFieldsOf,
+  outputsOfReturn,
+  withIncomingFields,
+} from "./editor/node-fields.ts";
 export type { RehearsalStep, RehearsedDiagram } from "./editor/rehearsal.ts";
 export { adoptSamples } from "./editor/rehearsal.ts";
 export type { FlowBlockFamily } from "./kernel/block.ts";
@@ -28,7 +34,6 @@ export type {
   FlowProblem,
   FlowProblemReason,
 } from "./model/diagram.ts";
-export { link } from "./model/diagram.ts";
 export type {
   Flow,
   FlowDiagram,

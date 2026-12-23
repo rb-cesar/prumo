@@ -6,6 +6,8 @@ export class PlainScriptSandbox implements ScriptSandbox {
     try {
       const output = new Function(`{${argumentNames.join(",")}}`, body)(input);
       if (output === undefined) return { ok: false, reason: "script-error", detail: "sem return" };
+      const isObject = typeof output === "object" && !Array.isArray(output);
+      if (!isObject) return { ok: false, reason: "script-error", detail: "não é um objeto" };
       return { ok: true, output };
     } catch (error) {
       return { ok: false, reason: "script-error", detail: String(error) };

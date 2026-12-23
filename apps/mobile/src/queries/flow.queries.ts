@@ -32,7 +32,8 @@ const requestRehearsal = async (diagram: FlowDiagram): Promise<RehearseFlowRespo
 /** Sem Node não há código para ensaiar, e o pedido nem sai. */
 async function rehearse(diagram: FlowDiagram): Promise<RehearseFlowResponse> {
   const hasCode = diagram.nodes.some((node) => node.type === "node");
-  return hasCode ? requestRehearsal(diagram) : { diagram, errorByNodeId: {}, steps: [] };
+  if (hasCode) return requestRehearsal(diagram);
+  return { diagram, errorByNodeId: {}, returnedByNodeId: {}, steps: [] };
 }
 
 export function useFlowQueries() {

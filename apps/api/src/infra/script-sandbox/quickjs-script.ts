@@ -16,6 +16,10 @@ export const TIMEOUT: ScriptOutcome = {
   detail: "Demorou demais e foi interrompido.",
 };
 
+const EXAMPLE = "os campos entre chaves, como return { titulo };";
+const MISSING_RETURN = `Falta o return. Devolva um objeto, com ${EXAMPLE}`;
+const NOT_AN_OBJECT = `O return precisa ser um objeto, com ${EXAMPLE}`;
+
 const errorOf = (detail: string): ScriptOutcome => ({ ok: false, reason: "script-error", detail });
 
 /**
@@ -29,8 +33,9 @@ const PROGRAM = `(() => {
   const tratar = new Function(signature, body + "\\n");
   const output = tratar(complete);
   if (output === null) return "null";
-  const isObject = output !== null && typeof output === "object" && !Array.isArray(output);
-  return isObject ? JSON.stringify(output) : null;
+  if (output === undefined) return "undefined";
+  const isObject = typeof output === "object" && !Array.isArray(output);
+  return isObject ? JSON.stringify(output) : "other";
 })()`;
 
 function describeError(name: string, message: string): string {
@@ -59,9 +64,11 @@ function evaluate(context: QuickJSContext, request: ScriptRequest): ScriptOutcom
   }
   // `null` é o código dizendo que o caminho para ali.
   if (text === "null") return { ok: true, output: null };
+  if (text === "undefined") return errorOf(MISSING_RETURN);
+  if (text === "other") return errorOf(NOT_AN_OBJECT);
   // Confere de novo do lado de cá: um `toJSON` no objeto pode ter virado outra coisa.
   const output = flowDataSchema.safeParse(typeof text === "string" ? JSON.parse(text) : null);
-  if (!output.success) return errorOf("Falta o return com os dados que saem.");
+  if (!output.success) return errorOf(NOT_AN_OBJECT);
   return { ok: true, output: output.data };
 }
 

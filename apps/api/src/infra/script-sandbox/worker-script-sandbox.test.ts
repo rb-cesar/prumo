@@ -93,10 +93,18 @@ describe("WorkerScriptSandbox", () => {
     );
   });
 
-  it.each(["", "return 5;", "return [1];", "return { toJSON: () => 5 };"])(
-    "pede o return quando o código é “%s”",
+  it("pede o return quando não há nenhum", async () => {
+    expect(await errorOf("")).toBe(
+      "Falta o return. Devolva um objeto, com os campos entre chaves, como return { titulo };",
+    );
+  });
+
+  it.each(['return "texto";', "return 5;", "return [1];", "return { toJSON: () => 5 };"])(
+    "diz que o return precisa ser um objeto quando o código é “%s”",
     async (body) => {
-      expect(await errorOf(body)).toBe("Falta o return com os dados que saem.");
+      expect(await errorOf(body)).toBe(
+        "O return precisa ser um objeto, com os campos entre chaves, como return { titulo };",
+      );
     },
   );
 

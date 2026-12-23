@@ -67,7 +67,9 @@ export function shapeOutput(outputs: readonly NodeOutputField[], returned: FlowD
   for (const { name, kind } of outputs) {
     const value = returned[name];
     if (value === undefined) return { ok: false, detail: `Falta “${name}” no return.` };
-    if (value !== null && !fits(value, kind)) {
+    // Um texto vazio ainda é um texto.
+    const isEmptyText = kind === "text" && value === "";
+    if (value !== null && !isEmptyText && !fits(value, kind)) {
       return { ok: false, detail: `“${name}” deveria ser ${KIND_NAMES[kind]}.` };
     }
     data[name] = value;

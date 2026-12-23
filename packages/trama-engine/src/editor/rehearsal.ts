@@ -23,10 +23,12 @@ export type RehearsalStep = {
 export type RehearsedDiagram = {
   diagram: FlowDiagram;
   errorByNodeId: Record<string, string>;
+  /** O objeto que o código de cada Node devolveu, mesmo fora do combinado. */
+  returnedByNodeId: Record<string, FlowData>;
   steps: RehearsalStep[];
 };
 
-type CodeOutcome = { output: FlowData | null; error: string | null };
+type CodeOutcome = { output: FlowData | null; returned: FlowData | null; error: string | null };
 
 async function runCode(
   node: FlowNodeOf<"node">,
@@ -36,10 +38,13 @@ async function runCode(
   const { body, inputs, outputs } = node.settings;
   const argumentNames = inputs.map((field) => field.name);
   const outcome = await sandbox.run({ argumentNames, body, input });
-  if (!outcome.ok) return { output: null, error: outcome.detail };
-  if (outcome.output === null) return { output: null, error: null };
-  const shaped = shapeOutput(outputs, outcome.output);
-  return shaped.ok ? { output: shaped.data, error: null } : { output: null, error: shaped.detail };
+  if (!outcome.ok) return { output: null, returned: null, error: outcome.detail };
+  const returned = outcome.output;
+  if (returned === null) return { output: null, returned, error: null };
+  const shaped = shapeOutput(outputs, returned);
+  return shaped.ok
+    ? { output: shaped.data, returned, error: null }
+    : { output: null, returned, error: shaped.detail };
 }
 
 const examplesIn = (inputs: readonly NodeInputField[]): FlowData =>
@@ -56,11 +61,15 @@ function receivedBy(node: FlowNodeOf<"node">, incoming: FlowData): FlowData {
 }
 
 async function sampled(node: FlowNode, sandbox: ScriptSandbox) {
-  if (node.type !== "node") return { node, error: null };
-  const { output, error } = await runCode(node, examplesIn(node.settings.inputs), sandbox);
+  if (node.type !== "node") return { node, returned: null, error: null };
+  const { output, returned, error } = await runCode(
+    node,
+    examplesIn(node.settings.inputs),
+    sandbox,
+  );
   // Parar o caminho não é erro: o Node continua valendo, com exemplos do tipo combinado.
   const sampleOutput = error === null ? (output ?? {}) : null;
-  return { node: { ...node, settings: { ...node.settings, sampleOutput } }, error };
+  return { node: { ...node, settings: { ...node.settings, sampleOutput } }, returned, error };
 }
 
 /** Os dados que chegam a um bloco no teste; `null` se nenhum caminho chegou. */
@@ -92,7 +101,8 @@ async function walk(diagram: FlowDiagram, sandbox: ScriptSandbox): Promise<Rehea
       continue;
     }
     const input = receivedBy(node, incoming);
-    steps.push({ nodeId: node.id, input, ...(await runCode(node, input, sandbox)) });
+    const { output, error } = await runCode(node, input, sandbox);
+    steps.push({ nodeId: node.id, input, output, error });
   }
   return steps;
 }
@@ -103,13 +113,16 @@ export async function rehearse(
 ): Promise<RehearsedDiagram> {
   const nodes: FlowNode[] = [];
   const errorByNodeId: Record<string, string> = {};
+  const returnedByNodeId: Record<string, FlowData> = {};
   for (const node of diagram.nodes) {
     const result = await sampled(node, sandbox);
+    if (result.returned !== null) returnedByNodeId[node.id] = result.returned;
     nodes.push(result.node);
     if (result.error !== null) errorByNodeId[node.id] = result.error;
   }
   const rehearsed = { ...diagram, nodes };
-  return { diagram: rehearsed, errorByNodeId, steps: await walk(rehearsed, sandbox) };
+  const steps = await walk(rehearsed, sandbox);
+  return { diagram: rehearsed, errorByNodeId, returnedByNodeId, steps };
 }
 
 /** Passa o resultado de um ensaio para o diagrama de agora, onde o que o produziu não mudou. */
