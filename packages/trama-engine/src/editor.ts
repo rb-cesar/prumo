@@ -29,6 +29,7 @@ export type { FlowBlockFamily } from "./kernel/block.ts";
 export type { FlowData, FlowField, FlowFieldKind } from "./model/data.ts";
 export { FIELD_NAME } from "./model/data.ts";
 export type {
+  FlowFieldMismatch,
   FlowLinkOutcome,
   FlowLinkRefusal,
   FlowProblem,

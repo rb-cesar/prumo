@@ -1,6 +1,7 @@
 /* O que a tela diz quando um pedido sobre fluxos é recusado ou quando falta algo no diagrama. */
 
 import type { FlowRefusal } from "@prumo/shared/schemas/flow.schema";
+import type { FlowFieldKind, FlowFieldMismatch, FlowProblem } from "trama-engine/editor";
 import { failureMapper } from "./failure.mapper";
 
 /** Por que um pedido não deu certo: o fluxo não deixa, ou a API não respondeu. */
@@ -35,4 +36,40 @@ export function flowFailureText(reason: FlowFailure): string {
   return reason in REFUSAL_TEXTS
     ? REFUSAL_TEXTS[reason as FlowRefusal]
     : failureMapper.toText(reason);
+}
+
+const KIND_NAMES: Record<FlowFieldKind, string> = {
+  text: "texto",
+  number: "número",
+  date: "data",
+  time: "hora",
+};
+
+function fieldText(title: string, { name, expected, arrives }: FlowFieldMismatch): string {
+  if (arrives === null) return `“${title}” usa o campo “${name}”, que não chega até ele.`;
+  return `“${title}” espera “${name}” como ${KIND_NAMES[expected]}, mas chega como ${KIND_NAMES[arrives]}.`;
+}
+
+/** Os nomes certos, para quem escreveu um que não existe. */
+function arrivingText(arriving: readonly string[]): string {
+  return arriving.length === 0 ? "Nada chega até ele." : `Chegam: ${arriving.join(", ")}.`;
+}
+
+/**
+ * O que falta no diagrama. Quando é um campo, diz em qual Node, qual é e, se o nome não existe, os
+ * que chegam de verdade.
+ */
+export function flowProblemText(
+  { reason, fields = [] }: FlowProblem,
+  title: string,
+  arriving: readonly string[],
+): string {
+  if (fields.length === 0) return flowFailureText(reason);
+  if (reason === "missing-data") {
+    const sentences = fields.map((field) => fieldText(title, field));
+    if (fields.some((field) => field.arrives === null)) sentences.push(arrivingText(arriving));
+    return sentences.join(" ");
+  }
+  const names = fields.map((field) => `“${field.name}”`).join(", ");
+  return `“${title}” precisa devolver ${names}, que o próximo usa.`;
 }

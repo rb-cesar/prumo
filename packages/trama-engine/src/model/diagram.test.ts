@@ -98,7 +98,7 @@ describe("problemOf", () => {
       "out",
     ],
   ])("acusa quando %s", (_name, diagram, reason, nodeId) => {
-    expect(problemOf(diagram)).toEqual({ reason, nodeId });
+    expect(problemOf(diagram)).toMatchObject({ reason, nodeId });
   });
 
   it("acusa o Trigger de Tarefa sem escolha", () => {
@@ -120,7 +120,11 @@ describe("problemOf", () => {
       edges: [makeEdge("in", "js"), makeEdge("js", "out")],
     };
 
-    expect(problemOf(diagram)).toEqual({ reason: "missing-data", nodeId: "js" });
+    expect(problemOf(diagram)).toEqual({
+      reason: "missing-data",
+      nodeId: "js",
+      fields: [{ name: "titulo", expected: "text", arrives: null }],
+    });
   });
 
   it("acusa o Node cujo código ainda não funciona", () => {

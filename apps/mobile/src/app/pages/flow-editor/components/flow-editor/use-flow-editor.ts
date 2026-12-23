@@ -19,7 +19,7 @@ import {
 } from "trama-engine/editor";
 import { useNotice } from "@/app/components/molecules/notice";
 import { flowBlockMapper } from "@/app/shared/flow-block.mapper";
-import { type FlowFailure, flowFailureText } from "@/app/shared/flow-texts";
+import { type FlowFailure, flowFailureText, flowProblemText } from "@/app/shared/flow-texts";
 import { useFlowQueries } from "@/queries/flow.queries";
 import { useTaskQueries } from "@/queries/task.queries";
 import { canvasBlocks, canvasEdges, type Focus, paletteOf } from "./canvas-view";
@@ -75,6 +75,22 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
     setFocus(null);
   }
 
+  function problemTextOf(problem: FlowProblem, from: FlowDiagram): string {
+    const block = inspectDiagram(from).blocks.find(
+      (candidate) => candidate.node.id === problem.nodeId,
+    );
+    const title = block === undefined ? "" : flowBlockMapper.toView(block, context).title;
+    const arriving = block?.incoming.map((field) => field.name) ?? [];
+    return flowProblemText(problem, title, arriving);
+  }
+
+  /** O que impede de ligar é dito aqui mesmo, e a folha do Node com o problema se abre. */
+  function showProblem(problem: FlowProblem, settled: FlowDiagram): void {
+    notice.say(problemTextOf(problem, settled));
+    const node = settled.nodes.find((candidate) => candidate.id === problem.nodeId);
+    if (node !== undefined) openNode(node, settled);
+  }
+
   /** O teste vai até onde o fluxo chega, mesmo sem Action no fim. */
   async function runTest(): Promise<void> {
     const settled = await draft.settle();
@@ -112,9 +128,16 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
       return;
     }
     const settled = await draft.settle();
-    const outcome = settled.ok
-      ? await flows.turnOn({ ...flow, diagram: settled.diagram })
-      : settled;
+    if (!settled.ok) {
+      fail(settled.reason);
+      return;
+    }
+    const { problem } = inspectDiagram(settled.diagram, settled.errorByNodeId);
+    if (problem !== null) {
+      showProblem(problem, settled.diagram);
+      return;
+    }
+    const outcome = await flows.turnOn({ ...flow, diagram: settled.diagram });
     if (!outcome.ok) fail(outcome.reason);
   }
 
@@ -143,7 +166,7 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
               view: flowBlockMapper.toView(sheet.block, context),
               problemText:
                 !focus.isNew && sheet.problem?.nodeId === sheet.block.node.id
-                  ? flowFailureText(sheet.problem.reason)
+                  ? problemTextOf(sheet.problem, sheet.diagram)
                   : null,
             },
       palette:

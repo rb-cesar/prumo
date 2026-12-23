@@ -1,7 +1,13 @@
 /* Lê o diagrama: quem se liga a quem, que dados passam e o que falta. Só funções puras. */
 
 import { blockOf, familyOf } from "../kernel/registry.ts";
-import { type FlowData, type FlowField, missingFields } from "./data.ts";
+import {
+  type FlowData,
+  type FlowField,
+  type FlowFieldKind,
+  kindOf,
+  missingFields,
+} from "./data.ts";
 import type { FlowDiagram, FlowEdge, FlowNode } from "./flow.ts";
 
 /** Por que o diagrama ainda não pode rodar. */
@@ -15,8 +21,20 @@ export type FlowProblemReason =
   | "missing-data"
   | "script-incomplete";
 
+/** Um campo esperado que não chega (`arrives` é `null`) ou chega com outro tipo. */
+export type FlowFieldMismatch = {
+  name: string;
+  expected: FlowFieldKind;
+  arrives: FlowFieldKind | null;
+};
+
 /** O que falta, e em que bloco; `nodeId` é `null` quando o que falta é o próprio bloco. */
-export type FlowProblem = { reason: FlowProblemReason; nodeId: string | null };
+export type FlowProblem = {
+  reason: FlowProblemReason;
+  nodeId: string | null;
+  /** Os campos que causam `missing-data` ou `script-incomplete`. */
+  fields?: FlowFieldMismatch[];
+};
 
 /** Por que uma ligação é recusada. */
 export type FlowLinkRefusal =
@@ -174,29 +192,42 @@ export function isIncompleteNode(node: FlowNode): boolean {
   return (check as ((settings: unknown) => boolean) | undefined)?.(node.settings) ?? false;
 }
 
-function problemOfNode(diagram: FlowDiagram, node: FlowNode): FlowProblemReason | null {
-  if (node.type === "node" && isIncompleteNode(node)) return "missing-text";
+type NodeProblem = Omit<FlowProblem, "nodeId">;
+
+/** `reason` se algum dos campos esperados não está nos dados; `null` se está tudo lá. */
+function fieldProblem(
+  reason: FlowProblemReason,
+  data: FlowData,
+  expected: readonly FlowField[],
+): NodeProblem | null {
+  const fields = missingFields(data, expected).map(({ name, kind }) => {
+    const value = data[name] ?? null;
+    return { name, expected: kind, arrives: value === null ? null : kindOf(value) };
+  });
+  return fields.length > 0 ? { reason, fields } : null;
+}
+
+function problemOfNode(diagram: FlowDiagram, node: FlowNode): NodeProblem | null {
+  if (node.type === "node" && isIncompleteNode(node)) return { reason: "missing-text" };
   const output = transformedSampleOf(node);
-  if (output === null) return "script-incomplete";
+  if (output === null) return { reason: "script-incomplete" };
+  const missingInput = () =>
+    fieldProblem("missing-data", sampleInputOf(diagram, node.id), needsOf(node));
   if (output !== undefined) {
-    if (missingFields(sampleInputOf(diagram, node.id), needsOf(node)).length > 0) {
-      return "missing-data";
-    }
     const { fields } = demandAfter(diagram, node.id);
-    return missingFields(output, fields).length > 0 ? "script-incomplete" : null;
+    return missingInput() ?? fieldProblem("script-incomplete", output, fields);
   }
   const block = blockOf(node.type);
-  if (block.family === "input" && isIncompleteNode(node)) return "missing-choice";
+  if (block.family === "input" && isIncompleteNode(node)) return { reason: "missing-choice" };
   if (block.family === "output") {
-    if (isIncompleteNode(node)) return "missing-text";
+    if (isIncompleteNode(node)) return { reason: "missing-text" };
     const needsTask =
       typeof block.needsTask === "function"
         ? (block.needsTask as (settings: unknown) => boolean)(node.settings)
         : block.needsTask;
-    if (needsTask && canStartWithoutTask(diagram, node.id)) return "needs-task";
+    if (needsTask && canStartWithoutTask(diagram, node.id)) return { reason: "needs-task" };
   }
-  const missing = missingFields(sampleInputOf(diagram, node.id), needsOf(node));
-  return missing.length > 0 ? "missing-data" : null;
+  return missingInput();
 }
 
 /** O primeiro motivo por que o diagrama ainda não pode rodar; `null` se está pronto. */
@@ -208,8 +239,10 @@ export function problemOf(diagram: FlowDiagram): FlowProblem | null {
   );
   if (!hasLinkedOutput) return { reason: "no-output", nodeId: null };
   for (const node of inFlowOrder(diagram)) {
-    const reason = linkedIds.has(node.id) ? problemOfNode(diagram, node) : "loose-block";
-    if (reason !== null) return { reason, nodeId: node.id };
+    const problem: NodeProblem | null = linkedIds.has(node.id)
+      ? problemOfNode(diagram, node)
+      : { reason: "loose-block" };
+    if (problem !== null) return { ...problem, nodeId: node.id };
   }
   return null;
 }

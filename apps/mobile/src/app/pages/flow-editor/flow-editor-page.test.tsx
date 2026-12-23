@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeApi } from "@/tests/fake-api";
-import { keepFlows, makeFlow, makeMilestoneTrigger, makeNode } from "@/tests/flows";
+import { keepFlows, makeEdge, makeFlow, makeMilestoneTrigger, makeNode } from "@/tests/flows";
 import { freezeDay } from "@/tests/freeze-day";
 import { openAppAt } from "@/tests/open-app";
 import { milestoneSummary } from "@/tests/tasks";
@@ -355,6 +355,38 @@ describe("FlowEditorPage", () => {
     fireEvent.click(await screen.findByRole("switch", { name: "Ligar fluxo" }));
 
     expect(await screen.findByText("Falta uma Action: o que o fluxo faz?")).not.toBeNull();
+    expect(savedFlows()[0]?.activeSince).toBeNull();
+  });
+
+  it.each([
+    [
+      "campo1",
+      "“Node” usa o campo “campo1”, que não chega até ele. Chegam: titulo, valor, tipo, prazo, hora, prioridade, milestone, situacao.",
+    ],
+    ["valor", "“Node” espera “valor” como texto, mas chega como número."],
+  ])("ao ligar, diz qual campo falta (%s) e abre o Node", async (name, expected) => {
+    const savedFlows = keepFlows(
+      makeFlow(
+        [
+          makeNode("in", "task-trigger", { taskId: "t", event: "completed" }),
+          makeNode("js", "node", {
+            inputs: [{ name, kind: "text", example: "x" }],
+            body: "return null;",
+            outputs: [],
+            sampleOutput: {},
+          }),
+          makeNode("out", "notice-action", { message: { from: "fixed", value: "Oi" } }),
+        ],
+        [makeEdge("in", "js"), makeEdge("js", "out")],
+        { id: "f", activeSince: null },
+      ),
+    );
+    openAppAt("/flows/f");
+
+    fireEvent.click(await screen.findByRole("switch", { name: "Ligar fluxo" }));
+
+    const sheet = await screen.findByRole("dialog", { name: "Node" });
+    expect(within(sheet).getByText(expected)).not.toBeNull();
     expect(savedFlows()[0]?.activeSince).toBeNull();
   });
 
