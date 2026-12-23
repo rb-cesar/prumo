@@ -57,10 +57,10 @@ arquivo e os que a biblioteca nativa conhece: o conversor novo **junta** dois pa
 (`attn_qkv_gate` e `ssm_beta_alpha`), e o `llama.cpp` do plugin só conhece **os quatro separados**.
 
 A correção separa as linhas de volta, sem converter de novo e sem mudar nenhum número
-([separar.mjs](treino/separar.mjs), com teste):
+([separar.mjs](../../../../apps/ai/treino/celular/separar.mjs), com teste):
 
 ```powershell
-node doc/experiments/ia-local/gastos/treino/escrever-modelo-celular.mjs D:/ia/prumo-treino/gguf/prumo-gastos-1-sem-mtp-Q8_0.gguf D:/ia/prumo-treino/gguf/prumo-gastos-1-celular-Q8_0.gguf
+node apps/ai/treino/celular/escrever-modelo-celular.mjs D:/ia/prumo-treino/gguf/prumo-gastos-1-sem-mtp-Q8_0.gguf D:/ia/prumo-treino/gguf/prumo-gastos-1-celular-Q8_0.gguf
 ```
 
 Sai `prumo-gastos-1-celular-Q8_0.gguf`, o **arquivo que vai para o celular**: de 284 para 320 tensores, com os

@@ -1,9 +1,9 @@
-// node --test doc/experiments/ia-local/gastos/prova-chat.test.mjs
+// node --test apps/ai/treino/prova/prova-chat.test.mjs
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { dayOfMonthOf, weekdayOf } from "../gerador/calendario.mjs";
 import { expectedItems, judgeChat, tallyFields } from "./pontuar-chat.mjs";
 import { cases } from "./prova-chat.mjs";
-import { dayOfMonthOf, weekdayOf } from "./treino/calendario.mjs";
 
 const WEEKDAY_WORDS = [
   ["domingo", 0],

@@ -1,5 +1,5 @@
 // Põe as suas frases de prova no formato que o avaliador do experimento lê.
-import { addDays } from "../../../../../doc/experiments/ia-local/gastos/treino/calendario.mjs";
+import { addDays } from "../../../treino/gerador/calendario.mjs";
 import type { Item, Phrase } from "../../shared/phrases.ts";
 
 function expectedOf(item: Item, today: string) {

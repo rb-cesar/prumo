@@ -30,7 +30,7 @@ Com o celular no USB e uma APK de depuração, na raiz do projeto. Se o `adb` n�
 dele vai na variável `ADB`.
 
 ```powershell
-node doc/experiments/ia-local/gastos/treino/ler-pedidos.mjs D:/ia/prumo-treino/pedidos/pedidos.json
+node apps/ai/treino/celular/ler-pedidos.mjs D:/ia/prumo-treino/pedidos/pedidos.json
 ```
 
 O programa copia o banco do app para uma pasta temporária, extrai o histórico e **apaga a cópia**. Ele recusa um

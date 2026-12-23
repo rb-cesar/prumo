@@ -1,7 +1,7 @@
 // Gera as frases de treino. Puro: mesma semente, mesmos dados.
 // Cada frase sai como { hoje, frase, itens }: o dia que "hoje" era, o que a pessoa disse, e os itens no
 // formato que o modelo deve responder.
-import { similarity } from "../pontuar.mjs";
+import { similarity } from "../prova/pontuar.mjs";
 import { addDays } from "./calendario.mjs";
 import { clauseWithoutSubject, clauseWithoutValue, expenseClause } from "./gastos.mjs";
 import { notCreatingClause } from "./nao-cria.mjs";

@@ -1,9 +1,6 @@
 import { describeFullDate } from "@prumo/shared/helpers/day-labels";
 import { describe, expect, it } from "vitest";
-import {
-  describeToday,
-  userMessage,
-} from "../../../../../doc/experiments/ia-local/gastos/treino/calendario.mjs";
+import { describeToday, userMessage } from "../../../../ai/treino/gerador/calendario.mjs";
 import { ModelPrompt } from "./model-prompt.ts";
 
 /** Os dados de treino saem de um gerador à parte: o texto da data precisa ser o mesmo que o app manda. */

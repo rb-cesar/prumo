@@ -5,7 +5,7 @@ import type { Config } from "../config.ts";
 
 export type Step = { name: string; command: string; args: string[] };
 
-const SCRIPTS = "doc/experiments/ia-local/gastos";
+const SCRIPTS = "apps/ai/treino";
 const TRAINING_PHRASES = "8000";
 const REHEARSAL_STEPS = { ensaio: "10", "ensaio-longo": "200" };
 /** Uma frase por vez, ajustando a cada 8: é o que coube nos 8 GB da placa. */
@@ -30,7 +30,7 @@ export function stepsFor(
   const python = (name: string, script: string, ...args: string[]): Step => ({
     name,
     command: config.python,
-    args: [`${SCRIPTS}/treino/${script}`, ...args],
+    args: [`${SCRIPTS}/modelo/${script}`, ...args],
   });
 
   const data = join(folder, "dados");
@@ -50,7 +50,7 @@ export function stepsFor(
     );
   const writeData = node(
     "Gerar frases",
-    "treino/escrever-dados.mjs",
+    "gerador/escrever-dados.mjs",
     data,
     TRAINING_PHRASES,
     ...(own.hasTraining ? [`--extras=${join(folder, TRAINING_FILE)}`] : []),
@@ -64,7 +64,7 @@ export function stepsFor(
     const requests = join(folder, `pedidos-${scoreFile}`);
     const answers = join(folder, `respostas-${scoreFile}`);
     const judge = (name: string, ...args: string[]) =>
-      node(name, "avaliar-chat.mjs", ...set, ...args);
+      node(name, "prova/avaliar-chat.mjs", ...set, ...args);
     return [
       judge(`Preparar ${who}`, `--exportar=${requests}`),
       python(

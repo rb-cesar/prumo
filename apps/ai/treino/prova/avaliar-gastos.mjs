@@ -1,6 +1,6 @@
 // Prova de frases de gastos: o que cada arranjo mostraria em cartões.
 // Uso, na raiz do projeto:
-//   node doc/experiments/ia-local/gastos/avaliar.mjs <regras|modelo|exemplos>
+//   node apps/ai/treino/prova/avaliar-gastos.mjs <regras|modelo|exemplos>
 //        [--modelo=qwen3.5:0.8b] [--conjunto=prova] [--detalhes]
 // OLLAMA_URL muda o endereço do Ollama (padrão http://127.0.0.1:11434).
 //
@@ -11,7 +11,7 @@
 //   --amostra=8    só 8 frases, espalhadas pela prova
 //   --sem-trava    não trava o formato da resposta
 //
-// Com o modelo rodado por fora, em Python, sem formato travado (veja treino/responder.py):
+// Com o modelo rodado por fora, em Python, sem formato travado (veja modelo/responder.py):
 //   --exportar=pedidos.json     grava os pedidos e para
 //   --respostas=respostas.json --rotulo=treinado   julga as respostas gravadas
 //   --curto vale nos dois
@@ -39,6 +39,8 @@ if (!["regras", "modelo", "exemplos"].includes(arrangement)) {
   throw new Error("Diga o arranjo: regras, modelo ou exemplos.");
 }
 
+/** Onde ficam os resultados guardados. */
+const RECORDS = new URL("../../../../doc/experiments/ia-local/gastos/", import.meta.url);
 const readHere = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
 const allPhrases = JSON.parse(readHere("./frases.json"))[phraseSet];
 const phrases =
@@ -283,6 +285,6 @@ const failures = results.filter((result) => result.verdict !== "certa");
 if (showDetails) for (const failure of failures) console.log(JSON.stringify(failure));
 const suffix = usesModel ? `-${runLabel ?? model.replaceAll(/[:/]/g, "-")}` : "";
 writeFileSync(
-  new URL(`./resultado-${phraseSet}-${arrangement}${suffix}.json`, import.meta.url),
+  new URL(`resultado-${phraseSet}-${arrangement}${suffix}.json`, RECORDS),
   `${JSON.stringify({ ...summary, falhas: failures }, null, 2)}\n`,
 );

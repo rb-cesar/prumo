@@ -6,5 +6,5 @@
     "types": ["vite/client", "node"],
     "erasableSyntaxOnly": true
   },
-  "include": ["painel"]
+  "include": ["painel", "vitest.config.ts"]
 }

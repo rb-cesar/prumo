@@ -1,13 +1,13 @@
 // Grava as frases de treino e de validação como conversas, uma por linha.
 // Uso, na raiz do projeto:
-//   node doc/experiments/ia-local/gastos/treino/escrever-dados.mjs D:/ia/prumo-treino/dados [quantidade]
+//   node apps/ai/treino/gerador/escrever-dados.mjs D:/ia/prumo-treino/dados [quantidade]
 // A quantidade é a de frases de treino (padrão 8000); a validação tem mais 300.
 // Frases de fora do gerador (o painel de treino usa), em arquivos [{ hoje, frase, itens }]:
 //   --extras=arquivo.json      entram no treino, além das geradas
 //   --reservadas=arquivo.json  são da prova: o gerador não pode copiá-las
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { cases as chatCases } from "../prova-chat.mjs";
+import { cases as chatCases } from "../prova/prova-chat.mjs";
 import { userMessage } from "./calendario.mjs";
 import { generateDataset } from "./gerar.mjs";
 
@@ -24,8 +24,8 @@ const VALIDATION_PHRASES = 300;
 const SEED = 20261130;
 
 const readHere = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
-const instructions = readHere("../instrucoes.txt");
-const { ajuste, prova, dono } = JSON.parse(readHere("../frases.json"));
+const instructions = readHere("../prova/instrucoes.txt");
+const { ajuste, prova, dono } = JSON.parse(readHere("../prova/frases.json"));
 // As frases reais do dono (com o gabarito dele) ficam fora do repositório; o gerador não pode copiá-las.
 const OWNER_PHRASES_FILE = "D:/ia/prumo-treino/pedidos/gabarito-dono.json";
 const ownerPhrases = existsSync(OWNER_PHRASES_FILE)

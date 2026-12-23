@@ -1,16 +1,11 @@
 // Variantes de uma frase conferida. Por código, a resposta muda junto com o que é trocado; a reescrita pela
 // IA só vale se passar pela conferência.
-import { similarity } from "../../../../../doc/experiments/ia-local/gastos/pontuar.mjs";
-import { addDays } from "../../../../../doc/experiments/ia-local/gastos/treino/calendario.mjs";
-import {
-  createRandom,
-  LEAK_THRESHOLD,
-} from "../../../../../doc/experiments/ia-local/gastos/treino/gerar.mjs";
-import { roughened } from "../../../../../doc/experiments/ia-local/gastos/treino/ruido.mjs";
-import {
-  NUMBER_WORDS,
-  randomAmount,
-} from "../../../../../doc/experiments/ia-local/gastos/treino/valores.mjs";
+
+import { addDays } from "../../../treino/gerador/calendario.mjs";
+import { createRandom, LEAK_THRESHOLD } from "../../../treino/gerador/gerar.mjs";
+import { roughened } from "../../../treino/gerador/ruido.mjs";
+import { NUMBER_WORDS, randomAmount } from "../../../treino/gerador/valores.mjs";
+import { similarity } from "../../../treino/prova/pontuar.mjs";
 import type { Item, Phrase } from "../../shared/phrases.ts";
 
 export type Draft = { hoje: string; frase: string; itens: Item[] };

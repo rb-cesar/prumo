@@ -151,6 +151,9 @@ console.log(JSON.stringify(summary, null, 2));
 if (showDetails) for (const failure of failures) console.log(JSON.stringify(failure));
 const safeName = `${model}${withRules ? "-regras" : ""}`.replaceAll(/[:/]/g, "-");
 writeFileSync(
-  new URL(`./resultado-${set}-${safeName}.json`, import.meta.url),
+  new URL(
+    `resultado-${set}-${safeName}.json`,
+    new URL("../../../../doc/experiments/ia-local/", import.meta.url),
+  ),
   JSON.stringify({ ...summary, falhas: failures }, null, 2),
 );

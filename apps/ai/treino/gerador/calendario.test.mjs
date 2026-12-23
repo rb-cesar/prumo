@@ -1,4 +1,4 @@
-// node --test doc/experiments/ia-local/gastos/treino/calendario.test.mjs
+// node --test apps/ai/treino/gerador/calendario.test.mjs
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {

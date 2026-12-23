@@ -3,7 +3,7 @@
  * antes de alguém olhar as frases (ver ../pedidos.md). Puro: mesma entrada, mesma divisão.
  */
 import { createHash } from "node:crypto";
-import { similarity } from "../pontuar.mjs";
+import { similarity } from "../prova/pontuar.mjs";
 
 /** Acima disto, duas frases são quase a mesma: ficam do mesmo lado. */
 const NEAR_COPY_THRESHOLD = 0.8;

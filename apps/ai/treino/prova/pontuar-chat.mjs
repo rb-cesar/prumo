@@ -1,5 +1,5 @@
 // Compara o que o modelo respondeu com o que deveria sair, campo a campo. Regra pura: sem arquivo nem rede.
-import { daysBetween } from "./treino/calendario.mjs";
+import { daysBetween } from "../gerador/calendario.mjs";
 
 const ACTION_OF = { gasto: "createExpense", tarefa: "createTask", fora: "unsupported" };
 

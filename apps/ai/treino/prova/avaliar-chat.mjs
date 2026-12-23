@@ -1,6 +1,6 @@
 // Prova do chat que cria gastos e tarefas, com a data de hoje no pedido e a nota por campo.
 // Uso, na raiz do projeto:
-//   node doc/experiments/ia-local/gastos/avaliar-chat.mjs [--conjunto=prova|dono|gastos] [--detalhes]
+//   node apps/ai/treino/prova/avaliar-chat.mjs [--conjunto=prova|dono|gastos] [--detalhes]
 //        [--rotulo=nome] [--dono=D:/ia/prumo-treino/pedidos/gabarito-dono.json] [--saida=nota.json]
 //
 // Conjuntos:
@@ -10,14 +10,14 @@
 //
 // Como o modelo responde (um dos três):
 //   --servidor=http://127.0.0.1:18080   llama-server já no ar (formato travado, como no app; --sem-trava solta)
-//   --exportar=pedidos.json             só grava os pedidos, para treino/responder.py
-//   --respostas=respostas.json          julga as respostas gravadas por treino/responder.py
+//   --exportar=pedidos.json             só grava os pedidos, para modelo/responder.py
+//   --respostas=respostas.json          julga as respostas gravadas por modelo/responder.py
 import { readFileSync, writeFileSync } from "node:fs";
 import { runnerImport } from "vite";
+import { userMessage } from "../gerador/calendario.mjs";
 import { judge } from "./pontuar.mjs";
 import { expectedItems, judgeChat, tallyFields } from "./pontuar-chat.mjs";
 import { cases } from "./prova-chat.mjs";
-import { userMessage } from "./treino/calendario.mjs";
 
 const flags = process.argv.slice(2);
 const option = (name, fallback) =>
@@ -32,6 +32,8 @@ const outputFile = option("saida", null);
 const showDetails = flags.includes("--detalhes");
 const locksFormat = !flags.includes("--sem-trava");
 
+/** Onde ficam os resultados guardados. */
+const RECORDS = new URL("../../../../doc/experiments/ia-local/gastos/", import.meta.url);
 const readHere = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
 const instructions = readHere("./instrucoes.txt");
 const ENVELOPES = [
@@ -172,7 +174,7 @@ if (showDetails) {
 const defaultOutputUrl =
   phraseSet === "dono"
     ? new URL(`file:///D:/ia/prumo-treino/medicao/resultado-chat-dono-${label}.json`)
-    : new URL(`./resultado-chat-${phraseSet}-${label}.json`, import.meta.url);
+    : new URL(`resultado-chat-${phraseSet}-${label}.json`, RECORDS);
 const savedFailures = failures.map(({ fields, ...rest }) => rest);
 writeFileSync(
   outputFile ?? defaultOutputUrl,

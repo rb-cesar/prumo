@@ -1,4 +1,4 @@
-// node --test doc/experiments/ia-local/gastos/pontuar.test.mjs
+// node --test apps/ai/treino/prova/pontuar.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";

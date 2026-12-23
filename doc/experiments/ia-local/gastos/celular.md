@@ -71,7 +71,7 @@ Os arquivos vão para uma pasta temporária do celular (`/data/local/tmp/`), o `
 `--host 127.0.0.1 -c 4096 -t 4 --parallel 1`, e `adb forward` liga a porta ao PC. Depois, na raiz do projeto:
 
 ```powershell
-node doc/experiments/ia-local/gastos/avaliar.mjs modelo --servidor=http://127.0.0.1:18080 --rotulo=celular-q8
+node apps/ai/treino/prova/avaliar-gastos.mjs modelo --servidor=http://127.0.0.1:18080 --rotulo=celular-q8
 ```
 
 `--sem-cache`, `--curto` e `--amostra=8` reproduzem as outras situações. No fim, encerrar o servidor, apagar a

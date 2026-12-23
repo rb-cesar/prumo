@@ -54,10 +54,10 @@ Um modelo pequeno, que talvez rode no celular, transforma uma frase em um plano 
 
 ## Como repetir
 
-Com o Ollama ligado, nesta pasta:
+Com o Ollama ligado, na raiz do projeto:
 
 ```powershell
-node avaliar.mjs qwen3.5:0.8b prova2 --detalhes
+node apps/ai/treino/primeiro/avaliar.mjs qwen3.5:0.8b prova2 --detalhes
 ```
 
 Acrescente `--regras` para o modelo com regras, ou troque o nome do modelo por `sem-ia`.

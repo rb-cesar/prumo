@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { isInsideFolder, readChatRequests } from "./pedidos.mjs";
 
 const [outputPath] = process.argv.slice(2);
-const projectFolder = fileURLToPath(new URL("../../../../../", import.meta.url));
+const projectFolder = fileURLToPath(new URL("../../../../", import.meta.url));
 if (!outputPath || isInsideFolder(outputPath, projectFolder)) {
   throw new Error("Diga um arquivo de saída fora da pasta do projeto.");
 }

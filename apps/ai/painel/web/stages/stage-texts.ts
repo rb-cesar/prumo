@@ -118,7 +118,7 @@ export const STAGES = {
     title: "Publicar",
     summary: "Trocar o modelo em uso, só se o novo for melhor. Ainda é feito à mão.",
     terms: [
-      ["Juntar", "As peças do LoRA são somadas ao modelo original (treino/juntar.py)."],
+      ["Juntar", "As peças do LoRA são somadas ao modelo original (modelo/juntar.py)."],
       [
         "Converter",
         "O conversor do llama.cpp gera um arquivo GGUF, o formato que o servidor da IA lê.",

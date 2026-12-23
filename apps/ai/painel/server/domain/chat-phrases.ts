@@ -1,6 +1,6 @@
 // Monta o gabarito de uma frase do chat: o que a IA propôs, corrigido pelo que a pessoa deixou nos cartões.
 import type { TrainingPhrase } from "@prumo/shared/schemas/training.schema";
-import { daysBetween } from "../../../../../doc/experiments/ia-local/gastos/treino/calendario.mjs";
+import { daysBetween } from "../../../treino/gerador/calendario.mjs";
 import type { Item, Phrase } from "../../shared/phrases.ts";
 
 type Proposed = Record<string, unknown>;

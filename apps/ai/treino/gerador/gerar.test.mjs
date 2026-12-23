@@ -1,14 +1,14 @@
-// node --test doc/experiments/ia-local/gastos/treino/gerar.test.mjs
+// node --test apps/ai/treino/gerador/gerar.test.mjs
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
-import { similarity } from "../pontuar.mjs";
+import { similarity } from "../prova/pontuar.mjs";
 import { describeToday } from "./calendario.mjs";
 import { createRandom, generateDataset, LEAK_THRESHOLD } from "./gerar.mjs";
 import { numberInWords, randomAmount } from "./valores.mjs";
 
 const { ajuste, prova, dono } = JSON.parse(
-  readFileSync(new URL("../frases.json", import.meta.url), "utf8"),
+  readFileSync(new URL("../prova/frases.json", import.meta.url), "utf8"),
 );
 const measuredPhrases = [...ajuste, ...prova, ...dono].map((measured) => measured.frase);
 const dataset = generateDataset({ seed: 1, count: 600, measuredPhrases });
@@ -162,7 +162,7 @@ describe("dados de treino", () => {
   });
 
   it("só usa os envelopes das instruções", () => {
-    const instructions = readFileSync(new URL("../instrucoes.txt", import.meta.url), "utf8");
+    const instructions = readFileSync(new URL("../prova/instrucoes.txt", import.meta.url), "utf8");
     for (const name of new Set(items.map((item) => item.envelopeName).filter(Boolean))) {
       assert.ok(instructions.includes(`${name} (`), name);
     }

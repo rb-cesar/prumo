@@ -7,7 +7,7 @@
 - **Modelo:** `Qwen/Qwen3.5-0.8B` (pesos originais), com **LoRA** pela biblioteca `peft`: posto 16, só nas
   camadas lineares de texto (a convolução de `linear_attn` e a parte de imagem ficaram como vieram). Aprendem
   10,8 milhões de parâmetros, **1,25%** do total.
-- **Dados:** 4.000 frases de treino e 200 de validação, **geradas por programa** (`treino/gerar.mjs`), com as
+- **Dados:** 4.000 frases de treino e 200 de validação, **geradas por programa** (`apps/ai/treino/gerador/gerar.mjs`), com as
   instruções de `instrucoes.txt` e **sem exemplos** no pedido. Uma trava descarta frase quase igual a uma
   medida.
 - **Treino:** 2 voltas, 1.000 ajustes de 8 frases (uma por vez na placa), taxa 2e-4. RTX 5050 Laptop de 8 GB:
@@ -18,7 +18,7 @@
 
 ## Prova (65 frases)
 
-Os três arranjos rodaram no mesmo programa (`treino/responder.py`, com `transformers`), **sem formato
+Os três arranjos rodaram no mesmo programa (`apps/ai/treino/modelo/responder.py`, com `transformers`), **sem formato
 travado**.
 
 | Arranjo | Certas | Incompletas | Erradas |
@@ -104,7 +104,7 @@ O trecho de origem de todos os 74 itens está na frase.
 
 ## Preparação para converter
 
-O treino salva só as peças novas; o conversor precisa do modelo completo. `treino/juntar.py` parte do arquivo
+O treino salva só as peças novas; o conversor precisa do modelo completo. `apps/ai/treino/modelo/juntar.py` parte do arquivo
 original e troca **os 186 pesos treinados** (de 488). Conferido peso por peso: nada mais mudou. O modelo
 juntado deu as **mesmas respostas nas 65 frases** (54 certas, 3 incompletas, 8 erradas).
 
@@ -112,7 +112,7 @@ A primeira tentativa regravava o modelo inteiro pelo `transformers`. A conferên
 perdiam os 15 pesos da parte `mtp`, que ele não carrega, e que 36 pesos eram salvos com menos precisão.
 
 ```powershell
-python doc/experiments/ia-local/gastos/treino/juntar.py --modelo D:/ia/prumo-treino/modelo --adaptador D:/ia/prumo-treino/saida/gastos-1 --saida D:/ia/prumo-treino/saida/gastos-1-completo
+python apps/ai/treino/modelo/juntar.py --modelo D:/ia/prumo-treino/modelo --adaptador D:/ia/prumo-treino/saida/gastos-1 --saida D:/ia/prumo-treino/saida/gastos-1-completo
 ```
 
 ## Conversão para o formato do celular
@@ -162,23 +162,23 @@ Ambiente em `D:\ia\prumo-treino` (versões em `treino/requirements.txt`). Na rai
 desse ambiente no lugar de `python`:
 
 ```powershell
-node doc/experiments/ia-local/gastos/treino/escrever-dados.mjs D:/ia/prumo-treino/dados
+node apps/ai/treino/gerador/escrever-dados.mjs D:/ia/prumo-treino/dados
 ```
 
 ```powershell
-python doc/experiments/ia-local/gastos/treino/treinar.py --modelo D:/ia/prumo-treino/modelo --dados D:/ia/prumo-treino/dados --saida D:/ia/prumo-treino/saida/gastos-2 --epocas 2 --lote 1 --acumula 8
+python apps/ai/treino/modelo/treinar.py --modelo D:/ia/prumo-treino/modelo --dados D:/ia/prumo-treino/dados --saida D:/ia/prumo-treino/saida/gastos-2 --epocas 2 --lote 1 --acumula 8
 ```
 
 ```powershell
-node doc/experiments/ia-local/gastos/avaliar.mjs modelo --curto --exportar=D:/ia/prumo-treino/medicao/pedidos-curtos.json
+node apps/ai/treino/prova/avaliar-gastos.mjs modelo --curto --exportar=D:/ia/prumo-treino/medicao/pedidos-curtos.json
 ```
 
 ```powershell
-python doc/experiments/ia-local/gastos/treino/responder.py --modelo D:/ia/prumo-treino/modelo --adaptador D:/ia/prumo-treino/saida/gastos-2 --pedidos D:/ia/prumo-treino/medicao/pedidos-curtos.json --saida D:/ia/prumo-treino/medicao/respostas-treinado.json
+python apps/ai/treino/modelo/responder.py --modelo D:/ia/prumo-treino/modelo --adaptador D:/ia/prumo-treino/saida/gastos-2 --pedidos D:/ia/prumo-treino/medicao/pedidos-curtos.json --saida D:/ia/prumo-treino/medicao/respostas-treinado.json
 ```
 
 ```powershell
-node doc/experiments/ia-local/gastos/avaliar.mjs modelo --curto --respostas=D:/ia/prumo-treino/medicao/respostas-treinado.json --rotulo=treinado-2 --detalhes
+node apps/ai/treino/prova/avaliar-gastos.mjs modelo --curto --respostas=D:/ia/prumo-treino/medicao/respostas-treinado.json --rotulo=treinado-2 --detalhes
 ```
 
 O arranjo sem treino com exemplos usa os pedidos exportados sem `--curto`. Uma rodada nova deve usar **outra

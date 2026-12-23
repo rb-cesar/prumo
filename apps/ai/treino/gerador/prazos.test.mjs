@@ -1,4 +1,4 @@
-// node --test doc/experiments/ia-local/gastos/treino/prazos.test.mjs
+// node --test apps/ai/treino/gerador/prazos.test.mjs
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { addDays, dayOfMonthOf, weekdayOf } from "./calendario.mjs";
