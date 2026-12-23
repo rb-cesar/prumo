@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type { AccessController } from "./controllers/access.controller.ts";
+import type { ActivityController } from "./controllers/activity.controller.ts";
 import type { ChatController } from "./controllers/chat.controller.ts";
 import type { ConnectionController } from "./controllers/connection.controller.ts";
 import type { FinanceController } from "./controllers/finance.controller.ts";
@@ -13,6 +14,7 @@ import { requireAccessKey } from "./middlewares/access-key.middleware.ts";
 import { runFlowsAfterWriting } from "./middlewares/automation.middleware.ts";
 import { respondToError } from "./middlewares/error.middleware.ts";
 import { accessRoutes } from "./routes/access.routes.ts";
+import { activityRoutes } from "./routes/activity.routes.ts";
 import { chatRoutes } from "./routes/chat.routes.ts";
 import { connectionCallbackRoutes, connectionRoutes } from "./routes/connection.routes.ts";
 import { financeRoutes } from "./routes/finance.routes.ts";
@@ -32,6 +34,7 @@ export type AppDependencies = {
   automationService: AutomationService;
   healthController: HealthController;
   accessController: AccessController;
+  activityController: ActivityController;
   financeController: FinanceController;
   taskController: TaskController;
   milestoneController: MilestoneController;
@@ -53,6 +56,7 @@ export function createApp(dependencies: AppDependencies) {
     .use("/tasks/*", runFlowsAfterWriting(dependencies.automationService))
     .use("/chat/*", runFlowsAfterWriting(dependencies.automationService))
     .route("/", accessRoutes(dependencies.accessController))
+    .route("/", activityRoutes(dependencies.activityController))
     .route("/", financeRoutes(dependencies.financeController))
     .route("/", taskRoutes(dependencies.taskController))
     .route("/", milestoneRoutes(dependencies.milestoneController))

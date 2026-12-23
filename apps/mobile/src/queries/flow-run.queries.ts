@@ -4,7 +4,6 @@
 
 import type { FlowRefusal, StepAnswer } from "@prumo/shared/schemas/flow.schema";
 import { useQuery } from "@tanstack/react-query";
-import { localDayOf } from "../helpers/local-moment";
 import { localToday } from "../helpers/local-today";
 import { apiClient } from "../infra/api-client";
 import { STALE_TIME_IN_MS, statusOf, useWriteQueries } from "./_queries.base";
@@ -35,11 +34,6 @@ export function useFlowRunQueries() {
     status: statusOf(query),
     today,
     recentRuns,
-    /** As de hoje que já terminaram, bem ou mal. */
-    finishedToday: recentRuns.filter(
-      ({ run }) =>
-        (run.status === "done" || run.status === "failed") && localDayOf(run.startedAt) === today,
-    ),
     runsAwaitingApproval: query.data?.runsAwaitingApproval ?? [],
     isWriting,
     approve: (stepId: string) => answer("approve", [stepId]),

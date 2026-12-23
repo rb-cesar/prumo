@@ -40,6 +40,16 @@ export class PostgresEventRepository implements EventStore {
     return rows.map((row) => this.mapper.fromDatabase(row));
   }
 
+  async listRecent(limit: number): Promise<DomainEvent[]> {
+    const rows = await this.database<EventModel[]>`
+      SELECT sequence, id, type, subject_kind, subject_id, actor, at, data
+        FROM events
+       ORDER BY at DESC, sequence DESC
+       LIMIT ${limit}
+    `;
+    return rows.map((row) => this.mapper.fromDatabase(row));
+  }
+
   async listUnreadByFlows(): Promise<DomainEvent[]> {
     const rows = await this.database<EventModel[]>`
       SELECT sequence, id, type, subject_kind, subject_id, actor, at, data
@@ -58,9 +68,12 @@ export class PostgresEventRepository implements EventStore {
 export class InMemoryEventRepository implements EventStore {
   private readonly events: DomainEvent[] = [];
   private readonly readSequences = new Set<number>();
+  private lastInstant = 0;
 
   async append(events: readonly NewEvent[]): Promise<void> {
-    const at = new Date().toISOString();
+    // Como no banco, cada gravação tem o seu instante, mesmo duas no mesmo milissegundo.
+    this.lastInstant = Math.max(Date.now(), this.lastInstant + 1);
+    const at = new Date(this.lastInstant).toISOString();
     for (const event of events) {
       const sequence = this.events.length + 1;
       this.events.push({ ...event, id: crypto.randomUUID(), sequence, at });
@@ -69,6 +82,10 @@ export class InMemoryEventRepository implements EventStore {
 
   async listBySubject(subjectId: string): Promise<DomainEvent[]> {
     return this.events.filter(({ subject }) => subject.id === subjectId).reverse();
+  }
+
+  async listRecent(limit: number): Promise<DomainEvent[]> {
+    return this.events.toReversed().slice(0, limit);
   }
 
   async listUnreadByFlows(): Promise<DomainEvent[]> {

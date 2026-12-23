@@ -4,7 +4,7 @@ import { Section } from "@/app/components/molecules/section";
 import { PendingApprovals } from "@/app/components/organisms/pending-approvals";
 import { TaskFormSheet } from "@/app/components/organisms/task-form-sheet";
 import { TaskList } from "@/app/components/organisms/task-list";
-import { RecentFlowRuns } from "./components/recent-flow-runs";
+import { RecentActivity } from "./components/recent-activity";
 import { useTodayPage } from "./use-today-page";
 
 export function TodayPage() {
@@ -24,7 +24,7 @@ export function TodayPage() {
               <strong>{view.allowanceText}</strong>
             </Link>
             <PendingApprovals />
-            <RecentFlowRuns runs={view.flowRuns} />
+            <RecentActivity items={view.activity} />
             <Section>
               <Section.Title title="Para hoje" />
               <TaskList

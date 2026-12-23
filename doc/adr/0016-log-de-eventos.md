@@ -13,6 +13,8 @@
 - A mudança e o evento são gravados **na mesma transação**, pelo repository de quem mudou.
 - Os fluxos leem o log e marcam o que já leram. Um fluxo continua não disparando outro.
 
+- A tela Hoje mostra a "Atividade" (`GET /activity`): as últimas cinco linhas. Eventos da mesma ação viram uma linha.
+
 ## Consequências
 
 - A `task_events` fica guardada, sem uso. A migração 0012 copia o histórico; o `edited` antigo vira `editada`,
