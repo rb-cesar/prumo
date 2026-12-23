@@ -17,7 +17,7 @@ const paint = {
 
 async function setUp(...flows: Flow[]) {
   const test = createTestAutomation();
-  await test.milestoneRepository.add(room);
+  await test.milestoneRepository.add(room, []);
   for (const flow of flows) await test.flowRepository.add(flow);
   return {
     ...test,

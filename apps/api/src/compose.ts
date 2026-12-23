@@ -19,6 +19,7 @@ import type { SpeechTranscriber } from "./infra/speech/speech-transcriber.ts";
 import { AccessKeyMapper } from "./mappers/access-key.mapper.ts";
 import { ChatRequestMapper } from "./mappers/chat-request.mapper.ts";
 import { EnvelopeMapper } from "./mappers/envelope.mapper.ts";
+import { EventMapper } from "./mappers/event.mapper.ts";
 import { FlowMapper } from "./mappers/flow.mapper.ts";
 import { FlowNoticeMapper } from "./mappers/flow-notice.mapper.ts";
 import { FlowRunMapper } from "./mappers/flow-run.mapper.ts";
@@ -30,6 +31,7 @@ import { PostgresAccessKeyRepository } from "./repositories/access-key.repositor
 import { PostgresCalendarLinkRepository } from "./repositories/calendar-link.repository.ts";
 import { PostgresChatRequestRepository } from "./repositories/chat-request.repository.ts";
 import { PostgresEnvelopeRepository } from "./repositories/envelope.repository.ts";
+import { PostgresEventRepository } from "./repositories/event.repository.ts";
 import { PostgresFlowRepository } from "./repositories/flow.repository.ts";
 import { PostgresFlowNoticeRepository } from "./repositories/flow-notice.repository.ts";
 import { PostgresFlowRunRepository } from "./repositories/flow-run.repository.ts";
@@ -82,12 +84,13 @@ export function composeApi(pieces: Pieces) {
   const accessKeyRepository = new PostgresAccessKeyRepository(database, new AccessKeyMapper());
   const envelopeRepository = new PostgresEnvelopeRepository(database, new EnvelopeMapper());
   const openingBalanceRepository = new PostgresOpeningBalanceRepository(database);
-  const milestoneRepository = new PostgresMilestoneRepository(database, new MilestoneMapper());
-  const taskRepository = new PostgresTaskRepository(
+  const eventRepository = new PostgresEventRepository(database, new EventMapper());
+  const milestoneRepository = new PostgresMilestoneRepository(
     database,
-    new TaskMapper(),
-    new TaskEventMapper(),
+    new MilestoneMapper(),
+    eventRepository,
   );
+  const taskRepository = new PostgresTaskRepository(database, new TaskMapper(), eventRepository);
 
   const accessKeyService = new AccessKeyService(accessKeyRepository, clock);
   const ledgerService = new LedgerService();
@@ -104,6 +107,8 @@ export function composeApi(pieces: Pieces) {
     envelopeRepository,
     new TaskListService(),
     clock,
+    eventRepository,
+    new TaskEventMapper(),
   );
   const milestoneService = new MilestoneService(
     milestoneRepository,
@@ -163,7 +168,7 @@ export function composeApi(pieces: Pieces) {
   const automationService = new AutomationService({
     flowRepository,
     flowRunRepository,
-    taskRepository,
+    eventStore: eventRepository,
     flowTaskService,
     notices: flowNoticeService,
     calendar: new CalendarService({

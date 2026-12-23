@@ -1,7 +1,9 @@
 import type { GoogleCalendarApi } from "../infra/google/google-calendar-api.ts";
 import { WorkerScriptSandbox } from "../infra/script-sandbox/worker-script-sandbox.ts";
+import { TaskEventMapper } from "../mappers/task-event.mapper.ts";
 import { InMemoryCalendarLinkRepository } from "../repositories/calendar-link.repository.ts";
 import { InMemoryEnvelopeRepository } from "../repositories/envelope.repository.ts";
+import { InMemoryEventRepository } from "../repositories/event.repository.ts";
 import { InMemoryFlowRepository } from "../repositories/flow.repository.ts";
 import { InMemoryFlowNoticeRepository } from "../repositories/flow-notice.repository.ts";
 import { InMemoryFlowRunRepository } from "../repositories/flow-run.repository.ts";
@@ -20,8 +22,9 @@ import { FixedClock } from "./fixed-clock.ts";
 /** A automação inteira, com tudo na memória. */
 export function createTestAutomation(google: GoogleCalendarApi | null = null) {
   const clock = new FixedClock("2026-12-22");
-  const taskRepository = new InMemoryTaskRepository();
-  const milestoneRepository = new InMemoryMilestoneRepository();
+  const eventRepository = new InMemoryEventRepository();
+  const taskRepository = new InMemoryTaskRepository(eventRepository);
+  const milestoneRepository = new InMemoryMilestoneRepository(eventRepository);
   const flowRepository = new InMemoryFlowRepository();
   const flowRunRepository = new InMemoryFlowRunRepository();
   const flowNoticeRepository = new InMemoryFlowNoticeRepository();
@@ -31,6 +34,8 @@ export function createTestAutomation(google: GoogleCalendarApi | null = null) {
     new InMemoryEnvelopeRepository([]),
     new TaskListService(),
     clock,
+    eventRepository,
+    new TaskEventMapper(),
   );
   const calendarLinkRepository = new InMemoryCalendarLinkRepository();
   const connectionRepository = new InMemoryGoogleConnectionRepository();
@@ -38,7 +43,7 @@ export function createTestAutomation(google: GoogleCalendarApi | null = null) {
   const automation = new AutomationService({
     flowRepository,
     flowRunRepository,
-    taskRepository,
+    eventStore: eventRepository,
     flowTaskService: new FlowTaskService(
       taskService,
       taskRepository,
@@ -62,6 +67,7 @@ export function createTestAutomation(google: GoogleCalendarApi | null = null) {
     taskService,
     taskRepository,
     milestoneRepository,
+    eventRepository,
     flowRepository,
     flowRunRepository,
     flowNoticeRepository,

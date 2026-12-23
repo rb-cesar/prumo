@@ -1,5 +1,5 @@
+import type { DomainEvent } from "@prumo/event-log";
 import type { MoneyDirection, Task, TaskPriority } from "@prumo/shared/schemas/task.schema";
-import type { TaskEvent } from "@prumo/shared/schemas/task-event.schema";
 import type { FlowData, FlowSignal, NewFlowTask, TaskActions } from "trama-engine";
 import { NotFoundError } from "../helpers/application-error.ts";
 import { stableId } from "../helpers/stable-id.ts";
@@ -8,6 +8,12 @@ import type { CalendarLinkRepository } from "../repositories/calendar-link.repos
 import type { MilestoneRepository } from "../repositories/milestone.repository.ts";
 import type { TaskRepository } from "../repositories/task.repository.ts";
 import type { TaskService } from "./task.service.ts";
+
+/** Os eventos que um fluxo sabe escutar. */
+const CHANGES_BY_TYPE: Partial<Record<string, "created" | "closed">> = {
+  "task.created": "created",
+  "task.closed": "closed",
+};
 
 const DIRECTION_NAMES: Record<MoneyDirection, string> = { expense: "despesa", income: "receita" };
 const PRIORITY_NAMES: Record<TaskPriority, string> = {
@@ -45,15 +51,16 @@ export class FlowTaskService implements TaskActions {
    * O sinal de um acontecimento; `null` quando ele não interessa a nenhum fluxo. O que um fluxo fez
    * também não conta: um fluxo não dispara outro, nem a si mesmo.
    */
-  async signalOf({ kind, origin, taskId, sequence }: TaskEvent): Promise<FlowSignal | null> {
-    if (origin === "flow" || (kind !== "created" && kind !== "closed")) return null;
-    const task = await this.taskRepository.findById(taskId);
+  async signalOf({ id: key, type, actor, subject }: DomainEvent): Promise<FlowSignal | null> {
+    const change = CHANGES_BY_TYPE[type];
+    if (actor === "flow" || change === undefined) return null;
+    const task = await this.taskRepository.findById(subject.id);
     if (task === null) return null;
     const { id, milestoneId } = task;
     return {
       kind: "task",
-      change: kind,
-      key: String(sequence),
+      change,
+      key,
       task: { id, milestoneId, data: await this.dataOf(task) },
     };
   }
