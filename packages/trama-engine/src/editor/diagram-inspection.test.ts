@@ -3,38 +3,39 @@ import type { FlowDiagram } from "../model/flow.ts";
 import { makeEdge, makeNode } from "../testing/flow-builders.ts";
 import { inspectDiagram } from "./diagram-inspection.ts";
 
-/** Tarefa fechada → tem prazo? → sim: script → criar tarefa com valor. */
+/** Tarefa fechada → Node → criar tarefa com valor; um Node solto. */
 const diagram: FlowDiagram = {
   nodes: [
     makeNode("in", "task-closed"),
-    makeNode("if", "condition"),
-    makeNode("js", "script", { body: "", sampleOutput: { titulo: "Tinta", valor: 10 } }),
+    makeNode("js", "node", {
+      outputs: [{ name: "valor", kind: "number" }],
+      sampleOutput: { valor: 10 },
+    }),
     makeNode("out", "create-task", { hasReceivedMoney: true }),
-    makeNode("solto", "wait"),
+    makeNode("solto", "node"),
   ],
-  edges: [makeEdge("in", "if"), makeEdge("if", "js", "yes"), makeEdge("js", "out")],
+  edges: [makeEdge("in", "js"), makeEdge("js", "out")],
 };
 
 const blockOf = (nodeId: string) =>
   inspectDiagram(diagram, { js: "x não existe" }).blocks.find((block) => block.node.id === nodeId);
 
 describe("diagram-inspection", () => {
-  it("diz de onde vêm os dados, passando pela decisão", () => {
+  it("diz de onde vêm os dados e o que chega", () => {
     expect(blockOf("js")?.dataFrom).toBe("task-closed");
-    expect(blockOf("out")?.dataFrom).toBe("script");
+    expect(blockOf("out")).toMatchObject({
+      dataFrom: "node",
+      incoming: [{ name: "valor", kind: "number" }],
+    });
     expect(blockOf("solto")).toMatchObject({ dataFrom: null, isLoose: true });
   });
 
-  it("diz o que falta ao script entregar", () => {
-    expect(blockOf("js")?.script).toMatchObject({
-      undeliveredNames: ["tipo"],
-      nextTypes: ["create-task"],
-      error: "x não existe",
-    });
+  it("leva o erro do ensaio até o Node", () => {
+    expect(blockOf("js")?.error).toBe("x não existe");
   });
 
-  it("marca o pedido de ok do dinheiro que passou por um script", () => {
+  it("marca o pedido de ok de quem mexe em dinheiro", () => {
     expect(blockOf("out")).toMatchObject({ asksApproval: true, alwaysAsksApproval: true });
-    expect(blockOf("if")?.asksApproval).toBe(false);
+    expect(blockOf("js")?.asksApproval).toBe(false);
   });
 });

@@ -21,7 +21,13 @@ export function keepFlows(...seeds: Flow[]): () => Flow[] {
     const request = body as FlowRequest;
     const [, method, id = "", part] = /^(\w+) \/flows\/?([^/]*)\/?(\w*)$/.exec(endpoint) ?? [];
     if (endpoint === "POST /flow-rehearsals") {
-      return { status: 200, body: { diagram: request.diagram, errorByNodeId: {} } };
+      const steps = request.diagram.nodes.map((node) => ({
+        nodeId: node.id,
+        input: { titulo: "Aluguel" },
+        output: { titulo: "Aluguel" },
+        error: null,
+      }));
+      return { status: 200, body: { diagram: request.diagram, errorByNodeId: {}, steps } };
     }
     if (method === undefined) return null;
     if (method === "GET") return { status: 200, body: { flows } };

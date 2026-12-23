@@ -42,14 +42,14 @@ const STATUS_CHIPS: Record<FlowRunStatus, ChipView> = {
 };
 
 const FAILURE_TEXTS: Record<FlowStepFailure, string> = {
-  "script-error": "O script deu erro.",
-  "script-timeout": "O script demorou demais e foi parado.",
+  "script-error": "O código deu erro.",
+  "script-timeout": "O código demorou demais e foi parado.",
   "missing-title": "Não chegou nenhum nome para usar.",
   "missing-due-date": "Não chegou nenhum prazo para usar.",
   "invalid-data": "O valor que chegou não serve.",
   "task-not-found": "A tarefa não existe mais.",
-  "event-not-found": "Não achei o evento na agenda.",
-  "calendar-not-connected": "A Agenda do Google não está conectada.",
+  "output-mismatch": "O que o código entregou não bate com o combinado.",
+  "task-without-money": "A tarefa não tem valor para mudar.",
   "notices-not-allowed": "O celular não deixou o Prumo avisar. Libere os avisos nos ajustes dele.",
   unexpected: "Algo deu errado neste passo.",
 };

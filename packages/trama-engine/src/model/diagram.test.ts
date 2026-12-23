@@ -1,26 +1,31 @@
 import { describe, expect, it } from "vitest";
 import { makeEdge, makeNode } from "../testing/flow-builders.ts";
-import { argumentNamesOf, demandAfter, link, problemOf, rehearsalOf } from "./diagram.ts";
+import { argumentNamesOf, link, problemOf, rehearsalOf } from "./diagram.ts";
 import { type FlowDiagram, flowDiagramSchema } from "./flow.ts";
 
-/** Tarefa fechada → script → criar tarefa com valor. */
-const withScript = (sampleOutput: Record<string, string | number> | null): FlowDiagram => ({
+/** Tarefa fechada → Node → criar tarefa com valor. */
+const withNode = (sampleOutput: Record<string, string | number> | null): FlowDiagram => ({
   nodes: [
     makeNode("in", "task-closed"),
-    makeNode("js", "script", { body: "", sampleOutput }),
+    makeNode("js", "node", {
+      inputs: [{ name: "titulo", kind: "text", example: "Tinta" }],
+      outputs: [
+        { name: "titulo", kind: "text" },
+        { name: "valor", kind: "number" },
+        { name: "tipo", kind: "text" },
+      ],
+      sampleOutput,
+    }),
     makeNode("out", "create-task", { hasReceivedMoney: true }),
   ],
   edges: [makeEdge("in", "js"), makeEdge("js", "out")],
 });
 
+const codeless = (id: string) => makeNode(id, "node");
+
 describe("link", () => {
   const diagram: FlowDiagram = {
-    nodes: [
-      makeNode("in", "task-closed"),
-      makeNode("a", "wait"),
-      makeNode("b", "wait"),
-      makeNode("out", "notify"),
-    ],
+    nodes: [makeNode("in", "task-closed"), codeless("a"), codeless("b"), makeNode("out", "notify")],
     edges: [makeEdge("in", "a"), makeEdge("a", "b")],
   };
 
@@ -58,7 +63,7 @@ describe("problemOf", () => {
     ["não há saída", { nodes: [input], edges: [] }, "no-output", null],
     [
       "sobra um bloco solto",
-      { nodes: [input, makeNode("out", "notify"), makeNode("x", "wait")], edges: joined },
+      { nodes: [input, makeNode("out", "notify"), codeless("x")], edges: joined },
       "loose-block",
       "x",
     ],
@@ -70,7 +75,15 @@ describe("problemOf", () => {
     ],
     [
       "o relógio não traz uma tarefa para mudar o prazo",
-      { nodes: [daily, makeNode("out", "change-due-date")], edges: joined },
+      {
+        nodes: [
+          daily,
+          makeNode("out", "task-action", {
+            operation: "complete",
+          }),
+        ],
+        edges: joined,
+      },
       "needs-task",
       "out",
     ],
@@ -84,64 +97,63 @@ describe("problemOf", () => {
     expect(problemOf(diagram)).toEqual({ reason, nodeId });
   });
 
-  it("acusa o script que ainda não funciona", () => {
-    expect(problemOf(withScript(null))).toEqual({ reason: "script-incomplete", nodeId: "js" });
+  it("acusa o Trigger de Tarefa sem escolha", () => {
+    const nodes = [makeNode("in", "task-trigger"), makeNode("out", "notify")];
+
+    expect(problemOf({ nodes, edges: joined })).toEqual({ reason: "missing-choice", nodeId: "in" });
   });
 
-  it("acusa o script que não entrega tudo o que o próximo espera", () => {
-    const diagram = withScript({ titulo: "Tinta", valor: "240", tipo: "despesa" });
+  it("acusa o Node que espera um campo que não chega", () => {
+    const diagram = {
+      nodes: [
+        daily,
+        makeNode("js", "node", {
+          inputs: [{ name: "titulo", kind: "text", example: "x" }],
+          sampleOutput: {},
+        }),
+        makeNode("out", "notify", { text: "Oi" }),
+      ],
+      edges: [makeEdge("in", "js"), makeEdge("js", "out")],
+    };
+
+    expect(problemOf(diagram)).toEqual({ reason: "missing-data", nodeId: "js" });
+  });
+
+  it("acusa o Node cujo código ainda não funciona", () => {
+    expect(problemOf(withNode(null))).toEqual({ reason: "script-incomplete", nodeId: "js" });
+  });
+
+  it("acusa o Node que não entrega tudo o que o próximo espera", () => {
+    const diagram = withNode({ titulo: "Tinta" });
+    const node = diagram.nodes[1];
+    if (node?.type === "node") node.settings.outputs = [{ name: "titulo", kind: "text" }];
 
     expect(problemOf(diagram)?.reason).toBe("script-incomplete");
   });
 
-  it("aceita o script que entrega tudo", () => {
-    expect(problemOf(withScript({ titulo: "Tinta", valor: 264, tipo: "despesa" }))).toBeNull();
+  it("aceita o Node que entrega tudo", () => {
+    expect(problemOf(withNode({ titulo: "Tinta", valor: 264, tipo: "despesa" }))).toBeNull();
   });
 });
 
 describe("dados que passam", () => {
-  it("dá ao script os nomes que vêm da entrada", () => {
-    expect(argumentNamesOf(withScript(null), "js")).toEqual([
-      "titulo",
-      "valor",
-      "tipo",
-      "prazo",
-      "hora",
-      "prioridade",
-      "milestone",
-    ]);
+  it("dá ao código só os campos que o Node disse que recebe", () => {
+    expect(argumentNamesOf(withNode(null), "js")).toEqual(["titulo"]);
   });
 
-  it("pede ao script o que os blocos depois da decisão esperam", () => {
+  it("acende o teste passo a passo", () => {
     const diagram: FlowDiagram = {
-      nodes: [
-        makeNode("js", "script"),
-        makeNode("if", "condition", { test: "overdue" }),
-        makeNode("out", "notify"),
-      ],
-      edges: [makeEdge("js", "if"), makeEdge("if", "out", "yes")],
+      nodes: [makeNode("in", "task-closed"), codeless("js"), makeNode("out", "notify")],
+      edges: [makeEdge("in", "js"), makeEdge("js", "out")],
     };
 
-    const { fields } = demandAfter(diagram, "js");
-
-    expect(fields.map((field) => field.name)).toEqual(["prazo", "titulo"]);
-  });
-
-  it("ensaia pelo caminho do sim", () => {
-    const diagram: FlowDiagram = {
-      nodes: ["in", "if", "yes", "no"].map((id) =>
-        makeNode(id, id === "in" ? "task-closed" : id === "if" ? "condition" : "notify"),
-      ),
-      edges: [makeEdge("in", "if"), makeEdge("if", "yes", "yes"), makeEdge("if", "no", "no")],
-    };
-
-    expect(rehearsalOf(diagram)).toEqual([["in"], ["if"], ["yes"]]);
+    expect(rehearsalOf(diagram)).toEqual([["in"], ["js"], ["out"]]);
   });
 });
 
 describe("flowDiagramSchema", () => {
   it("recusa um bloco que não existe", () => {
-    const node = { ...makeNode("a", "wait"), type: "teleport" };
+    const node = { ...codeless("a"), type: "teleport" };
 
     expect(flowDiagramSchema.safeParse({ nodes: [node], edges: [] }).success).toBe(false);
   });

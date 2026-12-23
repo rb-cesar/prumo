@@ -5,8 +5,8 @@ import type { PhrasePart } from "@/app/shared/flow-block-phrase";
 
 type BlockCardProps = {
   family: FlowBlockFamily;
-  /** O que ele destaca agora: tocado, à espera de uma ligação, aceso pelo teste ou apagado por ele. */
-  mark: "selected" | "target" | "lit" | "dimmed" | null;
+  /** O que ele destaca agora: tocado ou à espera de uma ligação. */
+  mark: "selected" | "target" | null;
   isLoose: boolean;
   label: string;
   children: ReactNode;

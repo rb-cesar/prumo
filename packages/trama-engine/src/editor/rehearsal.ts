@@ -1,0 +1,126 @@
+/*
+ * O ensaio: roda o código dos Nodes com dados de exemplo, sem gravar nada nem fazer o que as Actions
+ * fariam. Diz o que cada Node entrega e, para o teste do fluxo inteiro, o que entrou e saiu de cada um.
+ */
+
+import { blockOf } from "../kernel/registry.ts";
+import { type FlowData, fits } from "../model/data.ts";
+import { inFlowOrder, linkedNodeIds } from "../model/diagram.ts";
+import type { FlowDiagram, FlowNode, FlowNodeOf } from "../model/flow.ts";
+import { type NodeInputField, shapeOutput } from "../node/node.ts";
+import type { ScriptSandbox } from "../ports/script-sandbox.ts";
+
+/** Um passo do teste. */
+export type RehearsalStep = {
+  nodeId: string;
+  input: FlowData;
+  /** `null` se o caminho parou aqui; numa Action, o que entrou, porque ela não age no teste. */
+  output: FlowData | null;
+  /** Por que o código falhou com os dados deste teste. */
+  error: string | null;
+};
+
+export type RehearsedDiagram = {
+  diagram: FlowDiagram;
+  errorByNodeId: Record<string, string>;
+  steps: RehearsalStep[];
+};
+
+type CodeOutcome = { output: FlowData | null; error: string | null };
+
+async function runCode(
+  node: FlowNodeOf<"node">,
+  input: FlowData,
+  sandbox: ScriptSandbox,
+): Promise<CodeOutcome> {
+  const { body, inputs, outputs } = node.settings;
+  const argumentNames = inputs.map((field) => field.name);
+  const outcome = await sandbox.run({ argumentNames, body, input });
+  if (!outcome.ok) return { output: null, error: outcome.detail };
+  if (outcome.output === null) return { output: null, error: null };
+  const shaped = shapeOutput(outputs, outcome.output);
+  return shaped.ok ? { output: shaped.data, error: null } : { output: null, error: shaped.detail };
+}
+
+const examplesIn = (inputs: readonly NodeInputField[]): FlowData =>
+  Object.fromEntries(inputs.map(({ name, example }) => [name, example]));
+
+/** O que o Node receberia do que veio antes: só os campos dele, como no fluxo de verdade. */
+function receivedBy(node: FlowNodeOf<"node">, incoming: FlowData): FlowData {
+  return Object.fromEntries(
+    node.settings.inputs.map(({ name, kind }) => {
+      const value = incoming[name] ?? null;
+      return [name, value === null || fits(value, kind) ? value : null];
+    }),
+  );
+}
+
+async function sampled(node: FlowNode, sandbox: ScriptSandbox) {
+  if (node.type !== "node") return { node, error: null };
+  const { output, error } = await runCode(node, examplesIn(node.settings.inputs), sandbox);
+  // Parar o caminho não é erro: o Node continua valendo, com exemplos do tipo combinado.
+  const sampleOutput = error === null ? (output ?? {}) : null;
+  return { node: { ...node, settings: { ...node.settings, sampleOutput } }, error };
+}
+
+/** Os dados que chegam a um bloco no teste; `null` se nenhum caminho chegou. */
+function incomingOf(
+  diagram: FlowDiagram,
+  nodeId: string,
+  steps: readonly RehearsalStep[],
+): FlowData | null {
+  const delivered = diagram.edges
+    .filter((edge) => edge.to === nodeId)
+    .flatMap((edge) => steps.find((step) => step.nodeId === edge.from)?.output ?? []);
+  return delivered.length === 0 ? null : Object.assign({}, ...delivered);
+}
+
+async function walk(diagram: FlowDiagram, sandbox: ScriptSandbox): Promise<RehearsalStep[]> {
+  const linkedIds = linkedNodeIds(diagram);
+  const steps: RehearsalStep[] = [];
+  for (const node of inFlowOrder(diagram)) {
+    if (!linkedIds.has(node.id)) continue;
+    const block = blockOf(node.type);
+    if (block.family === "input") {
+      steps.push({ nodeId: node.id, input: {}, output: block.sample, error: null });
+      continue;
+    }
+    const incoming = incomingOf(diagram, node.id, steps);
+    if (incoming === null) continue;
+    if (node.type !== "node") {
+      steps.push({ nodeId: node.id, input: incoming, output: incoming, error: null });
+      continue;
+    }
+    const input = receivedBy(node, incoming);
+    steps.push({ nodeId: node.id, input, ...(await runCode(node, input, sandbox)) });
+  }
+  return steps;
+}
+
+export async function rehearse(
+  diagram: FlowDiagram,
+  sandbox: ScriptSandbox,
+): Promise<RehearsedDiagram> {
+  const nodes: FlowNode[] = [];
+  const errorByNodeId: Record<string, string> = {};
+  for (const node of diagram.nodes) {
+    const result = await sampled(node, sandbox);
+    nodes.push(result.node);
+    if (result.error !== null) errorByNodeId[node.id] = result.error;
+  }
+  const rehearsed = { ...diagram, nodes };
+  return { diagram: rehearsed, errorByNodeId, steps: await walk(rehearsed, sandbox) };
+}
+
+/** Passa o resultado de um ensaio para o diagrama de agora, onde o que o produziu não mudou. */
+export function adoptSamples(current: FlowDiagram, rehearsed: FlowDiagram): FlowDiagram {
+  const nodes = current.nodes.map((node) => {
+    const other = rehearsed.nodes.find((candidate) => candidate.id === node.id);
+    if (node.type !== "node" || other?.type !== "node") return node;
+    const isSame =
+      JSON.stringify({ ...node.settings, sampleOutput: null }) ===
+      JSON.stringify({ ...other.settings, sampleOutput: null });
+    return isSame ? other : node;
+  });
+  return { ...current, nodes };
+}

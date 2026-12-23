@@ -10,6 +10,7 @@ export type FlowProblemReason =
   | "no-output"
   | "loose-block"
   | "missing-text"
+  | "missing-choice"
   | "needs-task"
   | "missing-data"
   | "script-incomplete";
@@ -28,7 +29,7 @@ export type FlowLinkOutcome =
   | { ok: true; diagram: FlowDiagram }
   | { ok: false; reason: FlowLinkRefusal };
 
-/** O que os blocos seguintes esperam receber de um script. */
+/** O que os blocos seguintes esperam receber de um Node. */
 export type FlowDemand = { fields: FlowField[]; nodeIds: string[] };
 
 export function requireNode(diagram: FlowDiagram, nodeId: string): FlowNode {
@@ -107,11 +108,10 @@ export function sampleOutputOf(diagram: FlowDiagram, node: FlowNode): FlowData {
   return transformed === undefined ? sampleInputOf(diagram, node.id) : (transformed ?? {});
 }
 
-/** Os nomes que a função de um script recebe. */
+/** Os nomes que a função de um Node recebe: os campos que a pessoa disse que entram. */
 export function argumentNamesOf(diagram: FlowDiagram, nodeId: string): string[] {
-  return Object.keys(sampleInputOf(diagram, nodeId)).filter((name) =>
-    /^[A-Za-z_$][\w$]*$/.test(name),
-  );
+  const node = requireNode(diagram, nodeId);
+  return node.type === "node" ? node.settings.inputs.map((field) => field.name) : [];
 }
 
 export function needsOf(node: FlowNode): readonly FlowField[] {
@@ -159,33 +159,41 @@ function canStartWithoutTask(diagram: FlowDiagram, nodeId: string): boolean {
   });
 }
 
-/**
- * Se o bloco mexe em dinheiro com dados que passaram por um script: um engano no código não pode virar
- * despesa sem a pessoa ver.
- */
+/** Se o bloco mexe em dinheiro: um engano não pode virar despesa sem a pessoa ver. */
 export function needsMoneyApproval(diagram: FlowDiagram, nodeId: string): boolean {
   const node = requireNode(diagram, nodeId);
   const block = blockOf(node.type);
   if (block.family !== "output") return false;
-  if (!(block.touchesMoney as (settings: unknown) => boolean)(node.settings)) return false;
-  return diagram.nodes.some(
-    (other) =>
-      transformedSampleOf(other) !== undefined && reachableFrom(diagram, [other.id]).has(nodeId),
-  );
+  return (block.touchesMoney as (settings: unknown) => boolean)(node.settings);
+}
+
+/** Se ainda falta escolher ou escrever alguma coisa nos ajustes do próprio bloco. */
+export function isIncompleteNode(node: FlowNode): boolean {
+  const block = blockOf(node.type);
+  const check = block.family === "output" ? block.isMissingText : block.isIncomplete;
+  return (check as ((settings: unknown) => boolean) | undefined)?.(node.settings) ?? false;
 }
 
 function problemOfNode(diagram: FlowDiagram, node: FlowNode): FlowProblemReason | null {
+  if (node.type === "node" && isIncompleteNode(node)) return "missing-text";
   const output = transformedSampleOf(node);
   if (output === null) return "script-incomplete";
   if (output !== undefined) {
+    if (missingFields(sampleInputOf(diagram, node.id), needsOf(node)).length > 0) {
+      return "missing-data";
+    }
     const { fields } = demandAfter(diagram, node.id);
     return missingFields(output, fields).length > 0 ? "script-incomplete" : null;
   }
   const block = blockOf(node.type);
+  if (block.family === "input" && isIncompleteNode(node)) return "missing-choice";
   if (block.family === "output") {
-    const isMissingText = block.isMissingText as (settings: unknown) => boolean;
-    if (isMissingText(node.settings)) return "missing-text";
-    if (block.needsTask && canStartWithoutTask(diagram, node.id)) return "needs-task";
+    if (isIncompleteNode(node)) return "missing-text";
+    const needsTask =
+      typeof block.needsTask === "function"
+        ? (block.needsTask as (settings: unknown) => boolean)(node.settings)
+        : block.needsTask;
+    if (needsTask && canStartWithoutTask(diagram, node.id)) return "needs-task";
   }
   const missing = missingFields(sampleInputOf(diagram, node.id), needsOf(node));
   return missing.length > 0 ? "missing-data" : null;
@@ -206,7 +214,7 @@ export function problemOf(diagram: FlowDiagram): FlowProblem | null {
   return null;
 }
 
-/** O caminho do teste: os blocos de cada passo acendem juntos. Numa decisão, segue o "sim". */
+/** O caminho do teste: os blocos de cada passo acendem juntos. */
 export function rehearsalOf(diagram: FlowDiagram): string[][] {
   const steps: string[][] = [];
   const seenIds = new Set<string>();
@@ -215,7 +223,7 @@ export function rehearsalOf(diagram: FlowDiagram): string[][] {
     steps.push(currentIds);
     for (const nodeId of currentIds) seenIds.add(nodeId);
     const nextIds = diagram.edges
-      .filter((edge) => currentIds.includes(edge.from) && edge.port !== "no")
+      .filter((edge) => currentIds.includes(edge.from))
       .map((edge) => edge.to)
       .filter((nodeId) => !seenIds.has(nodeId));
     currentIds = [...new Set(nextIds)];

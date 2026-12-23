@@ -1,22 +1,23 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
+import { Icon } from "@/app/components/atoms/icon";
+import { FAMILY_DISPLAYS } from "@/app/shared/flow-block-displays";
 import { BlockCard } from "../block-card";
 import type { BlockNode as BlockNodeType } from "./canvas-elements";
 import { useCanvasActions } from "./use-canvas-actions";
 
-/** Onde fica cada saída: uma só no meio; as duas de uma decisão, dos lados. */
-const PORT_POSITIONS = { out: "50%", yes: "25%", no: "75%" };
+const NEXT_FAMILIES = ["treatment", "output"] as const;
 
-/** Um bloco no diagrama: o cartão, o encaixe de cima e as saídas de baixo. */
+/** Um bloco no diagrama: o cartão, o encaixe de cima e a saída de baixo. */
 export function BlockNode({ id, data }: NodeProps<BlockNodeType>) {
-  const { tapPort } = useCanvasActions();
-  const { view, mark, linkingPort } = data;
+  const { tapPort, addAfter } = useCanvasActions();
+  const { view, mark, linkingPort, isOpenEnded } = data;
   return (
     <>
       <BlockCard
         family={view.family}
         mark={mark}
         isLoose={view.isLoose}
-        label={`${view.title}, ${view.familyLabel.toLowerCase()}`}
+        label={`${view.title}, ${view.familyLabel}`}
       >
         <BlockCard.Family
           icon={view.familyIcon}
@@ -35,17 +36,16 @@ export function BlockNode({ id, data }: NodeProps<BlockNodeType>) {
       {view.family === "input" ? null : (
         <Handle className="flow-target" type="target" position={Position.Top} />
       )}
-      {view.ports.map(({ port, label }) => (
+      {view.ports.map((port) => (
         <Handle
           key={port}
           className="flow-port"
           id={port}
           type="source"
           position={Position.Bottom}
-          style={{ left: PORT_POSITIONS[port] }}
           role="button"
           tabIndex={0}
-          aria-label={`Ligar a saída ${label} de ${view.title}`.replace("  ", " ")}
+          aria-label={`Ligar a saída de ${view.title}`}
           data-active={linkingPort === port}
           onClick={(event) => {
             event.stopPropagation();
@@ -56,9 +56,29 @@ export function BlockNode({ id, data }: NodeProps<BlockNodeType>) {
           }}
         >
           <span className="flow-port-dot" />
-          {label === "" ? null : <span className="flow-port-label">{label}</span>}
         </Handle>
       ))}
+      {isOpenEnded ? (
+        <div className="flow-next nodrag nopan">
+          {NEXT_FAMILIES.map((family) => (
+            <button
+              key={family}
+              type="button"
+              data-family={family}
+              aria-label={`Criar ${FAMILY_DISPLAYS[family].label} aqui`}
+              onClick={(event) => {
+                event.stopPropagation();
+                addAfter(id, family);
+              }}
+            >
+              <span className="flow-next-icon">
+                <Icon name={FAMILY_DISPLAYS[family].icon} size={20} />
+              </span>
+              {FAMILY_DISPLAYS[family].label}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </>
   );
 }

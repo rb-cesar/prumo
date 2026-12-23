@@ -7,7 +7,10 @@ const viewOf = (flow: ReturnType<typeof makeFlow>) =>
   flowCardMapper.toView(flow, inspectedOf(flow));
 
 const notify = { ...makeNode("n", "notify"), position: { x: -100, y: 400 } };
-const change = { ...makeNode("c", "change-due-date"), position: { x: 100, y: 400 } };
+const change = {
+  ...makeNode("c", "task-action", { operation: "complete" }),
+  position: { x: 100, y: 400 },
+};
 
 describe("flowCardMapper", () => {
   it("diz de onde vem e para onde vai, sem repetir", () => {
@@ -17,7 +20,7 @@ describe("flowCardMapper", () => {
     );
 
     expect(viewOf(flow)).toMatchObject({
-      summary: "De Tarefas para Avisos e Tarefas",
+      summary: "De Milestone para Aviso e Tarefa",
       isIncomplete: false,
       isOn: true,
     });
@@ -25,7 +28,7 @@ describe("flowCardMapper", () => {
 
   it("diz o que falta num fluxo incompleto", () => {
     expect(viewOf(makeFlow([], [], { activeSince: null }))).toMatchObject({
-      summary: "Falta uma entrada: de onde vêm os dados?",
+      summary: "Falta um Trigger: o que começa o fluxo?",
       isIncomplete: true,
       isOn: false,
       miniDiagram: { boxes: [], wires: [] },

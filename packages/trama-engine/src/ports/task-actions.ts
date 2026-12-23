@@ -17,4 +17,10 @@ export type TaskActions = {
   create(task: NewFlowTask): Promise<void>;
   /** `false` se a tarefa não existe mais. */
   changeDueDate(taskId: string, dueDate: string): Promise<boolean>;
+  /** `false` se a tarefa não existe mais. Concluir a que já está concluída não muda nada. */
+  complete(taskId: string): Promise<boolean>;
+  /** Muda o valor e mantém se é receita ou despesa; por isso a tarefa precisa já ter um valor. */
+  changeAmount(taskId: string, amountInCents: number): Promise<ChangeAmountOutcome>;
 };
+
+export type ChangeAmountOutcome = "done" | "task-not-found" | "no-money";

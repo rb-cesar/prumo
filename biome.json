@@ -137,7 +137,7 @@
                     "group": [
                       "@/**",
                       "@prumo/**",
-                      "../../../**",
+                      "../../../../**",
                       "@capacitor/**",
                       "react",
                       "react-dom"
@@ -145,13 +145,7 @@
                     "message": "a Trama Engine não conhece o app: fale com ele por uma porta (ports/)"
                   },
                   {
-                    "group": [
-                      "../clock/**",
-                      "../google-calendar/**",
-                      "../logic/**",
-                      "../notices/**",
-                      "../tasks/**"
-                    ],
+                    "group": ["../milestone/**", "../notice/**", "../schedule/**", "../task/**"],
                     "message": "um plugin não importa outro: o que for comum vai para o kernel ou o model"
                   }
                 ]

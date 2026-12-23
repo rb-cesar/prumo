@@ -3,7 +3,7 @@
 import { describeDay } from "@prumo/shared/helpers/day-labels";
 import { Money } from "@prumo/shared/helpers/money";
 import type { RecordedStep } from "@prumo/shared/schemas/flow.schema";
-import type { FlowData } from "trama-engine/editor";
+import type { FlowData, TaskActionSettings } from "trama-engine/editor";
 import { BLOCK_DISPLAYS } from "./flow-block-displays";
 
 const quoted = (value: unknown) =>
@@ -16,28 +16,38 @@ function moneyText({ valor, tipo }: FlowData): string {
     : "com um valor que não serve";
 }
 
-/** O que a saída fez, com os dados que saíram dela. `null` nos outros blocos. */
+const dayText = (value: unknown, today: string) => describeDay(String(value), today).toLowerCase();
+
+const moneyOf = (value: unknown) => Money.ofCents(Math.round(Number(value) * 100)).format();
+
+/** O que a Action fez, com os dados que saíram dela. `null` nos outros blocos. */
 export function resultText({ step, node }: RecordedStep, today: string): string | null {
   const data = step.output;
   if (step.status !== "done" || data === null) return null;
   if (node.type === "create-task") return `Tarefa criada: ${data.titulo}.`;
-  if (node.type === "change-due-date") {
-    return `Prazo mudado para ${describeDay(String(data.prazo), today).toLowerCase()}.`;
-  }
-  if (node.type === "create-event") return `Evento marcado: ${data.titulo}.`;
-  if (node.type === "move-event") {
-    return `Evento remarcado para ${describeDay(String(data.prazo), today).toLowerCase()}.`;
+  if (node.type === "task-action") {
+    if (node.settings.operation === "complete") return "Tarefa concluída.";
+    return node.settings.operation === "change-due-date"
+      ? `Prazo mudado para ${dayText(data.prazo, today)}.`
+      : `Valor mudado para ${moneyOf(data.valor)}.`;
   }
   return node.type === "notify" ? `Aviso: ${node.settings.text ?? data.titulo}.` : null;
 }
 
-const DUE_DATE_REQUESTS = {
-  tomorrow: () => "amanhã",
-  "in-one-week": () => "daqui a 1 semana",
-  received: (data: FlowData, today: string) => describeDay(String(data.prazo), today).toLowerCase(),
-};
+function taskRequestText(
+  { operation, value }: TaskActionSettings,
+  data: FlowData,
+  today: string,
+): string {
+  const name = quoted(data.titulo);
+  if (operation === "complete") return `Concluir ${name}`;
+  const received = value?.from === "field" ? data[value.name] : value?.value;
+  return operation === "change-due-date"
+    ? `Mudar o prazo de ${name} para ${dayText(received, today)}`
+    : `Mudar o valor de ${name} para ${moneyOf(received)}`;
+}
 
-/** O que a saída quer fazer se a pessoa deixar. */
+/** O que a Action quer fazer se a pessoa deixar. */
 export function requestText({ step, node }: RecordedStep, today: string): string {
   const { input } = step;
   if (node.type === "create-task") {
@@ -45,17 +55,7 @@ export function requestText({ step, node }: RecordedStep, today: string): string
     const task = `Criar a tarefa ${quoted(title ?? input.titulo)}`;
     return hasReceivedMoney ? `${task}, ${moneyText(input)}` : task;
   }
-  if (node.type === "change-due-date") {
-    const wanted = DUE_DATE_REQUESTS[node.settings.change](input, today);
-    return `Mudar o prazo de ${quoted(input.titulo)} para ${wanted}`;
-  }
-  if (node.type === "create-event") {
-    return `Marcar o evento ${quoted(node.settings.title ?? input.titulo)}`;
-  }
-  if (node.type === "move-event") {
-    const wanted = DUE_DATE_REQUESTS[node.settings.change](input, today);
-    return `Remarcar o evento ${quoted(input.titulo)} para ${wanted}`;
-  }
+  if (node.type === "task-action") return taskRequestText(node.settings, input, today);
   if (node.type === "notify") return `Avisar: ${quoted(node.settings.text ?? input.titulo)}`;
   return BLOCK_DISPLAYS[node.type].title;
 }

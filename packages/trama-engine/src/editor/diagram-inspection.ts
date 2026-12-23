@@ -2,11 +2,10 @@
 
 import type { FlowBlockFamily } from "../kernel/block.ts";
 import { familyOf, portsOf } from "../kernel/registry.ts";
-import type { FlowData, FlowField } from "../model/data.ts";
+import { type FlowField, kindOf } from "../model/data.ts";
 import {
-  argumentNamesOf,
-  demandAfter,
   type FlowProblem,
+  isIncompleteNode,
   linkedNodeIds,
   needsMoneyApproval,
   problemOf,
@@ -15,35 +14,25 @@ import {
   sampleInputOf,
 } from "../model/diagram.ts";
 import type { FlowDiagram, FlowNode, FlowNodeType, FlowPort } from "../model/flow.ts";
-import { undeliveredFields } from "./script-writing.ts";
-
-/** O que o editor mostra só de um script. */
-export type InspectedScript = {
-  argumentNames: string[];
-  sampleInput: FlowData;
-  /** O que saiu com o exemplo; `null` se ainda não rodou ou falhou. */
-  sampleOutput: FlowData | null;
-  /** O que o código disse ao falhar. */
-  error: string | null;
-  /** O que os próximos blocos esperam receber. */
-  expectedFields: FlowField[];
-  undeliveredNames: string[];
-  nextTypes: FlowNodeType[];
-};
 
 export type InspectedBlock = {
   node: FlowNode;
   family: FlowBlockFamily;
   ports: readonly FlowPort[];
+  /** Falta escolher ou escrever alguma coisa nele. */
+  isIncomplete: boolean;
   /** Nenhuma entrada chega até ele. */
   isLoose: boolean;
-  /** O bloco de onde vêm os dados que ele recebe: uma entrada ou um script; `null` se nenhum. */
+  /** O bloco de onde vêm os dados que ele recebe: um Trigger ou um Node; `null` se nenhum. */
   dataFrom: FlowNodeType | null;
-  /** Pede o ok da pessoa, por escolha dela ou porque leva dinheiro que passou por um script. */
+  /** Os campos que chegam até ele, com o tipo de cada um. */
+  incoming: FlowField[];
+  /** Pede o ok da pessoa, por escolha dela ou porque mexe em dinheiro. */
   asksApproval: boolean;
   /** Pede o ok mesmo sem a pessoa escolher, e isso não se desliga. */
   alwaysAsksApproval: boolean;
-  script: InspectedScript | null;
+  /** Só no Node: o que o código disse ao falhar no ensaio. */
+  error: string | null;
 };
 
 export type InspectedDiagram = {
@@ -69,41 +58,31 @@ export function inspectDiagram(
         node,
         family: familyOf(node.type),
         ports: portsOf(node.type),
+        isIncomplete: isIncompleteNode(node),
         isLoose: !linkedIds.has(node.id),
         dataFrom: dataSourceOf(diagram, node.id),
+        incoming: incomingOf(diagram, node.id),
         asksApproval: node.asksFirst || alwaysAsksApproval,
         alwaysAsksApproval,
-        script: inspectScript(diagram, node, errorByNodeId[node.id] ?? null),
+        error: errorByNodeId[node.id] ?? null,
       };
     }),
   };
 }
 
-/** Sobe pela primeira ligação até quem produz os dados: decisão e espera só os deixam passar. */
+/** Sobe pela primeira ligação até quem produz os dados. */
 function dataSourceOf(diagram: FlowDiagram, nodeId: string): FlowNodeType | null {
   const edge = diagram.edges.find((candidate) => candidate.to === nodeId);
   if (edge === undefined) return null;
   const { type } = requireNode(diagram, edge.from);
-  const isSource = familyOf(type) === "input" || type === "script";
+  const isSource = familyOf(type) === "input" || type === "node";
   return isSource ? type : dataSourceOf(diagram, edge.from);
 }
 
-function inspectScript(
-  diagram: FlowDiagram,
-  node: FlowNode,
-  error: string | null,
-): InspectedScript | null {
-  if (node.type !== "script") return null;
-  const { fields, nodeIds } = demandAfter(diagram, node.id);
-  const { sampleOutput } = node.settings;
-  const undelivered = undeliveredFields(diagram, node.id, sampleOutput ?? {});
-  return {
-    argumentNames: argumentNamesOf(diagram, node.id),
-    sampleInput: sampleInputOf(diagram, node.id),
-    sampleOutput,
-    error,
-    expectedFields: fields,
-    undeliveredNames: undelivered.map((field) => field.name),
-    nextTypes: nodeIds.map((nextId) => requireNode(diagram, nextId).type),
-  };
+function incomingOf(diagram: FlowDiagram, nodeId: string): FlowField[] {
+  if (familyOf(requireNode(diagram, nodeId).type) === "input") return [];
+  return Object.entries(sampleInputOf(diagram, nodeId)).map(([name, value]) => ({
+    name,
+    kind: kindOf(value),
+  }));
 }

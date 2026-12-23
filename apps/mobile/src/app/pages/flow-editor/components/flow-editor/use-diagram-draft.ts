@@ -107,8 +107,6 @@ export function useDiagramDraft(flow: Flow, onFail: (reason: FlowFailure) => voi
       setHistory((past) => [...past, latest.current].slice(-HISTORY_LIMIT));
       adopt(next);
     },
-    /** Uma mudança que não vale um "desfazer", como cada letra do código. */
-    changeQuietly: adopt,
     canUndo: history.length > 0,
     undo(): void {
       const previous = history.at(-1);

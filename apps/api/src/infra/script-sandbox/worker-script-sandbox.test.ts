@@ -93,10 +93,16 @@ describe("WorkerScriptSandbox", () => {
     );
   });
 
-  it.each(["", "return 5;", "return [1];", "return null;", "return { toJSON: () => 5 };"])(
+  it.each(["", "return 5;", "return [1];", "return { toJSON: () => 5 };"])(
     "pede o return quando o código é “%s”",
     async (body) => {
       expect(await errorOf(body)).toBe("Falta o return com os dados que saem.");
     },
   );
+
+  it("entende “return null;” como parar o caminho", async () => {
+    const outcome = await sandbox.run({ argumentNames: [], body: "return null;", input: {} });
+
+    expect(outcome).toEqual({ ok: true, output: null });
+  });
 });

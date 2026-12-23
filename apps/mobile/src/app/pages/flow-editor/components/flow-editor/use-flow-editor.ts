@@ -1,19 +1,18 @@
 import type { Milestone } from "@prumo/shared/schemas/milestone.schema";
 import { useCallback, useMemo, useState } from "react";
 import {
-  addBlock as addBlockTo,
+  addBlock,
   type BlockPlace,
   type Flow,
+  type FlowBlockFamily,
   type FlowDiagram,
   type FlowEdge,
   type FlowNode,
   type FlowNodeType,
   type FlowPort,
   type FlowProblem,
-  fillScript,
   inspectDiagram,
   link,
-  listBlockTypes,
   removeBlock,
   removeEdge,
   replaceBlock,
@@ -22,13 +21,10 @@ import { useNotice } from "@/app/components/molecules/notice";
 import { flowBlockMapper } from "@/app/shared/flow-block.mapper";
 import { type FlowFailure, flowFailureText } from "@/app/shared/flow-texts";
 import { useFlowQueries } from "@/queries/flow.queries";
+import { useTaskQueries } from "@/queries/task.queries";
 import { canvasBlocks, canvasEdges, type Focus, paletteOf } from "./canvas-view";
 import { useBlockPlaces } from "./use-block-places";
 import { useDiagramDraft } from "./use-diagram-draft";
-import { useFlowTest } from "./use-flow-test";
-
-/** Os blocos que existem não mudam com o app aberto. */
-const BLOCK_TYPES = listBlockTypes();
 
 export type FlowEditorProps = { flow: Flow; milestones: readonly Milestone[] };
 
@@ -42,63 +38,71 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
   const notice = useNotice();
   const fail = (reason: FlowFailure) => notice.say(flowFailureText(reason));
   const draft = useDiagramDraft(flow, fail);
-  const flowTest = useFlowTest(notice.say);
-  const places = useBlockPlaces(draft.diagram);
+  const places = useBlockPlaces();
+  const allTasks = useTaskQueries().matching("all");
   const [focus, setFocus] = useState<Focus>(null);
+  const [isTesting, setIsTesting] = useState(false);
 
   const { diagram, errorByNodeId } = draft;
+  const context = useMemo(() => ({ milestones, tasks: allTasks }), [milestones, allTasks]);
   const inspected = useMemo(() => inspectDiagram(diagram, errorByNodeId), [diagram, errorByNodeId]);
-  const openBlock =
-    focus?.kind === "block"
-      ? (inspected.blocks.find((block) => block.node.id === focus.nodeId) ?? null)
-      : null;
   const isOn = flow.activeSince !== null;
 
-  /** Qualquer coisa que a pessoa faça tira o teste da tela. */
-  const focusOn = useCallback(
-    (next: Focus) => {
-      flowTest.clear();
-      setFocus(next);
-    },
-    [flowTest.clear],
-  );
+  /** A folha mostra o bloco no fluxo como ele fica se for salvo. */
+  function openSheet(): { block: (typeof inspected.blocks)[number]; diagram: FlowDiagram } | null {
+    if (focus?.kind !== "block") return null;
+    const block = inspectDiagram(focus.diagram, errorByNodeId).blocks.find(
+      (candidate) => candidate.node.id === focus.nodeId,
+    );
+    return block === undefined ? null : { block, diagram: focus.diagram };
+  }
 
-  function openNode(node: FlowNode): void {
-    focusOn({ kind: "block", nodeId: node.id });
+  function openNode(node: FlowNode, from: FlowDiagram = diagram): void {
+    setFocus({ kind: "block", nodeId: node.id, diagram: from, isNew: false });
     places.reveal(node);
+  }
+
+  /** O bloco novo abre na folha e só entra no fluxo quando ela é salva. */
+  function startBlock(type: FlowNodeType, place: BlockPlace): void {
+    const added = addBlock(diagram, type, place);
+    setFocus({ kind: "block", nodeId: added.nodeId, diagram: added.diagram, isNew: true });
   }
 
   function connect(edge: FlowEdge): void {
     const outcome = link(diagram, edge);
     if (outcome.ok) draft.change(outcome.diagram);
     else fail(outcome.reason);
-    focusOn(null);
+    setFocus(null);
   }
 
-  function addBlock(type: FlowNodeType, place: BlockPlace): void {
-    const added = addBlockTo(diagram, type, place);
-    draft.change(added.diagram);
-    const node = added.diagram.nodes.find((candidate) => candidate.id === added.nodeId);
-    if (node !== undefined) openNode(node);
-  }
-
-  /** O problema de um bloco aparece na folha dele; o do diagrama, num recado. */
-  function showProblem({ reason, nodeId }: FlowProblem, { nodes }: FlowDiagram): void {
-    const node = nodes.find((candidate) => candidate.id === nodeId);
-    if (node === undefined) fail(reason);
-    else openNode(node);
-  }
-
-  async function test(): Promise<void> {
-    focusOn(null);
+  /** O teste vai até onde o fluxo chega, mesmo sem Action no fim. */
+  async function runTest(): Promise<void> {
     const settled = await draft.settle();
     if (!settled.ok) {
       fail(settled.reason);
       return;
     }
-    const ready = inspectDiagram(settled.diagram, settled.errorByNodeId);
-    if (ready.problem === null) flowTest.start(ready);
-    else showProblem(ready.problem, settled.diagram);
+    const { problem, blocks } = inspectDiagram(settled.diagram, settled.errorByNodeId);
+    if (!blocks.some((block) => block.family === "input")) {
+      fail("no-input");
+      return;
+    }
+    const unfinished = blocks.find((block) => block.isIncomplete);
+    if (unfinished !== undefined) {
+      if (problem !== null) fail(problem.reason);
+      openNode(unfinished.node, settled.diagram);
+      return;
+    }
+    const traced = await flows.trace(settled.diagram);
+    if (traced.ok) setFocus({ kind: "test", diagram: settled.diagram, steps: traced.data.steps });
+    else fail(traced.reason);
+  }
+
+  async function test(): Promise<void> {
+    setFocus(null);
+    setIsTesting(true);
+    await runTest();
+    setIsTesting(false);
   }
 
   async function toggleActive(): Promise<void> {
@@ -114,29 +118,30 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
     if (!outcome.ok) fail(outcome.reason);
   }
 
-  const { litIds } = flowTest;
+  const sheet = openSheet();
   return {
-    state: { focus, isTesting: flowTest.isRunning, canUndo: draft.canUndo },
+    state: { focus, isTesting, canUndo: draft.canUndo },
     view: {
       isOn,
       isPaused: isOn && inspected.problem !== null,
       stateText: stateTextOf(isOn, inspected.problem),
       isEmpty: diagram.nodes.length === 0,
-      noticeText: focus?.kind === "linking" ? "Agora toque no bloco de destino" : notice.text,
+      noticeText: focus?.kind === "linking" ? "Agora toque no Node de destino" : notice.text,
       blocks: useMemo(
-        () => canvasBlocks(inspected, milestones, focus, litIds),
-        [inspected, milestones, focus, litIds],
+        () => canvasBlocks(inspected, diagram.edges, context, focus),
+        [inspected, diagram.edges, context, focus],
       ),
-      edges: useMemo(() => canvasEdges(diagram, focus, litIds), [diagram, focus, litIds]),
-      blockTypes: BLOCK_TYPES,
-      openBlock:
-        openBlock === null
+      edges: useMemo(() => canvasEdges(diagram, focus), [diagram, focus]),
+      tasks: allTasks,
+      sheet:
+        sheet === null || focus?.kind !== "block"
           ? null
           : {
-              block: openBlock,
-              view: flowBlockMapper.toView(openBlock, milestones),
+              ...sheet,
+              isNew: focus.isNew,
+              view: flowBlockMapper.toView(sheet.block, context),
               problemText:
-                inspected.problem?.nodeId === openBlock.node.id
+                !focus.isNew && inspected.problem?.nodeId === sheet.block.node.id
                   ? flowFailureText(inspected.problem.reason)
                   : null,
             },
@@ -144,27 +149,32 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
         focus?.kind === "palette"
           ? paletteOf({
               place: focus.place,
+              ...(focus.only && { only: focus.only }),
               hasInput: inspected.blocks.some((block) => block.family === "input"),
             })
           : null,
     },
     controls: {
-      close: () => focusOn(null),
-      openSettings: () => focusOn({ kind: "settings" }),
-      openPalette: () => focusOn({ kind: "palette", place: places.inView() }),
-      openPaletteAfter: (nodeId: string, ports: readonly FlowPort[]) =>
-        focusOn({ kind: "palette", place: places.after(nodeId, ports) }),
+      close: () => setFocus(null),
+      openSettings: () => setFocus({ kind: "settings" }),
+      openPalette: () => setFocus({ kind: "palette", place: places.inView() }),
+      /** Um Node já abre a folha dele; uma Action pede primeiro o plugin. */
+      addAfter(nodeId: string, family: FlowBlockFamily): void {
+        const place = places.after(nodeId);
+        if (family === "treatment") startBlock("node", place);
+        else setFocus({ kind: "palette", place, only: family });
+      },
       openPaletteAt: (from: string, port: FlowPort, position: FlowNode["position"]) =>
-        focusOn({ kind: "palette", place: places.dropped(from, port, position) }),
+        setFocus({ kind: "palette", place: places.dropped(from, port, position) }),
       openPaletteBetween: useCallback(
-        (edge: FlowEdge) => focusOn({ kind: "palette", place: { kind: "between", edge } }),
-        [focusOn],
+        (edge: FlowEdge) => setFocus({ kind: "palette", place: { kind: "between", edge } }),
+        [],
       ),
       tapPort: useCallback(
-        (from: string, port: FlowPort) => focusOn({ kind: "linking", from, port }),
-        [focusOn],
+        (from: string, port: FlowPort) => setFocus({ kind: "linking", from, port }),
+        [],
       ),
-      tapEdge: (edge: FlowEdge) => focusOn({ kind: "edge", edge }),
+      tapEdge: (edge: FlowEdge) => setFocus({ kind: "edge", edge }),
       tapBlock(nodeId: string): void {
         if (focus?.kind === "linking") {
           connect({ from: focus.from, port: focus.port, to: nodeId });
@@ -177,29 +187,35 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
     actions: {
       connect,
       pickBlock(type: FlowNodeType): void {
-        if (focus?.kind === "palette") addBlock(type, focus.place);
+        if (focus?.kind === "palette") startBlock(type, focus.place);
       },
       moveBlock(nodeId: string, position: FlowNode["position"]): void {
         const node = diagram.nodes.find((candidate) => candidate.id === nodeId);
         if (node !== undefined) draft.change(replaceBlock(diagram, { ...node, position }));
       },
-      changeBlock(node: FlowNode): void {
-        const next = replaceBlock(diagram, node);
-        if (node.type === "script") draft.changeQuietly(next);
-        else draft.change(next);
+      /** Muda só o que está na folha. */
+      editBlock(node: FlowNode): void {
+        setFocus((current) =>
+          current?.kind === "block"
+            ? { ...current, diagram: replaceBlock(current.diagram, node) }
+            : current,
+        );
       },
-      fillScript: (nodeId: string) => draft.change(fillScript(diagram, nodeId)),
+      saveBlock(): void {
+        if (focus?.kind === "block") draft.change(focus.diagram);
+        setFocus(null);
+      },
       removeBlock(nodeId: string): void {
         draft.change(removeBlock(diagram, nodeId));
-        focusOn(null);
+        setFocus(null);
       },
       removeEdge(edge: FlowEdge): void {
         draft.change(removeEdge(diagram, edge));
-        focusOn(null);
+        setFocus(null);
       },
       undo(): void {
         draft.undo();
-        focusOn(null);
+        setFocus(null);
       },
       test,
       toggleActive,

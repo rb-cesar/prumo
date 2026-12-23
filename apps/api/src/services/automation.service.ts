@@ -1,7 +1,6 @@
 import { SerialQueue } from "@prumo/shared/helpers/serial-queue";
 import type { StepAnswer } from "@prumo/shared/schemas/flow.schema";
 import {
-  type CalendarActions,
   type Notices,
   type ScriptSandbox,
   type StepOutcome,
@@ -23,7 +22,7 @@ type AutomationDependencies = {
   taskRepository: TaskRepository;
   flowTaskService: FlowTaskService;
   notices: Notices;
-  calendar: CalendarActions & { read(): Promise<CalendarReading> };
+  calendar: { read(): Promise<CalendarReading> };
   scripts: ScriptSandbox;
   clock: Clock;
 };
@@ -55,7 +54,6 @@ export class AutomationService implements FlowRunCanceller {
         tasks: this.flowTaskService,
         notices,
         scripts,
-        calendar: this.calendar,
       },
     });
   }
@@ -70,6 +68,9 @@ export class AutomationService implements FlowRunCanceller {
       if (readsCalendar) await this.receiveCalendarChanges();
       const { timeZone } = this.clock;
       await this.engine.receive({ kind: "tick", now: this.clock.now(), timeZone });
+      for (const signal of await this.flowTaskService.dueSignals()) {
+        await this.engine.receive(signal);
+      }
       await this.engine.advance();
     });
   }

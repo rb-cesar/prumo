@@ -1,7 +1,7 @@
 /* A porta de quem roda os fluxos: o motor, as portas dele e os formatos. Para montar, `editor.ts`. */
 
-export type { RehearsedDiagram } from "./editor/script-writing.ts";
-export { rehearseScripts } from "./editor/script-writing.ts";
+export type { RehearsalStep, RehearsedDiagram } from "./editor/rehearsal.ts";
+export { rehearse } from "./editor/rehearsal.ts";
 export type { CalendarSignalEvent, FlowSignal } from "./events/signal.ts";
 export type { StepOutcome, StepRefusal } from "./kernel/trama-engine.ts";
 export { TramaEngine } from "./kernel/trama-engine.ts";
@@ -24,4 +24,4 @@ export type {
 export type { Notices } from "./ports/notices.ts";
 export type { RunStore } from "./ports/run-store.ts";
 export type { ScriptOutcome, ScriptRequest, ScriptSandbox } from "./ports/script-sandbox.ts";
-export type { NewFlowTask, TaskActions } from "./ports/task-actions.ts";
+export type { ChangeAmountOutcome, NewFlowTask, TaskActions } from "./ports/task-actions.ts";

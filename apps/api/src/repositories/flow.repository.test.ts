@@ -27,7 +27,7 @@ const flow = makeFlow(
   [
     makeNode("in", "task-closed"),
     // A ordem dos campos do exemplo é a dos argumentos do script: o banco não pode trocá-la.
-    makeNode("js", "script", { body: "return {};", sampleOutput: { valor: 1, titulo: "x" } }),
+    makeNode("js", "node", { body: "return {};", sampleOutput: { valor: 1, titulo: "x" } }),
     makeNode("out", "notify"),
   ],
   [makeEdge("in", "js"), makeEdge("js", "out")],

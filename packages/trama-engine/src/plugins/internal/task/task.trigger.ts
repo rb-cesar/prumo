@@ -1,0 +1,60 @@
+import { z } from "zod";
+import { defineInput } from "../../../kernel/block.ts";
+import { SAMPLE_TASK } from "../../../model/data.ts";
+import { dayOf, momentAt } from "../../../model/moments.ts";
+
+const taskEventSchema = z.enum([
+  "completed",
+  "reopened",
+  "due-changed",
+  "amount-changed",
+  "due-soon",
+]);
+export type TaskTriggerEvent = z.output<typeof taskEventSchema>;
+
+/** A mudança da tarefa que cada escolha espera. "Prazo chegando" vem do relógio, não de uma mudança. */
+const CHANGE_BY_EVENT = {
+  completed: "closed",
+  reopened: "reopened",
+  "due-changed": "due-changed",
+  "amount-changed": "amount-changed",
+} as const;
+
+const MORNING_HOUR = 8;
+
+/** `AAAA-MM-DD` a tantos dias antes do prazo, às 8h. */
+function warningMoment(dueDate: string, daysBefore: number, timeZone: string | undefined): Date {
+  const noon = new Date(`${dueDate}T12:00:00Z`);
+  return momentAt(noon, -daysBefore, MORNING_HOUR, 0, timeZone);
+}
+
+/** Trigger: algo acontece com uma tarefa escolhida. */
+export const taskTrigger = defineInput({
+  type: "task-trigger",
+  family: "input",
+  settings: z.object({
+    /** `null` enquanto a pessoa não escolheu. */
+    taskId: z.string().nullable(),
+    event: taskEventSchema.nullable(),
+    /** Só conta em "prazo chegando": 0 é no próprio dia. */
+    daysBefore: z.union([z.literal(0), z.literal(1), z.literal(3), z.literal(7)]),
+  }),
+  initialSettings: { taskId: null, event: null, daysBefore: 1 },
+  sample: SAMPLE_TASK,
+  bringsTask: true,
+  isIncomplete: ({ taskId, event }) => taskId === null || event === null,
+  start(signal, { taskId, event, daysBefore }, activeSince) {
+    if (taskId === null || event === null) return null;
+    if (event === "due-soon") {
+      if (signal.kind !== "task-due" || signal.task.id !== taskId) return null;
+      const moment = warningMoment(signal.dueDate, daysBefore, signal.timeZone);
+      if (signal.now < moment || moment <= activeSince) return null;
+      // Passado o prazo, não é mais "chegando".
+      if (dayOf(signal.now, signal.timeZone) > signal.dueDate) return null;
+      return { key: `${signal.dueDate}:${daysBefore}`, taskId, data: signal.task.data };
+    }
+    if (signal.kind !== "task" || signal.task.id !== taskId) return null;
+    if (signal.change !== CHANGE_BY_EVENT[event]) return null;
+    return { key: signal.key, taskId, data: signal.task.data };
+  },
+});

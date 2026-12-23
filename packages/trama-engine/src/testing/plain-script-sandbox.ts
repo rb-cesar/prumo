@@ -5,6 +5,7 @@ export class PlainScriptSandbox implements ScriptSandbox {
   async run({ argumentNames, body, input }: ScriptRequest): Promise<ScriptOutcome> {
     try {
       const output = new Function(`{${argumentNames.join(",")}}`, body)(input);
+      if (output === undefined) return { ok: false, reason: "script-error", detail: "sem return" };
       return { ok: true, output };
     } catch (error) {
       return { ok: false, reason: "script-error", detail: String(error) };

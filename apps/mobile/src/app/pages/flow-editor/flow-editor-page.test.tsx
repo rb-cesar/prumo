@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeApi } from "@/tests/fake-api";
-import { keepFlows, makeEdge, makeFlow, makeNode } from "@/tests/flows";
+import { keepFlows, makeFlow, makeNode } from "@/tests/flows";
 import { freezeDay } from "@/tests/freeze-day";
 import { openAppAt } from "@/tests/open-app";
 
@@ -25,37 +25,39 @@ const button = (name: string | RegExp) => screen.findByRole("button", { name });
 const click = async (name: string | RegExp) => fireEvent.click(await button(name));
 
 describe("FlowEditorPage", () => {
-  it("monta um fluxo pelo toque e guarda sozinho", async () => {
+  it("monta um fluxo pelo toque: o Node só entra quando se adiciona", async () => {
     const savedFlows = keepFlows();
     openAppAt("/flows");
     await click("Montar um fluxo");
-    expect(await screen.findByText("De onde vem a entrada?")).not.toBeNull();
+    expect(await screen.findByText("O que começa o fluxo?")).not.toBeNull();
 
-    await click("Bloco");
-    await click(/Tarefa fechada/);
-    await click("Adicionar depois");
-    await click(/Avisar/);
+    await click("Node");
+    await click(/Horário/);
+    expect(savedFlows()[0]?.diagram.nodes).toEqual([]);
+    await click("Adicionar ao fluxo");
+
+    fireEvent.click(await screen.findByLabelText("Criar Action aqui"));
+    await click(/Aviso/);
+    await click("Adicionar ao fluxo");
 
     await waitFor(() =>
-      expect(savedFlows()[0]?.diagram.nodes.map((node) => node.type)).toEqual([
-        "task-closed",
-        "notify",
-      ]),
+      expect(savedFlows()[0]?.diagram.nodes.map((node) => node.type)).toEqual(["daily", "notify"]),
     );
     expect(savedFlows()[0]).toMatchObject({ name: "Fluxo 1", activeSince: null });
     expect(savedFlows()[0]?.diagram.edges).toHaveLength(1);
   });
 
-  it("muda o bloco pela palavra da frase, e Desfazer volta", async () => {
+  it("muda o Trigger pela palavra da frase, salva, e Desfazer volta", async () => {
     const savedFlows = keepFlows(
       makeFlow([makeNode("in", "daily")], [], { id: "f", activeSince: null }),
     );
     openAppAt("/flows/f");
-    fireEvent.click(await screen.findByLabelText("Todo dia, entrada"));
+    fireEvent.click(await screen.findByLabelText("Horário, Trigger"));
 
-    const sheet = await screen.findByRole("dialog", { name: "Todo dia" });
+    const sheet = await screen.findByRole("dialog", { name: "Horário" });
     fireEvent.click(within(sheet).getByRole("button", { name: "8:00" }));
     fireEvent.click(within(sheet).getByRole("button", { name: "18:00" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Salvar" }));
     await waitFor(() =>
       expect(savedFlows()[0]?.diagram.nodes[0]?.settings).toEqual({ time: "18:00" }),
     );
@@ -66,33 +68,51 @@ describe("FlowEditorPage", () => {
     );
   });
 
-  it("completa o retorno do script com o que o próximo bloco espera", async () => {
+  it("cria um Node com o código escrito na folha", async () => {
     const savedFlows = keepFlows(
-      makeFlow(
-        [
-          makeNode("in", "task-closed"),
-          makeNode("js", "script", { body: "  return {};", sampleOutput: {} }),
-          makeNode("out", "notify"),
-        ],
-        [makeEdge("in", "js"), makeEdge("js", "out")],
-        { id: "f", activeSince: null },
-      ),
+      makeFlow([makeNode("in", "task-closed")], [], { id: "f", activeSince: null }),
     );
     openAppAt("/flows/f");
-    fireEvent.click(await screen.findByLabelText("Tratar dados, tratamento"));
 
-    await click("Colocar o que falta no retorno");
+    fireEvent.click(await screen.findByLabelText("Criar Node aqui"));
+    const sheet = await screen.findByRole("dialog", { name: "Novo Node" });
+    fireEvent.change(within(sheet).getByLabelText("Código do Node"), {
+      target: { value: "  return null;" },
+    });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Adicionar ao fluxo" }));
 
-    const code = await screen.findByLabelText<HTMLTextAreaElement>("Código do tratamento");
-    expect(code.value).toContain("titulo");
     await waitFor(() =>
-      expect(savedFlows()[0]?.diagram.nodes[1]?.settings).toMatchObject({
-        body: expect.stringContaining("titulo"),
+      expect(savedFlows()[0]?.diagram.nodes[1]).toMatchObject({
+        type: "node",
+        settings: { body: "  return null;" },
       }),
     );
   });
 
-  it("não liga um fluxo sem saída, e diz o que falta", async () => {
+  it("Cancelar não mexe no fluxo", async () => {
+    const savedFlows = keepFlows(makeFlow([], [], { id: "f", activeSince: null }));
+    openAppAt("/flows/f");
+
+    await click("Node");
+    await click(/Horário/);
+    await click("Cancelar");
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(savedFlows()[0]?.diagram.nodes).toEqual([]);
+  });
+
+  it("testa o fluxo mesmo sem Action, e avisa que nada foi mudado", async () => {
+    keepFlows(makeFlow([makeNode("in", "daily")], [], { id: "f", activeSince: null }));
+    openAppAt("/flows/f");
+
+    await click("Testar");
+
+    const sheet = await screen.findByRole("dialog", { name: "Teste do fluxo" });
+    expect(within(sheet).getByRole("region", { name: "Horário" })).not.toBeNull();
+    expect(within(sheet).getByText(/Nada foi criado nem mudado/)).not.toBeNull();
+  });
+
+  it("não liga um fluxo sem Action, e diz o que falta", async () => {
     const savedFlows = keepFlows(
       makeFlow([makeNode("in", "daily")], [], { id: "f", activeSince: null }),
     );
@@ -100,7 +120,7 @@ describe("FlowEditorPage", () => {
 
     fireEvent.click(await screen.findByRole("switch", { name: "Ligar fluxo" }));
 
-    expect(await screen.findByText("Falta uma saída: para onde vai o resultado?")).not.toBeNull();
+    expect(await screen.findByText("Falta uma Action: o que o fluxo faz?")).not.toBeNull();
     expect(savedFlows()[0]?.activeSince).toBeNull();
   });
 
@@ -122,9 +142,10 @@ describe("FlowEditorPage", () => {
   it("sem internet, avisa, e guarda quando ela volta", async () => {
     const savedFlows = keepFlows(makeFlow([], [], { id: "f", activeSince: null }));
     openAppAt("/flows/f");
-    await click("Bloco");
+    await click("Node");
+    await click(/Horário/);
     fakeApi.goOffline();
-    await click(/Todo dia/);
+    await click("Adicionar ao fluxo");
     expect(await screen.findByText(/Não foi possível falar com o servidor/)).not.toBeNull();
     expect(savedFlows()[0]?.diagram.nodes).toEqual([]);
 

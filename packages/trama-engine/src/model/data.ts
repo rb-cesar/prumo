@@ -4,10 +4,14 @@ import { z } from "zod";
 export const flowDataSchema = z.record(z.string(), z.json());
 export type FlowData = z.output<typeof flowDataSchema>;
 
-export type FlowFieldKind = "text" | "number" | "date";
+export const flowFieldKindSchema = z.enum(["text", "number", "date", "time"]);
+export type FlowFieldKind = z.output<typeof flowFieldKindSchema>;
 
 /** Um dado que um bloco espera receber. */
 export type FlowField = { name: string; kind: FlowFieldKind };
+
+/** O nome de um campo vira argumento do código: letras, números e `_`, sem começar por número. */
+export const FIELD_NAME = /^[\p{L}_$][\p{L}\p{N}_$]*$/u;
 
 /** Os nomes que os blocos usam entre si, e que a pessoa vê no script. */
 export const FIELDS = {
@@ -19,6 +23,9 @@ export const FIELDS = {
   time: { name: "hora", kind: "text" },
   /** Qual evento da agenda é; é por ele que a saída acha o que mudar. */
   eventId: { name: "evento", kind: "text" },
+  milestone: { name: "milestone", kind: "text" },
+  /** "aberta" ou "concluída". */
+  situation: { name: "situacao", kind: "text" },
 } as const satisfies Record<string, FlowField>;
 
 /** A tarefa de exemplo do editor: os mesmos nomes que chegam de verdade. */
@@ -30,23 +37,15 @@ export const SAMPLE_TASK: FlowData = {
   hora: "14:00",
   prioridade: "alta",
   milestone: "Reforma do quarto",
+  situacao: "aberta",
 };
 
-function fits(value: unknown, kind: FlowFieldKind): boolean {
+export function fits(value: unknown, kind: FlowFieldKind): boolean {
   if (kind === "number") return typeof value === "number" && Number.isFinite(value);
   if (kind === "date") return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (kind === "time") return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
   return typeof value === "string" && value.trim() !== "";
 }
-
-/** O evento de exemplo do editor: os mesmos nomes que chegam da agenda. */
-export const SAMPLE_EVENT: FlowData = {
-  titulo: "Reunião com a pintora",
-  prazo: "2026-12-23",
-  hora: "14:00",
-  local: "Sala 2",
-  situacao: "marcado",
-  evento: "exemplo",
-};
 
 /** Os campos esperados que os dados não trazem, ou trazem com o tipo errado. */
 export function missingFields(data: FlowData, fields: readonly FlowField[]): FlowField[] {
@@ -57,4 +56,11 @@ export function missingFields(data: FlowData, fields: readonly FlowField[]): Flo
 export function textOf(data: FlowData, field: FlowField): string | null {
   const value = data[field.name];
   return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}
+
+/** O tipo de um valor de exemplo; o que não dá para saber vale como texto. */
+export function kindOf(value: unknown): FlowFieldKind {
+  if (typeof value === "number") return "number";
+  if (fits(value, "date")) return "date";
+  return fits(value, "time") ? "time" : "text";
 }

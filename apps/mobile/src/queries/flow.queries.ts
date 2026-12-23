@@ -26,10 +26,13 @@ const localNotifier = new LocalNotifier();
 
 export const flowKeys = { all: ["flows"] as const };
 
-/** Sem script não há o que ensaiar, e o pedido nem sai. */
+const requestRehearsal = async (diagram: FlowDiagram): Promise<RehearseFlowResponse> =>
+  (await apiClient["flow-rehearsals"].$post({ json: { diagram } })).json();
+
+/** Sem Node não há código para ensaiar, e o pedido nem sai. */
 async function rehearse(diagram: FlowDiagram): Promise<RehearseFlowResponse> {
-  if (!diagram.nodes.some((node) => node.type === "script")) return { diagram, errorByNodeId: {} };
-  return (await apiClient["flow-rehearsals"].$post({ json: { diagram } })).json();
+  const hasCode = diagram.nodes.some((node) => node.type === "node");
+  return hasCode ? requestRehearsal(diagram) : { diagram, errorByNodeId: {}, steps: [] };
 }
 
 export function useFlowQueries() {
@@ -68,7 +71,12 @@ export function useFlowQueries() {
       ),
     rename: (flowId: string, name: string) => edit(flowId, { name }),
     saveDiagram: (flowId: string, diagram: FlowDiagram) => edit(flowId, { diagram }),
-    /** Roda os scripts com os dados de exemplo. Não grava nada. */
+    /** O teste do fluxo inteiro: o que entrou e saiu de cada passo. Não grava nada. */
+    trace: (diagram: FlowDiagram) =>
+      handleError<RehearseFlowResponse, FlowRefusal | "api-unavailable" | "invalid-access-key">(
+        () => requestRehearsal(diagram),
+      ),
+    /** Roda o código dos Nodes com os dados de exemplo. Não grava nada. */
     rehearse: (diagram: FlowDiagram) =>
       handleError<RehearseFlowResponse, FlowRefusal | "api-unavailable" | "invalid-access-key">(
         () => rehearse(diagram),

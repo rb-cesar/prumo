@@ -16,62 +16,90 @@ type BlockDisplay = {
 export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
   "task-created": {
     title: "Tarefa criada",
-    icon: "tasks",
-    source: "Tarefas",
+    icon: "flag",
+    source: "Milestone",
     dataName: "a tarefa",
   },
   "task-closed": {
-    title: "Tarefa fechada",
-    icon: "tasks",
-    source: "Tarefas",
+    title: "Tarefa concluída",
+    icon: "flag",
+    source: "Milestone",
     dataName: "a tarefa",
   },
-  daily: { title: "Todo dia", icon: "clock", source: "Relógio", dataName: "a data e a hora" },
-  "event-created": {
-    title: "Evento criado",
-    icon: "calendar",
-    source: "Agenda",
-    dataName: "o evento",
-  },
-  "event-changed": {
-    title: "Evento mudou",
-    icon: "calendar",
-    source: "Agenda",
-    dataName: "o evento",
-  },
-  "event-starting": {
-    title: "Evento vai começar",
-    icon: "clock",
-    source: "Agenda",
-    dataName: "o evento",
-  },
-  "create-event": { title: "Criar evento", icon: "calendar", source: "Agenda", dataName: null },
-  "move-event": { title: "Mudar o evento", icon: "calendar", source: "Agenda", dataName: null },
-  condition: {
-    title: "Sim ou não?",
-    icon: "split",
-    source: "Escolhe o caminho",
-    dataName: null,
-  },
-  wait: { title: "Esperar", icon: "clock", source: "Segura o fluxo", dataName: null },
-  script: {
-    title: "Tratar dados",
-    icon: "code",
-    source: "Com JavaScript",
-    dataName: "o que foi tratado",
-  },
-  "create-task": { title: "Criar tarefa", icon: "tasks", source: "Tarefas", dataName: null },
-  "change-due-date": {
-    title: "Mudar o prazo",
-    icon: "calendar",
-    source: "Tarefas",
-    dataName: null,
-  },
-  notify: { title: "Avisar", icon: "bell", source: "Avisos", dataName: null },
+  "task-trigger": { title: "Tarefa", icon: "tasks", source: "Tarefa", dataName: "a tarefa" },
+  daily: { title: "Horário", icon: "clock", source: "Horário", dataName: "a data e a hora" },
+  node: { title: "Node", icon: "code", source: "Node", dataName: "o que foi tratado" },
+  "create-task": { title: "Criar tarefa", icon: "flag", source: "Milestone", dataName: null },
+  "task-action": { title: "Tarefa", icon: "tasks", source: "Tarefa", dataName: null },
+  notify: { title: "Aviso", icon: "bell", source: "Aviso", dataName: null },
 };
 
-export const FAMILY_DISPLAYS: Record<FlowBlockFamily, { label: string; icon: IconName }> = {
-  input: { label: "Entrada", icon: "entry" },
-  treatment: { label: "Tratamento", icon: "treatment" },
-  output: { label: "Saída", icon: "exit" },
+export const FAMILY_DISPLAYS: Record<
+  FlowBlockFamily,
+  { label: string; verb: string; icon: IconName }
+> = {
+  input: { label: "Trigger", verb: "começa", icon: "entry" },
+  treatment: { label: "Node", verb: "trata", icon: "treatment" },
+  output: { label: "Action", verb: "faz", icon: "exit" },
 };
+
+export type PluginDisplay = {
+  id: string;
+  title: string;
+  description: string;
+  icon: IconName;
+  family: "input" | "output";
+  types: readonly FlowNodeType[];
+};
+
+/** O que aparece para escolher em cada aba: só plugins. */
+export const PLUGINS: readonly PluginDisplay[] = [
+  {
+    id: "milestone-trigger",
+    title: "Milestone",
+    description: "tarefas de um milestone",
+    icon: "flag",
+    family: "input",
+    types: ["task-closed", "task-created"],
+  },
+  {
+    id: "task-trigger",
+    title: "Tarefa",
+    description: "uma tarefa específica",
+    icon: "tasks",
+    family: "input",
+    types: ["task-trigger"],
+  },
+  {
+    id: "schedule",
+    title: "Horário",
+    description: "todo dia, numa hora",
+    icon: "clock",
+    family: "input",
+    types: ["daily"],
+  },
+  {
+    id: "milestone-action",
+    title: "Milestone",
+    description: "criar tarefa nele",
+    icon: "flag",
+    family: "output",
+    types: ["create-task"],
+  },
+  {
+    id: "task-action",
+    title: "Tarefa",
+    description: "concluir, mudar prazo ou valor",
+    icon: "tasks",
+    family: "output",
+    types: ["task-action"],
+  },
+  {
+    id: "notice",
+    title: "Aviso",
+    description: "mostrar uma mensagem no Prumo",
+    icon: "bell",
+    family: "output",
+    types: ["notify"],
+  },
+];

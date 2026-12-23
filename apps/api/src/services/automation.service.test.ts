@@ -39,7 +39,15 @@ const noticeFlow = (fields: Partial<Flow> = {}) =>
 
 /** Tarefa criada → muda o prazo, com ok. */
 const askingFlow = makeFlow(
-  [makeNode("in", "task-created"), makeNode("out", "change-due-date", {}, true)],
+  [
+    makeNode("in", "task-created"),
+    makeNode(
+      "out",
+      "task-action",
+      { operation: "change-due-date", value: { from: "fixed", value: "2026-12-23" } },
+      true,
+    ),
+  ],
   [makeEdge("in", "out")],
 );
 
@@ -68,14 +76,24 @@ describe("AutomationService", () => {
     expect(await noticeTexts()).toEqual([]);
   });
 
-  it("entrega ao script os dados da tarefa, com o valor em reais e o nome do milestone", async () => {
-    const body =
-      "return { titulo: [titulo, valor, tipo, prazo, prioridade, milestone].join('|') };";
+  it("entrega ao Node os dados da tarefa, com o valor em reais e o nome do milestone", async () => {
+    const names = ["titulo", "valor", "tipo", "prazo", "prioridade", "milestone"];
+    const inputs = names.map((name) => ({
+      name,
+      kind: name === "valor" ? ("number" as const) : ("text" as const),
+      example: name === "valor" ? 1 : "x",
+    }));
+    const body = `return { titulo: [${names.join(", ")}].join('|') };`;
     const { automation, createPaint, noticeTexts } = await setUp(
       makeFlow(
         [
           makeNode("in", "task-created"),
-          makeNode("js", "script", { body, sampleOutput: { titulo: "x" } }),
+          makeNode("js", "node", {
+            inputs,
+            body,
+            outputs: [{ name: "titulo", kind: "text" }],
+            sampleOutput: { titulo: "x" },
+          }),
           makeNode("out", "notify"),
         ],
         [makeEdge("in", "js"), makeEdge("js", "out")],
@@ -91,7 +109,7 @@ describe("AutomationService", () => {
   });
 
   it("cria uma tarefa que não dispara outro fluxo, solta se o milestone não existe mais", async () => {
-    const { automation, taskRepository, createPaint } = await setUp(
+    const { automation, taskRepository, createPaint, firstRun } = await setUp(
       makeFlow(
         [
           makeNode("in", "task-created"),
@@ -108,6 +126,7 @@ describe("AutomationService", () => {
     await createPaint();
 
     await automation.catchUp();
+    await automation.answer("approve", [`${(await firstRun())?.id}/out`]);
     await automation.catchUp();
 
     const [, created, ...others] = await taskRepository.list();
@@ -140,6 +159,64 @@ describe("AutomationService", () => {
     await automation.answer("approve", [`${(await firstRun())?.id}/out`]);
 
     expect((await firstRun())?.status).toBe("failed");
+  });
+
+  it("conclui a tarefa depois do ok", async () => {
+    const flow = makeFlow(
+      [
+        makeNode("in", "task-created"),
+        makeNode("out", "task-action", { operation: "complete" }, true),
+      ],
+      [makeEdge("in", "out")],
+    );
+    const { automation, taskRepository, createPaint, firstRun } = await setUp(flow);
+    await createPaint();
+    await automation.catchUp();
+
+    await automation.answer("approve", [`${(await firstRun())?.id}/out`]);
+
+    expect((await taskRepository.findById(paintId))?.status).toBe("closed");
+  });
+
+  it("muda o valor da tarefa e mantém que é despesa", async () => {
+    const flow = makeFlow(
+      [
+        makeNode("in", "task-created"),
+        makeNode("out", "task-action", {
+          operation: "change-amount",
+          value: { from: "fixed", value: 99.9 },
+        }),
+      ],
+      [makeEdge("in", "out")],
+    );
+    const { automation, taskRepository, createPaint, firstRun } = await setUp(flow);
+    await createPaint();
+    await automation.catchUp();
+
+    await automation.answer("approve", [`${(await firstRun())?.id}/out`]);
+
+    expect((await taskRepository.findById(paintId))?.money).toEqual({
+      ...paint.money,
+      amountInCents: 9990,
+    });
+  });
+
+  it("avisa que o prazo da tarefa escolhida está chegando", async () => {
+    const flow = makeFlow(
+      [
+        makeNode("in", "task-trigger", { taskId: paintId, event: "due-soon", daysBefore: 0 }),
+        makeNode("out", "notify"),
+      ],
+      [makeEdge("in", "out")],
+    );
+    const { automation, createPaint, noticeTexts, clock } = await setUp(flow);
+    await createPaint();
+    clock.moveTo("2026-12-22");
+
+    await automation.catchUp();
+    await automation.catchUp();
+
+    expect(await noticeTexts()).toEqual(["Comprar tinta"]);
   });
 
   it("recusa a resposta para um passo que não existe", async () => {

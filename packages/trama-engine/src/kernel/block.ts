@@ -14,7 +14,8 @@ import type { FlowTools } from "../ports/flow-tools.ts";
 export type FlowStart = { key: string; taskId: string | null; data: FlowData };
 
 export type BlockResult =
-  | { kind: "continue"; port: FlowPort; output: FlowData }
+  /** `output` é `null` quando o caminho para ali, sem erro. */
+  | { kind: "continue"; port: FlowPort; output: FlowData | null }
   | { kind: "wait"; until: Date }
   | { kind: "fail"; reason: FlowStepFailure; detail: string | null };
 
@@ -36,6 +37,8 @@ type BlockBase<Type extends string, Schema extends z.ZodType> = {
   settings: Schema;
   /** Como o bloco nasce no diagrama. */
   initialSettings: z.output<Schema>;
+  /** Se nasce pedindo o ok da pessoa; ela pode desligar. */
+  initialAsksFirst?: boolean;
 };
 
 /** Começa o fluxo. */
@@ -45,6 +48,8 @@ export type InputBlock<Type extends string, Schema extends z.ZodType> = BlockBas
   sample: FlowData;
   /** Se quem começa é uma tarefa. */
   bringsTask: boolean;
+  /** Se falta escolher alguma coisa nos ajustes. */
+  isIncomplete?(settings: z.output<Schema>): boolean;
   /** O começo que este sinal provoca; `null` se o sinal não é com ele. */
   start(signal: FlowSignal, settings: z.output<Schema>, activeSince: Date): FlowStart | null;
 };
@@ -63,6 +68,8 @@ export type TreatmentBlock<Type extends string, Schema extends z.ZodType> = Work
 > & {
   family: "treatment";
   ports: readonly FlowPort[];
+  /** Se falta escrever alguma coisa nos ajustes. */
+  isIncomplete?(settings: z.output<Schema>): boolean;
   /** Só para quem transforma os dados: o que sai do exemplo, ou `null` se ainda não funciona. */
   sampleOutput?(settings: z.output<Schema>): FlowData | null;
 };
@@ -74,8 +81,8 @@ export type OutputBlock<Type extends string, Schema extends z.ZodType> = Working
 > & {
   family: "output";
   /** Se só funciona quando uma tarefa começou o fluxo. */
-  needsTask: boolean;
-  /** Se mexe em dinheiro: depois de um script, pede sempre o ok da pessoa. */
+  needsTask: boolean | ((settings: z.output<Schema>) => boolean);
+  /** Se mexe em dinheiro: pede sempre o ok da pessoa. */
   touchesMoney(settings: z.output<Schema>): boolean;
   /** Se falta escrever alguma coisa nos ajustes. */
   isMissingText(settings: z.output<Schema>): boolean;

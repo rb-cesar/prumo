@@ -2,11 +2,15 @@ import { describe, expect, it, vi } from "vitest";
 import type { FlowSignal } from "../events/signal.ts";
 import type { FlowData } from "../model/data.ts";
 import type { Flow } from "../model/flow.ts";
+import type { TaskActionSettings } from "../plugins/internal/task/task.action.ts";
+import type { TaskTriggerEvent } from "../plugins/internal/task/task.trigger.ts";
 import type { ScriptOutcome } from "../ports/script-sandbox.ts";
-import type { NewFlowTask } from "../ports/task-actions.ts";
+import type { ChangeAmountOutcome, NewFlowTask } from "../ports/task-actions.ts";
 import { makeEdge, makeFlow, makeNode } from "../testing/flow-builders.ts";
 import { MemoryRunStore } from "../testing/memory-run-store.ts";
 import { TramaEngine } from "./trama-engine.ts";
+
+type TaskChange = Extract<FlowSignal, { kind: "task" }>["change"];
 
 const closedTask: FlowData = {
   titulo: "Comprar tinta",
@@ -17,7 +21,7 @@ const closedTask: FlowData = {
   milestone: null,
 };
 
-function taskSignal(change: "created" | "closed", data: FlowData = {}): FlowSignal {
+function taskSignal(change: TaskChange, data: FlowData = {}): FlowSignal {
   const task = { id: "t1", milestoneId: "quarto", data: { ...closedTask, ...data } };
   return { kind: "task", change, key: "7", task };
 }
@@ -29,6 +33,9 @@ function setUp(...flows: Flow[]) {
     now: new Date(2026, 11, 22, 10),
     createdTasks: [] as NewFlowTask[],
     dueDates: [] as string[],
+    completed: [] as string[],
+    amounts: [] as number[],
+    changeAmount: "done" as ChangeAmountOutcome,
     notices: [] as { text: string; at: Date | null }[],
     allowsNotices: true,
     script: { ok: true, output: {} } as ScriptOutcome,
@@ -46,6 +53,14 @@ function setUp(...flows: Flow[]) {
           world.dueDates.push(dueDate);
           return taskId === "t1";
         },
+        complete: async (taskId) => {
+          world.completed.push(taskId);
+          return true;
+        },
+        changeAmount: async (_taskId, amountInCents) => {
+          if (world.changeAmount === "done") world.amounts.push(amountInCents);
+          return world.changeAmount;
+        },
       },
       notices: {
         send: async ({ text, at }) => {
@@ -54,7 +69,6 @@ function setUp(...flows: Flow[]) {
         },
       },
       scripts: { run: async () => world.script },
-      calendar: { create: async () => "done" as const, move: async () => "done" as const },
     },
   });
   const signal = async (received: FlowSignal) => {
@@ -147,88 +161,197 @@ describe("TramaEngine: todo dia", () => {
   });
 });
 
-describe("TramaEngine: tratamento", () => {
-  /** Tarefa fechada → passa de R$ 100? → sim: aviso "Sim"; não: aviso "Não". */
-  const decisionFlow = () =>
-    makeFlow(
-      [
-        makeNode("in", "task-closed"),
-        makeNode("if", "condition", { test: "above-amount", amountInCents: 10000 }),
-        makeNode("yes", "notify", { text: "Sim" }),
-        makeNode("no", "notify", { text: "Não" }),
-      ],
-      [makeEdge("in", "if"), makeEdge("if", "yes", "yes"), makeEdge("if", "no", "no")],
-    );
-
-  it.each([
-    ["sim", 100.01, "Sim"],
-    ["não", 100, "Não"],
-    ["não, quando a tarefa não tem valor", null, "Não"],
-  ])("segue só o lado do %s", async (_side, valor, text) => {
-    const { signal, world } = setUp(decisionFlow());
-
-    await signal(taskSignal("closed", { valor }));
-
-    expect(world.notices.map((notice) => notice.text)).toEqual([text]);
+/** Um Node que recebe o nome e o valor da tarefa e entrega um nome. */
+const codeNode = (id: string, body = "return { titulo };") =>
+  makeNode(id, "node", {
+    inputs: [
+      { name: "titulo", kind: "text", example: "Comprar tinta" },
+      { name: "valor", kind: "number", example: 240 },
+    ],
+    body,
+    outputs: [{ name: "titulo", kind: "text" }],
+    sampleOutput: { titulo: "Exemplo" },
   });
 
-  it.each([
-    ["one-hour", new Date(2026, 11, 22, 11)],
-    ["one-day", new Date(2026, 11, 23, 10)],
-    ["until-monday", new Date(2026, 11, 28, 8)],
-  ] as const)("espera (%s) e continua na hora certa", async (duration, end) => {
-    const flow = makeFlow(
-      [
-        makeNode("in", "task-closed"),
-        makeNode("wait", "wait", { duration }),
-        makeNode("out", "notify"),
-      ],
-      [makeEdge("in", "wait"), makeEdge("wait", "out")],
-    );
-    const { engine, signal, runs, world } = setUp(flow);
-
-    await signal(taskSignal("closed"));
-    world.now = new Date(end.getTime() - 1);
-    await engine.advance();
-    expect(statuses(runs)).toEqual(["waiting"]);
-    world.now = end;
-    await engine.advance();
-
-    expect(statuses(runs)).toEqual(["done"]);
-    expect(world.notices).toHaveLength(1);
-  });
-
-  const scriptFlow = () =>
+describe("TramaEngine: Node", () => {
+  const nodeFlow = () =>
     makeFlow(
-      [
-        makeNode("in", "task-closed"),
-        makeNode("js", "script", { body: "return {}", sampleOutput: { titulo: "Exemplo" } }),
-        makeNode("out", "notify"),
-      ],
+      [makeNode("in", "task-closed"), codeNode("js"), makeNode("out", "notify")],
       [makeEdge("in", "js"), makeEdge("js", "out")],
     );
 
-  it("entrega ao próximo bloco o que o script devolveu", async () => {
-    const { signal, world } = setUp(scriptFlow());
-    world.script = { ok: true, output: { titulo: "Tratado" } };
+  it("entrega ao próximo só os campos combinados", async () => {
+    const { signal, world, runs } = setUp(nodeFlow());
+    world.script = { ok: true, output: { titulo: "Tratado", sobra: 1 } };
 
     await signal(taskSignal("closed"));
 
     expect(world.notices[0]?.text).toBe("Tratado");
+    expect(runs.steps.find((step) => step.nodeId === "js")?.output).toEqual({ titulo: "Tratado" });
   });
 
-  it("para no script que falha e guarda o que ele disse", async () => {
-    const { signal, runs, world } = setUp(scriptFlow());
+  it("para o caminho, sem erro, quando o código devolve null", async () => {
+    const { signal, world, runs } = setUp(nodeFlow());
+    world.script = { ok: true, output: null };
+
+    await signal(taskSignal("closed"));
+
+    expect(statuses(runs)).toEqual(["done"]);
+    expect(world.notices).toEqual([]);
+  });
+
+  it.each([
+    ["falta um campo", {}, "Falta “titulo” no return."],
+    ["o tipo não é o combinado", { titulo: 5 }, "“titulo” deveria ser um texto."],
+  ])("falha quando %s no que saiu", async (_case, output, detail) => {
+    const { signal, world, runs } = setUp(nodeFlow());
+    world.script = { ok: true, output };
+
+    await signal(taskSignal("closed"));
+
+    expect(runs.steps.at(-1)).toMatchObject({ failure: "output-mismatch", failureDetail: detail });
+  });
+
+  it("falha quando o que chegou não é do tipo que o Node espera", async () => {
+    const { signal, runs } = setUp(nodeFlow());
+
+    await signal(taskSignal("closed", { valor: "muito" }));
+
+    expect(runs.steps.at(-1)).toMatchObject({ failure: "invalid-data", failureDetail: "valor" });
+  });
+
+  it("para no código que falha e guarda o que ele disse", async () => {
+    const { signal, runs, world } = setUp(nodeFlow());
     world.script = { ok: false, reason: "script-error", detail: "x não existe" };
 
     await signal(taskSignal("closed"));
 
     expect(statuses(runs)).toEqual(["failed"]);
-    expect(runs.steps.at(-1)).toMatchObject({
-      failure: "script-error",
-      failureDetail: "x não existe",
-    });
+    expect(runs.steps.at(-1)).toMatchObject({ failureDetail: "x não existe" });
     expect(world.notices).toEqual([]);
+  });
+});
+
+describe("TramaEngine: Trigger de Tarefa", () => {
+  const taskTriggerFlow = (event: TaskTriggerEvent, daysBefore: 0 | 1 = 1) =>
+    makeFlow(
+      [
+        makeNode("in", "task-trigger", { taskId: "t1", event, daysBefore }),
+        makeNode("out", "notify"),
+      ],
+      [makeEdge("in", "out")],
+      { activeSince: new Date(2026, 11, 20).toISOString() },
+    );
+
+  it.each([
+    ["completed", "closed"],
+    ["reopened", "reopened"],
+    ["due-changed", "due-changed"],
+    ["amount-changed", "amount-changed"],
+  ] as const)("começa quando a tarefa escolhida é %s", async (event, change) => {
+    const { signal } = setUp(taskTriggerFlow(event));
+
+    expect(await signal(taskSignal(change))).toBe(1);
+  });
+
+  it("não começa com outra tarefa", async () => {
+    const flow = makeFlow(
+      [
+        makeNode("in", "task-trigger", { taskId: "outra", event: "completed" }),
+        makeNode("out", "notify"),
+      ],
+      [makeEdge("in", "out")],
+    );
+
+    expect(await setUp(flow).signal(taskSignal("closed"))).toBe(0);
+  });
+
+  const due = (now: Date): FlowSignal => ({
+    kind: "task-due",
+    now,
+    dueDate: "2026-12-23",
+    task: { id: "t1", milestoneId: null, data: closedTask },
+  });
+
+  it.each([
+    ["na véspera, às 8h", 1, new Date(2026, 11, 22, 7, 59), new Date(2026, 11, 22, 8)],
+    ["no dia, às 8h", 0, new Date(2026, 11, 23, 7, 59), new Date(2026, 11, 23, 8)],
+  ] as const)("avisa do prazo %s, uma vez só", async (_case, daysBefore, early, onTime) => {
+    const { signal, world } = setUp(taskTriggerFlow("due-soon", daysBefore));
+
+    expect(await signal(due(early))).toBe(0);
+    expect(await signal(due(onTime))).toBe(1);
+    expect(await signal(due(new Date(2026, 11, 23, 9)))).toBe(0);
+    expect(world.notices).toHaveLength(1);
+  });
+
+  it("não avisa de um prazo que já passou", async () => {
+    const { signal } = setUp(taskTriggerFlow("due-soon"));
+
+    expect(await signal(due(new Date(2026, 11, 24, 9)))).toBe(0);
+  });
+});
+
+describe("TramaEngine: Action de Tarefa", () => {
+  const actionFlow = (settings: Partial<TaskActionSettings>, asksFirst = false) =>
+    makeFlow(
+      [makeNode("in", "task-closed"), makeNode("out", "task-action", settings, asksFirst)],
+      [makeEdge("in", "out")],
+    );
+
+  it("conclui a tarefa escolhida", async () => {
+    const target = { from: "task", taskId: "outra" } as const;
+    const { signal, world } = setUp(actionFlow({ operation: "complete", target }));
+
+    await signal(taskSignal("closed"));
+
+    expect(world.completed).toEqual(["outra"]);
+  });
+
+  it.each([
+    ["escrito no Node", { from: "fixed", value: "2027-01-10" }, "2027-01-10"],
+    ["que chegou pelo fluxo", { from: "field", name: "prazo" }, "2026-12-22"],
+  ] as const)("muda o prazo para o dia %s", async (_case, value, expected) => {
+    const { signal, world } = setUp(actionFlow({ operation: "change-due-date", value }));
+
+    await signal(taskSignal("closed"));
+
+    expect(world.dueDates).toEqual([expected]);
+  });
+
+  it("não muda o prazo quando o dia não chegou", async () => {
+    const value = { from: "field", name: "prazo" } as const;
+    const { signal, runs } = setUp(actionFlow({ operation: "change-due-date", value }));
+
+    await signal(taskSignal("closed", { prazo: null }));
+
+    // O fluxo confere os exemplos ao ligar; na hora, o dado de verdade pode vir vazio.
+    expect(runs.steps.at(-1)?.failure).toBe("missing-due-date");
+  });
+
+  const amountFlow = () =>
+    actionFlow({ operation: "change-amount", value: { from: "fixed", value: 19.99 } });
+
+  it("sempre pede o ok antes de mudar um valor", async () => {
+    const { engine, signal, runs, world } = setUp(amountFlow());
+
+    await signal(taskSignal("closed"));
+    expect(statuses(runs)).toEqual(["needs-approval"]);
+    await engine.approve("flow:in:7/out");
+    await engine.advance();
+
+    expect(world.amounts).toEqual([1999]);
+  });
+
+  it("diz quando a tarefa não tem valor para mudar", async () => {
+    const { engine, signal, runs, world } = setUp(amountFlow());
+    world.changeAmount = "no-money";
+
+    await signal(taskSignal("closed"));
+    await engine.approve("flow:in:7/out");
+    await engine.advance();
+
+    expect(runs.steps.at(-1)?.failure).toBe("task-without-money");
   });
 });
 
@@ -243,9 +366,11 @@ describe("TramaEngine: saída", () => {
   };
 
   it("cria a tarefa com o valor em centavos e o id do passo", async () => {
-    const { signal, received, world } = taskFlow({ valor: 19.99 });
+    const { engine, signal, received, world } = taskFlow({ valor: 19.99 });
 
     await signal(received);
+    await engine.approve("flow:in:7/out");
+    await engine.advance();
 
     expect(world.createdTasks).toEqual([
       {
@@ -261,9 +386,11 @@ describe("TramaEngine: saída", () => {
   });
 
   it("cria a tarefa sem valor quando a que chegou não tem", async () => {
-    const { signal, received, world } = taskFlow({ valor: null, tipo: null });
+    const { engine, signal, received, world } = taskFlow({ valor: null, tipo: null });
 
     await signal(received);
+    await engine.approve("flow:in:7/out");
+    await engine.advance();
 
     expect(world.createdTasks[0]?.money).toBeNull();
   });
@@ -273,27 +400,14 @@ describe("TramaEngine: saída", () => {
     ["valor que não é número", { valor: "muito" }],
     ["tipo desconhecido", { tipo: "troco" }],
   ])("recusa %s", async (_name, data) => {
-    const { signal, received, runs, world } = taskFlow(data);
+    const { engine, signal, received, runs, world } = taskFlow(data);
 
     await signal(received);
+    await engine.approve("flow:in:7/out");
+    await engine.advance();
 
     expect(runs.steps.at(-1)?.failure).toBe("invalid-data");
     expect(world.createdTasks).toEqual([]);
-  });
-
-  it("muda o prazo da tarefa que começou o fluxo", async () => {
-    const flow = makeFlow(
-      [
-        makeNode("in", "task-created"),
-        makeNode("out", "change-due-date", { change: "in-one-week" }),
-      ],
-      [makeEdge("in", "out")],
-    );
-    const { signal, world } = setUp(flow);
-
-    await signal(taskSignal("created"));
-
-    expect(world.dueDates).toEqual(["2026-12-29"]);
   });
 
   it.each([
@@ -351,92 +465,48 @@ describe("TramaEngine: saída", () => {
 });
 
 describe("TramaEngine: caminhos que se juntam", () => {
-  /** Tarefa fechada → tem valor? → sim: espera 1 hora → aviso; não: direto ao mesmo aviso. */
   const joinFlow = () =>
     makeFlow(
       [
         makeNode("in", "task-closed"),
-        makeNode("if", "condition", { test: "has-money" }),
-        makeNode("wait", "wait", { duration: "one-hour" }),
+        codeNode("a"),
+        makeNode("b", "create-task"),
         makeNode("out", "notify"),
       ],
-      [
-        makeEdge("in", "if"),
-        makeEdge("if", "wait", "yes"),
-        makeEdge("if", "out", "no"),
-        makeEdge("wait", "out"),
-      ],
+      [makeEdge("in", "a"), makeEdge("in", "b"), makeEdge("a", "out")],
     );
 
-  it("não espera o caminho que a decisão descartou", async () => {
-    const { signal, runs, world } = setUp(joinFlow());
-
-    await signal(taskSignal("closed", { valor: null }));
-
-    expect(world.notices).toHaveLength(1);
-    expect(statuses(runs)).toEqual(["done"]);
-  });
-
-  it("espera os dois caminhos e roda uma vez só, com os dados dos dois", async () => {
+  it("roda cada caminho e junta os dados de quem chega", async () => {
     const flow = makeFlow(
-      [
-        makeNode("in", "task-closed"),
-        makeNode("wait", "wait", { duration: "one-hour" }),
-        makeNode("js", "script", { body: "", sampleOutput: { titulo: "Exemplo" } }),
-        makeNode("out", "notify"),
-      ],
-      [
-        makeEdge("in", "wait"),
-        makeEdge("in", "js"),
-        makeEdge("wait", "out"),
-        makeEdge("js", "out"),
-      ],
+      [makeNode("in", "task-closed"), codeNode("a"), makeNode("out", "notify")],
+      [makeEdge("in", "a"), makeEdge("in", "out"), makeEdge("a", "out")],
     );
-    const { engine, signal, runs, world } = setUp(flow);
+    const { signal, runs, world } = setUp(flow);
     world.script = { ok: true, output: { titulo: "Tratado" } };
 
     await signal(taskSignal("closed"));
-    expect(world.notices).toEqual([]);
-    world.now = new Date(2026, 11, 22, 11);
-    await engine.advance();
 
     expect(world.notices.map((notice) => notice.text)).toEqual(["Tratado"]);
     expect(runs.steps.at(-1)?.input).toMatchObject({ titulo: "Tratado", valor: 240 });
   });
 
-  it("segue pelo outro caminho quando a pessoa recusa um deles", async () => {
-    const flow = makeFlow(
-      [
-        makeNode("in", "task-closed"),
-        makeNode("a", "wait", { duration: "one-hour" }, true),
-        makeNode("b", "condition", { test: "has-money" }),
-        makeNode("out", "notify"),
-      ],
-      [makeEdge("in", "a"), makeEdge("in", "b"), makeEdge("a", "out"), makeEdge("b", "out", "yes")],
-    );
-    const { engine, signal, world } = setUp(flow);
+  it("não espera o caminho que o código parou", async () => {
+    const { signal, runs, world } = setUp(joinFlow());
+    world.script = { ok: true, output: null };
 
     await signal(taskSignal("closed"));
-    expect(world.notices).toEqual([]);
-    await engine.refuse("flow:in:7/a");
-    await engine.advance();
 
-    expect(world.notices).toHaveLength(1);
+    expect(statuses(runs)).toEqual(["done"]);
+    expect(world.notices).toEqual([]);
+    expect(world.createdTasks).toHaveLength(1);
   });
 });
 
-describe("TramaEngine: dinheiro depois de um script", () => {
+describe("TramaEngine: dinheiro", () => {
   const moneyFlow = (hasReceivedMoney: boolean) =>
     makeFlow(
-      [
-        makeNode("in", "task-closed"),
-        makeNode("js", "script", {
-          body: "",
-          sampleOutput: { titulo: "Tinta", valor: 10, tipo: "despesa" },
-        }),
-        makeNode("out", "create-task", { hasReceivedMoney }),
-      ],
-      [makeEdge("in", "js"), makeEdge("js", "out")],
+      [makeNode("in", "task-closed"), makeNode("out", "create-task", { hasReceivedMoney })],
+      [makeEdge("in", "out")],
     );
 
   it("pede o ok mesmo que o bloco não peça", async () => {
@@ -449,8 +519,7 @@ describe("TramaEngine: dinheiro depois de um script", () => {
   });
 
   it("não pede quando a tarefa criada não leva valor", async () => {
-    const { signal, runs, world } = setUp(moneyFlow(false));
-    world.script = { ok: true, output: { titulo: "Tinta" } };
+    const { signal, runs } = setUp(moneyFlow(false));
 
     await signal(taskSignal("closed"));
 
@@ -495,16 +564,15 @@ describe("TramaEngine: falhas e paradas", () => {
     silence.mockRestore();
   });
 
-  it("para o que estava esperando quando o fluxo é desligado", async () => {
+  it("para o que esperava o ok quando o fluxo é desligado", async () => {
     const flow = makeFlow(
-      [makeNode("in", "task-closed"), makeNode("wait", "wait"), makeNode("out", "notify")],
-      [makeEdge("in", "wait"), makeEdge("wait", "out")],
+      [makeNode("in", "task-closed"), makeNode("out", "notify", {}, true)],
+      [makeEdge("in", "out")],
     );
     const { engine, signal, runs, world } = setUp(flow);
 
     await signal(taskSignal("closed"));
     await engine.cancelRunsOf("flow");
-    world.now = new Date(2026, 11, 23);
     await engine.advance();
 
     expect(statuses(runs)).toEqual(["cancelled"]);

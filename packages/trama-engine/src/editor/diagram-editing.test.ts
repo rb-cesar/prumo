@@ -24,38 +24,41 @@ describe("diagram-editing", () => {
   });
 
   it("põe abaixo o bloco solto que cairia em cima de outro", () => {
-    const { diagram } = addBlock(pair, "wait", { kind: "free", position: { x: 20, y: 10 } });
+    const { diagram } = addBlock(pair, "node", { kind: "free", position: { x: 20, y: 10 } });
 
     expect(diagram.nodes[2]?.position).toEqual({ x: 20, y: 442 });
   });
 
   it("liga o bloco novo ao de cima, abaixo dele", () => {
-    const { diagram } = addBlock(pair, "wait", { kind: "after", from: "n1", port: "out" });
+    const { diagram } = addBlock(pair, "node", { kind: "after", from: "n1", port: "out" });
 
     expect(diagram.edges).toContainEqual(makeEdge("n1", "n3"));
     expect(diagram.nodes[2]?.position).toEqual({ x: 208, y: 216 });
   });
 
   it("coloca um bloco no meio da ligação e abre espaço", () => {
-    const { diagram } = addBlock(pair, "condition", {
-      kind: "between",
-      edge: makeEdge("n1", "n2"),
-    });
+    const { diagram } = addBlock(pair, "node", { kind: "between", edge: makeEdge("n1", "n2") });
 
     expect(rehearsalOf(diagram)).toEqual([["n1"], ["n3"], ["n2"]]);
     expect(diagram.edges).toHaveLength(2);
     expect(diagram.nodes.map((node) => node.position.y)).toEqual([0, 432, 216]);
   });
 
-  it("faz o script nascer escrito para o próximo bloco", () => {
-    const { diagram } = addBlock(pair, "script", {
-      kind: "between",
-      edge: makeEdge("n1", "n2"),
-    });
+  it("faz o Node nascer recebendo e entregando o que vem antes", () => {
+    const { diagram } = addBlock(pair, "node", { kind: "after", from: "n1", port: "out" });
+    const node = diagram.nodes[2];
 
-    expect(diagram.nodes[2]?.settings).toMatchObject({
-      body: expect.stringContaining("return {\n    titulo\n  };"),
+    expect(node?.settings).toMatchObject({
+      inputs: expect.arrayContaining([{ name: "prazo", kind: "date", example: "2026-12-23" }]),
+      outputs: expect.arrayContaining([{ name: "valor", kind: "number" }]),
+      body: expect.stringContaining("titulo,"),
     });
+  });
+
+  it("faz a Action de Tarefa nascer pedindo o ok", () => {
+    const { diagram } = addBlock(pair, "task-action", { kind: "after", from: "n1", port: "out" });
+
+    expect(diagram.nodes[2]?.asksFirst).toBe(true);
   });
 
   it("tira o bloco com as ligações dele", () => {
@@ -64,7 +67,7 @@ describe("diagram-editing", () => {
 
   it("recusa uma ligação que faria o fluxo girar", () => {
     const loop: FlowDiagram = {
-      nodes: [makeNode("a", "wait"), makeNode("b", "wait")],
+      nodes: [makeNode("a", "node"), makeNode("b", "node")],
       edges: [makeEdge("a", "b")],
     };
 

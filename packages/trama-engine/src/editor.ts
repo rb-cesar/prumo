@@ -7,7 +7,6 @@ export type { AddedBlock, BlockPlace } from "./editor/diagram-editing.ts";
 export {
   addBlock,
   BLOCK_WIDTH,
-  fillScript,
   listBlockTypes,
   removeBlock,
   removeEdge,
@@ -16,13 +15,13 @@ export {
 export type {
   InspectedBlock,
   InspectedDiagram,
-  InspectedScript,
 } from "./editor/diagram-inspection.ts";
 export { inspectDiagram } from "./editor/diagram-inspection.ts";
-export type { RehearsedDiagram } from "./editor/script-writing.ts";
-export { adoptSamples } from "./editor/script-writing.ts";
+export type { RehearsalStep, RehearsedDiagram } from "./editor/rehearsal.ts";
+export { adoptSamples } from "./editor/rehearsal.ts";
 export type { FlowBlockFamily } from "./kernel/block.ts";
 export type { FlowData, FlowField, FlowFieldKind } from "./model/data.ts";
+export { FIELD_NAME } from "./model/data.ts";
 export type {
   FlowLinkOutcome,
   FlowLinkRefusal,
@@ -41,4 +40,11 @@ export type {
   FlowSettingsOf,
 } from "./model/flow.ts";
 export type { FlowRunStatus, FlowStepFailure } from "./model/run.ts";
-export type { ConditionTest } from "./plugins/logic/condition.block.ts";
+export type { NodeInputField, NodeOutputField } from "./node/node.ts";
+export type {
+  TaskActionSettings,
+  TaskOperation,
+  ValueSource,
+} from "./plugins/internal/task/task.action.ts";
+export { VALUE_KIND_BY_OPERATION } from "./plugins/internal/task/task.action.ts";
+export type { TaskTriggerEvent } from "./plugins/internal/task/task.trigger.ts";

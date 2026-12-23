@@ -1,6 +1,12 @@
 import type { MoneyDirection, Task, TaskPriority } from "@prumo/shared/schemas/task.schema";
 import type { TaskEvent } from "@prumo/shared/schemas/task-event.schema";
-import type { FlowData, FlowSignal, NewFlowTask, TaskActions } from "trama-engine";
+import type {
+  ChangeAmountOutcome,
+  FlowData,
+  FlowSignal,
+  NewFlowTask,
+  TaskActions,
+} from "trama-engine";
 import { NotFoundError } from "../helpers/application-error.ts";
 import { stableId } from "../helpers/stable-id.ts";
 import type { Clock } from "../infra/clock.ts";
@@ -46,7 +52,7 @@ export class FlowTaskService implements TaskActions {
    * também não conta: um fluxo não dispara outro, nem a si mesmo.
    */
   async signalOf({ kind, origin, taskId, sequence }: TaskEvent): Promise<FlowSignal | null> {
-    if (origin === "flow" || (kind !== "created" && kind !== "closed")) return null;
+    if (origin === "flow" || kind === "edited" || kind === "removed") return null;
     const task = await this.taskRepository.findById(taskId);
     if (task === null) return null;
     const { id, milestoneId } = task;
@@ -56,6 +62,26 @@ export class FlowTaskService implements TaskActions {
       key: String(sequence),
       task: { id, milestoneId, data: await this.dataOf(task) },
     };
+  }
+
+  /** Um sinal para cada tarefa aberta com prazo: é por ele que o motor sabe que um prazo está chegando. */
+  async dueSignals(): Promise<FlowSignal[]> {
+    const { timeZone } = this.clock;
+    const now = this.clock.now();
+    const signals: FlowSignal[] = [];
+    for (const task of await this.taskRepository.list()) {
+      if (task.status !== "open" || task.dueDate === null) continue;
+      const { id, milestoneId, dueDate } = task;
+      const data = await this.dataOf(task);
+      signals.push({
+        kind: "task-due",
+        now,
+        timeZone,
+        dueDate,
+        task: { id, milestoneId, data },
+      });
+    }
+    return signals;
   }
 
   /** Se o milestone escolhido foi excluído, a tarefa nasce solta. */
@@ -85,9 +111,29 @@ export class FlowTaskService implements TaskActions {
     });
   }
 
-  async changeDueDate(taskId: string, dueDate: string): Promise<boolean> {
+  changeDueDate(taskId: string, dueDate: string): Promise<boolean> {
+    return this.unlessMissing(() => this.taskService.edit(taskId, { dueDate }, "flow"));
+  }
+
+  complete(taskId: string): Promise<boolean> {
+    return this.unlessMissing(() => this.taskService.changeStatus(taskId, "closed", "flow"));
+  }
+
+  async changeAmount(taskId: string, amountInCents: number): Promise<ChangeAmountOutcome> {
+    const task = await this.taskRepository.findById(taskId);
+    if (task === null) return "task-not-found";
+    if (task.money === null) return "no-money";
+    const money = { ...task.money, amountInCents };
+    const wasChanged = await this.unlessMissing(() =>
+      this.taskService.edit(taskId, { money }, "flow"),
+    );
+    return wasChanged ? "done" : "task-not-found";
+  }
+
+  /** `false` se a tarefa sumiu no meio do caminho. */
+  private async unlessMissing(change: () => Promise<void>): Promise<boolean> {
     try {
-      await this.taskService.edit(taskId, { dueDate }, "flow");
+      await change();
       return true;
     } catch (error) {
       if (error instanceof NotFoundError) return false;
@@ -112,6 +158,7 @@ export class FlowTaskService implements TaskActions {
       hora: task.dueTime,
       prioridade: PRIORITY_NAMES[task.priority],
       milestone: milestone?.title ?? null,
+      situacao: task.status === "closed" ? "concluída" : "aberta",
     };
   }
 }

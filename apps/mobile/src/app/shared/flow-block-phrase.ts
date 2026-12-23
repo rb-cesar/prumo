@@ -3,16 +3,18 @@
  * ele fica: quem desenha só entrega o escolhido de volta.
  */
 
+import { describeDay } from "@prumo/shared/helpers/day-labels";
 import { Money } from "@prumo/shared/helpers/money";
 import type { Milestone } from "@prumo/shared/schemas/milestone.schema";
 import type {
-  ConditionTest,
   FlowNode,
+  FlowNodeOf,
   FlowNodeType,
   FlowSettingsOf,
   InspectedBlock,
-  InspectedScript,
+  TaskTriggerEvent,
 } from "trama-engine/editor";
+import { localToday } from "@/helpers/local-today";
 
 type Option<Choice> = { label: string; isSelected: boolean; choice: Choice };
 
@@ -113,29 +115,56 @@ const DAILY_TIMES = ["08:00", "12:00", "18:00"];
 /** "08:00" vira "8:00". */
 const shortTime = (time: string) => time.replace(/^0/, "");
 
-function conditionLabels(amountInCents: number): Array<readonly [ConditionTest, string]> {
-  return [
-    ["has-due-date", "tem prazo"],
-    ["due-today", "vence hoje"],
-    ["overdue", "está atrasada"],
-    ["has-money", "tem valor"],
-    ["above-amount", `passa de ${Money.ofCents(amountInCents).format()}`],
-    ["high-priority", "é prioridade alta"],
-  ];
+/** O que se precisa saber de fora para escrever uma frase. */
+export type PhraseContext = {
+  milestones: readonly Milestone[];
+  tasks: ReadonlyArray<{ id: string; title: string }>;
+};
+
+/** Uma palavra só em destaque: quem a muda é a folha, num campo próprio. */
+const chosen = <Choice>(key: string, value: string | undefined): Part<Choice> =>
+  word({ key, options: [], text: value ?? "" });
+
+const titleOf = (tasks: PhraseContext["tasks"], taskId: string | null) =>
+  tasks.find((task) => task.id === taskId)?.title;
+
+/** Como cada escolha do Trigger de Tarefa se lê, antes e depois do nome da tarefa. */
+const TASK_EVENT_PHRASES: Record<TaskTriggerEvent, readonly [string, string]> = {
+  completed: ["Quando a tarefa ", " for concluída"],
+  reopened: ["Quando a tarefa ", " for reaberta"],
+  "due-changed": ["Quando a tarefa ", " mudar de prazo"],
+  "amount-changed": ["Quando a tarefa ", " mudar de valor"],
+  "due-soon": ["Quando o prazo da tarefa ", " estiver chegando"],
+};
+
+export const DAYS_BEFORE_LABELS = [
+  [0, "no próprio dia"],
+  [1, "1 dia antes"],
+  [3, "3 dias antes"],
+  [7, "7 dias antes"],
+] as const;
+
+function actionValueText({ operation, value }: FlowSettingsOf<"task-action">): string | undefined {
+  if (value === null || value.from === "field")
+    return value?.name && `o que vier em “${value.name}”`;
+  if (value.value === "") return undefined;
+  return operation === "change-amount"
+    ? Money.ofCents(Math.round(Number(value.value) * 100)).format()
+    : describeDay(String(value.value), localToday()).toLowerCase();
 }
 
 type PhraseMaker<Type extends FlowNodeType> = (
   settings: FlowSettingsOf<Type>,
-  milestones: readonly Milestone[],
+  context: PhraseContext,
 ) => Array<Part<FlowSettingsOf<Type>>>;
 
-const PHRASES: { [Type in Exclude<FlowNodeType, "script">]: PhraseMaker<Type> } = {
-  "task-created": (settings, milestones) => [
+const PHRASES: { [Type in Exclude<FlowNodeType, "node">]: PhraseMaker<Type> } = {
+  "task-created": (settings, { milestones }) => [
     text("Quando eu criar uma tarefa em "),
     milestoneWord(settings, milestones, "qualquer milestone"),
   ],
-  "task-closed": (settings, milestones) => [
-    text("Quando eu fechar uma tarefa de "),
+  "task-closed": (settings, { milestones }) => [
+    text("Quando eu concluir uma tarefa de "),
     milestoneWord(settings, milestones, "qualquer milestone"),
   ],
   daily: (settings) => [
@@ -156,87 +185,25 @@ const PHRASES: { [Type in Exclude<FlowNodeType, "script">]: PhraseMaker<Type> } 
       },
     }),
   ],
-  "event-created": () => [text("Quando um evento for criado na agenda")],
-  "event-changed": (settings) => [
-    text("Quando "),
-    word({
-      key: "which",
-      options: choices(settings, "which", [
-        ["linked", "um evento ligado a uma tarefa"],
-        ["any", "qualquer evento"],
-      ]),
-    }),
-    text(" for remarcado ou cancelado"),
-  ],
-  "event-starting": (settings) => [
-    text("Quando faltar "),
-    word({
-      key: "minutes",
-      options: choices(settings, "minutesBefore", [
-        [10, "10 minutos"],
-        [30, "30 minutos"],
-        [60, "1 hora"],
-      ]),
-    }),
-    text(" para um evento"),
-  ],
-  "create-event": (settings) => [
-    text("Marcar um evento chamado "),
-    writtenWord(settings, "title", "Nome do evento"),
-    text(" no dia do prazo que chegou, com "),
-    word({
-      key: "duration",
-      options: choices(settings, "durationInMinutes", [
-        [30, "30 minutos"],
-        [60, "1 hora"],
-        [120, "2 horas"],
-      ]),
-    }),
-  ],
-  "move-event": (settings) => [
-    text("Remarcar o evento para "),
-    word({
-      key: "change",
-      options: choices(settings, "change", [
-        ["tomorrow", "amanhã"],
-        ["in-one-week", "daqui a 1 semana"],
-        ["received", "o prazo que chegou"],
-      ]),
-    }),
-  ],
-  condition: (settings) => [
-    text("A tarefa "),
-    word({
-      key: "test",
-      options: choices(settings, "test", conditionLabels(settings.amountInCents)),
-      field:
-        settings.test === "above-amount"
-          ? {
-              kind: "money",
-              label: "Valor",
-              value: (settings.amountInCents / 100).toFixed(2).replace(".", ","),
-              choiceOf(value) {
-                const money = Money.parse(value);
-                return money === null ? null : { ...settings, amountInCents: money.cents };
-              },
-            }
-          : null,
-    }),
-    text("?"),
-  ],
-  wait: (settings) => [
-    text("Esperar "),
-    word({
-      key: "duration",
-      options: choices(settings, "duration", [
-        ["one-hour", "1 hora"],
-        ["one-day", "1 dia"],
-        ["until-monday", "até segunda, às 8:00"],
-      ]),
-    }),
-    text(" e continuar"),
-  ],
-  "create-task": (settings, milestones) => [
+  "task-trigger": ({ taskId, event }, { tasks }) => {
+    if (event === null) return [text("Quando a tarefa "), chosen("task", titleOf(tasks, taskId))];
+    const [before, after] = TASK_EVENT_PHRASES[event];
+    return [text(before), chosen("task", titleOf(tasks, taskId)), text(after)];
+  },
+  "task-action": (settings, { tasks }) => {
+    const { operation, target } = settings;
+    if (operation === null) return [chosen("operation", undefined)];
+    const task = target.from === "flow" ? "a tarefa que chegou" : titleOf(tasks, target.taskId);
+    if (operation === "complete") return [text("Concluir "), chosen("task", task)];
+    const what = operation === "change-due-date" ? "o prazo" : "o valor";
+    return [
+      text(`Mudar ${what} de `),
+      chosen("task", task),
+      text(" para "),
+      chosen("value", actionValueText(settings)),
+    ];
+  },
+  "create-task": (settings, { milestones }) => [
     text("Criar uma tarefa "),
     milestoneWord(settings, milestones, "sem milestone", "em "),
     text(", com "),
@@ -266,17 +233,6 @@ const PHRASES: { [Type in Exclude<FlowNodeType, "script">]: PhraseMaker<Type> } 
       ]),
     }),
   ],
-  "change-due-date": (settings) => [
-    text("Mudar o prazo da tarefa para "),
-    word({
-      key: "change",
-      options: choices(settings, "change", [
-        ["tomorrow", "amanhã"],
-        ["in-one-week", "daqui a 1 semana"],
-        ["received", "o prazo que chegou"],
-      ]),
-    }),
-  ],
   notify: (settings) => [
     text("Me avisar "),
     word({
@@ -293,12 +249,9 @@ const PHRASES: { [Type in Exclude<FlowNodeType, "script">]: PhraseMaker<Type> } 
 };
 
 /** O primeiro comentário do código, que é como a pessoa conta o que ele faz. */
-function scriptPhrase({ error, sampleOutput, undeliveredNames }: InspectedScript, body: string) {
+function codePhrase({ settings }: FlowNodeOf<"node">, error: string | null) {
   if (error !== null) return text("O código tem um erro", true);
-  if (sampleOutput !== null && undeliveredNames.length > 0) {
-    return text(`Falta entregar: ${undeliveredNames.join(", ")}`, true);
-  }
-  return text(/^\s*\/\/\s*(.+)/.exec(body)?.[1] ?? "Recebe, trata e entrega");
+  return text(/^\s*\/\/\s*(.+)/.exec(settings.body)?.[1] ?? "Seu código");
 }
 
 function withNode<Settings>(part: Part<Settings>, node: FlowNode): PhrasePart {
@@ -323,12 +276,10 @@ function withNode<Settings>(part: Part<Settings>, node: FlowNode): PhrasePart {
 }
 
 export function phraseOf(
-  { node, script }: Pick<InspectedBlock, "node" | "script">,
-  milestones: readonly Milestone[],
+  { node, error }: Pick<InspectedBlock, "node" | "error">,
+  context: PhraseContext,
 ): PhrasePart[] {
-  if (node.type === "script") {
-    return script === null ? [] : [scriptPhrase(script, node.settings.body)];
-  }
+  if (node.type === "node") return [codePhrase(node, error)];
   const makePhrase = PHRASES[node.type] as PhraseMaker<typeof node.type>;
-  return makePhrase(node.settings as never, milestones).map((part) => withNode(part, node));
+  return makePhrase(node.settings as never, context).map((part) => withNode(part, node));
 }

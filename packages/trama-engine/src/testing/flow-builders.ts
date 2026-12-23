@@ -26,7 +26,7 @@ export function makeNode<Type extends FlowNodeType>(
   } as FlowNode;
 }
 
-/** Uma ligação: `edge("a", "b")`, ou `edge("a", "b", "yes")`. */
+/** Uma ligação: `makeEdge("a", "b")`. */
 export const makeEdge = (from: string, to: string, port: FlowPort = "out"): FlowEdge => ({
   from,
   port,

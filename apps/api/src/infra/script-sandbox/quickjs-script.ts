@@ -28,6 +28,7 @@ const PROGRAM = `(() => {
   const signature = argumentNames.length === 0 ? "" : "{" + argumentNames.join(",") + "}";
   const tratar = new Function(signature, body + "\\n");
   const output = tratar(complete);
+  if (output === null) return "null";
   const isObject = output !== null && typeof output === "object" && !Array.isArray(output);
   return isObject ? JSON.stringify(output) : null;
 })()`;
@@ -56,6 +57,8 @@ function evaluate(context: QuickJSContext, request: ScriptRequest): ScriptOutcom
   if (typeof text === "string" && text.length > OUTPUT_LIMIT_IN_CHARACTERS) {
     return errorOf("O script devolveu dados demais.");
   }
+  // `null` é o código dizendo que o caminho para ali.
+  if (text === "null") return { ok: true, output: null };
   // Confere de novo do lado de cá: um `toJSON` no objeto pode ter virado outra coisa.
   const output = flowDataSchema.safeParse(typeof text === "string" ? JSON.parse(text) : null);
   if (!output.success) return errorOf("Falta o return com os dados que saem.");

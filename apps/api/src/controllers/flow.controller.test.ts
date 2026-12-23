@@ -79,9 +79,13 @@ describe("/flows", () => {
     });
   });
 
-  it("ensaia os scripts com o exemplo, sem gravar", async () => {
+  it("ensaia o código dos Nodes com o exemplo, sem gravar", async () => {
     const { client } = await setUp();
-    const script = makeNode("js", "script", { body: "return { dobro: valor * 2 };" });
+    const script = makeNode("js", "node", {
+      inputs: [{ name: "valor", kind: "number", example: 240 }],
+      body: "return { dobro: valor * 2 };",
+      outputs: [{ name: "dobro", kind: "number" }],
+    });
     const diagram = {
       nodes: [makeNode("in", "task-created"), script],
       edges: [makeEdge("in", "js")],

@@ -9,7 +9,7 @@ export type CalendarSignalEvent = { taskId: string | null; data: FlowData };
 export type FlowSignal =
   | {
       kind: "task";
-      change: "created" | "closed";
+      change: "created" | "closed" | "reopened" | "due-changed" | "amount-changed";
       /** Diferente para cada acontecimento: o mesmo sinal nunca começa duas execuções. */
       key: string;
       task: { id: string; milestoneId: string | null; data: FlowData };
@@ -31,5 +31,14 @@ export type FlowSignal =
       /** O evento e o horário: remarcar avisa de novo. */
       key: string;
       event: CalendarSignalEvent;
+    }
+  | {
+      /** Uma tarefa aberta que tem prazo. Chega a cada olhada do relógio. */
+      kind: "task-due";
+      now: Date;
+      timeZone?: string;
+      /** `AAAA-MM-DD`. */
+      dueDate: string;
+      task: { id: string; milestoneId: string | null; data: FlowData };
     }
   | { kind: "tick"; now: Date; timeZone?: string };

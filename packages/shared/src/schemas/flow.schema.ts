@@ -22,6 +22,7 @@ export type FlowRefusal =
   | "name-required"
   | "invalid-time"
   | "invalid-amount"
+  | "invalid-field-name"
   | "flow-not-found"
   /** Dito pelo aparelho, antes de o pedido sair. */
   | "notices-not-allowed";

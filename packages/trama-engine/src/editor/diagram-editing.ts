@@ -2,9 +2,9 @@
 
 import type { FlowBlockFamily } from "../kernel/block.ts";
 import { blockOf, portsOf, registeredBlocks } from "../kernel/registry.ts";
-import { argumentNamesOf, isSameEdge, link, requireNode } from "../model/diagram.ts";
+import { isSameEdge, link, requireNode, sampleInputOf } from "../model/diagram.ts";
 import type { FlowDiagram, FlowEdge, FlowNode, FlowNodeType, FlowPort } from "../model/flow.ts";
-import { bodyWithFields, starterBody, undeliveredFields } from "./script-writing.ts";
+import { starterSettings } from "./node-writing.ts";
 
 type Position = { x: number; y: number };
 
@@ -23,8 +23,6 @@ export type AddedBlock = { diagram: FlowDiagram; nodeId: string };
 export const BLOCK_WIDTH = 184;
 const COLUMN_STEP = 208;
 const ROW_STEP = 216;
-/** Os dois lados de uma decisão abrem para os lados. */
-const SIDE_SHIFT: Record<FlowPort, number> = { out: 0, yes: -104, no: 104 };
 
 /** Os blocos que existem, na ordem em que aparecem para escolher. */
 export function listBlockTypes(): Array<{ type: FlowNodeType; family: FlowBlockFamily }> {
@@ -34,16 +32,17 @@ export function listBlockTypes(): Array<{ type: FlowNodeType; family: FlowBlockF
 export function addBlock(diagram: FlowDiagram, type: FlowNodeType, place: BlockPlace): AddedBlock {
   const nodeId = nextId(diagram);
   const roomy = place.kind === "between" ? withRoomBelow(diagram, place.edge) : diagram;
+  const block = blockOf(type);
   const node = {
     id: nodeId,
     type,
-    asksFirst: false,
+    asksFirst: block.initialAsksFirst ?? false,
     position: freeSpot(roomy, positionOf(diagram, place), place.kind),
-    settings: blockOf(type).initialSettings,
+    settings: block.initialSettings,
   } as FlowNode;
   const withNode = { ...roomy, nodes: [...roomy.nodes, node] };
   const linked = linkPlaced(withNode, node, place);
-  return { diagram: withStarterScript(linked, node), nodeId };
+  return { diagram: withStarterNode(linked, node), nodeId };
 }
 
 /** Troca um bloco inteiro: os ajustes, a posição ou o "pedir ok". */
@@ -62,15 +61,6 @@ export function removeBlock(diagram: FlowDiagram, nodeId: string): FlowDiagram {
 
 export function removeEdge(diagram: FlowDiagram, edge: FlowEdge): FlowDiagram {
   return { ...diagram, edges: diagram.edges.filter((other) => !isSameEdge(other, edge)) };
-}
-
-/** Põe no `return` do script o que os próximos blocos esperam e ele não entrega. */
-export function fillScript(diagram: FlowDiagram, nodeId: string): FlowDiagram {
-  const node = requireNode(diagram, nodeId);
-  if (node.type !== "script") return diagram;
-  const fields = undeliveredFields(diagram, nodeId, node.settings.sampleOutput ?? {});
-  const body = bodyWithFields(node.settings.body, fields, argumentNamesOf(diagram, nodeId));
-  return replaceBlock(diagram, { ...node, settings: { ...node.settings, body } });
 }
 
 /** Para as ligações que o próprio editor faz: num bloco novo, elas sempre cabem. */
@@ -92,10 +82,10 @@ function linkPlaced(diagram: FlowDiagram, node: FlowNode, place: BlockPlace): Fl
   return withEdge(withBefore, { from: node.id, port: firstPort, to });
 }
 
-/** O script nasce escrito, já entregando o que o próximo bloco espera. */
-function withStarterScript(diagram: FlowDiagram, node: FlowNode): FlowDiagram {
-  if (node.type !== "script") return diagram;
-  const settings = { ...node.settings, body: starterBody(diagram, node.id) };
+/** O Node nasce escrito, já recebendo e entregando o que vem antes dele. */
+function withStarterNode(diagram: FlowDiagram, node: FlowNode): FlowDiagram {
+  if (node.type !== "node") return diagram;
+  const settings = starterSettings(sampleInputOf(diagram, node.id));
   return replaceBlock(diagram, { ...node, settings });
 }
 
@@ -103,7 +93,7 @@ function positionOf(diagram: FlowDiagram, place: BlockPlace): Position {
   if (place.kind === "free") return place.position;
   if (place.kind === "between") return requireNode(diagram, place.edge.to).position;
   const from = requireNode(diagram, place.from).position;
-  return place.position ?? { x: from.x + SIDE_SHIFT[place.port], y: from.y + ROW_STEP };
+  return place.position ?? { x: from.x, y: from.y + ROW_STEP };
 }
 
 /** Desce tudo o que vem depois da ligação, para o bloco novo caber no meio. */

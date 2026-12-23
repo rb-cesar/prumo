@@ -21,9 +21,8 @@ function arrivalOf(run: FlowRun, steps: readonly FlowStep[], edge: FlowEdge): Ar
   }
   if (step.status === "refused") return { kind: "discarded" };
   if (step.status !== "done") return { kind: "open" };
-  return step.port === edge.port
-    ? { kind: "delivered", data: step.output ?? {} }
-    : { kind: "discarded" };
+  // Sem saída é o código que devolveu `null`: o caminho para aqui.
+  return step.output === null ? { kind: "discarded" } : { kind: "delivered", data: step.output };
 }
 
 const arrivalsAt = (run: FlowRun, steps: readonly FlowStep[], nodeId: string): Arrival[] =>
