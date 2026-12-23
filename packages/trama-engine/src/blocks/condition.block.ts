@@ -57,7 +57,7 @@ export const conditionBlock = defineTreatment({
   ports: ["yes", "no"],
   needs: ({ test }) => [FIELD_BY_TEST[test]],
   async run({ settings, input, tools }) {
-    const isYes = answer(settings, input, dayOf(tools.now()));
+    const isYes = answer(settings, input, dayOf(tools.now(), tools.timeZone));
     return { kind: "continue", port: isYes ? "yes" : "no", output: input };
   },
 });

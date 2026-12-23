@@ -6,6 +6,7 @@ import { FlowController } from "../controllers/flow.controller.ts";
 import { HealthController } from "../controllers/health.controller.ts";
 import { MilestoneController } from "../controllers/milestone.controller.ts";
 import { TaskController } from "../controllers/task.controller.ts";
+import { VoiceController } from "../controllers/voice.controller.ts";
 import { createPlanDrafter } from "../infra/chat-engines/create-plan-drafter.ts";
 import { WorkerScriptSandbox } from "../infra/script-sandbox/worker-script-sandbox.ts";
 import { InMemoryAccessKeyRepository } from "../repositories/access-key.repository.ts";
@@ -38,6 +39,7 @@ import { PhraseService } from "../services/phrase.service.ts";
 import { TaskService } from "../services/task.service.ts";
 import { TaskListService } from "../services/task-list.service.ts";
 import { TaskPlanService } from "../services/task-plan.service.ts";
+import { TranscriptionService } from "../services/transcription.service.ts";
 import { groceries, housing, leisure } from "./finances.ts";
 import { FixedClock, today } from "./fixed-clock.ts";
 
@@ -130,6 +132,7 @@ export async function createTestApp() {
     milestoneController: new MilestoneController(milestoneService),
     chatController: new ChatController(chatService),
     flowController,
+    voiceController: new VoiceController(new TranscriptionService(null)),
   });
   const key = await accessKeyService.create("Celular");
   return { app, accessKeyService, automationService, key };

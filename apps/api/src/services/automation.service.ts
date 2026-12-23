@@ -44,7 +44,13 @@ export class AutomationService implements FlowRunCanceller {
     this.engine = new TramaEngine({
       flows: flowRepository,
       runs: flowRunRepository,
-      tools: { now: () => this.clock.now(), tasks: this.flowTaskService, notices, scripts },
+      tools: {
+        now: () => this.clock.now(),
+        timeZone: this.clock.timeZone,
+        tasks: this.flowTaskService,
+        notices,
+        scripts,
+      },
     });
   }
 
@@ -52,7 +58,8 @@ export class AutomationService implements FlowRunCanceller {
   catchUp(): Promise<void> {
     return this.queue.add(async () => {
       await this.receiveTaskEvents();
-      await this.engine.receive({ kind: "tick", now: this.clock.now() });
+      const { timeZone } = this.clock;
+      await this.engine.receive({ kind: "tick", now: this.clock.now(), timeZone });
       await this.engine.advance();
     });
   }

@@ -7,10 +7,13 @@ const DATE_TYPE = 1082;
 export type Database = ReturnType<typeof connectDatabase>;
 export type JsonValue = postgres.JSONValue;
 
-export function connectDatabase(url: string) {
+export function connectDatabase(
+  url: string,
+  // O pooler do Supabase não aceita prepared statements; o Hyperdrive, ao contrário, precisa deles.
+  options: { prepare?: boolean; max?: number; idle_timeout?: number } = { prepare: false },
+) {
   return postgres(url, {
-    // O pooler do Supabase não aceita prepared statements.
-    prepare: false,
+    ...options,
     onnotice: () => {},
     types: {
       // bigint vem como texto por padrão.

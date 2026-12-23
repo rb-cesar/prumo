@@ -64,6 +64,8 @@ export type ScriptSandbox = { run(request: ScriptRequest): Promise<ScriptOutcome
 /** O que os blocos podem usar para agir. */
 export type FlowTools = {
   now(): Date;
+  /** O fuso da pessoa; sem ele, vale o do aparelho. */
+  timeZone?: string;
   tasks: TaskActions;
   notices: Notices;
   scripts: ScriptSandbox;

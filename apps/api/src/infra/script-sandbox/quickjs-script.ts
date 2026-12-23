@@ -1,4 +1,4 @@
-import type { QuickJSContext, QuickJSWASMModule } from "quickjs-emscripten-core";
+import type { InterruptHandler, QuickJSContext, QuickJSWASMModule } from "quickjs-emscripten-core";
 import { shouldInterruptAfterDeadline } from "quickjs-emscripten-core";
 import type { ScriptOutcome, ScriptRequest } from "trama-engine";
 import { flowDataSchema } from "trama-engine";
@@ -13,7 +13,7 @@ const OUTPUT_LIMIT_IN_CHARACTERS = 100_000;
 export const TIMEOUT: ScriptOutcome = {
   ok: false,
   reason: "script-timeout",
-  detail: "Passou de 1 segundo e foi interrompido.",
+  detail: "Demorou demais e foi interrompido.",
 };
 
 const errorOf = (detail: string): ScriptOutcome => ({ ok: false, reason: "script-error", detail });
@@ -66,12 +66,16 @@ function evaluate(context: QuickJSContext, request: ScriptRequest): ScriptOutcom
  * Roda o código da pessoa num JavaScript à parte (QuickJS), que nasce vazio a cada vez: lá dentro não
  * existe tela, rede, banco nem relógio de espera. Tem memória e tempo contados.
  */
-export function runScript(quickJs: QuickJSWASMModule, request: ScriptRequest): ScriptOutcome {
+export function runScript(
+  quickJs: QuickJSWASMModule,
+  request: ScriptRequest,
+  shouldInterrupt: InterruptHandler = shouldInterruptAfterDeadline(Date.now() + SCRIPT_TIME_LIMIT),
+): ScriptOutcome {
   const runtime = quickJs.newRuntime();
   try {
     runtime.setMemoryLimit(MEMORY_LIMIT_IN_BYTES);
     runtime.setMaxStackSize(STACK_LIMIT_IN_BYTES);
-    runtime.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + SCRIPT_TIME_LIMIT));
+    runtime.setInterruptHandler(shouldInterrupt);
     const context = runtime.newContext();
     try {
       return evaluate(context, request);

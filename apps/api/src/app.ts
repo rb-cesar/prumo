@@ -7,6 +7,7 @@ import type { FlowController } from "./controllers/flow.controller.ts";
 import type { HealthController } from "./controllers/health.controller.ts";
 import type { MilestoneController } from "./controllers/milestone.controller.ts";
 import type { TaskController } from "./controllers/task.controller.ts";
+import type { VoiceController } from "./controllers/voice.controller.ts";
 import { requireAccessKey } from "./middlewares/access-key.middleware.ts";
 import { runFlowsAfterWriting } from "./middlewares/automation.middleware.ts";
 import { respondToError } from "./middlewares/error.middleware.ts";
@@ -17,6 +18,7 @@ import { flowRoutes } from "./routes/flow.routes.ts";
 import { healthRoutes } from "./routes/health.routes.ts";
 import { milestoneRoutes } from "./routes/milestone.routes.ts";
 import { taskRoutes } from "./routes/task.routes.ts";
+import { voiceRoutes } from "./routes/voice.routes.ts";
 import type { AccessKeyService } from "./services/access-key.service.ts";
 import type { AutomationService } from "./services/automation.service.ts";
 
@@ -33,6 +35,7 @@ export type AppDependencies = {
   milestoneController: MilestoneController;
   chatController: ChatController;
   flowController: FlowController;
+  voiceController: VoiceController;
 };
 
 /** A ordem importa: tudo depois de requireAccessKey pede a chave. */
@@ -50,7 +53,8 @@ export function createApp(dependencies: AppDependencies) {
     .route("/", taskRoutes(dependencies.taskController))
     .route("/", milestoneRoutes(dependencies.milestoneController))
     .route("/", chatRoutes(dependencies.chatController))
-    .route("/", flowRoutes(dependencies.flowController));
+    .route("/", flowRoutes(dependencies.flowController))
+    .route("/", voiceRoutes(dependencies.voiceController));
 }
 
 /** Usado pelo app para tipar o cliente. */

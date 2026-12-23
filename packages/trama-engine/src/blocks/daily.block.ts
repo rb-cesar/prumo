@@ -14,9 +14,9 @@ export const dailyBlock = defineInput({
   start(signal, { time }, activeSince) {
     if (signal.kind !== "tick") return null;
     const [hour = 0, minute = 0] = time.split(":").map(Number);
-    const moment = momentAt(signal.now, 0, hour, minute);
+    const moment = momentAt(signal.now, 0, hour, minute, signal.timeZone);
     if (signal.now < moment || moment <= activeSince) return null;
-    const day = dayOf(moment);
+    const day = dayOf(moment, signal.timeZone);
     return { key: day, taskId: null, data: { data: day, hora: time } };
   },
 });

@@ -18,7 +18,7 @@ export type FlowSignal =
       key: string;
       task: { id: string; milestoneId: string | null; data: FlowData };
     }
-  | { kind: "tick"; now: Date };
+  | { kind: "tick"; now: Date; timeZone?: string };
 
 /** O começo de uma execução, dito por um bloco de entrada. */
 export type FlowStart = { key: string; taskId: string | null; data: FlowData };

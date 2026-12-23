@@ -10,11 +10,11 @@ const EVENING_HOUR = 18;
 const MORNING_HOUR = 8;
 
 /** `null` é agora. Depois das 18h, "às 18:00" é o do dia seguinte. */
-function momentOf(time: NoticeTime, now: Date): Date | null {
+function momentOf(time: NoticeTime, now: Date, timeZone: string | undefined): Date | null {
   if (time === "now") return null;
-  if (time === "tomorrow-morning") return momentAt(now, 1, MORNING_HOUR);
-  const thisEvening = momentAt(now, 0, EVENING_HOUR);
-  return now < thisEvening ? thisEvening : momentAt(now, 1, EVENING_HOUR);
+  if (time === "tomorrow-morning") return momentAt(now, 1, MORNING_HOUR, 0, timeZone);
+  const thisEvening = momentAt(now, 0, EVENING_HOUR, 0, timeZone);
+  return now < thisEvening ? thisEvening : momentAt(now, 1, EVENING_HOUR, 0, timeZone);
 }
 
 /** Saída: um aviso no celular. Marcado para depois, aparece mesmo com o app fechado. */
@@ -34,7 +34,7 @@ export const notifyBlock = defineOutput({
   async run({ settings, input, stepId, tools }) {
     const text = settings.text?.trim() ?? textOf(input, FIELDS.title);
     if (text === null || text === "") return failed("missing-title");
-    const at = momentOf(settings.time, tools.now());
+    const at = momentOf(settings.time, tools.now(), tools.timeZone);
     const wasAccepted = await tools.notices.send({ id: stepId, text, at });
     return wasAccepted ? finished(input) : failed("notices-not-allowed");
   },

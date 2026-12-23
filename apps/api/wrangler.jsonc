@@ -1,0 +1,15 @@
+// A API no Cloudflare (ADR 0014). Nada aqui é segredo: a senha do banco fica no Hyperdrive.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "prumo-api",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "vars": { "TIME_ZONE": "America/Sao_Paulo" },
+  "ai": { "binding": "AI" },
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "30d995e07e0a44a49a8effbe5ac8320a" }],
+  "durable_objects": { "bindings": [{ "name": "API", "class_name": "PrumoApi" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PrumoApi"] }],
+  "observability": { "enabled": true }
+}
