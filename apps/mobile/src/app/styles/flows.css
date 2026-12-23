@@ -94,7 +94,7 @@
   flex: none;
   display: flex;
   gap: var(--space-3);
-  padding: 12px 16px calc(12px + var(--safe-area-inset-bottom, 0px));
+  padding: 10px 16px calc(10px + var(--safe-area-inset-bottom, 0px));
   background: var(--surface);
   border-top: 1px solid var(--line);
 }
@@ -273,13 +273,19 @@
   pointer-events: all;
 }
 .flow-round-button {
-  width: var(--size-touch);
-  height: var(--size-touch);
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
   border: 0;
   border-radius: var(--radius-round);
   box-shadow: var(--shadow-fab);
+  position: relative;
+}
+.flow-round-button::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
 }
 .flow-round-button[data-tone="accent"] {
   background: var(--accent);
@@ -321,8 +327,8 @@
   gap: var(--space-3);
 }
 .palette-block {
-  min-height: 60px;
-  padding: 8px 12px;
+  min-height: 48px;
+  padding: 6px 10px;
   display: flex;
   align-items: center;
   gap: var(--space-5);
@@ -333,8 +339,8 @@
   border-radius: var(--radius-lg);
 }
 .palette-icon {
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   flex: none;
   display: grid;
   place-items: center;
@@ -344,7 +350,7 @@
 }
 
 .flow-problem {
-  padding: 10px 12px;
+  padding: 8px 10px;
   border-radius: var(--radius-md);
   font-size: 13px;
   color: var(--near-ink);
@@ -358,7 +364,7 @@
 }
 .phrase-word {
   display: inline;
-  padding: 4px 10px;
+  padding: 2px 8px;
   border: 0;
   border-radius: var(--radius-sm);
   font-weight: 600;
@@ -467,7 +473,7 @@
   display: flex;
   align-items: flex-end;
   gap: var(--space-3);
-  padding: 12px;
+  padding: 10px;
 }
 .flow-card-link {
   flex: 1;
