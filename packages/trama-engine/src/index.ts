@@ -1,25 +1,20 @@
 /* A porta de quem roda os fluxos: o motor, as portas dele e os formatos. Para montar, `editor.ts`. */
 
-export type { FlowSignal } from "./block.ts";
-export type { FlowData } from "./data.ts";
-export { flowDataSchema } from "./data.ts";
-export type { FlowLinkRefusal, FlowProblemReason } from "./diagram.ts";
-export { problemOf } from "./diagram.ts";
-export type { Flow, FlowDiagram, FlowNode } from "./flow.ts";
-export { flowDiagramSchema, flowSchema } from "./flow.ts";
-export type {
-  ActiveFlows,
-  NewFlowTask,
-  Notices,
-  RunStore,
-  ScriptOutcome,
-  ScriptRequest,
-  ScriptSandbox,
-  TaskActions,
-} from "./ports.ts";
-export type { FlowRun, FlowRunStatus, FlowStep } from "./run.ts";
-export { flowRunSchema, flowStepSchema } from "./run.ts";
-export type { RehearsedDiagram } from "./script-writing.ts";
-export { rehearseScripts } from "./script-writing.ts";
-export type { StepOutcome, StepRefusal } from "./trama-engine.ts";
-export { TramaEngine } from "./trama-engine.ts";
+export type { RehearsedDiagram } from "./editor/script-writing.ts";
+export { rehearseScripts } from "./editor/script-writing.ts";
+export type { FlowSignal } from "./events/signal.ts";
+export type { StepOutcome, StepRefusal } from "./kernel/trama-engine.ts";
+export { TramaEngine } from "./kernel/trama-engine.ts";
+export type { FlowData } from "./model/data.ts";
+export { flowDataSchema } from "./model/data.ts";
+export type { FlowLinkRefusal, FlowProblemReason } from "./model/diagram.ts";
+export { problemOf } from "./model/diagram.ts";
+export type { Flow, FlowDiagram, FlowNode } from "./model/flow.ts";
+export { flowDiagramSchema, flowSchema } from "./model/flow.ts";
+export type { FlowRun, FlowRunStatus, FlowStep } from "./model/run.ts";
+export { flowRunSchema, flowStepSchema } from "./model/run.ts";
+export type { ActiveFlows } from "./ports/active-flows.ts";
+export type { Notices } from "./ports/notices.ts";
+export type { RunStore } from "./ports/run-store.ts";
+export type { ScriptOutcome, ScriptRequest, ScriptSandbox } from "./ports/script-sandbox.ts";
+export type { NewFlowTask, TaskActions } from "./ports/task-actions.ts";

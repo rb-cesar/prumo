@@ -1,4 +1,4 @@
-import type { ScriptOutcome, ScriptRequest, ScriptSandbox } from "../ports.ts";
+import type { ScriptOutcome, ScriptRequest, ScriptSandbox } from "../ports/script-sandbox.ts";
 
 /** Roda o script sem isolamento nenhum. Só para os testes do pacote, com código escrito neles. */
 export class PlainScriptSandbox implements ScriptSandbox {
