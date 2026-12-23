@@ -28,9 +28,21 @@ export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
   },
   "task-trigger": { title: "Tarefa", icon: "tasks", source: "Tarefa", dataName: "a tarefa" },
   daily: { title: "Horário", icon: "clock", source: "Horário", dataName: "a data e a hora" },
+  "calendar-trigger": {
+    title: "Google Agenda",
+    icon: "calendar",
+    source: "Google Agenda",
+    dataName: "o evento",
+  },
   node: { title: "Node", icon: "code", source: "Node", dataName: "o que foi tratado" },
   "create-task": { title: "Criar tarefa", icon: "flag", source: "Milestone", dataName: null },
   "task-action": { title: "Tarefa", icon: "tasks", source: "Tarefa", dataName: null },
+  "calendar-action": {
+    title: "Google Agenda",
+    icon: "calendar",
+    source: "Google Agenda",
+    dataName: null,
+  },
   notify: { title: "Aviso", icon: "bell", source: "Aviso", dataName: null },
 };
 
@@ -79,6 +91,14 @@ export const PLUGINS: readonly PluginDisplay[] = [
     types: ["daily"],
   },
   {
+    id: "calendar-trigger",
+    title: "Google Agenda",
+    description: "um evento da sua agenda",
+    icon: "calendar",
+    family: "input",
+    types: ["calendar-trigger"],
+  },
+  {
     id: "milestone-action",
     title: "Milestone",
     description: "criar tarefa nele",
@@ -93,6 +113,14 @@ export const PLUGINS: readonly PluginDisplay[] = [
     icon: "tasks",
     family: "output",
     types: ["task-action"],
+  },
+  {
+    id: "calendar-action",
+    title: "Google Agenda",
+    description: "criar ou mudar um evento",
+    icon: "calendar",
+    family: "output",
+    types: ["calendar-action"],
   },
   {
     id: "notice",

@@ -4,6 +4,8 @@ import { Switch } from "@/app/components/atoms/switch";
 import { BottomSheet } from "@/app/components/organisms/bottom-sheet";
 import type { FlowBlockView } from "@/app/shared/flow-block.mapper";
 import type { PhraseContext } from "@/app/shared/flow-block-phrase";
+import { CalendarActionForm } from "../calendar-action-form";
+import { CalendarTriggerForm } from "../calendar-trigger-form";
 import { NodeForm } from "../node-form";
 import { TaskActionForm } from "../task-action-form";
 import { TaskTriggerForm } from "../task-trigger-form";
@@ -30,7 +32,9 @@ export function BlockSheet(props: BlockSheetProps) {
   const { block, view, diagram, tasks, isNew, problemText, onChange } = props;
   const { node } = block;
   /** Antes de escolher o que a Action faz, não há o que salvar. */
-  const isChoosing = node.type === "task-action" && node.settings.operation === null;
+  const isChoosing =
+    (node.type === "task-action" || node.type === "calendar-action") &&
+    node.settings.operation === null;
 
   return (
     <BottomSheet
@@ -63,6 +67,10 @@ export function BlockSheet(props: BlockSheetProps) {
         <TaskTriggerForm node={node} phrase={view.phrase} tasks={tasks} onChange={onChange} />
       ) : node.type === "task-action" ? (
         <TaskActionForm node={node} tasks={tasks} incoming={block.incoming} onChange={onChange} />
+      ) : node.type === "calendar-trigger" ? (
+        <CalendarTriggerForm node={node} phrase={view.phrase} onChange={onChange} />
+      ) : node.type === "calendar-action" ? (
+        <CalendarActionForm node={node} incoming={block.incoming} onChange={onChange} />
       ) : (
         <PhraseEditor phrase={view.phrase} onChange={onChange} />
       )}

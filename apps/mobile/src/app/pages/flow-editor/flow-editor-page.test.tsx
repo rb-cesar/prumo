@@ -89,6 +89,59 @@ describe("FlowEditorPage", () => {
     );
   });
 
+  it("monta o Trigger da Google Agenda com a agenda escolhida", async () => {
+    const savedFlows = keepFlows(makeFlow([], [], { id: "f", activeSince: null }));
+    fakeApi.answer("GET /connections/google/calendars", 200, {
+      calendars: [{ id: "pessoal", name: "Pessoal" }],
+    });
+    openAppAt("/flows/f");
+
+    await click("Node");
+    await click(/Google Agenda/);
+    const sheet = await screen.findByRole("dialog", { name: "Google Agenda" });
+    await within(sheet).findByRole("option", { name: "Pessoal" });
+    fireEvent.change(within(sheet).getByLabelText("Quando"), { target: { value: "created" } });
+    fireEvent.change(within(sheet).getByLabelText("Agenda"), { target: { value: "pessoal" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Adicionar ao fluxo" }));
+
+    await waitFor(() =>
+      expect(savedFlows()[0]?.diagram.nodes[0]).toMatchObject({
+        type: "calendar-trigger",
+        settings: { event: "created", calendar: { id: "pessoal", name: "Pessoal" } },
+      }),
+    );
+  });
+
+  it("monta a Action que cria um evento, campo a campo", async () => {
+    const savedFlows = keepFlows(
+      makeFlow([makeNode("in", "task-closed")], [], { id: "f", activeSince: null }),
+    );
+    fakeApi.answer("GET /connections/google/calendars", 200, {
+      calendars: [{ id: "pessoal", name: "Pessoal" }],
+    });
+    openAppAt("/flows/f");
+
+    fireEvent.click(await screen.findByLabelText("Criar Action aqui"));
+    await click(/Google Agenda/);
+    await click(/Criar evento/);
+    const sheet = await screen.findByRole("dialog", { name: "Google Agenda" });
+    await within(sheet).findByRole("option", { name: "Pessoal" });
+    const choose = (label: string, value: string) =>
+      fireEvent.change(within(sheet).getByLabelText(label), { target: { value } });
+    choose("Agenda", "pessoal");
+    choose("Título", "field:titulo");
+    choose("Dia", "field:prazo");
+    choose("Hora", "field:hora");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Adicionar ao fluxo" }));
+
+    await waitFor(() =>
+      expect(savedFlows()[0]?.diagram.nodes[1]).toMatchObject({
+        type: "calendar-action",
+        settings: { operation: "create", title: { from: "field", name: "titulo" }, duration: 60 },
+      }),
+    );
+  });
+
   it("Cancelar não mexe no fluxo", async () => {
     const savedFlows = keepFlows(makeFlow([], [], { id: "f", activeSince: null }));
     openAppAt("/flows/f");

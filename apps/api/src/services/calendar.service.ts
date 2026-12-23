@@ -1,31 +1,41 @@
 import { createHash } from "node:crypto";
 import {
+  CALENDAR_SERVICE,
   type CalendarActions,
-  type CalendarMove,
+  type CalendarChange,
+  type CalendarEventType,
   type CalendarOutcome,
-  type CalendarSignalEvent,
-  dayOf,
-  type FlowSignal,
+  calendarEventFactory,
+  type ExternalAdapter,
+  type ExternalReading,
+  type ExternalSignal,
   type NewCalendarEvent,
-  timeOf,
 } from "trama-engine";
-import { addDays, addMinutes } from "../helpers/calendar-times.ts";
+import { changedEventTimes, eventTimes } from "../helpers/calendar-event-times.ts";
+import { parseEventReference } from "../helpers/calendar-reference.ts";
 import type { Clock } from "../infra/clock.ts";
-import type { GoogleEvent, GoogleEventChanges } from "../infra/google/google-calendar-api.ts";
+import {
+  GoogleAccessRevokedError,
+  type GoogleCalendarApi,
+  type GoogleEvent,
+  type GoogleEventChanges,
+} from "../infra/google/google-calendar-api.ts";
+import { calendarItemOf } from "../mappers/calendar-event.mapper.ts";
 import type { CalendarLinkRepository } from "../repositories/calendar-link.repository.ts";
 import type { GoogleConnectionRepository } from "../repositories/google-connection.repository.ts";
 import type { CalendarConnectionService } from "./calendar-connection.service.ts";
 
-/** A maior antecedência que o bloco "vai começar" oferece. */
+/** A maior antecedência que o Trigger "estiver para começar" oferece. */
 const UPCOMING_WINDOW_IN_MS = 60 * 60_000;
 /** Folga para o relógio do Google não estar igual ao daqui. */
 const CLOCK_SKEW_IN_MS = 5000;
-const MINUTE_IN_MS = 60_000;
 
-/** O que mudou na agenda; `commit` guarda até onde se leu, depois que o motor guardou tudo. */
-export type CalendarReading = { signals: FlowSignal[]; commit(): Promise<void> };
+const NOTHING: ExternalReading = { signals: [], commit: async () => {} };
 
-const NOTHING: CalendarReading = { signals: [], commit: async () => {} };
+/** Até onde se leu cada agenda: o token do Google e quando. */
+type Cursors = Record<string, { syncToken: string; syncedAt: string }>;
+
+const cursorsOf = (stored: string | null): Cursors => (stored === null ? {} : JSON.parse(stored));
 
 type CalendarDependencies = {
   connectionService: CalendarConnectionService;
@@ -34,71 +44,84 @@ type CalendarDependencies = {
   clock: Clock;
 };
 
+type Access = { google: GoogleCalendarApi; refreshToken: string };
+
 /**
- * A ponte entre a Agenda do Google e a Trama Engine: conta ao motor o que mudou e marca e remarca o
- * que um fluxo pede.
+ * A Google Agenda como um serviço de fora da Trama Engine: conta o que mudou nas agendas que algum fluxo
+ * escuta e cria e muda eventos.
  */
-export class CalendarService implements CalendarActions {
+export class CalendarService implements ExternalAdapter, CalendarActions {
+  readonly service = CALENDAR_SERVICE;
   private readonly dependencies: CalendarDependencies;
 
   constructor(dependencies: CalendarDependencies) {
     this.dependencies = dependencies;
   }
 
-  async read(): Promise<CalendarReading> {
+  status() {
+    return this.dependencies.connectionService.status();
+  }
+
+  async listen(calendarIds: readonly string[]): Promise<ExternalReading> {
     const { connectionService, connectionRepository, clock } = this.dependencies;
     const now = clock.now();
     const used = await connectionService.use(async (google, refreshToken) => {
-      const { syncToken, syncedAt } = await connectionRepository.find();
-      // Na primeira leitura, ou com o token vencido, só marca o ponto de partida.
-      let page = syncToken === null ? null : await google.listChanges(refreshToken, { syncToken });
-      const changed = page === null ? [] : page.events;
-      page ??= await google.listChanges(refreshToken, { from: now });
-      const signals: FlowSignal[] = [];
-      for (const item of changed) {
-        const event =
-          item.status === "cancelled" ? ((await google.find(refreshToken, item.id)) ?? item) : item;
-        // Um cancelado buscado de novo traz o título e o dia que a lista de mudanças não traz.
-        const signal = await this.changeSignal(event, item.status, syncedAt ?? now);
-        if (signal !== null) signals.push(signal);
+      const stored = cursorsOf((await connectionRepository.find()).syncToken);
+      // Agenda que deixou de ser escutada sai daqui: se voltar, começa do zero.
+      const cursors: Cursors = {};
+      const signals: ExternalSignal[] = [];
+      for (const calendarId of calendarIds) {
+        const before = stored[calendarId];
+        try {
+          const read = await this.readCalendar({ google, refreshToken }, calendarId, before, now);
+          signals.push(...read.signals);
+          if (read.syncToken !== null) {
+            cursors[calendarId] = { syncToken: read.syncToken, syncedAt: now.toISOString() };
+          }
+        } catch (error) {
+          // Acesso recusado vale para a conta toda: quem trata é a conexão.
+          if (error instanceof GoogleAccessRevokedError) throw error;
+          // Uma agenda com problema não para as outras; a próxima olhada lê de onde parou.
+          console.error(error);
+          if (before !== undefined) cursors[calendarId] = before;
+        }
       }
-      const until = new Date(now.getTime() + UPCOMING_WINDOW_IN_MS);
-      for (const event of await google.listBetween(refreshToken, now, until)) {
-        const signal = await this.upcomingSignal(event, now);
-        if (signal !== null) signals.push(signal);
-      }
-      return { signals, syncToken: page?.syncToken ?? null };
+      return { signals, cursors };
     });
     if (used === null) return NOTHING;
-    const { signals, syncToken } = used.result;
+    const { signals, cursors } = used.result;
     return {
       signals,
       commit: async () => {
         const connection = await connectionRepository.find();
-        await connectionRepository.save({ ...connection, syncToken, syncedAt: now });
+        await connectionRepository.save({
+          ...connection,
+          syncToken: JSON.stringify(cursors),
+          syncedAt: now,
+        });
       },
     };
   }
 
-  async create({ id, title, date, time, durationInMinutes, taskId }: NewCalendarEvent) {
+  async forget(): Promise<void> {
+    const { connectionRepository } = this.dependencies;
+    const connection = await connectionRepository.find();
+    if (connection.syncToken === null) return;
+    await connectionRepository.save({ ...connection, syncToken: null, syncedAt: null });
+  }
+
+  async create(event: NewCalendarEvent): Promise<CalendarOutcome> {
+    const { id, calendarId, taskId, date, time, durationInMinutes } = event;
     const eventId = createHash("sha256").update(id).digest("hex").slice(0, 40);
-    const { timeZone } = this.dependencies.clock;
-    const times =
-      time === null
-        ? { start: { date }, end: { date: addDays(date, 1) } }
-        : {
-            start: { dateTime: addMinutes(date, time, 0), timeZone },
-            end: { dateTime: addMinutes(date, time, durationInMinutes), timeZone },
-          };
     const used = await this.dependencies.connectionService.use(async (google, refreshToken) => {
       // A marca `prumo` impede que o evento criado aqui volte como novidade da agenda.
-      const event = {
+      const created = await google.insert(refreshToken, calendarId, {
         id: eventId,
-        summary: title,
-        ...times,
+        summary: event.title,
+        ...eventTimes(date, time, durationInMinutes, this.dependencies.clock.timeZone),
+        ...this.extrasOf(event),
         extendedProperties: { private: { prumo: "1" } },
-      };
-      const created = await google.insert(refreshToken, event);
+      });
       await this.dependencies.linkRepository.save({
         eventId,
         taskId,
@@ -108,20 +131,24 @@ export class CalendarService implements CalendarActions {
     return used === null ? "not-connected" : "done";
   }
 
-  async move({ eventId, taskId, date, time }: CalendarMove): Promise<CalendarOutcome> {
-    const { connectionService, linkRepository } = this.dependencies;
-    const linked = taskId === null ? null : await linkRepository.findByTask(taskId);
-    const targetId = eventId ?? linked?.eventId ?? null;
-    if (targetId === null) return "event-not-found";
+  async change(change: CalendarChange): Promise<CalendarOutcome> {
+    const target = parseEventReference(change.event);
+    if (target === null) return "event-not-found";
+    const { connectionService, linkRepository, clock } = this.dependencies;
+    const { calendarId, eventId } = target;
     const used = await connectionService.use(async (google, refreshToken) => {
-      const event = await google.find(refreshToken, targetId);
+      const event = await google.find(refreshToken, calendarId, eventId);
       if (event === null || event.status === "cancelled") return false;
-      const written = await google.patch(refreshToken, targetId, this.movedTo(event, date, time));
+      const written = await google.patch(refreshToken, calendarId, eventId, {
+        ...(change.title === null ? {} : { summary: change.title }),
+        ...changedEventTimes(event, change, clock.timeZone),
+        ...this.extrasOf(change),
+      });
       if (written === null) return false;
-      const link = await linkRepository.findByEvent(targetId);
+      const link = await linkRepository.findByEvent(eventId);
       await linkRepository.save({
-        eventId: targetId,
-        taskId: link?.taskId ?? taskId,
+        eventId,
+        taskId: link?.taskId ?? null,
         writtenVersion: written.updated ?? null,
       });
       return true;
@@ -130,31 +157,58 @@ export class CalendarService implements CalendarActions {
     return used.result ? "done" : "event-not-found";
   }
 
-  /** Para o outro dia, com a mesma duração; sem `time`, no mesmo horário. */
-  private movedTo(event: GoogleEvent, date: string, time: string | null): GoogleEventChanges {
-    const { timeZone } = this.dependencies.clock;
-    const startsAt = event.start?.dateTime;
-    const endsAt = event.end?.dateTime;
-    if (startsAt === undefined || endsAt === undefined) {
-      const first = event.start?.date ?? date;
-      const days = Math.round(
-        (Date.parse(event.end?.date ?? addDays(first, 1)) - Date.parse(first)) / 86_400_000,
-      );
-      return { start: { date }, end: { date: addDays(date, days) } };
-    }
-    const startTime = time ?? timeOf(new Date(startsAt), timeZone);
-    const minutes = (Date.parse(endsAt) - Date.parse(startsAt)) / MINUTE_IN_MS;
+  /** Descrição, local e lembrete: só o que foi preenchido. */
+  private extrasOf({
+    description,
+    location,
+    reminderInMinutes,
+  }: Pick<CalendarChange, "description" | "location" | "reminderInMinutes">): GoogleEventChanges {
+    const overrides = [{ method: "popup" as const, minutes: reminderInMinutes ?? 0 }];
     return {
-      start: { dateTime: addMinutes(date, startTime, 0), timeZone },
-      end: { dateTime: addMinutes(date, startTime, minutes), timeZone },
+      ...(description === null ? {} : { description }),
+      ...(location === null ? {} : { location }),
+      ...(reminderInMinutes === null ? {} : { reminders: { useDefault: false, overrides } }),
     };
   }
 
+  private async readCalendar(
+    { google, refreshToken }: Access,
+    calendarId: string,
+    cursor: Cursors[string] | undefined,
+    now: Date,
+  ) {
+    // Na primeira leitura, ou com o token vencido, só marca o ponto de partida.
+    let page =
+      cursor === undefined
+        ? null
+        : await google.listChanges(refreshToken, calendarId, { syncToken: cursor.syncToken });
+    const changed = page === null ? [] : page.events;
+    page ??= await google.listChanges(refreshToken, calendarId, { from: now });
+    const since = cursor === undefined ? now : new Date(cursor.syncedAt);
+    const signals: ExternalSignal[] = [];
+    for (const item of changed) {
+      // Um cancelado buscado de novo traz o título e o dia que a lista de mudanças não traz.
+      const event =
+        item.status === "cancelled"
+          ? ((await google.find(refreshToken, calendarId, item.id)) ?? item)
+          : item;
+      const signal = await this.changeSignal(calendarId, event, item.status, since);
+      if (signal !== null) signals.push(signal);
+    }
+    const until = new Date(now.getTime() + UPCOMING_WINDOW_IN_MS);
+    for (const event of await google.listBetween(refreshToken, calendarId, now, until)) {
+      const signal = await this.signalFor("event-starting", calendarId, event);
+      if (signal !== null) signals.push(signal);
+    }
+    return { signals, syncToken: page?.syncToken ?? null };
+  }
+
   private async changeSignal(
+    calendarId: string,
     event: GoogleEvent,
     status: string | undefined,
     since: Date,
-  ): Promise<FlowSignal | null> {
+  ): Promise<ExternalSignal | null> {
     const link = await this.dependencies.linkRepository.findByEvent(event.id);
     // O que o próprio Prumo escreveu não é novidade.
     if (link !== null && event.updated !== undefined && link.writtenVersion === event.updated) {
@@ -164,53 +218,29 @@ export class CalendarService implements CalendarActions {
     const createdAt = Date.parse(event.created ?? "");
     const isNew = !isCancelled && createdAt >= since.getTime() - CLOCK_SKEW_IN_MS;
     if (isNew && event.extendedProperties?.private?.prumo === "1") return null;
-    const change = isCancelled ? "cancelled" : isNew ? "created" : "changed";
-    const changedAt = event.updated === undefined ? since : new Date(event.updated);
-    return {
-      kind: "calendar",
-      change,
-      key: isNew ? `${event.id}:created` : `${event.id}:${changedAt.toISOString()}`,
-      changedAt,
-      event: await this.signalEventOf(event, link?.taskId ?? null, isCancelled),
-    };
+    const type = isNew ? "event-created" : "event-changed";
+    return this.signalFor(type, calendarId, event, { isCancelled, since });
   }
 
-  private async upcomingSignal(event: GoogleEvent, now: Date): Promise<FlowSignal | null> {
-    const startsAt = event.start?.dateTime;
-    if (startsAt === undefined || event.status === "cancelled") return null;
-    const { linkRepository } = this.dependencies;
+  private async signalFor(
+    type: CalendarEventType,
+    calendarId: string,
+    event: GoogleEvent,
+    { isCancelled = event.status === "cancelled", since = this.dependencies.clock.now() } = {},
+  ): Promise<ExternalSignal | null> {
+    const { linkRepository, clock } = this.dependencies;
     const link =
       (await linkRepository.findByEvent(event.id)) ??
       (event.recurringEventId === undefined
         ? null
         : await linkRepository.findByEvent(event.recurringEventId));
-    return {
-      kind: "calendar-upcoming",
-      now,
-      startsAt: new Date(startsAt),
-      key: `${event.id}:${new Date(startsAt).toISOString()}`,
-      event: await this.signalEventOf(event, link?.taskId ?? null),
-    };
-  }
-
-  /** Os nomes que a pessoa vê no script, iguais aos das tarefas quando dizem a mesma coisa. */
-  private async signalEventOf(
-    event: GoogleEvent,
-    taskId: string | null,
-    isCancelled = false,
-  ): Promise<CalendarSignalEvent> {
-    const { timeZone } = this.dependencies.clock;
-    const startsAt = event.start?.dateTime === undefined ? null : new Date(event.start.dateTime);
-    return {
-      taskId,
-      data: {
-        titulo: event.summary ?? "Sem título",
-        prazo: startsAt === null ? (event.start?.date ?? null) : dayOf(startsAt, timeZone),
-        hora: startsAt === null ? null : timeOf(startsAt, timeZone),
-        local: event.location ?? null,
-        situacao: isCancelled ? "cancelado" : "marcado",
-        evento: event.id,
-      },
-    };
+    const item = calendarItemOf(event, {
+      calendarId,
+      timeZone: clock.timeZone,
+      taskId: link?.taskId ?? null,
+      isCancelled,
+      fallbackChangedAt: since,
+    });
+    return calendarEventFactory.create(type, item, clock.now());
   }
 }

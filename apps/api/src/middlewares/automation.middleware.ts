@@ -10,7 +10,7 @@ export function runFlowsAfterWriting(automationService: AutomationService) {
     await next();
     if (context.req.method === "GET" || !context.res.ok) return;
     try {
-      await automationService.catchUp({ readsCalendar: false });
+      await automationService.catchUp({ readsExternal: false });
     } catch (error) {
       // O que aconteceu continua guardado: a próxima passada tenta de novo.
       console.error(error);

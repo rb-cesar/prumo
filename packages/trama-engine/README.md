@@ -17,7 +17,8 @@ src/
 ├── events/     o que faz o motor andar
 ├── ports/      o que o motor pede para fora
 ├── node/       o Node comum, que trata os dados com o código de quem monta
-├── plugins/    os Triggers e as Actions, um plugin por pasta
+├── plugins/    os Triggers e as Actions, um plugin por pasta: internal/ e external/
+├── external/   o que recebe os serviços de fora (Agenda, GitHub)
 ├── model/      os dados: fluxo, execução e diagrama
 ├── editor/     ajuda a tela a montar um fluxo
 └── testing/    versões falsas das portas, para testes
@@ -29,11 +30,13 @@ src/
 | `kernel/progress.ts` | Lê até onde uma execução chegou e diz que passos vêm depois |
 | `kernel/registry.ts` | Recebe a lista dos plugins e responde sobre um bloco pelo tipo |
 | `kernel/block.ts` | O contrato que todo bloco segue |
-| `events/signal.ts` | Os sinais: o que aconteceu com uma tarefa, o prazo de uma tarefa, o relógio |
+| `events/signal.ts` | Os sinais: o que aconteceu com uma tarefa, o prazo dela, o relógio, um serviço de fora |
 | `ports/` | Uma porta por arquivo: ler fluxos, guardar execuções, mexer em tarefas, avisar, rodar script. `flow-tools.ts` junta as que os blocos usam |
 | `plugins/index.ts` | A lista dos blocos ligados |
 | `node/node.ts` | O Node comum: os campos que entram, o código e os campos que saem |
 | `plugins/internal/` | `task/`, `milestone/`, `schedule/`, `notice/`. Um arquivo por Trigger ou Action, que se descreve inteiro: ajustes, o que espera, exemplo e o que faz |
+| `external/` | `adapter.ts` (as quatro peças), `external-event-factory.ts` (acha o tradutor), `inbox.ts` (descarta repetidos) e `listening.ts` (o que os fluxos ligados escutam) |
+| `plugins/external/google-calendar/` | Trigger, Action e a tradução (`events/`, um arquivo por tipo) |
 | `model/flow.ts`, `run.ts`, `data.ts` | Os formatos: o fluxo, a execução e os dados |
 | `model/diagram.ts` | Lê o desenho: o que se liga a quê, que dados passam, o que falta |
 | `model/moments.ts` | Contas com dia e hora de um fuso |
@@ -64,6 +67,13 @@ São duas portas de entrada: `index.ts` (`trama-engine`), com o motor, e `editor
 3. Só a API sabe usar o banco, o Google ou o GitHub. Ela implementa as portas, fora do pacote.
 
 O lint (`biome.json`, na raiz) barra quem quebrar.
+
+### Criar um serviço de fora
+
+1. `plugins/external/<serviço>/`: o Trigger (com `listensTo`), a Action e um tradutor por tipo em `events/`.
+2. Uma porta em `ports/` para o que a Action faz.
+3. Na API, um `ExternalAdapter` (status, listen, forget) em `services/`, o cliente em `infra/`, e a entrada na
+   lista de adaptadores do `automation.service.ts`.
 
 ## Criar um bloco
 

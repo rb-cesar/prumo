@@ -15,50 +15,10 @@ import type {
   TaskTriggerEvent,
 } from "trama-engine/editor";
 import { localToday } from "@/helpers/local-today";
+import { calendarActionPhrase, calendarTriggerPhrase } from "./calendar-phrases";
+import { chosen, type Option, type Part, type PhrasePart, text, word } from "./flow-phrase-parts";
 
-type Option<Choice> = { label: string; isSelected: boolean; choice: Choice };
-
-/** O valor que se escreve, quando as opções não bastam. */
-type Field<Choice> = {
-  kind: "text" | "time" | "money";
-  label: string;
-  value: string;
-  /** `null` se o que foi escrito não serve. */
-  choiceOf: (value: string) => Choice | null;
-};
-
-type Part<Choice> =
-  | { kind: "text"; text: string; isMissing: boolean }
-  | {
-      kind: "word";
-      key: string;
-      text: string;
-      /** Falta escolher ou escrever. */
-      isMissing: boolean;
-      options: Array<Option<Choice>>;
-      field: Field<Choice> | null;
-    };
-
-export type PhrasePart = Part<FlowNode>;
-export type PhraseWord = Extract<PhrasePart, { kind: "word" }>;
-
-const text = (value: string, isMissing = false) =>
-  ({ kind: "text", text: value, isMissing }) as const;
-
-type WordInput<Choice> = {
-  key: string;
-  options: Array<Option<Choice>>;
-  field?: Field<Choice> | null;
-  /** O texto da palavra; sem ele, é o da opção escolhida. */
-  text?: string | undefined;
-};
-
-/** Sem opção escolhida nem texto, a palavra pede uma escolha. */
-function word<Choice>({ key, options, field = null, ...input }: WordInput<Choice>): Part<Choice> {
-  const chosen = input.text ?? options.find((option) => option.isSelected)?.label;
-  const isMissing = chosen === undefined || chosen === "";
-  return { kind: "word", key, text: isMissing ? "escolha" : chosen, isMissing, options, field };
-}
+export type { PhrasePart, PhraseWord } from "./flow-phrase-parts";
 
 /** Uma opção para cada valor de um ajuste, na ordem dada. */
 function choices<Settings, Key extends keyof Settings>(
@@ -120,10 +80,6 @@ export type PhraseContext = {
   milestones: readonly Milestone[];
   tasks: ReadonlyArray<{ id: string; title: string }>;
 };
-
-/** Uma palavra só em destaque: quem a muda é a folha, num campo próprio. */
-const chosen = <Choice>(key: string, value: string | undefined): Part<Choice> =>
-  word({ key, options: [], text: value ?? "" });
 
 const titleOf = (tasks: PhraseContext["tasks"], taskId: string | null) =>
   tasks.find((task) => task.id === taskId)?.title;
@@ -203,6 +159,8 @@ const PHRASES: { [Type in Exclude<FlowNodeType, "node">]: PhraseMaker<Type> } = 
       chosen("value", actionValueText(settings)),
     ];
   },
+  "calendar-trigger": calendarTriggerPhrase,
+  "calendar-action": calendarActionPhrase,
   "create-task": (settings, { milestones }) => [
     text("Criar uma tarefa "),
     milestoneWord(settings, milestones, "sem milestone", "em "),

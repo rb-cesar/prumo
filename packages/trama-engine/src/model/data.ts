@@ -21,7 +21,7 @@ export const FIELDS = {
   dueDate: { name: "prazo", kind: "date" },
   priority: { name: "prioridade", kind: "text" },
   time: { name: "hora", kind: "text" },
-  /** Qual evento da agenda é; é por ele que a saída acha o que mudar. */
+  /** Qual evento da agenda é; é por ele que a Action acha o que mudar. */
   eventId: { name: "evento", kind: "text" },
   milestone: { name: "milestone", kind: "text" },
   /** "aberta" ou "concluída". */

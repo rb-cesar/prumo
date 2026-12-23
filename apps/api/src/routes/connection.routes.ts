@@ -8,5 +8,6 @@ export const connectionCallbackRoutes = (connectionController: ConnectionControl
 export const connectionRoutes = (connectionController: ConnectionController) =>
   new Hono()
     .get("/connections/google", ...connectionController.show)
+    .get("/connections/google/calendars", ...connectionController.calendars)
     .post("/connections/google/authorization", ...connectionController.authorize)
     .delete("/connections/google", ...connectionController.remove);

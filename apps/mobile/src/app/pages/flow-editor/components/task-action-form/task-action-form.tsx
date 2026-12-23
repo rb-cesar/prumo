@@ -1,7 +1,7 @@
 import type { FlowField, FlowNodeOf, TaskOperation } from "trama-engine/editor";
 import { VALUE_KIND_BY_OPERATION } from "trama-engine/editor";
 import { Field } from "@/app/components/molecules/field";
-import { ValueField } from "./value-field";
+import { ValueField } from "../value-field";
 
 const OPERATIONS: ReadonlyArray<readonly [TaskOperation, string, string]> = [
   ["complete", "Concluir", "marca como feita"],
@@ -71,6 +71,7 @@ export function TaskActionForm({ node, tasks, incoming, onChange }: TaskActionFo
       {kind === null ? null : (
         <ValueField
           label={kind === "date" ? "Prazo" : "Valor"}
+          fixedLabel={kind === "date" ? "Dia" : "Novo valor, em reais"}
           kind={kind}
           value={value}
           incoming={incoming}

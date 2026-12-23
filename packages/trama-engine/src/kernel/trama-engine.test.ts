@@ -62,6 +62,7 @@ function setUp(...flows: Flow[]) {
           return world.changeAmount;
         },
       },
+      calendar: { create: async () => "done", change: async () => "done" },
       notices: {
         send: async ({ text, at }) => {
           if (world.allowsNotices) world.notices.push({ text, at });

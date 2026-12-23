@@ -14,7 +14,7 @@ export function CalendarConnection() {
         <Icon name="calendar" size={19} />
       </span>
       <div className="grow">
-        <h3 className="list-row-title">Agenda do Google</h3>
+        <h3 className="list-row-title">Google Agenda</h3>
         <p className="small muted">{connection.text}</p>
         {action === null ? null : (
           <button

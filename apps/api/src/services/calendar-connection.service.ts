@@ -3,6 +3,7 @@ import { ValidationError } from "../helpers/application-error.ts";
 import type { Clock } from "../infra/clock.ts";
 import {
   GoogleAccessRevokedError,
+  type GoogleCalendar,
   type GoogleCalendarApi,
 } from "../infra/google/google-calendar-api.ts";
 import {
@@ -60,6 +61,12 @@ export class CalendarConnectionService {
     // Conta nova, contagem nova: o que já estava na agenda não dispara fluxo.
     await this.repository.save({ ...NO_CONNECTION, refreshToken });
     return true;
+  }
+
+  /** Vazio quando não há conta conectada. */
+  async listCalendars(): Promise<GoogleCalendar[]> {
+    const used = await this.use((google, refreshToken) => google.listCalendars(refreshToken));
+    return used?.result ?? [];
   }
 
   disconnect(): Promise<void> {

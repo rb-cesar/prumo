@@ -30,6 +30,10 @@ export class ConnectionController {
     context.json({ status: await this.connectionService.status() }, 200),
   );
 
+  readonly calendars = factory.createHandlers(async (context) =>
+    context.json({ calendars: await this.connectionService.listCalendars() }, 200),
+  );
+
   readonly authorize = factory.createHandlers(async (context) => {
     const url = await this.connectionService.startAuthorization(redirectUriOf(context.req.url));
     return context.json({ url }, 201);

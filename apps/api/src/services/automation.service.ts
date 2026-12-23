@@ -2,6 +2,10 @@ import type { EventStore } from "@prumo/event-log";
 import { SerialQueue } from "@prumo/shared/helpers/serial-queue";
 import type { StepAnswer } from "@prumo/shared/schemas/flow.schema";
 import {
+  type CalendarActions,
+  deliverExternalSignals,
+  type ExternalAdapter,
+  listenedChannels,
   type Notices,
   type ScriptSandbox,
   type StepOutcome,
@@ -12,7 +16,6 @@ import { NotFoundError, ValidationError } from "../helpers/application-error.ts"
 import type { Clock } from "../infra/clock.ts";
 import type { FlowRepository } from "../repositories/flow.repository.ts";
 import type { FlowRunRepository } from "../repositories/flow-run.repository.ts";
-import type { CalendarReading } from "./calendar.service.ts";
 import type { FlowRunCanceller } from "./flow.service.ts";
 import type { FlowTaskService } from "./flow-task.service.ts";
 
@@ -22,7 +25,7 @@ type AutomationDependencies = {
   eventStore: EventStore;
   flowTaskService: FlowTaskService;
   notices: Notices;
-  calendar: { read(): Promise<CalendarReading> };
+  calendar: ExternalAdapter & CalendarActions;
   scripts: ScriptSandbox;
   clock: Clock;
 };
@@ -36,7 +39,9 @@ export class AutomationService implements FlowRunCanceller {
   private readonly engine: TramaEngine;
   private readonly eventStore: EventStore;
   private readonly flowTaskService: FlowTaskService;
-  private readonly calendar: AutomationDependencies["calendar"];
+  private readonly flowRepository: FlowRepository;
+  /** Os serviços de fora. Um serviço novo entra nesta lista. */
+  private readonly adapters: readonly ExternalAdapter[];
   private readonly clock: Clock;
 
   constructor(dependencies: AutomationDependencies) {
@@ -44,7 +49,8 @@ export class AutomationService implements FlowRunCanceller {
     this.eventStore = dependencies.eventStore;
     this.flowTaskService = dependencies.flowTaskService;
     this.clock = dependencies.clock;
-    this.calendar = dependencies.calendar;
+    this.flowRepository = flowRepository;
+    this.adapters = [dependencies.calendar];
     this.engine = new TramaEngine({
       flows: flowRepository,
       runs: flowRunRepository,
@@ -53,19 +59,20 @@ export class AutomationService implements FlowRunCanceller {
         timeZone: this.clock.timeZone,
         tasks: this.flowTaskService,
         notices,
+        calendar: dependencies.calendar,
         scripts,
       },
     });
   }
 
   /**
-   * Põe o motor em dia com o que aconteceu e com o relógio. A agenda fica de fora depois de uma
-   * gravação: perguntar ao Google atrasaria a resposta ao app.
+   * Põe o motor em dia com o que aconteceu e com o relógio. Os serviços de fora ficam de fora depois de
+   * uma gravação: perguntar a eles atrasaria a resposta ao app.
    */
-  catchUp({ readsCalendar = true } = {}): Promise<void> {
+  catchUp({ readsExternal = true } = {}): Promise<void> {
     return this.queue.add(async () => {
       await this.receivePrumoEvents();
-      if (readsCalendar) await this.receiveCalendarChanges();
+      if (readsExternal) await this.receiveExternalChanges();
       const { timeZone } = this.clock;
       await this.engine.receive({ kind: "tick", now: this.clock.now(), timeZone });
       for (const signal of await this.flowTaskService.dueSignals()) {
@@ -102,14 +109,23 @@ export class AutomationService implements FlowRunCanceller {
     }
   }
 
-  /** A agenda fora do ar não para o resto: a próxima passada lê de onde parou. */
-  private async receiveCalendarChanges(): Promise<void> {
-    try {
-      const { signals, commit } = await this.calendar.read();
-      for (const signal of signals) await this.engine.receive(signal);
-      await commit();
-    } catch (error) {
-      console.error(error);
+  /** Só pergunta a um serviço quando algum fluxo ligado o usa. */
+  private async receiveExternalChanges(): Promise<void> {
+    const listened = listenedChannels(await this.flowRepository.listActive());
+    for (const adapter of this.adapters) {
+      // Um serviço fora do ar não para o resto: a próxima passada lê de onde parou.
+      try {
+        const channels = listened.get(adapter.service);
+        if (channels === undefined) {
+          await adapter.forget();
+          continue;
+        }
+        const reading = await adapter.listen(channels);
+        await deliverExternalSignals(this.engine, reading.signals);
+        await reading.commit();
+      } catch (error) {
+        console.error(error);
+      }
     }
   }
 

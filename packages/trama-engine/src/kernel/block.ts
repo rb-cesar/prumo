@@ -13,6 +13,9 @@ import type { FlowTools } from "../ports/flow-tools.ts";
 /** O começo de uma execução, dito por um bloco de entrada. */
 export type FlowStart = { key: string; taskId: string | null; data: FlowData };
 
+/** Um lugar de um serviço de fora: a agenda, o repositório. */
+export type ListenedChannel = { service: string; channel: string };
+
 export type BlockResult =
   /** `output` é `null` quando o caminho para ali, sem erro. */
   | { kind: "continue"; port: FlowPort; output: FlowData | null }
@@ -50,6 +53,8 @@ export type InputBlock<Type extends string, Schema extends z.ZodType> = BlockBas
   bringsTask: boolean;
   /** Se falta escolher alguma coisa nos ajustes. */
   isIncomplete?(settings: z.output<Schema>): boolean;
+  /** Só nos plugins externos: o que precisa ser escutado; `null` enquanto falta escolher. */
+  listensTo?(settings: z.output<Schema>): ListenedChannel | null;
   /** O começo que este sinal provoca; `null` se o sinal não é com ele. */
   start(signal: FlowSignal, settings: z.output<Schema>, activeSince: Date): FlowStart | null;
 };

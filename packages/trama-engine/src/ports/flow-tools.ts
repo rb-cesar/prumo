@@ -4,6 +4,7 @@
  * juntas as que os blocos usam.
  */
 
+import type { CalendarActions } from "./calendar.ts";
 import type { Notices } from "./notices.ts";
 import type { ScriptSandbox } from "./script-sandbox.ts";
 import type { TaskActions } from "./task-actions.ts";
@@ -15,5 +16,6 @@ export type FlowTools = {
   timeZone?: string;
   tasks: TaskActions;
   notices: Notices;
+  calendar: CalendarActions;
   scripts: ScriptSandbox;
 };

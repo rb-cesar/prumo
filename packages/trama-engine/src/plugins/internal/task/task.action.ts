@@ -1,17 +1,11 @@
 import { z } from "zod";
 import { type BlockResult, defineOutput, failed, finished } from "../../../kernel/block.ts";
 import { FIELDS, type FlowData, fits } from "../../../model/data.ts";
+import { resolveValue, valueSourceSchema } from "../../../model/value-source.ts";
 import type { FlowTools } from "../../../ports/flow-tools.ts";
 
 const operationSchema = z.enum(["complete", "change-due-date", "change-amount"]);
 export type TaskOperation = z.output<typeof operationSchema>;
-
-/** De onde vem o valor de um campo: do que chegou do Node anterior, ou escrito aqui. */
-const sourceSchema = z.discriminatedUnion("from", [
-  z.object({ from: z.literal("field"), name: z.string() }),
-  z.object({ from: z.literal("fixed"), value: z.union([z.string(), z.number()]) }),
-]);
-export type ValueSource = z.output<typeof sourceSchema>;
 
 /** O tipo do campo novo que cada operação pede; concluir não pede nenhum. */
 export const VALUE_KIND_BY_OPERATION = {
@@ -29,12 +23,9 @@ const settingsSchema = z.object({
     z.object({ from: z.literal("task"), taskId: z.string().nullable() }),
   ]),
   /** O prazo novo (`AAAA-MM-DD`) ou o valor novo (em reais). */
-  value: sourceSchema.nullable(),
+  value: valueSourceSchema.nullable(),
 });
 export type TaskActionSettings = z.output<typeof settingsSchema>;
-
-const resolveValue = (source: ValueSource, input: FlowData) =>
-  source.from === "fixed" ? source.value : (input[source.name] ?? null);
 
 async function act(
   { operation, value }: TaskActionSettings,

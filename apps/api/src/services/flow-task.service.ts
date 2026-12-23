@@ -8,6 +8,7 @@ import type {
   TaskActions,
 } from "trama-engine";
 import { NotFoundError } from "../helpers/application-error.ts";
+import { parseEventReference } from "../helpers/calendar-reference.ts";
 import { stableId } from "../helpers/stable-id.ts";
 import type { Clock } from "../infra/clock.ts";
 import type { CalendarLinkRepository } from "../repositories/calendar-link.repository.ts";
@@ -113,11 +114,12 @@ export class FlowTaskService implements TaskActions {
       },
       "flow",
     );
-    if (eventId === null) return;
+    const linkedEventId = eventId === null ? null : (parseEventReference(eventId)?.eventId ?? null);
+    if (linkedEventId === null) return;
     // A tarefa que veio de um evento fica ligada a ele: remarcar um alcança o outro.
-    const link = await this.calendarLinkRepository.findByEvent(eventId);
+    const link = await this.calendarLinkRepository.findByEvent(linkedEventId);
     await this.calendarLinkRepository.save({
-      eventId,
+      eventId: linkedEventId,
       taskId,
       writtenVersion: link?.writtenVersion ?? null,
     });

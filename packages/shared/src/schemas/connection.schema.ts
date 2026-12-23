@@ -8,5 +8,6 @@ export const calendarStatusSchema = z.enum(["unavailable", "disconnected", "conn
 export type CalendarStatus = z.output<typeof calendarStatusSchema>;
 
 export type CalendarConnectionResponse = { status: CalendarStatus };
+export type CalendarsResponse = { calendars: { id: string; name: string }[] };
 export type CalendarAuthorizationResponse = { url: string };
 export type ConnectionRefusal = "calendar-unavailable";

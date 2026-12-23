@@ -49,6 +49,8 @@ const FAILURE_TEXTS: Record<FlowStepFailure, string> = {
   "invalid-data": "O valor que chegou não serve.",
   "task-not-found": "A tarefa não existe mais.",
   "output-mismatch": "O que o código entregou não bate com o combinado.",
+  "event-not-found": "O evento não foi encontrado na agenda.",
+  "calendar-not-connected": "A Google Agenda não está conectada.",
   "task-without-money": "A tarefa não tem valor para mudar.",
   "notices-not-allowed": "O celular não deixou o Prumo avisar. Libere os avisos nos ajustes dele.",
   unexpected: "Algo deu errado neste passo.",

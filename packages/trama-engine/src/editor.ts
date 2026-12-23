@@ -40,11 +40,17 @@ export type {
   FlowSettingsOf,
 } from "./model/flow.ts";
 export type { FlowRunStatus, FlowStepFailure } from "./model/run.ts";
+export type { ValueSource } from "./model/value-source.ts";
 export type { NodeInputField, NodeOutputField } from "./node/node.ts";
 export type {
-  TaskActionSettings,
-  TaskOperation,
-  ValueSource,
-} from "./plugins/internal/task/task.action.ts";
+  CalendarActionSettings,
+  CalendarDuration,
+  CalendarOperation,
+} from "./plugins/external/google-calendar/calendar.action.ts";
+export type {
+  CalendarTriggerEvent,
+  CalendarTriggerSettings,
+} from "./plugins/external/google-calendar/calendar.trigger.ts";
+export type { TaskActionSettings, TaskOperation } from "./plugins/internal/task/task.action.ts";
 export { VALUE_KIND_BY_OPERATION } from "./plugins/internal/task/task.action.ts";
 export type { TaskTriggerEvent } from "./plugins/internal/task/task.trigger.ts";

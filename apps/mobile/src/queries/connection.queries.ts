@@ -7,7 +7,20 @@ import { apiClient } from "../infra/api-client";
 import { openOutside } from "../infra/open-outside";
 import { useWriteQueries } from "./_queries.base";
 
-export const connectionKeys = { calendar: ["calendar-connection"] as const };
+export const connectionKeys = {
+  calendar: ["calendar-connection"] as const,
+  calendarList: ["calendar-list"] as const,
+};
+
+/** As agendas da conta conectada; vazio sem conexão, `null` enquanto não se sabe. */
+export function useCalendarListQuery(): Array<{ id: string; name: string }> | null {
+  const query = useQuery({
+    queryKey: connectionKeys.calendarList,
+    queryFn: async () => (await apiClient.connections.google.calendars.$get()).json(),
+    staleTime: 0,
+  });
+  return query.data?.calendars ?? null;
+}
 
 export function useConnectionQueries() {
   const { write, isWriting } = useWriteQueries();

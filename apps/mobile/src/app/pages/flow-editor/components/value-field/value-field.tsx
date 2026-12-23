@@ -1,19 +1,31 @@
-import type { FlowField, ValueSource } from "trama-engine/editor";
+import type { FlowField, FlowFieldKind, ValueSource } from "trama-engine/editor";
 import { Field } from "@/app/components/molecules/field";
 
 const FIXED = "fixed";
 
+const INPUT_TYPES: Record<FlowFieldKind, string> = {
+  text: "text",
+  number: "number",
+  date: "date",
+  time: "time",
+};
+
 type ValueFieldProps = {
   label: string;
-  kind: "date" | "number";
+  kind: FlowFieldKind;
   value: ValueSource | null;
   /** O que chega do Node anterior. */
   incoming: readonly FlowField[];
+  /** O rótulo do campo onde se escreve. */
+  fixedLabel: string;
+  /** O que a opção vazia diz. */
+  emptyText?: string;
   onChange: (value: ValueSource | null) => void;
 };
 
 /** De onde vem o valor de um campo: um campo que chegou, ou o que se escreve aqui. */
-export function ValueField({ label, kind, value, incoming, onChange }: ValueFieldProps) {
+export function ValueField(props: ValueFieldProps) {
+  const { label, kind, value, incoming, fixedLabel, emptyText = "Escolher…", onChange } = props;
   const fields = incoming.filter((field) => field.kind === kind);
   const selected = value === null ? "" : value.from === "fixed" ? FIXED : `field:${value.name}`;
 
@@ -27,7 +39,7 @@ export function ValueField({ label, kind, value, incoming, onChange }: ValueFiel
     <>
       <Field label={label}>
         <Field.Select value={selected} onChange={choose}>
-          <option value="">Escolher…</option>
+          <option value="">{emptyText}</option>
           {fields.map(({ name }) => (
             <option key={name} value={`field:${name}`}>
               {name}, do Node anterior
@@ -37,9 +49,9 @@ export function ValueField({ label, kind, value, incoming, onChange }: ValueFiel
         </Field.Select>
       </Field>
       {value?.from !== "fixed" ? null : (
-        <Field label={kind === "date" ? "Dia" : "Novo valor, em reais"}>
+        <Field label={fixedLabel}>
           <Field.Input
-            type={kind}
+            type={INPUT_TYPES[kind]}
             value={String(value.value)}
             onChange={(written) =>
               onChange({
