@@ -1,6 +1,7 @@
 import { ReactFlowProvider } from "@xyflow/react";
 import type { FlowBlockFamily } from "trama-engine/editor";
 import { Icon } from "@/app/components/atoms/icon";
+import { useCloseOnBack } from "@/app/components/molecules/close-on-back";
 import { Notice } from "@/app/components/molecules/notice";
 import { FAMILY_DISPLAYS } from "@/app/shared/flow-block-displays";
 import { BlockPaletteSheet } from "../block-palette-sheet";
@@ -18,6 +19,8 @@ function EditorScreen(props: FlowEditorProps) {
   const { state, view, controls, actions } = useFlowEditor(props);
   const { sheet, palette } = view;
   const { focus } = state;
+  // Ligar dois Nodes e o fio escolhido não têm folha: o voltar desfaz a escolha.
+  useCloseOnBack(controls.close, focus?.kind === "linking" || focus?.kind === "edge");
 
   return (
     <div className="flow-editor">

@@ -1,5 +1,6 @@
 import type { FormEvent, KeyboardEvent } from "react";
 import { Icon } from "@/app/components/atoms/icon";
+import { useCloseOnBack } from "@/app/components/molecules/close-on-back";
 import { useVoiceInput } from "./use-voice-input";
 import { VoiceWave } from "./voice-wave";
 
@@ -46,6 +47,7 @@ export function Composer({
   }
 
   const isRecording = voice.status === "recording";
+  useCloseOnBack(voice.discard, isRecording);
 
   return (
     <div className="chat-float">

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useCloseOnBack } from "@/app/components/molecules/close-on-back";
 
 type BottomSheetProps = {
   title: string;
@@ -8,8 +9,9 @@ type BottomSheetProps = {
   children: ReactNode;
 };
 
-/** Folha que sobe da base da tela, sobre um véu. Tocar no véu fecha. */
+/** Folha que sobe da base da tela, sobre um véu. Tocar no véu ou voltar fecha. */
 function BottomSheetRoot({ title, onClose, action, children }: BottomSheetProps) {
+  useCloseOnBack(onClose);
   return (
     <div
       className="fixed inset-0 z-30 flex items-end justify-center"

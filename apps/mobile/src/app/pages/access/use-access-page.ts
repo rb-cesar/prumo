@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAccessQueries } from "@/queries/access.queries";
+import { leaveApp, useAndroidBackListener } from "@/queries/android-back.queries";
 import { useAccessStore } from "@/stores/access.store";
 
 const REJECTED_TEXT = "A chave deste aparelho não vale mais. Cole outra.";
@@ -13,6 +14,9 @@ export function useAccessPage() {
   const wasRejected = useAccessStore((state) => state.wasRejected);
   const [keyText, setKeyText] = useState("");
   const [errorText, setErrorText] = useState<string | null>(wasRejected ? REJECTED_TEXT : null);
+
+  // Sem a chave não há outra tela: o voltar do Android sai do app.
+  useAndroidBackListener(leaveApp);
 
   return {
     state: { isChecking: access.isWriting },
