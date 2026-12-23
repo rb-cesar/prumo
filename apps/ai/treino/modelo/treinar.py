@@ -4,6 +4,8 @@ Uso, com o Python do ambiente de treino:
   python treinar.py --modelo D:/ia/prumo-treino/modelo --dados D:/ia/prumo-treino/dados \
       --saida D:/ia/prumo-treino/saida/gastos-1
   --passos 10   só um ensaio, para medir velocidade e memória
+  --folga-vram 1   GB da placa que ficam livres; o que não couber no resto vira erro, sem ir para a RAM
+  --ram-livre 4    para o treino se a RAM livre do PC ficar abaixo disso, em GB
   --continuar PASTA   parte das peças já treinadas (de uma volta anterior) em vez de peças novas
 """
 
@@ -22,6 +24,7 @@ from peft import LoraConfig, PeftModel, get_peft_model
 from comum import TEXT_LAYERS, load_model, load_tokenizer
 from conversas import load_examples
 from laco import Plan, Trainer, learning_rate_share
+from memoria import LowMemory, limit_vram, ram_guard
 
 def parse_arguments():
     parser = argparse.ArgumentParser()
@@ -34,6 +37,8 @@ def parse_arguments():
     parser.add_argument("--passos", type=int, default=0)
     parser.add_argument("--taxa", type=float, default=2e-4)
     parser.add_argument("--semente", type=int, default=1)
+    parser.add_argument("--folga-vram", type=float, default=1.0, help="GB livres na placa")
+    parser.add_argument("--ram-livre", type=float, default=4.0, help="GB de RAM que ficam livres")
     parser.add_argument("--continuar", default="", help="pasta com peças já treinadas")
     return parser.parse_args()
 
@@ -61,11 +66,27 @@ def plan_for(arguments, phrase_count):
     )
 
 
+def train_within_limits(trainer, training, validation, save_partial):
+    """Treina. Se faltar memória, guarda o que aprendeu e para, em vez de travar o PC."""
+    started = False
+    try:
+        trainer.try_largest(training)
+        started = True
+        return trainer.run(training, validation)
+    except (LowMemory, torch.cuda.OutOfMemoryError) as reason:
+        if started:
+            save_partial()
+        raise SystemExit(f"treino parado por falta de memória: {reason}")
+
+
 def main():
     arguments = parse_arguments()
     random.seed(arguments.semente)
     torch.manual_seed(arguments.semente)
 
+    limit = limit_vram(arguments.folga_vram)
+    print(f"placa: o treino pode usar até {limit:.1f} GB")
+    check_memory = ram_guard(arguments.ram_livre)
     tokenizer = load_tokenizer(arguments.modelo)
     training = load_examples(tokenizer, Path(arguments.dados) / "treino.jsonl")
     validation = load_examples(tokenizer, Path(arguments.dados) / "validacao.jsonl")
@@ -91,8 +112,17 @@ def main():
         tokenizer.pad_token_id,
         plan,
         save=lambda: model.save_pretrained(arguments.saida),
+        check_memory=check_memory,
     )
-    minutes = trainer.run(training, validation)
+
+    def save_partial():
+        # Um ensaio não guarda nada. A pasta é outra, para não cobrir as peças de uma volta completa.
+        if not plan.is_rehearsal:
+            partial = f"{arguments.saida}-parcial"
+            model.save_pretrained(partial)
+            print(f"peças até aqui salvas em {partial} (dá para usar em --continuar)")
+
+    minutes = train_within_limits(trainer, training, validation, save_partial)
 
     print(f"treino terminado em {minutes:.1f} min")
     if not arguments.passos:

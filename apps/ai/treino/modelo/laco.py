@@ -46,7 +46,7 @@ class Plan:
 
 
 class Trainer:
-    def __init__(self, model, optimizer, schedule, learnable, pad_id, plan, save):
+    def __init__(self, model, optimizer, schedule, learnable, pad_id, plan, save, check_memory):
         self.model = model
         self.optimizer = optimizer
         self.schedule = schedule
@@ -54,6 +54,17 @@ class Trainer:
         self.pad_id = pad_id
         self.plan = plan
         self.save = save
+        self.check_memory = check_memory
+
+    def try_largest(self, training):
+        """Faz a conta do maior lote, sem ajustar nada: se não couber na placa, falha já no começo."""
+        largest = sorted(training, key=lambda example: len(example[0]))[-self.plan.batch_size :]
+        for batch in batches_of(largest, self.plan.batch_size, self.pad_id):
+            self.model(**batch, use_cache=False).loss.backward()
+        self.optimizer.zero_grad()
+        self.check_memory()
+        print(f"maior caso: {torch.cuda.max_memory_reserved() / 1e9:.1f} GB na placa", flush=True)
+        torch.cuda.empty_cache()
 
     def run(self, training, validation):
         """Treina até o total de passos. Embaralha `training` a cada volta."""
@@ -66,6 +77,7 @@ class Trainer:
             for first in range(0, end, plan.phrases_per_step):
                 step_loss = self._adjust(training[first : first + plan.phrases_per_step])
                 step += 1
+                self.check_memory()
                 self._report(step, step_loss, started_at)
                 self._check_round(step, validation)
                 if step == plan.total_steps:
