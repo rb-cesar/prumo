@@ -72,7 +72,7 @@ ele.** Um treino novo precisa passar por esse mesmo passo.
 - **Instalação:** o `override` do pnpm funcionou: entraram só o plugin e o `@wllama/wllama`.
 - **Parte nativa:** o pnpm bloqueia o script de instalação do plugin, e ele foi rodado uma vez, à mão. **Uma
   instalação nova do projeto precisa repetir**, na pasta do pacote, em um terminal que tenha `unzip` (Git
-  Bash): `node install/download-native-artifacts.js` em `node_modules/@cantoo/capacitor-llama`.
+  Bash): `node install/download-native-artifacts.js` em `apps/mobile/node_modules/@cantoo/capacitor-llama`.
 - Os binários arm64 contêm o nome `qwen35`. A APK passou de 14,5 MB para **37,7 MB**, sem o modelo.
 - **Permissões:** o manifesto do plugin não declara nada.
 - **Código:** `src/infra/model-plan-drafter.ts` (texto, formato e contrato), `llama-engine.ts` (plugin) e
@@ -86,7 +86,7 @@ $env:VITE_CHAT_ENGINE = 'modelo'; pnpm build
 ```
 
 ```powershell
-pnpm exec cap sync android
+pnpm --filter @prumo/mobile exec cap sync android
 ```
 
 Depois, a APK é gerada pelo Gradle como de costume. **Para voltar à APK normal, apagar a variável e repetir.**

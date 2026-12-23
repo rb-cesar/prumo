@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import { inspectedOf, makeEdge, makeFlow, makeNode } from "@/tests/flows";
+import { flowCardMapper } from "./flow-card.mapper";
+import { MINI_HEIGHT, MINI_WIDTH } from "./mini-diagram";
+
+const viewOf = (flow: ReturnType<typeof makeFlow>) =>
+  flowCardMapper.toView(flow, inspectedOf(flow));
+
+const notify = { ...makeNode("n", "notify"), position: { x: -100, y: 400 } };
+const change = { ...makeNode("c", "change-due-date"), position: { x: 100, y: 400 } };
+
+describe("flowCardMapper", () => {
+  it("diz de onde vem e para onde vai, sem repetir", () => {
+    const flow = makeFlow(
+      [makeNode("in", "task-closed"), notify, change, { ...notify, id: "n2" }],
+      [makeEdge("in", "n"), makeEdge("in", "c"), makeEdge("in", "n2")],
+    );
+
+    expect(viewOf(flow)).toMatchObject({
+      summary: "De Tarefas para Avisos e Tarefas",
+      isIncomplete: false,
+      isOn: true,
+    });
+  });
+
+  it("diz o que falta num fluxo incompleto", () => {
+    expect(viewOf(makeFlow([], [], { activeSince: null }))).toMatchObject({
+      summary: "Falta uma entrada: de onde vêm os dados?",
+      isIncomplete: true,
+      isOn: false,
+      miniDiagram: { boxes: [], wires: [] },
+    });
+  });
+
+  it("cabe o diagrama inteiro na miniatura", () => {
+    const flow = makeFlow(
+      [makeNode("in", "task-closed"), notify, change],
+      [makeEdge("in", "n"), makeEdge("in", "c")],
+    );
+    const { boxes, wires } = viewOf(flow).miniDiagram;
+
+    expect(wires).toHaveLength(2);
+    for (const { x, y } of boxes) {
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThan(MINI_WIDTH);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThan(MINI_HEIGHT);
+    }
+  });
+});

@@ -1,0 +1,82 @@
+# Trama Engine
+
+O motor de automação do Prumo. É um pacote separado: não importa nada do app, só o `zod`.
+
+```
+sinal ("tarefa fechada", "o relógio andou")
+  → receive: cada fluxo ligado que responde ao sinal ganha uma execução
+  → advance: dá os passos da fila, um por um, e guarda cada um
+```
+
+Os arquivos ficam em `src/`:
+
+| Arquivo | O que é |
+|---|---|
+| `blocks/` | Um arquivo por bloco. Cada um se descreve inteiro: ajustes, o que espera, exemplo e o que faz |
+| `registry.ts` | A lista dos blocos que existem |
+| `block.ts` | O contrato que todo bloco segue |
+| `trama-engine.ts` | O executor. Não conhece nenhum bloco pelo nome |
+| `ports.ts` | O que o motor pede ao mundo de fora: guardar execuções, criar tarefas, avisar, rodar script |
+| `progress.ts` | Lê até onde uma execução chegou e diz que passos vêm depois |
+| `diagram.ts` | Lê o desenho: o que se liga a quê, que dados passam, o que falta |
+| `flow.ts`, `run.ts`, `data.ts` | Os formatos: o fluxo, a execução e os dados |
+| `script-writing.ts` | Ajuda o editor a escrever o script |
+| `diagram-editing.ts` | Muda o desenho: pôr, trocar e tirar blocos e ligações |
+| `diagram-inspection.ts` | Confere o desenho para a tela: o que cada bloco recebe e o que falta |
+
+São duas portas de entrada: `index.ts` (`trama-engine`), com o motor, e `editor.ts`
+(`trama-engine/editor`), só com o que uma tela precisa para montar um fluxo.
+
+## Criar um bloco
+
+1. Crie `src/blocks/<nome>.block.ts` com `defineInput`, `defineTreatment` ou `defineOutput`. O
+   `wait.block.ts` é um bom exemplo curto.
+2. Acrescente uma linha em `src/registry.ts`.
+3. Diga como ele aparece na tela em `apps/mobile/src/app/shared/flow-block-displays.ts` e que frase ele mostra em
+   `flow-block-phrase.ts`, no app. O TypeScript cobra os dois.
+
+Se o bloco precisa de algo novo do mundo de fora (uma agenda, por exemplo), isso vira uma porta em
+`ports.ts`, e quem usa o motor entrega a implementação.
+
+## O que o motor garante
+
+- **Um passo guardado antes de ser dado.** Desligar a API no meio só adia.
+- **Repetir não duplica.** O id do passo é a execução mais o bloco, e a tarefa criada usa esse id.
+- **Cada bloco roda no máximo uma vez por execução.** Quando dois caminhos se juntam, o bloco espera os
+  dois chegarem ou serem descartados pela decisão.
+- **Dinheiro que passou por um script pede ok**, mesmo que o bloco não esteja marcado para pedir.
+- **Um sinal começa cada fluxo uma vez só**, porque a chave do sinal faz parte do id da execução.
+- **Mudar o fluxo não muda o que já está em andamento**: a execução leva uma cópia do diagrama.
+- **Bloco que falha não derruba o motor**: vira um passo que falhou, e dá para tentar só ele de novo.
+
+O motor não chama `receive` nem `advance` sozinho. Quem usa chama quando algo acontece, um de cada vez.
+
+## De onde veio cada ideia
+
+A Trama Engine foi desenhada a partir do
+[estudo de motores de código aberto](https://claude.ai/artifact/LGHQvvMJ9VjRteM1qeJypG). O código é
+próprio: até aqui nenhum trecho foi copiado. Quem adaptar um trecho põe o crédito e a licença no arquivo
+e muda a última coluna desta tabela.
+
+| Projeto | Licença | Ideia | Onde está aqui | Código |
+|---|---|---|---|---|
+| [n8n](https://github.com/n8n-io/n8n) | Sustainable Use License | O diagrama é só um dado (blocos e ligações), a fila de blocos prontos e a espera de quem tem mais de uma entrada | `flow.ts`, `advance` em `trama-engine.ts`, `progress.ts` | Só a ideia. A licença não permite copiar |
+| [Activepieces](https://github.com/activepieces/activepieces) | MIT, fora de `ee` | Cada bloco se descreve inteiro, com os ajustes em Zod e uma função `run`; a execução termina na versão do fluxo em que começou | `block.ts`, `blocks/`, `registry.ts`, `diagram` em `run.ts` | Nenhum trecho |
+| [Node-RED](https://github.com/node-red/node-red) | Apache 2.0 | Os dados andam como mensagem de um bloco ao próximo; laços precisam de trava. Lá é um contador; aqui o laço nem se desenha | `data.ts`, `link` em `diagram.ts` | Nenhum trecho |
+| [Huginn](https://github.com/huginn/huginn) | MIT | Gravar o acontecimento antes de agir e lembrar o último lido | `receive` e a chave do sinal aqui; `task_events`, com `is_read_by_flows`, na API | Nenhum trecho |
+| [vFlow](https://github.com/ChaoMixian/vFlow) | GPL-2.0 ou posterior | Escolher o dado do bloco anterior sem digitar fórmula | `needs` de cada bloco | Nenhum trecho |
+
+Fora do pacote, o Prumo usa duas bibliotecas do mesmo estudo: o React Flow (MIT), no desenho das telas, e o QuickJS
+(MIT), no script, na API.
+
+### Regras do estudo que ficaram diferentes
+
+- **Falha de rede tentada até 3 vezes:** nenhum bloco desta versão usa a rede. O que falha para, mostra
+  em que bloco parou e pode ser tentado de novo pela pessoa. A regra entra com o primeiro conector.
+- **Um gatilho por fluxo:** o diagrama aceita mais de uma entrada. Cada uma começa a sua execução.
+- **Um fluxo não dispara a si mesmo:** aqui é mais fechado. O que um fluxo faz não dispara fluxo nenhum,
+  porque fluxo que chama outro ficou fora da primeira versão.
+
+## Testar
+
+`pnpm test` nesta pasta, ou `pnpm check` na raiz, que confere tudo.

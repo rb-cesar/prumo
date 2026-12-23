@@ -1,7 +1,7 @@
 # 0005 — Organização das pastas
 
 - **Data:** 2026-11-30
-- **Status:** substituída pelo ADR 0007. Substituía, no ADR 0003, o lugar das classes de cálculo e exibição e o `index.ts` como porta única. O desenho de `shared/` e de `infra/` tinha sido substituído pelo ADR 0006.
+- **Status:** substituída pelo ADR 0007, que o ADR 0011 mudou depois. Fica como histórico.
 - **Referências:** ADR 0003; `doc/standards/PADRAO-FRONTEND.md` §6 e §11.3
 
 ## Decisão

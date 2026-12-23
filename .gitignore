@@ -2,3 +2,7 @@ prumo.html
 node_modules/
 dist/
 .claude/
+.env
+
+# modelo da IA
+*.gguf
