@@ -1,5 +1,11 @@
 import { Money } from "@prumo/shared/helpers/money";
-import type { ChatBoard, ChatPlan, ChatSessionResponse } from "@prumo/shared/schemas/chat.schema";
+import type {
+  ChatBoard,
+  ChatMode,
+  ChatPlan,
+  ChatSessionResponse,
+  FoundItem,
+} from "@prumo/shared/schemas/chat.schema";
 import { failureMapper } from "@/app/shared/failure.mapper";
 import type { OutgoingPhrase } from "@/stores/chat.store";
 
@@ -10,6 +16,11 @@ export type BubbleView = {
   /** "Gravado: Mercado R$ 45,00", nas frases que já saíram do plano. */
   outcomeText: string | null;
   failureText: string | null;
+  mode: ChatMode;
+  /** O que a busca achou; vazio num pedido de criação ou enquanto não carregou. */
+  found: FoundItem[] | null;
+  /** Só a frase recém-enviada mostra as etapas. */
+  showsSteps: boolean;
 };
 
 export type ChatPlanSummary = {
@@ -56,6 +67,9 @@ const sentBubble = (id: string, phrase: string): BubbleView => ({
   status: "sent",
   outcomeText: null,
   failureText: null,
+  mode: "create",
+  found: null,
+  showsSteps: false,
 });
 
 /** A conversa: o que está guardado, o que está no plano e a frase que acabou de sair. */
@@ -63,6 +77,8 @@ function toBubbles({ requests, plan, outgoing, justSavedIds }: BubbleSources): B
   const bubbles = requests.map((request) => ({
     ...sentBubble(request.id, request.phrase),
     outcomeText: justSavedIds.includes(request.id) ? null : outcomeTextOf(request),
+    mode: request.mode,
+    found: request.mode === "create" ? null : request.found,
   }));
   const add = (bubble: BubbleView) => {
     if (bubbles.every((shown) => shown.id !== bubble.id)) bubbles.push(bubble);
@@ -70,10 +86,12 @@ function toBubbles({ requests, plan, outgoing, justSavedIds }: BubbleSources): B
   for (const { requestId, phrase } of plan?.requests ?? []) add(sentBubble(requestId, phrase));
   if (outgoing === null) return bubbles;
 
-  add(sentBubble(outgoing.requestId, outgoing.phrase));
+  add({ ...sentBubble(outgoing.requestId, outgoing.phrase), mode: outgoing.mode });
   const failureText = outgoing.status === "failed" ? failureTextOf(outgoing.reason) : null;
   return bubbles.map((bubble) =>
-    bubble.id === outgoing.requestId ? { ...bubble, status: outgoing.status, failureText } : bubble,
+    bubble.id === outgoing.requestId
+      ? { ...bubble, status: outgoing.status, failureText, showsSteps: true }
+      : bubble,
   );
 }
 

@@ -1,21 +1,27 @@
 import type {
   ChatConfirmationResponse,
+  ChatLookupRequest,
+  ChatLookupResponse,
   ChatMessageRequest,
   ChatMessageResponse,
+  ChatMode,
   ChatPlan,
   ChatPlanChangeRequest,
   ChatPlanResponse,
   ChatRefusal,
   ChatSessionListResponse,
   ChatSessionResponse,
+  FoundItem,
   PlanDrafterEngine,
 } from "@prumo/shared/schemas/chat.schema";
 import { type CreateTaskRequest, createTaskRequestSchema } from "@prumo/shared/schemas/task.schema";
 import { ValidationError } from "../helpers/application-error.ts";
+import { findByPhrase, type Searchable } from "../helpers/find-by-phrase.ts";
 import type { PlanDrafter, PlanDraftResult } from "../infra/chat-engines/plan-drafter.ts";
 import type { Clock } from "../infra/clock.ts";
 import type { ChatRequestRepository } from "../repositories/chat-request.repository.ts";
 import type { EnvelopeRepository } from "../repositories/envelope.repository.ts";
+import type { MilestoneRepository } from "../repositories/milestone.repository.ts";
 import type { OpeningBalanceRepository } from "../repositories/opening-balance.repository.ts";
 import type { TaskRepository } from "../repositories/task.repository.ts";
 import type { ChatReview } from "../schemas/chat-request.schema.ts";
@@ -31,6 +37,7 @@ export type ChatDependencies = {
   chatRequestRepository: ChatRequestRepository;
   envelopeRepository: EnvelopeRepository;
   taskRepository: TaskRepository;
+  milestoneRepository: MilestoneRepository;
   openingBalanceRepository: OpeningBalanceRepository;
   planDrafter: PlanDrafter;
   /** Quem responde quando nada falha. */
@@ -72,6 +79,7 @@ export class ChatService {
       id: requestId,
       sessionId: message.sessionId,
       phrase,
+      mode: "create",
       sentOn: clock.today(),
       engine: result.engine,
       envelopeNames,
@@ -90,6 +98,25 @@ export class ChatService {
       notice: received.notice,
       engine: result.engine,
     };
+  }
+
+  /** Pesquisar, editar e excluir começam por achar; o pedido fica na conversa, e nada muda. */
+  async lookup(request: ChatLookupRequest): Promise<ChatLookupResponse> {
+    const { requestId, sessionId, phrase, mode } = request;
+    const { chatRequestRepository, clock } = this.dependencies;
+    await chatRequestRepository.save({
+      id: requestId,
+      sessionId,
+      phrase,
+      mode,
+      sentOn: clock.today(),
+      engine: "rules",
+      envelopeNames: [],
+      reply: null,
+      failure: null,
+      review: null,
+    });
+    return { found: findByPhrase(await this.searchables(), phrase, mode, clock.today()) };
   }
 
   /** O que mudou nas finanças desde o último pedido vale também para o plano que o app guardou. */
@@ -138,15 +165,51 @@ export class ChatService {
 
   async session(sessionId: string): Promise<ChatSessionResponse> {
     const requests = await this.dependencies.chatRequestRepository.listOfSession(sessionId);
+    const items = await this.searchables();
     return {
-      requests: requests.map(({ id, phrase, sentOn, review }) => ({
+      requests: requests.map(({ id, phrase, mode, sentOn, review }) => ({
         id,
         phrase,
+        mode,
         sentOn,
+        found: this.foundAgain(items, phrase, mode, sentOn),
         outcome: review?.outcome ?? null,
         expenses: review?.cards ?? [],
       })),
     };
+  }
+
+  /** O dia do pedido dá sentido a "sexta"; o que mudou depois aparece como está agora. */
+  private foundAgain(
+    items: Searchable[],
+    phrase: string,
+    mode: ChatMode,
+    sentOn: string,
+  ): FoundItem[] {
+    return mode === "create" ? [] : findByPhrase(items, phrase, mode, sentOn);
+  }
+
+  private async searchables(): Promise<Searchable[]> {
+    const [tasks, milestones] = await Promise.all([
+      this.dependencies.taskRepository.list(),
+      this.dependencies.milestoneRepository.list(),
+    ]);
+    return [
+      ...tasks.map(({ id, title, dueDate, status }) => ({
+        type: "task" as const,
+        id,
+        title,
+        dueDate,
+        isClosed: status === "closed",
+      })),
+      ...milestones.map(({ id, title, dueDate, closedDate }) => ({
+        type: "milestone" as const,
+        id,
+        title,
+        dueDate,
+        isClosed: closedDate !== null,
+      })),
+    ];
   }
 
   /** Um gasto é uma tarefa que já nasce paga, hoje. */

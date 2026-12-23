@@ -5,6 +5,7 @@ import { useChatStore } from "@/stores/chat.store";
 import { chatAnswer, expenseCard } from "@/tests/chat";
 import { fakeApi } from "@/tests/fake-api";
 import { renderWithQuery } from "@/tests/render-with-query";
+import { listedTask } from "@/tests/tasks";
 import { ChatPage } from "./chat-page";
 
 afterEach(cleanup);
@@ -283,5 +284,62 @@ describe("ChatPage: o plano", () => {
     renderChat();
 
     expect(await screen.findByText("Desmarquei:")).not.toBeNull();
+  });
+});
+
+describe("ChatPage: pesquisar e excluir", () => {
+  const task = listedTask({ title: "Pagar a academia" });
+
+  async function lookUp(mode: "Pesquisar" | "Excluir") {
+    let sent: { requestId: string; sessionId: string } | null = null;
+    fakeApi.answer("GET /tasks", 200, { today: "2026-11-13", tasks: [task] });
+    fakeApi.answerWith(({ endpoint, body }) => {
+      if (endpoint === "POST /chat/lookups") {
+        sent = body as { requestId: string; sessionId: string };
+        return { status: 200, body: { found: [{ type: "task", id: task.id }] } };
+      }
+      if (sent === null) return null;
+      const request = {
+        id: sent.requestId,
+        phrase: "academia",
+        sentOn: "2026-11-13",
+        mode: mode === "Excluir" ? "delete" : "find",
+        found: [{ type: "task", id: task.id }],
+        outcome: null,
+        expenses: [],
+      };
+      if (endpoint === "GET /chat/sessions") {
+        const session = { id: sent.sessionId, title: "academia", updatedAt: "" };
+        return { status: 200, body: { engine: "rules", sessions: [session] } };
+      }
+      if (endpoint === `GET /chat/sessions/${sent.sessionId}`) {
+        return { status: 200, body: { requests: [request] } };
+      }
+      return null;
+    });
+    renderChat();
+    fireEvent.click(await screen.findByRole("button", { name: mode }));
+    await send("academia");
+  }
+
+  it("mostra o que achou, com o caminho para abrir", async () => {
+    await lookUp("Pesquisar");
+
+    expect((await screen.findByRole("link", { name: "Abrir" })).getAttribute("href")).toBe(
+      `/tasks/${task.id}`,
+    );
+  });
+
+  it("não vem nada marcado, e só exclui o que a pessoa marcar", async () => {
+    fakeApi.answer(`DELETE /tasks/${task.id}`, 204);
+    await lookUp("Excluir");
+
+    await screen.findByRole("checkbox", { name: "Pagar a academia" });
+    expect(screen.getByRole<HTMLInputElement>("checkbox").checked).toBe(false);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Pagar a academia" }));
+    fireEvent.click(screen.getByRole("button", { name: "Excluir 1" }));
+
+    expect(await screen.findByText("Excluído: Pagar a academia")).not.toBeNull();
+    expect(fakeApi.requestsTo(`DELETE /tasks/${task.id}`)).toHaveLength(1);
   });
 });

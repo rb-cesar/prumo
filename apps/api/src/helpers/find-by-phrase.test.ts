@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { findByPhrase, type Searchable } from "./find-by-phrase.ts";
+
+const today = "2026-12-22"; // terça
+
+const task = (id: string, title: string, dueDate: string | null = null, isClosed = false) =>
+  ({ type: "task", id, title, dueDate, isClosed }) satisfies Searchable;
+
+const items: Searchable[] = [
+  task("dentist", "Ligar para o dentista", "2026-12-25"),
+  task("internet", "Pagar a internet", "2026-12-25"),
+  task("gym", "Pagar a academia", "2026-12-30"),
+  task("old", "Pagar a água", "2026-12-20"),
+];
+
+const idsFor = (phrase: string, mode: "find" | "edit" | "delete" = "find") =>
+  findByPhrase(items, phrase, mode, today).map(({ id }) => id);
+
+describe("findByPhrase", () => {
+  it("acha pelo nome, sem acento e ignorando o pedido", () => {
+    expect(idsFor("apaga a tarefa da academia", "delete")).toEqual(["gym"]);
+    expect(idsFor("agua", "edit")).toEqual(["old"]);
+  });
+
+  it("acha pelo dia e pelas atrasadas", () => {
+    expect(idsFor("o que tenho para sexta?")).toEqual(["dentist", "internet"]);
+    expect(idsFor("atrasadas")).toEqual(["old"]);
+  });
+
+  it("o dia novo de uma edição não filtra a busca", () => {
+    expect(idsFor("muda o dentista para quinta", "edit")).toEqual(["dentist"]);
+  });
+
+  it("sem nome nenhum, excluir não propõe nada", () => {
+    expect(idsFor("apaga tudo", "delete")).toEqual([]);
+  });
+});

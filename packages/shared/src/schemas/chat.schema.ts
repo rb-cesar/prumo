@@ -8,6 +8,18 @@ export const planDrafterEngineSchema = z.enum(["rules", "trained-model"]);
 
 export type PlanDrafterEngine = z.infer<typeof planDrafterEngineSchema>;
 
+/** O que a pessoa escolheu fazer com a frase. */
+export const chatModeSchema = z.enum(["create", "find", "edit", "delete"]);
+
+export type ChatMode = z.infer<typeof chatModeSchema>;
+
+/** Os modos que procuram o que já existe, em vez de montar um plano. */
+export const chatLookupModeSchema = chatModeSchema.exclude(["create"]);
+
+export type ChatLookupMode = z.infer<typeof chatLookupModeSchema>;
+
+export type FoundItem = { type: "task" | "milestone"; id: string };
+
 /** Os avisos de "só atenção": a pessoa pode marcar mesmo assim. */
 const attentionKindSchema = z.enum([
   "another-day",
@@ -148,6 +160,15 @@ export const chatPlanRequestSchema = z.object({ plan: chatPlanSchema });
 
 export const chatSessionAddressSchema = z.object({ sessionId: z.uuid("invalid-id") });
 
+export const chatLookupRequestSchema = z.object({
+  requestId: z.uuid("invalid-id"),
+  sessionId: z.uuid("invalid-id"),
+  mode: chatLookupModeSchema,
+  phrase: z.string("phrase-required").trim().min(1, "phrase-required"),
+});
+
+export type ChatLookupRequest = z.infer<typeof chatLookupRequestSchema>;
+export type ChatLookupResponse = { found: FoundItem[] };
 export type ChatMessageRequest = z.infer<typeof chatMessageRequestSchema>;
 export type ChatPlanChangeRequest = z.infer<typeof chatPlanChangeRequestSchema>;
 
@@ -184,7 +205,8 @@ export type ChatConfirmationResponse = {
 export type ChatSessionListResponse = {
   /** Quem responde quando nada falha. */
   engine: PlanDrafterEngine;
-  sessions: Array<{ id: string; title: string }>;
+  /** `updatedAt` é o instante do último pedido, em ISO 8601. */
+  sessions: Array<{ id: string; title: string; updatedAt: string }>;
 };
 
 export type ChatSessionResponse = {
@@ -192,6 +214,9 @@ export type ChatSessionResponse = {
     id: string;
     phrase: string;
     sentOn: string;
+    mode: ChatMode;
+    /** O que a busca acha agora; vazio num pedido de criação. */
+    found: FoundItem[];
     outcome: "confirmed" | "cancelled" | null;
     /** Os gastos como ficaram ao confirmar ou cancelar. */
     expenses: Array<{

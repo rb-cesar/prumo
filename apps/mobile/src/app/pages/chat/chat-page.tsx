@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { LoadError } from "@/app/components/molecules/load-error";
+import { MODE_PLACEHOLDERS } from "@/app/pages/chat/chat-mode";
 import { ChatBubble } from "@/app/pages/chat/components/chat-bubble";
 import { ChatHeader } from "@/app/pages/chat/components/chat-header";
 import { Composer } from "@/app/pages/chat/components/composer";
@@ -32,7 +33,8 @@ export function ChatPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const feedRef = useFollowNewContent(
-    (view?.bubbles.length ?? 0) + (view?.cardCount ?? 0),
+    (view?.bubbles ?? []).reduce((total, bubble) => total + 1 + (bubble.found?.length ?? 0), 0) +
+      (view?.cardCount ?? 0),
     view?.notice?.text ?? null,
   );
 
@@ -157,8 +159,12 @@ export function ChatPage() {
 
       <Composer
         text={state.text}
+        mode={state.mode}
+        onChooseMode={controls.choose}
         placeholder={
-          view?.hasPlan ? "Acrescente outro pedido" : "Escreva o que você gastou ou precisa fazer"
+          view?.hasPlan && state.mode === "create"
+            ? "Acrescente outro pedido"
+            : MODE_PLACEHOLDERS[state.mode]
         }
         isSending={state.isSending}
         onChange={controls.write}

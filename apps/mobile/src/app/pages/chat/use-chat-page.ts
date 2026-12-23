@@ -1,7 +1,8 @@
-import type { PlanDrafterEngine } from "@prumo/shared/schemas/chat.schema";
+import type { ChatMode, PlanDrafterEngine } from "@prumo/shared/schemas/chat.schema";
 import { useState } from "react";
 import { expenseCardMapper } from "@/app/pages/chat/components/expense-card";
 import { savedNoticeMapper } from "@/app/pages/chat/components/saved-notice";
+import { sessionListMapper } from "@/app/pages/chat/components/session-list";
 import { taskCardMapper } from "@/app/pages/chat/components/task-card";
 import { failureMapper } from "@/app/shared/failure.mapper";
 import { type ChatOutcome, useChatQueries } from "@/queries/chat.queries";
@@ -37,6 +38,7 @@ export function useChatPage() {
   const sessionId = useChatStore((store) => store.sessionId);
   const text = useChatStore((store) => store.text);
   const edits = useChatStore((store) => store.edits);
+  const mode = useChatStore((store) => store.mode);
   const outgoing = useChatStore((store) => store.outgoing[store.sessionId] ?? null);
   const [isListOpen, setIsListOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -57,9 +59,10 @@ export function useChatPage() {
     if (!outcome.ok) show({ text: failureMapper.toText(outcome.reason), tone: "neg" });
   }
 
-  async function send(phrase: string, requestId?: string) {
+  async function send(phrase: string, sentMode: ChatMode, requestId?: string) {
     if (phrase === "" || isSending) return;
     show(null);
+    if (sentMode !== "create") return chat.lookup(sentMode, phrase, requestId);
     const response = await chat.send(phrase, requestId);
     if (response === null) return;
     if (response.notice === "cannot-change-plan") return show(CANNOT_CHANGE_PLAN);
@@ -86,15 +89,12 @@ export function useChatPage() {
       canConfirm: summary.canConfirm && !isSaving && !isSending,
       saved: saved === null ? null : savedNoticeMapper.toView(saved),
       notice: current?.notice ?? null,
-      sessions: chat.sessions.map((session) => ({
-        ...session,
-        isOpen: session.id === sessionId,
-      })),
+      sessions: sessionListMapper.toViews(chat.sessions, sessionId),
     };
   }
 
   return {
-    state: { status, isListOpen, isSending, text },
+    state: { status, isListOpen, isSending, text, mode },
     view: status === "ready" ? buildView() : null,
     controls: {
       write: (value: string) => useChatStore.getState().write(value),
@@ -109,6 +109,7 @@ export function useChatPage() {
         setIsListOpen(false);
       },
       reload: chat.reload,
+      choose: (value: ChatMode) => useChatStore.getState().choose(value),
     },
     actions: {
       send(phrase: string = text) {
@@ -116,10 +117,11 @@ export function useChatPage() {
         if (trimmed === "" || isSending) return;
         // A caixa fica limpa na hora; a frase já está no balão.
         if (phrase === text) useChatStore.getState().write("");
-        void send(trimmed);
+        void send(trimmed, mode);
       },
       retry() {
-        if (outgoing !== null) void send(outgoing.phrase, outgoing.requestId);
+        if (outgoing === null) return;
+        void send(outgoing.phrase, outgoing.mode, outgoing.requestId);
       },
       stop: () => outgoing?.stop(),
       toggleExpense: (cardId: string) => void chat.toggle("toggle-expense", cardId).then(report),

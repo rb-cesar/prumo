@@ -103,6 +103,7 @@ const expensePlanService = new ExpensePlanService(
 );
 const taskPlanService = new TaskPlanService(new DueMomentService());
 const chatService = new ChatService({
+  milestoneRepository,
   chatRequestRepository: new PostgresChatRequestRepository(database, new ChatRequestMapper()),
   envelopeRepository,
   taskRepository,

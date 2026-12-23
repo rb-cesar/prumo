@@ -143,7 +143,7 @@
 .btn {
   min-height: var(--size-button);
   padding: 4px 10px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-pill);
   border: 1px solid transparent;
   font-size: 12px;
   font-weight: 600;
@@ -218,7 +218,7 @@
   gap: 3px;
   padding: 3px;
   background: var(--surface-2);
-  border-radius: 9px;
+  border-radius: var(--radius-pill);
 }
 .segment {
   flex: 1;
@@ -226,7 +226,7 @@
   min-height: 30px;
   padding: 0 8px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--ink-2);
   font-size: 12px;
@@ -708,12 +708,18 @@
 }
 
 /* Barra de abas, barra de voltar, barra de ações e aviso */
+/* Solta das bordas, como a caixa do chat. */
 .tabbar {
+  left: var(--space-5);
+  right: var(--space-5);
+  bottom: calc(var(--space-6) + var(--safe-area-inset-bottom, 0px));
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   background: var(--surface);
-  border-top: 1px solid var(--line);
-  padding: 0 6px calc(12px + var(--safe-area-inset-bottom, 0px));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-toast);
+  padding: 0 6px;
 }
 .tab {
   height: 56px;
@@ -969,13 +975,22 @@
   background: var(--surface-2);
   color: var(--ink-3);
 }
-.chat-composer {
+/* O que fazer e a caixa de texto, num box solto das bordas. */
+.chat-float {
   flex: none;
   display: flex;
+  flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-5) 16px calc(var(--space-5) + var(--safe-area-inset-bottom, 0px));
+  margin: var(--space-3) var(--space-5) calc(var(--space-6) + var(--safe-area-inset-bottom, 0px));
+  padding: var(--space-3);
   background: var(--surface);
-  border-top: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-toast);
+}
+.chat-composer {
+  display: flex;
+  gap: var(--space-3);
 }
 .chat-send {
   flex: none;
@@ -984,7 +999,7 @@
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-pill);
   background: var(--accent);
   color: var(--on-accent);
 }
@@ -1115,4 +1130,80 @@
   content: "";
   position: absolute;
   inset: -5px;
+}
+
+.chat-thought {
+  align-self: flex-start;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.chat-thought summary {
+  min-height: var(--size-touch);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  color: var(--ink-3);
+}
+.chat-steps {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2) 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.chat-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--ink-3);
+}
+.chat-steps li::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-round);
+  border: 2px solid var(--line);
+}
+.chat-steps li[data-state="done"] {
+  color: var(--ink-2);
+}
+.chat-steps li[data-state="done"]::before {
+  background: var(--steel);
+  border-color: var(--steel);
+}
+.chat-steps li[data-state="now"] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.chat-steps li[data-state="now"]::before {
+  border-color: var(--steel);
+  border-top-color: transparent;
+  animation: chat-spin 0.8s linear infinite;
+}
+@keyframes chat-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-steps li::before {
+    animation: none;
+  }
+}
+.chat-results {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.chat-card-actions {
+  display: flex;
+  gap: var(--space-3);
+}
+.chat-card-actions .btn {
+  flex: 1;
+}
+.chat-session-when {
+  display: block;
 }

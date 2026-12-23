@@ -6,6 +6,8 @@
 import { generateId } from "@prumo/shared/helpers/ids";
 import type {
   ChatConfirmationResponse,
+  ChatLookupMode,
+  ChatLookupResponse,
   ChatMessageResponse,
   ChatPlan,
   ChatPlanChange,
@@ -139,7 +141,13 @@ export function useChatQueries() {
     async send(phrase: string, requestId: string = generateId()) {
       const id = sessionId;
       const controller = new AbortController();
-      const outgoing = { requestId, phrase, reason: null, stop: () => controller.abort() };
+      const outgoing = {
+        requestId,
+        phrase,
+        mode: "create" as const,
+        reason: null,
+        stop: () => controller.abort(),
+      };
       useChatStore.getState().setOutgoing(id, { ...outgoing, status: "sending" });
       let response: ChatMessageResponse | null = null;
 
@@ -174,6 +182,36 @@ export function useChatQueries() {
         return succeeded;
       });
       return response as ChatMessageResponse | null;
+    },
+    /** Procura o que a frase descreve; o pedido fica guardado na conversa. */
+    async lookup(mode: ChatLookupMode, phrase: string, requestId: string = generateId()) {
+      const id = sessionId;
+      const controller = new AbortController();
+      const outgoing = { requestId, phrase, mode, reason: null, stop: () => controller.abort() };
+      useChatStore.getState().setOutgoing(id, { ...outgoing, status: "sending" });
+      await queue.mutateAsync(async () => {
+        const outcome = await handleError<ChatLookupResponse, Reason>(async () => {
+          const reply = await apiClient.chat.lookups.$post(
+            { json: { requestId, sessionId: id, mode, phrase } },
+            { init: { signal: controller.signal } },
+          );
+          return reply.json();
+        }).catch((error: unknown) => {
+          if (!controller.signal.aborted) throw error;
+          return { ok: false as const, reason: "api-unavailable" as const };
+        });
+        const chat = useChatStore.getState();
+        if (controller.signal.aborted) {
+          chat.dropOutgoing(id);
+          if (chat.text === "") chat.write(phrase);
+        } else if (!outcome.ok) {
+          chat.setOutgoing(id, { ...outgoing, status: "failed", reason: outcome.reason });
+        } else {
+          chat.setOutgoing(id, { ...outgoing, status: "sent" });
+          await invalidate(chatKeys.sessions);
+        }
+        return succeeded;
+      });
     },
     change(cardId: string, change: CardEdit) {
       const id = sessionId;

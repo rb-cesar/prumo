@@ -30,13 +30,10 @@ function TabLink({ path, label, icon, alsoAt }: Tab) {
   );
 }
 
-/** Navegação principal, fixa na base. O botão do meio abre o chat; a voz entra no lugar dele depois. */
+/** Navegação principal, flutuando sobre a base. O botão do meio abre o chat; a voz entra no lugar dele depois. */
 export function TabBar() {
   return (
-    <nav
-      className="tabbar fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[480px]"
-      aria-label="Seções do app"
-    >
+    <nav className="tabbar fixed z-20 mx-auto max-w-[456px]" aria-label="Seções do app">
       {TABS_BEFORE_CHAT.map((tab) => (
         <TabLink key={tab.path} {...tab} />
       ))}
