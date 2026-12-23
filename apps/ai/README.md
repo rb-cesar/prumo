@@ -37,14 +37,11 @@ grátis hoje). Nada fica exposto na internet. Com o PC desligado ou dormindo, o 
    5 minutos parado; o pedido seguinte o carrega de novo. Para ligar junto com o Windows, ponha um atalho dele em
    `shell:startup`.
 3. No Windows, em Energia, ligado na tomada: nunca suspender, e fechar a tampa não faz nada.
-4. No painel do Cloudflare, crie um túnel e rode no PC o comando de instalação que ele mostra (pede administrador
-   uma vez). Precisa do `cloudflared` 2025.7.0 ou mais novo e da saída UDP 7844.
-5. Em Workers VPC, crie um serviço HTTP nesse túnel para `127.0.0.1`, porta `8080`.
-6. Em `apps/api/wrangler.jsonc`, ligue o serviço ao Worker e publique:
+4. No painel do Cloudflare, abra o túnel `prumo-pc` e rode no PC o comando de instalação do conector que ele mostra
+   (pede administrador uma vez). Precisa do `cloudflared` 2025.7.0 ou mais novo e da saída UDP 7844.
 
-```jsonc
-"vpc_services": [{ "binding": "LLAMA", "service_id": "<id do serviço>" }],
-```
+O resto já está feito: o serviço `prumo-ia` do Workers VPC leva a `127.0.0.1:8080` nesse túnel, e o binding `LLAMA`
+em `apps/api/wrangler.jsonc` o entrega ao Worker.
 
 ## Painel de treino
 
