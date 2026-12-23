@@ -17,6 +17,7 @@ const { app, automationService } = composeApi({
   database,
   clock: new SystemClock(config.timeZone),
   ai: config.ai,
+  interpreter: null,
   scripts: new WorkerScriptSandbox(),
   transcriber: null,
 });

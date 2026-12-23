@@ -5,6 +5,10 @@ import wasmModule from "../node_modules/@jitl/quickjs-wasmfile-release-sync/dist
 import { composeApi } from "./compose.ts";
 import type { AiSettings } from "./infra/chat-engines/create-plan-drafter.ts";
 import type { FetchLike } from "./infra/chat-engines/llama-server-engine.ts";
+import {
+  type TextModel,
+  WorkersAiInterpreter,
+} from "./infra/chat-engines/workers-ai-interpreter.ts";
 import { connectDatabase } from "./infra/database/database.ts";
 import { InlineScriptSandbox } from "./infra/script-sandbox/inline-script-sandbox.ts";
 import { type SpeechModel, WorkersAiTranscriber } from "./infra/speech/workers-ai-transcriber.ts";
@@ -18,7 +22,9 @@ const FLOW_TICK_IN_MS = 60_000;
 type Environment = {
   API: DurableObjectNamespace<PrumoApi>;
   HYPERDRIVE: { connectionString: string };
-  AI: SpeechModel;
+  AI: SpeechModel & TextModel;
+  /** Quem entende o chat: `workers-ai` ou `tunnel` (o prumo-chat no PC). */
+  CHAT_ENGINE?: string;
   TIME_ZONE: string;
   /** O túnel até o llama-server do PC (Workers VPC). Sem ele, o chat usa só as regras. */
   LLAMA?: { fetch: FetchLike };
@@ -38,6 +44,13 @@ function aiThroughTunnel({ LLAMA }: Environment): AiSettings | null {
   };
 }
 
+function chatEngines(environment: Environment) {
+  if (environment.CHAT_ENGINE === "workers-ai") {
+    return { ai: null, interpreter: new WorkersAiInterpreter(environment.AI) };
+  }
+  return { ai: aiThroughTunnel(environment), interpreter: null };
+}
+
 /**
  * A API inteira mora num objeto só (Durable Object): a fila do motor de fluxos precisa ser uma só, e o
  * alarme dele faz o papel do relógio que no PC é o `setTimeout`.
@@ -53,7 +66,7 @@ export class PrumoApi extends DurableObject<Environment> {
         idle_timeout: 20,
       }),
       clock: new SystemClock(environment.TIME_ZONE),
-      ai: aiThroughTunnel(environment),
+      ...chatEngines(environment),
       scripts: new InlineScriptSandbox(() =>
         newQuickJSWASMModuleFromVariant(newVariant(variant, { wasmModule })),
       ),

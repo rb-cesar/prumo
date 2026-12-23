@@ -10,6 +10,7 @@ import { TaskController } from "./controllers/task.controller.ts";
 import { VoiceController } from "./controllers/voice.controller.ts";
 import type { AiSettings } from "./infra/chat-engines/create-plan-drafter.ts";
 import { createPlanDrafter } from "./infra/chat-engines/create-plan-drafter.ts";
+import type { PhraseInterpreter } from "./infra/chat-engines/phrase-interpreter.ts";
 import type { Clock } from "./infra/clock.ts";
 import type { Database } from "./infra/database/database.ts";
 import type { SpeechTranscriber } from "./infra/speech/speech-transcriber.ts";
@@ -60,13 +61,16 @@ export type Pieces = {
   clock: Clock;
   /** `null`: o chat usa só as regras. */
   ai: AiSettings | null;
+  /** A IA hospedada que entende a frase (criar, achar, mudar); `null` deixa isso com `ai` e as regras. */
+  interpreter: PhraseInterpreter | null;
   scripts: ScriptSandbox;
   /** `null`: não há transcrição de voz neste lugar. */
   transcriber: SpeechTranscriber | null;
 };
 
 /** Monta a API com as peças de quem a hospeda: o Node, no PC, ou o Cloudflare. */
-export function composeApi({ database, clock, ai, scripts, transcriber }: Pieces) {
+export function composeApi(pieces: Pieces) {
+  const { database, clock, ai, interpreter, scripts, transcriber } = pieces;
   const accessKeyRepository = new PostgresAccessKeyRepository(database, new AccessKeyMapper());
   const envelopeRepository = new PostgresEnvelopeRepository(database, new EnvelopeMapper());
   const openingBalanceRepository = new PostgresOpeningBalanceRepository(database);
@@ -113,7 +117,8 @@ export function composeApi({ database, clock, ai, scripts, transcriber }: Pieces
     taskRepository,
     openingBalanceRepository,
     planDrafter: createPlanDrafter(ai),
-    engine: ai === null ? "rules" : "trained-model",
+    engine: ai === null && interpreter === null ? "rules" : "trained-model",
+    phraseInterpreter: interpreter,
     chatPlanService: new ChatPlanService(phraseService, expensePlanService, taskPlanService, () =>
       crypto.randomUUID(),
     ),

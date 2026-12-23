@@ -11,7 +11,7 @@ import { chatPageMapper } from "./chat-page.mapper";
 
 const ENGINE_LABELS: Record<PlanDrafterEngine, string> = {
   rules: "Motor provisório: só frases simples de gasto",
-  "trained-model": "IA em teste: modelo treinado",
+  "trained-model": "IA em teste",
 };
 
 type Notice = { text: string; tone: "neg" | "near" };

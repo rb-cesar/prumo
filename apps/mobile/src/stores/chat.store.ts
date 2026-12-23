@@ -16,6 +16,8 @@ export type OutgoingPhrase = {
   phrase: string;
   mode: ChatMode;
   status: "sending" | "sent" | "failed";
+  /** Em que etapa está, enquanto envia. */
+  step: "understanding" | "acting";
   /** Por que falhou. */
   reason: string | null;
   stop: () => void;

@@ -28,6 +28,7 @@ const DEFAULT_ANSWERS: Record<string, Answer> = {
   "GET /flow-runs": { status: 200, body: { today, recentRuns: [], runsAwaitingApproval: [] } },
   "GET /flow-notices": { status: 200, body: { notices: [] } },
   "GET /finances": { status: 200, body: financesOf() },
+  "POST /chat/understand": { status: 200, body: { understanding: null } },
 };
 
 /**

@@ -8,6 +8,7 @@ import { MilestoneController } from "../controllers/milestone.controller.ts";
 import { TaskController } from "../controllers/task.controller.ts";
 import { VoiceController } from "../controllers/voice.controller.ts";
 import { createPlanDrafter } from "../infra/chat-engines/create-plan-drafter.ts";
+import type { PhraseInterpreter } from "../infra/chat-engines/phrase-interpreter.ts";
 import { WorkerScriptSandbox } from "../infra/script-sandbox/worker-script-sandbox.ts";
 import { InMemoryAccessKeyRepository } from "../repositories/access-key.repository.ts";
 import { InMemoryChatRequestRepository } from "../repositories/chat-request.repository.ts";
@@ -43,7 +44,7 @@ import { TranscriptionService } from "../services/transcription.service.ts";
 import { groceries, housing, leisure } from "./finances.ts";
 import { FixedClock, today } from "./fixed-clock.ts";
 
-export async function createTestApp() {
+export async function createTestApp(phraseInterpreter: PhraseInterpreter | null = null) {
   const clock = new FixedClock(today);
   const accessKeyService = new AccessKeyService(new InMemoryAccessKeyRepository(), clock);
   const taskRepository = new InMemoryTaskRepository();
@@ -86,6 +87,7 @@ export async function createTestApp() {
     openingBalanceRepository,
     planDrafter: createPlanDrafter(null),
     engine: "rules",
+    phraseInterpreter,
     chatPlanService: new ChatPlanService(phraseService, expensePlanService, taskPlanService, () =>
       crypto.randomUUID(),
     ),

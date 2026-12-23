@@ -4,6 +4,7 @@ import {
   chatPlanChangeRequestSchema,
   chatPlanRequestSchema,
   chatSessionAddressSchema,
+  chatUnderstandRequestSchema,
 } from "@prumo/shared/schemas/chat.schema";
 import { createFactory } from "hono/factory";
 import { validateRequest } from "../middlewares/validation.middleware.ts";
@@ -21,6 +22,12 @@ export class ChatController {
   readonly send = factory.createHandlers(
     validateRequest("json", chatMessageRequestSchema),
     async (context) => context.json(await this.chatService.send(context.req.valid("json")), 200),
+  );
+
+  readonly understand = factory.createHandlers(
+    validateRequest("json", chatUnderstandRequestSchema),
+    async (context) =>
+      context.json(await this.chatService.understand(context.req.valid("json")), 200),
   );
 
   readonly lookup = factory.createHandlers(

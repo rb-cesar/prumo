@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { useChatStore } from "@/stores/chat.store";
 import { chatAnswer, expenseCard } from "@/tests/chat";
 import { fakeApi } from "@/tests/fake-api";
+import { today } from "@/tests/freeze-day";
 import { renderWithQuery } from "@/tests/render-with-query";
 import { listedTask } from "@/tests/tasks";
 import { ChatPage } from "./chat-page";
@@ -131,7 +132,7 @@ describe("ChatPage: a conversa", () => {
     fakeApi.answer("GET /chat/sessions", 200, { engine: "trained-model", sessions: [] });
     fakeApi.answer("POST /chat/messages", 200, chatAnswer({ expenses: [expenseCard()] }));
     renderChat();
-    expect(await screen.findByText("IA em teste: modelo treinado")).not.toBeNull();
+    expect(await screen.findByText("IA em teste")).not.toBeNull();
 
     await send("paguei 45 no mercado");
 
@@ -341,5 +342,72 @@ describe("ChatPage: pesquisar e excluir", () => {
 
     expect(await screen.findByText("Excluído: Pagar a academia")).not.toBeNull();
     expect(fakeApi.requestsTo(`DELETE /tasks/${task.id}`)).toHaveLength(1);
+  });
+});
+
+describe("ChatPage: o que a IA entendeu", () => {
+  const dentist = listedTask({ id: "task-9", title: "Dentista", dueDate: today });
+
+  function understandsPostponing() {
+    fakeApi.hasTasks([dentist]);
+    fakeApi.answer("POST /chat/understand", 200, {
+      understanding: {
+        kind: "lookup",
+        mode: "edit",
+        target: { type: null, name: "dentista", date: null, status: null, amountInCents: null },
+        changes: { title: "Dentista da Ana" },
+      },
+    });
+    const found = [{ type: "task", id: dentist.id }];
+    const changes = { title: "Dentista da Ana" };
+    fakeApi.answer("POST /chat/lookups", 200, { found, changes });
+    fakeApi.answerWith(({ endpoint }) => {
+      if (endpoint === "GET /chat/sessions") {
+        const sessionId = useChatStore.getState().sessionId;
+        return {
+          status: 200,
+          body: {
+            engine: "trained-model",
+            sessions: [{ id: sessionId, title: "x", updatedAt: "" }],
+          },
+        };
+      }
+      if (!endpoint.startsWith("GET /chat/sessions/")) return null;
+      const asked = fakeApi.requestsTo("POST /chat/lookups").at(-1)?.body as { requestId: string };
+      if (asked === undefined) return { status: 200, body: { requests: [] } };
+      return {
+        status: 200,
+        body: {
+          requests: [
+            {
+              id: asked.requestId,
+              phrase: "renomeia o dentista",
+              sentOn: today,
+              mode: "edit",
+              found,
+              changes,
+              outcome: null,
+              expenses: [],
+            },
+          ],
+        },
+      };
+    });
+  }
+
+  it("mostra o antes e o depois, e só grava depois de confirmar", async () => {
+    understandsPostponing();
+    fakeApi.answer("PATCH /tasks/task-9", 204);
+    renderChat();
+
+    await send("renomeia o dentista");
+
+    const confirm = await screen.findByRole("button", { name: "Confirmar" });
+    expect(screen.getByText("Dentista da Ana")).not.toBeNull();
+    expect(fakeApi.requestsTo("PATCH /tasks/task-9")).toHaveLength(0);
+    expect(fakeApi.requestsTo("POST /chat/messages")).toHaveLength(0);
+    fireEvent.click(confirm);
+    await screen.findByText("Salvo.");
+    expect(lastBodyOf("PATCH /tasks/task-9")).toEqual({ title: "Dentista da Ana" });
   });
 });

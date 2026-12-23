@@ -14,10 +14,10 @@ export const MODE_PLACEHOLDERS: Record<ChatMode, string> = {
   delete: "O que você quer excluir?",
 };
 
-/** O que acontece com a frase, na ordem. A API responde de uma vez: a tela só acompanha. */
-export const MODE_STEPS: Record<ChatMode, string[]> = {
-  create: ["Lendo a frase", "Entendendo o pedido", "Montando os cartões para conferir"],
-  find: ["Lendo a frase", "Procurando tarefas e milestones", "Montando os resultados"],
-  edit: ["Lendo a frase", "Procurando o que mudar", "Montando os cartões"],
-  delete: ["Lendo a frase", "Procurando o que excluir", "Montando os cartões"],
+/** As duas etapas de verdade, na ordem: entender a frase (a IA) e agir sobre ela (o Prumo). */
+export const MODE_STEPS: Record<ChatMode, [string, string]> = {
+  create: ["Entendendo o pedido", "Montando os cartões para conferir"],
+  find: ["Entendendo o pedido", "Procurando tarefas e milestones"],
+  edit: ["Entendendo o pedido", "Procurando o que mudar"],
+  delete: ["Entendendo o pedido", "Procurando o que excluir"],
 };

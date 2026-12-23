@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { findByPhrase, type Searchable } from "./find-by-phrase.ts";
+import { findByPhrase, findByTarget, type Searchable } from "./find-by-phrase.ts";
 
 const today = "2026-12-22"; // terça
 
 const task = (id: string, title: string, dueDate: string | null = null, isClosed = false) =>
-  ({ type: "task", id, title, dueDate, isClosed }) satisfies Searchable;
+  ({ type: "task", id, title, dueDate, isClosed, amountInCents: null }) satisfies Searchable;
 
 const items: Searchable[] = [
   task("dentist", "Ligar para o dentista", "2026-12-25"),
@@ -33,5 +33,27 @@ describe("findByPhrase", () => {
 
   it("sem nome nenhum, excluir não propõe nada", () => {
     expect(idsFor("apaga tudo", "delete")).toEqual([]);
+  });
+});
+
+const nothingSaid = { type: null, name: "", date: null, status: null, amountInCents: null };
+
+describe("findByTarget", () => {
+  const byTarget = (said: object, mode: "find" | "edit" | "delete" = "delete") =>
+    findByTarget(items, { ...nothingSaid, ...said }, mode, today).map(({ id }) => id);
+
+  it("acha pelo nome e pelo dia que a IA tirou da frase", () => {
+    expect(byTarget({ name: "dentista" })).toEqual(["dentist"]);
+    expect(byTarget({ date: "2026-12-25" })).toEqual(["dentist", "internet"]);
+  });
+
+  it("sem nada que identifique, não oferece nada para mudar ou apagar", () => {
+    expect(byTarget({})).toEqual([]);
+    expect(byTarget({ status: "open" }, "edit")).toEqual([]);
+  });
+
+  it("não troca por outra quando o nome não existe", () => {
+    expect(byTarget({ name: "faxina" })).toEqual([]);
+    expect(byTarget({ type: "milestone", name: "dentista" })).toEqual([]);
   });
 });

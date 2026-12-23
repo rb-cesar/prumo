@@ -6,7 +6,8 @@
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat"],
   "workers_dev": true,
-  "vars": { "TIME_ZONE": "America/Sao_Paulo" },
+  // CHAT_ENGINE: "workers-ai" (modelo pronto do Cloudflare) ou "tunnel" (o prumo-chat no PC).
+  "vars": { "TIME_ZONE": "America/Sao_Paulo", "CHAT_ENGINE": "workers-ai" },
   "ai": { "binding": "AI" },
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "30d995e07e0a44a49a8effbe5ac8320a" }],
   // O túnel até o llama-server do PC (apps/ai/README.md). Desligado, o chat usa as regras.
