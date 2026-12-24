@@ -3,7 +3,15 @@
  * agendas dela.
  */
 
-export type GoogleSettings = { clientId: string; clientSecret: string };
+import {
+  type FetchFn,
+  GoogleAccessRevokedError,
+  GoogleAuth,
+  type GoogleSettings,
+  TIMEOUT_IN_MS,
+} from "./google-auth.ts";
+
+export { type FetchFn, GoogleAccessRevokedError, type GoogleSettings };
 
 type EventMoment = { date?: string; dateTime?: string; timeZone?: string };
 
@@ -41,9 +49,6 @@ export type GoogleCalendar = { id: string; name: string };
 
 export type EventPage = { events: GoogleEvent[]; syncToken: string | null };
 
-/** O Google não aceita mais o acesso: a pessoa precisa conectar de novo. */
-export class GoogleAccessRevokedError extends Error {}
-
 export type GoogleCalendarApi = {
   authorizationUrl(redirectUri: string, state: string): string;
   /** Troca o código da autorização pelo acesso duradouro. */
@@ -78,29 +83,9 @@ export type GoogleCalendarApi = {
   ): Promise<GoogleEvent | null>;
 };
 
-export type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
-
-const AUTHORIZATION_URL = "https://accounts.google.com/o/oauth2/v2/auth";
-const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const API_URL = "https://www.googleapis.com/calendar/v3";
-/** Os eventos e a lista das agendas: o Prumo não vê nem mexe no resto da conta. */
-const SCOPE = [
-  "https://www.googleapis.com/auth/calendar.events",
-  "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
-].join(" ");
 
 const eventsPath = (calendarId: string) => `/calendars/${encodeURIComponent(calendarId)}/events`;
-
-const TIMEOUT_IN_MS = 10_000;
-/** Pede outro acesso um pouco antes de o atual vencer. */
-const EXPIRY_MARGIN_IN_MS = 60_000;
-
-type TokenResponse = {
-  access_token?: string;
-  refresh_token?: string;
-  expires_in?: number;
-  error?: string;
-};
 
 type CalendarListResponse = {
   items?: { id: string; summary?: string; summaryOverride?: string; primary?: boolean }[];
@@ -109,37 +94,20 @@ type CalendarListResponse = {
 type ListResponse = { items?: GoogleEvent[]; nextPageToken?: string; nextSyncToken?: string };
 
 export class HttpGoogleCalendarApi implements GoogleCalendarApi {
-  private readonly settings: GoogleSettings;
+  private readonly auth: GoogleAuth;
   private readonly fetchFn: FetchFn;
-  private access: { refreshToken: string; token: string; expiresAt: number } | null = null;
 
   constructor(settings: GoogleSettings, fetchFn: FetchFn = (url, init) => fetch(url, init)) {
-    this.settings = settings;
+    this.auth = new GoogleAuth(settings, fetchFn);
     this.fetchFn = fetchFn;
   }
 
   authorizationUrl(redirectUri: string, state: string): string {
-    const parameters = new URLSearchParams({
-      client_id: this.settings.clientId,
-      redirect_uri: redirectUri,
-      response_type: "code",
-      scope: SCOPE,
-      // Para o acesso continuar valendo com o app fechado.
-      access_type: "offline",
-      prompt: "consent",
-      state,
-    });
-    return `${AUTHORIZATION_URL}?${parameters}`;
+    return this.auth.authorizationUrl(redirectUri, state);
   }
 
-  async redeem(code: string, redirectUri: string): Promise<string> {
-    const { refresh_token } = await this.requestToken({
-      grant_type: "authorization_code",
-      code,
-      redirect_uri: redirectUri,
-    });
-    if (refresh_token === undefined) throw new Error("O Google não entregou o acesso duradouro.");
-    return refresh_token;
+  redeem(code: string, redirectUri: string): Promise<string> {
+    return this.auth.redeem(code, redirectUri);
   }
 
   async listCalendars(refreshToken: string): Promise<GoogleCalendar[]> {
@@ -237,42 +205,12 @@ export class HttpGoogleCalendarApi implements GoogleCalendarApi {
     path: string,
     { method = "GET", body }: { method?: string; body?: unknown } = {},
   ): Promise<Response> {
-    const token = await this.accessToken(refreshToken);
+    const token = await this.auth.accessToken(refreshToken);
     return this.fetchFn(`${API_URL}${path}`, {
       method,
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: AbortSignal.timeout(TIMEOUT_IN_MS),
     });
-  }
-
-  private async accessToken(refreshToken: string): Promise<string> {
-    const { access } = this;
-    if (access?.refreshToken === refreshToken && Date.now() < access.expiresAt) return access.token;
-    const response = await this.requestToken({
-      grant_type: "refresh_token",
-      refresh_token: refreshToken,
-    });
-    const token = response.access_token ?? "";
-    const expiresAt = Date.now() + (response.expires_in ?? 0) * 1000 - EXPIRY_MARGIN_IN_MS;
-    this.access = { refreshToken, token, expiresAt };
-    return token;
-  }
-
-  private async requestToken(grant: Record<string, string>): Promise<TokenResponse> {
-    const response = await this.fetchFn(TOKEN_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        ...grant,
-        client_id: this.settings.clientId,
-        client_secret: this.settings.clientSecret,
-      }).toString(),
-      signal: AbortSignal.timeout(TIMEOUT_IN_MS),
-    });
-    const body = (await response.json()) as TokenResponse;
-    if (body.error === "invalid_grant") throw new GoogleAccessRevokedError("acesso revogado");
-    if (!response.ok) throw new Error(`O Google recusou o pedido de acesso: ${body.error}.`);
-    return body;
   }
 }

@@ -189,6 +189,37 @@ describe("FlowEditorPage", () => {
     );
   });
 
+  it("monta a Action que põe uma linha numa planilha, com um dado numa coluna", async () => {
+    const savedFlows = keepFlows(
+      makeFlow([makeMilestoneTrigger("in", "closed")], [], { id: "f", activeSince: null }),
+    );
+    fakeApi.answer("GET /connections/google/spreadsheets", 200, {
+      access: "ready",
+      spreadsheets: [{ id: "abc", name: "Gastos" }],
+    });
+    openAppAt("/flows/f");
+
+    fireEvent.click(await screen.findByLabelText("Criar Action aqui"));
+    await click(/Google Planilhas/);
+    await click(/Adicionar linha/);
+    const sheet = await screen.findByRole("dialog", { name: "Google Planilhas" });
+    await within(sheet).findByRole("option", { name: "Gastos" });
+    fireEvent.change(within(sheet).getByLabelText("Planilha"), { target: { value: "abc" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "titulo" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Adicionar ao fluxo" }));
+
+    await waitFor(() =>
+      expect(savedFlows()[0]?.diagram.nodes[1]).toMatchObject({
+        type: "sheets-action",
+        settings: {
+          operation: "add-row",
+          spreadsheet: { id: "abc", name: "Gastos" },
+          columns: [{ from: "field", name: "titulo" }],
+        },
+      }),
+    );
+  });
+
   it("monta o Trigger do GitHub com o repositório escolhido", async () => {
     const savedFlows = keepFlows(makeFlow([], [], { id: "f", activeSince: null }));
     fakeApi.answer("GET /connections/github/repositories", 200, { repositories: ["ana/casa"] });

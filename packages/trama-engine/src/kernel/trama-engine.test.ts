@@ -69,6 +69,11 @@ function setUp(...flows: Flow[]) {
         },
       },
       calendar: { create: async () => "done", change: async () => "done" },
+      files: {
+        createSpreadsheet: async () => "not-connected",
+        addRow: async () => "not-connected",
+        createTextFile: async () => "not-connected",
+      },
       github: {
         create: async () => ({ number: 1, link: "" }),
         comment: async () => "done",

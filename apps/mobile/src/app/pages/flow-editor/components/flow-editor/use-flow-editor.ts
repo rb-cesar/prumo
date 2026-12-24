@@ -49,6 +49,8 @@ const FORMS_WITH_FIELD_ERRORS: readonly FlowNodeType[] = [
   "task-action",
   "github-trigger",
   "github-action",
+  "sheets-action",
+  "drive-action",
 ];
 
 const isShownInForm = (type: FlowNodeType, reason: FlowProblem["reason"]) =>

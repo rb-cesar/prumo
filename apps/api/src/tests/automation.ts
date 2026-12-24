@@ -1,5 +1,6 @@
 import type { GitHubApi } from "../infra/github/github-api.ts";
 import type { GoogleCalendarApi } from "../infra/google/google-calendar-api.ts";
+import type { GoogleDriveApi } from "../infra/google/google-drive-api.ts";
 import { WorkerScriptSandbox } from "../infra/script-sandbox/worker-script-sandbox.ts";
 import { TaskEventMapper } from "../mappers/task-event.mapper.ts";
 import { InMemoryCalendarLinkRepository } from "../repositories/calendar-link.repository.ts";
@@ -20,6 +21,7 @@ import { FlowNoticeService } from "../services/flow-notice.service.ts";
 import { FlowTaskService } from "../services/flow-task.service.ts";
 import { GitHubService } from "../services/github.service.ts";
 import { GitHubConnectionService } from "../services/github-connection.service.ts";
+import { GoogleFilesService } from "../services/google-files.service.ts";
 import { TaskService } from "../services/task.service.ts";
 import { TaskListService } from "../services/task-list.service.ts";
 import { FakeGitHub } from "./fake-github.ts";
@@ -31,6 +33,7 @@ const unusedGitHub: GitHubApi = new FakeGitHub();
 export function createTestAutomation(
   google: GoogleCalendarApi | null = null,
   github = unusedGitHub,
+  drive: GoogleDriveApi | null = null,
 ) {
   const clock = new FixedClock("2026-12-22");
   const eventRepository = new InMemoryEventRepository();
@@ -51,6 +54,7 @@ export function createTestAutomation(
   const calendarLinkRepository = new InMemoryCalendarLinkRepository();
   const connectionRepository = new InMemoryGoogleConnectionRepository();
   const connectionService = new CalendarConnectionService(connectionRepository, google, clock);
+  const filesService = new GoogleFilesService(connectionService, drive);
   const gitHubConnectionRepository = new InMemoryGitHubConnectionRepository();
   const gitHubConnectionService = new GitHubConnectionService(gitHubConnectionRepository, github);
   const automation = new AutomationService({
@@ -77,6 +81,7 @@ export function createTestAutomation(
       clock,
     }),
     notices: new FlowNoticeService(flowNoticeRepository),
+    files: filesService,
     scripts: new WorkerScriptSandbox(),
     clock,
   });

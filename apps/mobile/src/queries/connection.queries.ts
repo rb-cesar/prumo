@@ -34,6 +34,7 @@ export function useConnectionQueries() {
 
   return {
     calendarStatus,
+    allowsFiles: query.data?.allowsFiles ?? false,
     isWriting,
     connectCalendar: () =>
       handleError<void, ConnectionRefusal | "api-unavailable" | "invalid-access-key">(async () => {

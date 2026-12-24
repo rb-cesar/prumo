@@ -54,6 +54,10 @@ const FAILURE_TEXTS: Record<FlowStepFailure, string> = {
   "issue-not-found": "A issue não foi encontrada no repositório.",
   "github-not-connected": "O GitHub não está conectado.",
   "github-not-allowed": "A chave do GitHub não deixa escrever nesse repositório.",
+  "spreadsheet-not-found": "A planilha não existe mais.",
+  "files-not-connected": "A conta do Google não está conectada.",
+  "files-not-allowed":
+    "O Google não deixou mexer nos arquivos. Libere em Flow, aba Conexões, e confira se as APIs estão ativadas.",
   "task-without-money": "A tarefa não tem valor para mudar.",
   "notices-not-allowed": "O celular não deixou o Prumo avisar. Libere os avisos nos ajustes dele.",
   unexpected: "Algo deu errado neste passo.",

@@ -4,11 +4,12 @@ import { More, Operation, Outputs } from "./parts";
 import { Preview, PreviewText, PreviewValue } from "./preview";
 import { SelectField } from "./select-field";
 import { TextField } from "./text-field";
+import { TextList } from "./text-list";
 import { ValueField } from "./value-field";
 
 type PluginFormProps = Partial<PluginFormState> & {
   /** Dá a cor do plugin. */
-  plugin: "task" | "github";
+  plugin: "task" | "github" | "sheets" | "drive";
   children: ReactNode;
 };
 
@@ -35,6 +36,7 @@ export const PluginForm = Object.assign(PluginFormRoot, {
   Operation,
   Select: SelectField,
   Text: TextField,
+  TextList,
   Value: ValueField,
   More,
   Preview,

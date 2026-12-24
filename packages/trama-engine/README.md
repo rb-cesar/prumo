@@ -36,7 +36,7 @@ src/
 | `node/node.ts` | O Node comum: os campos que entram, o código e os campos que saem |
 | `plugins/internal/` | `task/`, `milestone/`, `schedule/`, `notice/`. Um arquivo por Trigger ou Action, que se descreve inteiro: ajustes, o que espera, exemplo e o que faz |
 | `external/` | `adapter.ts` (as quatro peças), `external-event-factory.ts` (acha o tradutor), `inbox.ts` (descarta repetidos) e `listening.ts` (o que os fluxos ligados escutam) |
-| `plugins/external/google-calendar/` e `github/` | Trigger, Action e a tradução (`events/`, um arquivo por tipo) |
+| `plugins/external/google-calendar/`, `github/`, `google-sheets/` e `google-drive/` | Action e, em quem tem Trigger, a tradução (`events/`, um arquivo por tipo) |
 | `model/flow.ts`, `run.ts`, `data.ts` | Os formatos: o fluxo, a execução e os dados |
 | `model/diagram.ts` | Lê o desenho: o que se liga a quê, que dados passam, o que falta |
 | `model/value-source.ts` | De onde vem o valor de um campo de Action: do Node anterior, escrito nela ou, num texto, os dois juntos |

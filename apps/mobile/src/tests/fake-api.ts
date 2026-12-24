@@ -28,6 +28,10 @@ const DEFAULT_ANSWERS: Record<string, Answer> = {
   "GET /flows": { status: 200, body: { flows: [] } },
   "GET /flow-runs": { status: 200, body: { today, recentRuns: [], runsAwaitingApproval: [] } },
   "GET /connections/google": { status: 200, body: { status: "disconnected" } },
+  "GET /connections/google/spreadsheets": {
+    status: 200,
+    body: { access: "ready", spreadsheets: [] },
+  },
   "GET /connections/google/calendars": { status: 200, body: { calendars: [] } },
   "GET /connections/github": { status: 200, body: { status: "disconnected" } },
   "GET /connections/github/repositories": { status: 200, body: { repositories: [] } },

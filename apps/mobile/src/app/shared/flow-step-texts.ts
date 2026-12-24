@@ -63,6 +63,12 @@ export function resultText({ step, node }: RecordedStep, today: string): string 
     return data.titulo ? `Evento ${verb}: ${data.titulo}.` : `Evento ${verb}.`;
   }
   if (node.type === "github-action") return gitHubResultText(node.settings, data);
+  if (node.type === "sheets-action") {
+    return node.settings.operation === "create"
+      ? `Planilha criada: ${data.planilha}.`
+      : `Linha adicionada em ${data.planilha}.`;
+  }
+  if (node.type === "drive-action") return `Arquivo criado no Drive: ${data.arquivo}.`;
   return node.type === "notice-action" ? `Aviso: ${resolved(node.settings.message, data)}.` : null;
 }
 
@@ -99,6 +105,15 @@ export function requestText({ step, node }: RecordedStep, today: string): string
   if (node.type === "task-action") return taskRequestText(node.settings, input, today);
   if (node.type === "github-action") return gitHubRequestText(node.settings, input);
   if (node.type === "calendar-action") return calendarRequestText(node.settings, input);
+  if (node.type === "sheets-action") {
+    const { operation, name, spreadsheet } = node.settings;
+    return operation === "create"
+      ? `Criar a planilha ${quoted(resolved(name, input))}`
+      : `Pôr uma linha na planilha ${quoted(spreadsheet?.name)}`;
+  }
+  if (node.type === "drive-action") {
+    return `Criar o arquivo ${quoted(resolved(node.settings.name, input))} no Drive`;
+  }
   if (node.type === "notice-action") {
     return `Avisar: ${quoted(resolved(node.settings.message, input))}`;
   }

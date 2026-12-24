@@ -53,13 +53,17 @@ export class CalendarConnectionService {
   /** A volta do Google. `false` se o pedido não é o que o Prumo fez, ou demorou demais. */
   async completeAuthorization(code: string, state: string, redirectUri: string): Promise<boolean> {
     const google = this.requireGoogle();
-    const { pendingState, stateExpiresAt } = await this.repository.find();
+    const before = await this.repository.find();
+    const { pendingState, stateExpiresAt } = before;
     const isExpected =
       pendingState === state && stateExpiresAt !== null && this.clock.now() < stateExpiresAt;
     if (!isExpected) return false;
     const refreshToken = await google.redeem(code, redirectUri);
-    // Conta nova, contagem nova: o que já estava na agenda não dispara fluxo.
-    await this.repository.save({ ...NO_CONNECTION, refreshToken });
+    // Conta nova, contagem nova: o que já estava na agenda não dispara fluxo. Quem só liberou mais uma
+    // permissão, com a conexão funcionando, continua de onde parou.
+    const isRenewal = before.refreshToken !== null && !before.needsReconnect;
+    const { syncToken, syncedAt } = isRenewal ? before : NO_CONNECTION;
+    await this.repository.save({ ...NO_CONNECTION, refreshToken, syncToken, syncedAt });
     return true;
   }
 

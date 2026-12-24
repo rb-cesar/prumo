@@ -44,6 +44,9 @@ const flowStepFailureSchema = z.enum([
   "issue-not-found",
   "github-not-connected",
   "github-not-allowed",
+  "spreadsheet-not-found",
+  "files-not-connected",
+  "files-not-allowed",
   "notices-not-allowed",
   "unexpected",
 ]);

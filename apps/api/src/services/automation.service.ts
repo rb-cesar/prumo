@@ -6,6 +6,7 @@ import {
   deliverExternalSignals,
   type ExternalAdapter,
   type GitHubActions,
+  type GoogleFileActions,
   listenedChannels,
   type Notices,
   type ScriptSandbox,
@@ -28,6 +29,7 @@ type AutomationDependencies = {
   notices: Notices;
   calendar: ExternalAdapter & CalendarActions;
   github: ExternalAdapter & GitHubActions;
+  files: GoogleFileActions;
   scripts: ScriptSandbox;
   clock: Clock;
 };
@@ -63,6 +65,7 @@ export class AutomationService implements FlowRunCanceller {
         notices,
         calendar: dependencies.calendar,
         github: dependencies.github,
+        files: dependencies.files,
         scripts,
       },
     });

@@ -1,7 +1,9 @@
+import { newSpreadsheetSchema } from "@prumo/shared/schemas/connection.schema";
 import { createFactory } from "hono/factory";
 import { z } from "zod";
 import { validateRequest } from "../middlewares/validation.middleware.ts";
 import type { CalendarConnectionService } from "../services/calendar-connection.service.ts";
+import type { GoogleFilesService } from "../services/google-files.service.ts";
 
 const factory = createFactory();
 
@@ -22,12 +24,32 @@ const callbackSchema = z.object({ code: z.string().optional(), state: z.string()
 export class ConnectionController {
   private readonly connectionService: CalendarConnectionService;
 
-  constructor(connectionService: CalendarConnectionService) {
+  private readonly filesService: GoogleFilesService;
+
+  constructor(connectionService: CalendarConnectionService, filesService: GoogleFilesService) {
     this.connectionService = connectionService;
+    this.filesService = filesService;
   }
 
-  readonly show = factory.createHandlers(async (context) =>
-    context.json({ status: await this.connectionService.status() }, 200),
+  readonly show = factory.createHandlers(async (context) => {
+    // Primeiro os arquivos: se o Google recusar o acesso aqui, a situação já sai certa.
+    const allowsFiles = await this.filesService.allowsFiles().catch((error) => {
+      console.error(error);
+      return false;
+    });
+    return context.json({ status: await this.connectionService.status(), allowsFiles }, 200);
+  });
+
+  readonly spreadsheets = factory.createHandlers(async (context) =>
+    context.json(await this.filesService.listSpreadsheets(), 200),
+  );
+
+  readonly addSpreadsheet = factory.createHandlers(
+    validateRequest("json", newSpreadsheetSchema),
+    async (context) => {
+      const { name } = context.req.valid("json");
+      return context.json(await this.filesService.addSpreadsheet(name), 201);
+    },
   );
 
   readonly calendars = factory.createHandlers(async (context) =>
@@ -58,7 +80,7 @@ export class ConnectionController {
           redirectUriOf(context.req.url),
         ));
       return isConnected
-        ? context.html(page("Agenda conectada. Pode voltar ao Prumo."), 200)
+        ? context.html(page("Google conectado. Pode voltar ao Prumo."), 200)
         : context.html(page("Não deu para conectar. Volte ao Prumo e tente de novo."), 400);
     },
   );

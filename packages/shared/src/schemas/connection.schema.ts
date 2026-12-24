@@ -24,3 +24,13 @@ export const gitHubTokenSchema = z.object({
 export type GitHubConnectionResponse = { status: GitHubStatus };
 export type GitHubRepositoriesResponse = { repositories: string[] };
 export type GitHubRefusal = "github-token-required" | "github-token-refused";
+
+/** As planilhas que o Prumo criou; `access` diz por que a lista pode estar vazia. */
+export type SpreadsheetsResponse = {
+  access: "ready" | "disconnected" | "not-allowed";
+  spreadsheets: { id: string; name: string }[];
+};
+
+export const newSpreadsheetSchema = z.object({ name: z.string().trim().min(1).max(100) });
+
+export type FilesRefusal = "files-not-connected" | "files-not-allowed";

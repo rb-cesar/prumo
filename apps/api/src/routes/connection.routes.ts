@@ -9,5 +9,7 @@ export const connectionRoutes = (connectionController: ConnectionController) =>
   new Hono()
     .get("/connections/google", ...connectionController.show)
     .get("/connections/google/calendars", ...connectionController.calendars)
+    .get("/connections/google/spreadsheets", ...connectionController.spreadsheets)
+    .post("/connections/google/spreadsheets", ...connectionController.addSpreadsheet)
     .post("/connections/google/authorization", ...connectionController.authorize)
     .delete("/connections/google", ...connectionController.remove);

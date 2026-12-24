@@ -41,6 +41,12 @@ export type {
   NewCalendarEvent,
 } from "./ports/calendar.ts";
 export type { CreatedIssue, GitHubActions, GitHubFailure } from "./ports/github.ts";
+export type {
+  GoogleFileActions,
+  GoogleFileFailure,
+  SheetCell,
+  WrittenFile,
+} from "./ports/google-files.ts";
 export type { Notices } from "./ports/notices.ts";
 export type { RunStore } from "./ports/run-store.ts";
 export type { ScriptOutcome, ScriptRequest, ScriptSandbox } from "./ports/script-sandbox.ts";

@@ -154,7 +154,9 @@
                       "../schedule/**",
                       "../task/**",
                       "../google-calendar/**",
-                      "../github/**"
+                      "../github/**",
+                      "../google-sheets/**",
+                      "../google-drive/**"
                     ],
                     "message": "um plugin não importa outro: o que for comum vai para o kernel ou o model"
                   }

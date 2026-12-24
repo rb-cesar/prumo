@@ -581,6 +581,14 @@
   --chip-ink: var(--node-ink);
   --chip-bg: var(--node-bg);
 }
+.plugin-form[data-plugin="sheets"] {
+  --chip-ink: var(--pos-ink);
+  --chip-bg: var(--pos-bg);
+}
+.plugin-form[data-plugin="drive"] {
+  --chip-ink: var(--steel-ink);
+  --chip-bg: var(--steel-bg);
+}
 .data-chip {
   display: inline-flex;
   align-items: center;

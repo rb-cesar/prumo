@@ -18,6 +18,7 @@ import type { Clock } from "./infra/clock.ts";
 import type { Database } from "./infra/database/database.ts";
 import { type GitHubApi, HttpGitHubApi } from "./infra/github/github-api.ts";
 import { type GoogleSettings, HttpGoogleCalendarApi } from "./infra/google/google-calendar-api.ts";
+import { HttpGoogleDriveApi } from "./infra/google/google-drive-api.ts";
 import type { SpeechTranscriber } from "./infra/speech/speech-transcriber.ts";
 import { AccessKeyMapper } from "./mappers/access-key.mapper.ts";
 import { ChatRequestMapper } from "./mappers/chat-request.mapper.ts";
@@ -63,6 +64,7 @@ import { FlowNoticeService } from "./services/flow-notice.service.ts";
 import { FlowTaskService } from "./services/flow-task.service.ts";
 import { GitHubService } from "./services/github.service.ts";
 import { GitHubConnectionService } from "./services/github-connection.service.ts";
+import { GoogleFilesService } from "./services/google-files.service.ts";
 import { LedgerService } from "./services/ledger.service.ts";
 import { MilestoneService } from "./services/milestone.service.ts";
 import { MilestoneListService } from "./services/milestone-list.service.ts";
@@ -166,6 +168,10 @@ export function composeApi(pieces: Pieces) {
     google === null ? null : new HttpGoogleCalendarApi(google),
     clock,
   );
+  const filesService = new GoogleFilesService(
+    connectionService,
+    google === null ? null : new HttpGoogleDriveApi(google),
+  );
   const gitHubConnectionRepository = new PostgresGitHubConnectionRepository(database);
   const gitHubConnectionService = new GitHubConnectionService(gitHubConnectionRepository, github);
   const flowTaskService = new FlowTaskService(
@@ -196,6 +202,7 @@ export function composeApi(pieces: Pieces) {
       writeRepository: new PostgresGitHubWriteRepository(database),
       clock,
     }),
+    files: filesService,
     scripts,
     clock,
   });
@@ -217,7 +224,7 @@ export function composeApi(pieces: Pieces) {
     milestoneController: new MilestoneController(milestoneService),
     chatController: new ChatController(chatService),
     flowController,
-    connectionController: new ConnectionController(connectionService),
+    connectionController: new ConnectionController(connectionService, filesService),
     gitHubConnectionController: new GitHubConnectionController(gitHubConnectionService),
     voiceController: new VoiceController(new TranscriptionService(transcriber)),
   });

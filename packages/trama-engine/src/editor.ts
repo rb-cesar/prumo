@@ -67,6 +67,11 @@ export type {
   CalendarTriggerEvent,
   CalendarTriggerSettings,
 } from "./plugins/external/google-calendar/calendar.trigger.ts";
+export type { DriveActionSettings } from "./plugins/external/google-drive/drive.action.ts";
+export type {
+  SheetsActionSettings,
+  SheetsOperation,
+} from "./plugins/external/google-sheets/sheets.action.ts";
 export type { MilestoneActionSettings } from "./plugins/internal/milestone/milestone.action.ts";
 export type { MilestoneTriggerEvent } from "./plugins/internal/milestone/milestone.trigger.ts";
 export type { TaskActionSettings, TaskOperation } from "./plugins/internal/task/task.action.ts";

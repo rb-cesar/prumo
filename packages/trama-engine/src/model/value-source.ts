@@ -85,3 +85,13 @@ export function fieldsNeededByText(source: TextSource | null): FlowField[] {
     "field" in part ? [{ name: part.field, kind: part.kind }] : [],
   );
 }
+
+/** O número que chega sozinho num campo de texto continua número; o resto vira texto. */
+export function resolveCell(source: TextSource | null, input: FlowData): string | number {
+  const [only, ...rest] = source?.from === "template" ? source.parts : [];
+  if (only !== undefined && rest.length === 0 && "field" in only && only.kind === "number") {
+    const value = input[only.field];
+    if (typeof value === "number") return value;
+  }
+  return resolveText(source, input) ?? "";
+}

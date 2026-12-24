@@ -8,6 +8,8 @@ import { gitHubAction } from "./external/github/github.action.ts";
 import { gitHubTrigger } from "./external/github/github.trigger.ts";
 import { calendarAction } from "./external/google-calendar/calendar.action.ts";
 import { calendarTrigger } from "./external/google-calendar/calendar.trigger.ts";
+import { driveAction } from "./external/google-drive/drive.action.ts";
+import { sheetsAction } from "./external/google-sheets/sheets.action.ts";
 import { milestoneAction } from "./internal/milestone/milestone.action.ts";
 import { milestoneTrigger } from "./internal/milestone/milestone.trigger.ts";
 import { noticeAction } from "./internal/notice/notice.action.ts";
@@ -25,6 +27,8 @@ export const BLOCKS = [
   milestoneAction,
   taskAction,
   calendarAction,
+  sheetsAction,
+  driveAction,
   gitHubAction,
   noticeAction,
 ] as const;

@@ -30,6 +30,9 @@ const ICON_PATHS = {
   code: '<path d="M9 7.5 4.5 12 9 16.5M15 7.5l4.5 4.5-4.5 4.5"/>',
   github:
     '<circle cx="7" cy="6" r="2.5"/><circle cx="7" cy="18" r="2.5"/><circle cx="17" cy="8" r="2.5"/><path d="M7 8.5v7M17 10.5c0 4-5 3.5-9.5 5.5"/>',
+  sheet:
+    '<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 9.5h16M4 15h16M10 9.5V20"/>',
+  file: '<path d="M6 3.5h8L19 8.5v12H6zM14 3.5v5h5M9 13h7M9 16.5h5"/>',
   bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4"/>',
   entry: '<path d="M4 12h10M10 8l4 4-4 4M18 5v14"/>',
   treatment: '<path d="m12 4 8 8-8 8-8-8z"/>',

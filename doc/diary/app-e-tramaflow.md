@@ -150,3 +150,10 @@ campo de entrada à mão.
 - **Corrigido:** a janela ganhou o tema "Do celular" (padrão), "Claro" ou "Escuro", guardado no aparelho. Os
   ícones das barras do sistema acompanham a escolha.
 - **Não testado:** no celular. Precisa de APK novo.
+
+## 24/12 — Planilhas e Drive
+
+- **Feito:** Actions de criar planilha, adicionar linha e criar arquivo de texto, na mesma conta Google da
+  Agenda, com a permissão `drive.file` (ADR 0021). Sem migração.
+- **Deu certo:** lint, tipos e os testes que não precisam de banco, menos o antigo "acordar a API".
+- **Falta:** testar com o Google de verdade e no celular, e gerar o APK.

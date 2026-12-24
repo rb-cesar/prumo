@@ -3,12 +3,14 @@ import type { FlowBlockView } from "@/app/shared/flow-block.mapper";
 import type { PhraseContext } from "@/app/shared/flow-block-phrase";
 import { CalendarActionForm } from "../calendar-action-form";
 import { CalendarTriggerForm } from "../calendar-trigger-form";
+import { DriveActionForm } from "../drive-action-form";
 import { GitHubActionForm } from "../github-action-form";
 import { GitHubTriggerForm } from "../github-trigger-form";
 import { MilestoneActionForm } from "../milestone-action-form";
 import { MilestoneTriggerForm } from "../milestone-trigger-form";
 import { NodeForm } from "../node-form";
 import { NoticeActionForm } from "../notice-action-form";
+import { SheetsActionForm } from "../sheets-action-form";
 import { TaskActionForm } from "../task-action-form";
 import { TaskTriggerForm } from "../task-trigger-form";
 import { PhraseEditor } from "./phrase-editor";
@@ -101,6 +103,10 @@ export function BlockForm(props: BlockFormProps) {
       );
     case "github-action":
       return <GitHubActionForm node={node} incoming={incoming} isNew={isNew} onChange={onChange} />;
+    case "sheets-action":
+      return <SheetsActionForm node={node} incoming={incoming} isNew={isNew} onChange={onChange} />;
+    case "drive-action":
+      return <DriveActionForm node={node} incoming={incoming} isNew={isNew} onChange={onChange} />;
     case "schedule-trigger":
       return (
         <>

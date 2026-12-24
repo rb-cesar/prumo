@@ -49,6 +49,13 @@ export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
     dataName: null,
   },
   "github-action": { title: "GitHub", icon: "github", source: "GitHub", dataName: null },
+  "sheets-action": {
+    title: "Google Planilhas",
+    icon: "sheet",
+    source: "Google Planilhas",
+    dataName: null,
+  },
+  "drive-action": { title: "Google Drive", icon: "file", source: "Google Drive", dataName: null },
   "notice-action": { title: "Aviso", icon: "bell", source: "Aviso", dataName: null },
 };
 
@@ -126,6 +133,20 @@ export const PLUGINS: readonly PluginDisplay[] = [
     icon: "calendar",
     family: "output",
     type: "calendar-action",
+  },
+  {
+    title: "Google Planilhas",
+    description: "criar planilha ou adicionar linha",
+    icon: "sheet",
+    family: "output",
+    type: "sheets-action",
+  },
+  {
+    title: "Google Drive",
+    description: "criar um arquivo de texto",
+    icon: "file",
+    family: "output",
+    type: "drive-action",
   },
   {
     title: "GitHub",
