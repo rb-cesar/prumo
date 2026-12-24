@@ -564,6 +564,10 @@
   display: flex;
   gap: var(--space-5);
 }
+/* O que a execução fez pode trazer códigos sem espaço, como o de um evento da agenda. */
+.run-card p {
+  overflow-wrap: anywhere;
+}
 
 /* A base dos formulários de Trigger e Action. Cada plugin só troca a cor. */
 .plugin-form {
