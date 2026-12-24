@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { type BlockResult, defineOutput, failed, finished } from "../../../kernel/block.ts";
 import { FIELDS, type FlowData, fits, textOf } from "../../../model/data.ts";
+import { actOnEach, eachModeSchema, itemsOf } from "../../../model/each.ts";
 import { moneyOf } from "../../../model/money.ts";
 import {
   fieldNeededBy,
@@ -13,13 +14,21 @@ import {
   valueSourceSchema,
 } from "../../../model/value-source.ts";
 import type { FlowTools } from "../../../ports/flow-tools.ts";
+import type { NewFlowTask } from "../../../ports/task-actions.ts";
 
-const operationSchema = z.enum(["create", "complete", "change-due-date", "change-amount"]);
+const operationSchema = z.enum([
+  "create",
+  "create-each",
+  "complete",
+  "change-due-date",
+  "change-amount",
+]);
 export type TaskOperation = z.output<typeof operationSchema>;
 
 /** O tipo do campo novo que cada operação pede; concluir não pede nenhum. */
 export const VALUE_KIND_BY_OPERATION = {
   create: null,
+  "create-each": null,
   complete: null,
   "change-due-date": "date",
   "change-amount": "number",
@@ -45,29 +54,75 @@ const settingsSchema = z.object({
   direction: z.enum(["expense", "income"]).default("expense"),
   /** `null` é fora de qualquer milestone. */
   milestoneId: z.string().nullable().default(null),
+  /* Só em "uma para cada item": os campos acima passam a ler as colunas do item. */
+  list: z.string().nullable().default(null),
+  mode: eachModeSchema.default("once"),
 });
 export type TaskActionSettings = z.output<typeof settingsSchema>;
 
-async function create(
+/** Os tetos de uma lista: um engano não pode encher o Prumo de tarefas. */
+const MAX_TASKS = 200;
+
+/** A tarefa que estes dados descrevem; o motivo, se não dá para criar. */
+function newTaskFrom(
   { title: titleSource, dueDate, amount, direction, milestoneId }: TaskActionSettings,
+  id: string,
+  data: FlowData,
+): NewFlowTask | "missing-title" | "invalid-data" {
+  const title = resolveText(titleSource, data)?.trim() ?? "";
+  if (title === "") return "missing-title";
+  const money = moneyOf(resolveValue(amount, data), direction);
+  const due = resolveValue(dueDate, data);
+  if (money === "invalid" || (due !== null && !fits(due, "date"))) return "invalid-data";
+  const eventId = textOf(data, FIELDS.eventId);
+  return { id, title, milestoneId, dueDate: due as string | null, money, eventId };
+}
+
+async function create(
+  settings: TaskActionSettings,
   stepId: string,
   input: FlowData,
   tasks: FlowTools["tasks"],
 ): Promise<BlockResult> {
-  const title = resolveText(titleSource, input)?.trim() ?? "";
-  if (title === "") return failed("missing-title");
-  const money = moneyOf(resolveValue(amount, input), direction);
-  const due = resolveValue(dueDate, input);
-  if (money === "invalid" || (due !== null && !fits(due, "date"))) return failed("invalid-data");
-  await tasks.create({
-    id: stepId,
-    title,
-    milestoneId,
-    dueDate: due as string | null,
-    money,
-    eventId: textOf(input, FIELDS.eventId),
-  });
-  return finished({ ...input, [FIELDS.title.name]: title });
+  const task = newTaskFrom(settings, stepId, input);
+  if (typeof task === "string") return failed(task);
+  await tasks.create(task);
+  return finished({ ...input, [FIELDS.title.name]: task.title });
+}
+
+const REASONS = { "missing-title": "sem título", "invalid-data": "prazo ou valor não serve" };
+
+async function createEach(
+  settings: TaskActionSettings,
+  stepId: string,
+  input: FlowData,
+  tasks: FlowTools["tasks"],
+): Promise<BlockResult> {
+  const items = itemsOf(input, settings.list, MAX_TASKS);
+  if (typeof items === "string") return failed("invalid-data", items);
+  const done = finished({ ...input, tarefas_criadas: items.length });
+  const taskOf = (item: FlowData, index: number) =>
+    newTaskFrom(settings, `${stepId}:${index}`, item);
+  if (settings.mode === "each") {
+    const report = await actOnEach(items, async (item, index) => {
+      const task = taskOf(item, index);
+      if (typeof task === "string") return REASONS[task];
+      await tasks.create(task);
+      return null;
+    });
+    return report === null ? done : failed("invalid-data", report);
+  }
+  // De uma vez: um item ruim e nenhuma é criada.
+  const ready: NewFlowTask[] = [];
+  for (const [index, item] of items.entries()) {
+    const task = taskOf(item, index);
+    if (typeof task === "string") {
+      return failed("invalid-data", `Item ${index + 1}: ${REASONS[task]}. Nada foi criado.`);
+    }
+    ready.push(task);
+  }
+  if (ready.length > 0) await tasks.createMany(ready);
+  return done;
 }
 
 async function act(
@@ -95,14 +150,22 @@ async function act(
   return failed(outcome === "no-money" ? "task-without-money" : "task-not-found");
 }
 
-const isMissing = ({ operation, target, value, title, dueDate, amount }: TaskActionSettings) => {
+const isMissing = (settings: TaskActionSettings) => {
+  const { operation, target, value, title, dueDate, amount, list } = settings;
   if (operation === null) return true;
+  if (operation === "create-each") {
+    return list === null || isEmptyText(title) || [dueDate, amount].some(isBlank);
+  }
   if (operation === "create") return isEmptyText(title) || [dueDate, amount].some(isBlank);
   if (target.from === "task" && target.taskId === null) return true;
   return operation !== "complete" && (value === null || isBlank(value));
 };
 
-function neededFields({ operation, value, title, dueDate, amount }: TaskActionSettings) {
+function neededFields({ operation, value, title, dueDate, amount, list }: TaskActionSettings) {
+  // Os outros campos saem de cada item da lista, e não do que chega.
+  if (operation === "create-each") {
+    return list === null ? [] : [{ name: list, kind: "list" as const }];
+  }
   if (operation === "create") {
     return [
       ...fieldsNeededByText(title),
@@ -128,15 +191,22 @@ export const taskAction = defineOutput({
     amount: null,
     direction: "expense",
     milestoneId: null,
+    list: null,
+    mode: "once",
   },
   initialAsksFirst: true,
-  needsTask: ({ operation, target }) => operation !== "create" && target.from === "flow",
+  needsTask: ({ operation, target }) =>
+    operation !== "create" && operation !== "create-each" && target.from === "flow",
   touchesMoney: ({ operation, amount }) =>
-    operation === "change-amount" || (operation === "create" && amount !== null),
+    operation === "change-amount" ||
+    ((operation === "create" || operation === "create-each") && amount !== null),
   isMissingText: isMissing,
   needs: neededFields,
   async run({ settings, input, stepId, taskId, tools }) {
     if (settings.operation === "create") return create(settings, stepId, input, tools.tasks);
+    if (settings.operation === "create-each") {
+      return createEach(settings, stepId, input, tools.tasks);
+    }
     const { target } = settings;
     const targetId = target.from === "flow" ? taskId : target.taskId;
     if (targetId === null) return failed("task-not-found");

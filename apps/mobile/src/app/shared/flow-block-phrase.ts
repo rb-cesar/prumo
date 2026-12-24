@@ -162,6 +162,12 @@ const PHRASES: { [Type in Exclude<FlowNodeType, "node">]: PhraseMaker<Type> } = 
     if (operation === "create") {
       return [text("Criar a tarefa "), chosen("title", sourceText(settings.title, quotedText))];
     }
+    if (operation === "create-each") {
+      return [
+        text("Criar uma tarefa para cada item de "),
+        chosen("list", settings.list ?? undefined),
+      ];
+    }
     const task = target.from === "flow" ? "a tarefa que chegou" : titleOf(tasks, target.taskId);
     if (operation === "complete") return [text("Concluir "), chosen("task", task)];
     const what = operation === "change-due-date" ? "o prazo" : "o valor";

@@ -10,7 +10,7 @@ import type {
   TaskActionSettings,
   TextSource,
 } from "trama-engine/editor";
-import { resolveText } from "trama-engine/editor";
+import { namedItem, resolveText } from "trama-engine/editor";
 import { BLOCK_DISPLAYS } from "./flow-block-displays";
 import { repositoryName } from "./github-phrases";
 
@@ -25,6 +25,34 @@ const resolved = (source: TextSource | null, data: FlowData) => {
   if (source?.from === "template") return resolveText(source, data);
   return source?.from === "field" ? data[source.name] : source?.value;
 };
+
+/** Os nomes dos itens de uma lista, para o ok dizer quais são; os primeiros dez. */
+function listedItems(source: TextSource | null, list: string | null, data: FlowData) {
+  const items = list === null ? null : data[list];
+  const names = (Array.isArray(items) ? items : []).map((item) =>
+    quoted(resolveText(source, namedItem(item) ?? {})),
+  );
+  const shown = names.slice(0, 10).join(", ");
+  const rest = names.length - 10;
+  return { count: names.length, names: rest > 0 ? `${shown} e mais ${rest}` : shown };
+}
+
+/** Quanto a lista toda soma, quando cada tarefa nasce com um valor. */
+function totalText({ amount, direction, list }: TaskActionSettings, data: FlowData): string {
+  const items = list === null ? null : data[list];
+  if (amount === null || !Array.isArray(items)) return "";
+  const total = items.reduce<number>((sum, item) => {
+    const value = Number(resolved(amount, namedItem(item) ?? {}));
+    return Number.isFinite(value) && value > 0 ? sum + value : sum;
+  }, 0);
+  return `, somando ${moneyOf(total)} de ${direction === "expense" ? "despesa" : "receita"}`;
+}
+
+function eachTaskRequest(settings: TaskActionSettings, data: FlowData): string {
+  const { count, names } = listedItems(settings.title, settings.list, data);
+  const tasks = count === 1 ? "1 tarefa" : `${count} tarefas`;
+  return `Criar ${tasks}${totalText(settings, data)}: ${names}`;
+}
 
 function newTaskText(
   { title, amount, direction }: Pick<TaskActionSettings, "title" | "amount" | "direction">,
@@ -47,6 +75,11 @@ function rowsText(count: number): string {
 
 function gitHubResultText({ operation }: GitHubActionSettings, data: FlowData): string {
   const issue = `issue #${data.numero}`;
+  if (operation === "create-each") {
+    const count = Number(data.issues_criadas);
+    if (count === 0) return "Nenhuma issue para criar.";
+    return count === 1 ? "1 issue criada." : `${count} issues criadas.`;
+  }
   if (operation === "create") return `Issue #${data.numero} criada: ${data.titulo}.`;
   return operation === "comment" ? `Comentário feito na ${issue}.` : `A ${issue} foi fechada.`;
 }
@@ -58,6 +91,10 @@ export function resultText({ step, node }: RecordedStep, today: string): string 
   if (node.type === "milestone-action") return `Tarefa criada: ${data.titulo}.`;
   if (node.type === "task-action") {
     if (node.settings.operation === "create") return `Tarefa criada: ${data.titulo}.`;
+    if (node.settings.operation === "create-each") {
+      const count = Number(data.tarefas_criadas);
+      return count === 1 ? "1 tarefa criada." : `${count} tarefas criadas.`;
+    }
     if (node.settings.operation === "complete") return "Tarefa concluída.";
     return node.settings.operation === "change-due-date"
       ? `Prazo mudado para ${dayText(data.prazo, today)}.`
@@ -82,6 +119,7 @@ export function resultText({ step, node }: RecordedStep, today: string): string 
 function taskRequestText(settings: TaskActionSettings, data: FlowData, today: string): string {
   const { operation, value } = settings;
   if (operation === "create") return newTaskText(settings, data);
+  if (operation === "create-each") return eachTaskRequest(settings, data);
   const name = quoted(data.titulo);
   if (operation === "complete") return `Concluir ${name}`;
   const received = resolved(value, data);
@@ -99,6 +137,16 @@ function calendarRequestText({ operation, title }: CalendarActionSettings, data:
 function gitHubRequestText(settings: GitHubActionSettings, data: FlowData): string {
   const { operation, repository, title, text, issue } = settings;
   const where = `em ${repositoryName(repository)}`;
+  if (operation === "create-each") {
+    const { list, mode } = settings;
+    const { count, names } = listedItems(mode === "each" ? title : text, list, data);
+    if (mode === "each") {
+      const issues = count === 1 ? "1 issue" : `${count} issues`;
+      return `Criar ${issues} ${where}: ${names}`;
+    }
+    const items = count === 1 ? "1 item" : `${count} itens`;
+    return `Criar a issue ${quoted(resolved(title, data))} ${where}, com ${items}: ${names}`;
+  }
   if (operation === "create") return `Criar a issue ${quoted(resolved(title, data))} ${where}`;
   const number = `#${resolved(issue, data)}`;
   if (operation === "close") return `Fechar a issue ${number} ${where}`;

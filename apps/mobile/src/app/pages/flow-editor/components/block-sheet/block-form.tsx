@@ -13,6 +13,7 @@ import { MilestoneActionForm } from "../milestone-action-form";
 import { MilestoneTriggerForm } from "../milestone-trigger-form";
 import { NodeForm } from "../node-form";
 import { NoticeActionForm } from "../notice-action-form";
+import { arrivingLists } from "../plugin-form/list-select";
 import { SheetsActionForm } from "../sheets-action-form";
 import { SheetsTriggerForm } from "../sheets-trigger-form";
 import { TaskActionForm } from "../task-action-form";
@@ -109,6 +110,7 @@ export function BlockForm(props: BlockFormProps) {
           tasks={tasks}
           milestones={milestones}
           incoming={incoming}
+          lists={arrivingLists(diagram, node.id)}
           isNew={isNew}
           onChange={onChange}
         />
@@ -130,7 +132,15 @@ export function BlockForm(props: BlockFormProps) {
         />
       );
     case "github-action":
-      return <GitHubActionForm node={node} incoming={incoming} isNew={isNew} onChange={onChange} />;
+      return (
+        <GitHubActionForm
+          node={node}
+          incoming={incoming}
+          lists={arrivingLists(diagram, node.id)}
+          isNew={isNew}
+          onChange={onChange}
+        />
+      );
     case "sheets-action":
       return <SheetsActionForm node={node} incoming={incoming} isNew={isNew} onChange={onChange} />;
     case "drive-action":

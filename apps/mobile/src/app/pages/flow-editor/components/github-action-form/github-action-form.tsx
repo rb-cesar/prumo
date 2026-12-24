@@ -5,12 +5,14 @@ import type {
   GitHubOperation,
 } from "trama-engine/editor";
 import { repositoryName } from "@/app/shared/github-phrases";
+import { EachFields, type ItemList } from "../each-fields";
 import { OperationChoice } from "../operation-choice";
 import { PluginForm } from "../plugin-form";
 import { RepositorySelect } from "../repository-select";
 
 const OPERATIONS: ReadonlyArray<readonly [GitHubOperation, string, string]> = [
   ["create", "Criar issue", "uma issue nova"],
+  ["create-each", "Criar issues de uma lista", "uma por item, ou uma com todos"],
   ["comment", "Comentar em uma issue", "a que chegou pelo fluxo"],
   ["close", "Fechar issue", "a que chegou pelo fluxo"],
 ];
@@ -18,13 +20,15 @@ const OPERATIONS: ReadonlyArray<readonly [GitHubOperation, string, string]> = [
 type GitHubActionFormProps = {
   node: FlowNodeOf<"github-action">;
   incoming: readonly FlowField[];
+  lists: readonly ItemList[];
   isNew: boolean;
   onChange: (node: FlowNodeOf<"github-action">) => void;
 };
 
 /** A Action do GitHub: primeiro o que fazer, depois o repositório e cada campo. */
-export function GitHubActionForm({ node, incoming, isNew, onChange }: GitHubActionFormProps) {
-  const { operation, repository, title, text, issue } = node.settings;
+export function GitHubActionForm(props: GitHubActionFormProps) {
+  const { node, incoming, lists, isNew, onChange } = props;
+  const { operation, repository, title, text, issue, list, mode } = node.settings;
   const change = (settings: Partial<GitHubActionSettings>) =>
     onChange({ ...node, settings: { ...node.settings, ...settings } });
 
@@ -44,7 +48,7 @@ export function GitHubActionForm({ node, incoming, isNew, onChange }: GitHubActi
                 ? { from: "field", name: "titulo" }
                 : null,
             issue:
-              choice !== "create" && arrives("numero", "number")
+              (choice === "comment" || choice === "close") && arrives("numero", "number")
                 ? { from: "field", name: "numero" }
                 : null,
           })
@@ -59,10 +63,49 @@ export function GitHubActionForm({ node, incoming, isNew, onChange }: GitHubActi
     <PluginForm plugin="github" incoming={incoming} showsMissing={!isNew}>
       <PluginForm.Operation
         title={OPERATIONS.find(([value]) => value === operation)?.[1] ?? ""}
-        onSwap={() => change({ operation: null, text: null })}
+        onSwap={() => change({ operation: null, title: null, text: null, list: null })}
       />
       <RepositorySelect value={repository} onChange={(value) => change({ repository: value })} />
-      {operation === "create" ? (
+      {operation === "create-each" ? (
+        <EachFields
+          list={list}
+          mode={mode}
+          lists={lists}
+          incoming={incoming}
+          explanations={{
+            once: "O GitHub não cria várias de uma vez: sai uma issue só, com os itens no texto.",
+            each: "Cria uma issue por item, até 30: se uma falhar, as outras continuam.",
+          }}
+          onList={(name) => change({ list: name, title: null, text: null })}
+          // Os campos mudam de origem entre um modo e outro: recomeçam.
+          onMode={(next) => change({ mode: next, title: null, text: null })}
+        >
+          {(columns) => (
+            <>
+              <PluginForm
+                plugin="github"
+                incoming={mode === "each" ? columns : incoming}
+                showsMissing={!isNew}
+              >
+                <PluginForm.Text
+                  label={mode === "each" ? "Título de cada issue" : "Título da issue"}
+                  value={title}
+                  isRequired
+                  onChange={(value) => change({ title: value })}
+                />
+              </PluginForm>
+              <PluginForm plugin="github" incoming={columns} showsMissing={!isNew}>
+                <PluginForm.Text
+                  label={mode === "each" ? "Texto de cada issue" : "Linha de cada item"}
+                  value={text}
+                  isRequired={mode === "once"}
+                  onChange={(value) => change({ text: value })}
+                />
+              </PluginForm>
+            </>
+          )}
+        </EachFields>
+      ) : operation === "create" ? (
         <>
           <PluginForm.Text
             label="Título"

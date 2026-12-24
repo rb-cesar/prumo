@@ -91,32 +91,38 @@ export class FlowTaskService implements TaskActions {
     return signals;
   }
 
-  /** Se o milestone escolhido foi excluído, a tarefa nasce solta. */
   async create(task: NewFlowTask): Promise<void> {
-    const { id, title, milestoneId, money, dueDate, eventId } = task;
-    const taskId = stableId(id);
-    await this.taskService.create(
-      {
-        id: taskId,
-        title,
-        priority: "medium",
-        dueDate,
-        dueTime: null,
-        milestoneId: (await this.milestoneOf(milestoneId))?.id ?? null,
-        money: money === null ? null : { ...money, envelopeId: null },
-        closedDate: null,
-      },
-      "flow",
-    );
-    const linkedEventId = eventId === null ? null : (parseEventReference(eventId)?.eventId ?? null);
-    if (linkedEventId === null) return;
+    await this.taskService.create(await this.requestOf(task), "flow");
+    const eventId =
+      task.eventId === null ? null : (parseEventReference(task.eventId)?.eventId ?? null);
+    if (eventId === null) return;
     // A tarefa que veio de um evento fica ligada a ele: remarcar um alcança o outro.
-    const link = await this.calendarLinkRepository.findByEvent(linkedEventId);
+    const link = await this.calendarLinkRepository.findByEvent(eventId);
     await this.calendarLinkRepository.save({
-      eventId: linkedEventId,
-      taskId,
+      eventId,
+      taskId: stableId(task.id),
       writtenVersion: link?.writtenVersion ?? null,
     });
+  }
+
+  /** As de uma lista, que não vêm de um evento: todas ou nenhuma. */
+  async createMany(tasks: NewFlowTask[]): Promise<void> {
+    const requests = await Promise.all(tasks.map((task) => this.requestOf(task)));
+    await this.taskService.createAll(requests, "flow");
+  }
+
+  /** Se o milestone escolhido foi excluído, a tarefa nasce solta. */
+  private async requestOf({ id, title, milestoneId, money, dueDate }: NewFlowTask) {
+    return {
+      id: stableId(id),
+      title,
+      priority: "medium" as const,
+      dueDate,
+      dueTime: null,
+      milestoneId: (await this.milestoneOf(milestoneId))?.id ?? null,
+      money: money === null ? null : { ...money, envelopeId: null },
+      closedDate: null,
+    };
   }
 
   changeDueDate(taskId: string, dueDate: string): Promise<boolean> {

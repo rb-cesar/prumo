@@ -35,3 +35,14 @@
   nessa hora. A leitura é o primeiro passo da execução, então dá para tentar de novo.
 - Cada linha vira um item pelos títulos da primeira; `dd/mm/aaaa` volta a ser data. Até 500 linhas.
 - No editor, o exemplo do Trigger são as primeiras linhas de verdade, e não vai para o desenho guardado.
+
+## Para cada item
+
+- Não há Node "For each" genérico: cada plugin tem a sua Action, na sua pasta. Planilhas já tem "Adicionar
+  várias linhas"; Tarefa ganha "Criar uma para cada item" e GitHub "Criar issues de uma lista".
+- Dois modos. **No fim, de uma vez** (o inicial): prepara a lista toda e age uma vez. **A cada item**: age em
+  cada um; a falha de um não para os outros, o histórico diz quais falharam e tentar de novo não repete os
+  feitos.
+- Tarefa de uma vez: entram todas ou nenhuma, até 200. GitHub de uma vez: uma issue só, com uma linha por item
+  (até 200), porque o GitHub não cria várias; a cada item: uma issue por item, até 30.
+- O ok é um só, nos dois modos, dizendo quantos e quais.

@@ -36,7 +36,18 @@ const ACTION_PHRASES = {
 export function gitHubActionPhrase({
   operation,
   repository,
+  list,
+  mode,
 }: FlowSettingsOf<"github-action">): Array<Part<FlowSettingsOf<"github-action">>> {
   if (operation === null) return [chosen("operation", undefined)];
+  if (operation === "create-each") {
+    const what = mode === "each" ? "uma issue para cada item de " : "uma issue com os itens de ";
+    return [
+      text(`Criar ${what}`),
+      chosen("list", list ?? undefined),
+      text(" no repositório "),
+      chosen("repository", repositoryName(repository)),
+    ];
+  }
   return [text(ACTION_PHRASES[operation]), chosen("repository", repositoryName(repository))];
 }

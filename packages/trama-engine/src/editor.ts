@@ -40,6 +40,7 @@ export type {
   FlowProblemReason,
 } from "./model/diagram.ts";
 export { arrivingFields } from "./model/diagram.ts";
+export type { EachMode } from "./model/each.ts";
 export type {
   Flow,
   FlowDiagram,
@@ -50,7 +51,7 @@ export type {
   FlowPort,
   FlowSettingsOf,
 } from "./model/flow.ts";
-export { columnsOf } from "./model/list.ts";
+export { columnsOf, namedItem } from "./model/list.ts";
 export type { FlowRunStatus, FlowStepFailure } from "./model/run.ts";
 export type { TextPart, TextSource, ValueSource } from "./model/value-source.ts";
 export { resolveText } from "./model/value-source.ts";

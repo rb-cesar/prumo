@@ -52,6 +52,9 @@ function setUp(...flows: Flow[]) {
     tools: {
       now: () => world.now,
       tasks: {
+        createMany: async (tasks) => {
+          world.createdTasks.push(...tasks);
+        },
         create: async (task) => {
           world.createdTasks.push(task);
         },

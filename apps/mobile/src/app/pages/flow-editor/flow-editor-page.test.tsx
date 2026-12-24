@@ -246,6 +246,40 @@ describe("FlowEditorPage", () => {
     expect(savedFlows()[0]?.diagram.nodes[0]?.settings).not.toHaveProperty("example");
   });
 
+  it("monta a Action que cria uma tarefa por item de uma lista", async () => {
+    const source = makeNode("lista", "node", {
+      body: "return { linhas: [] };",
+      outputs: [{ name: "linhas", kind: "list" }],
+      sampleOutput: { linhas: [{ conta: "Luz", valor: 80 }] },
+    });
+    const savedFlows = keepFlows(
+      makeFlow([makeMilestoneTrigger("in", "closed"), source], [makeEdge("in", "lista")], {
+        id: "f",
+        activeSince: null,
+      }),
+    );
+    openAppAt("/flows/f");
+
+    fireEvent.click(await screen.findByLabelText("Criar Action aqui"));
+    await click(/Tarefa.*criar/);
+    await click(/Criar uma por item/);
+    const sheet = await screen.findByRole("dialog", { name: "Tarefa" });
+    fireEvent.change(within(sheet).getByLabelText("Lista"), { target: { value: "linhas" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Adicionar ao fluxo" }));
+
+    await waitFor(() =>
+      expect(savedFlows()[0]?.diagram.nodes[2]).toMatchObject({
+        type: "task-action",
+        settings: {
+          operation: "create-each",
+          list: "linhas",
+          mode: "once",
+          title: { from: "field", name: "conta" },
+        },
+      }),
+    );
+  });
+
   it("monta o Trigger da Google Agenda com a agenda escolhida", async () => {
     const savedFlows = keepFlows(makeFlow([], [], { id: "f", activeSince: null }));
     fakeApi.answer("GET /connections/google/calendars", 200, {

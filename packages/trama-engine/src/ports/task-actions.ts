@@ -14,6 +14,8 @@ export type NewFlowTask = {
 
 export type TaskActions = {
   create(task: NewFlowTask): Promise<void>;
+  /** Várias de uma vez: todas ou nenhuma. */
+  createMany(tasks: NewFlowTask[]): Promise<void>;
   /** `false` se a tarefa não existe mais. */
   changeDueDate(taskId: string, dueDate: string): Promise<boolean>;
   /** `false` se a tarefa não existe mais. Concluir a que já está concluída não muda nada. */
