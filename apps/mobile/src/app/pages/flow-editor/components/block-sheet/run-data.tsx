@@ -18,8 +18,10 @@ function sourcesOf(diagram: FlowDiagram, nodeId: string): string {
     .join(" e ");
 }
 
-const valueText = (value: unknown) =>
-  value === null || value === "" ? "vazio" : JSON.stringify(value);
+function valueText(value: unknown): string {
+  if (value === null || value === "") return "vazio";
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
 
 function itemText(item: unknown): string {
   if (typeof item !== "object" || item === null || Array.isArray(item)) return valueText(item);
