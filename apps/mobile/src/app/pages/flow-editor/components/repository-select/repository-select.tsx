@@ -22,7 +22,7 @@ export function RepositorySelect({ value, onChange }: RepositorySelectProps) {
         </Field.Select>
       </Field>
       {view.isEmpty ? (
-        <p className="small muted">Conecte o GitHub na tela Flow para escolher.</p>
+        <p className="small muted">Conecte o GitHub em Flow, aba Conexões, para escolher.</p>
       ) : null}
     </>
   );

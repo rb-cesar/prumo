@@ -45,8 +45,12 @@ const paintData = { titulo: "Comprar tinta", valor: 240.5, tipo: "despesa" };
 const answersSent = () => fakeApi.requestsTo("POST /flow-runs/answers").map(({ body }) => body);
 
 describe("FlowsPage", () => {
-  it("mostra a agenda e o GitHub por conectar, na tela do TramaFlow", async () => {
+  it("mostra a agenda e o GitHub por conectar, na aba Conexões", async () => {
     openAppAt("/flows");
+    expect(await screen.findByRole("button", { name: "Montar um fluxo" })).not.toBeNull();
+    expect(screen.queryByText("Google Agenda")).toBeNull();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Conexões" }));
 
     expect(await screen.findByText("Google Agenda")).not.toBeNull();
     expect(screen.getByRole("heading", { name: "TramaFlow" })).not.toBeNull();

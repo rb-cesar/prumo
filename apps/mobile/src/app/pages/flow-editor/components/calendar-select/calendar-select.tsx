@@ -22,7 +22,7 @@ export function CalendarSelect({ value, onChange }: CalendarSelectProps) {
         </Field.Select>
       </Field>
       {view.isEmpty ? (
-        <p className="small muted">Conecte a Google Agenda na tela Flow para escolher.</p>
+        <p className="small muted">Conecte a Google Agenda em Flow, aba Conexões, para escolher.</p>
       ) : null}
     </>
   );
