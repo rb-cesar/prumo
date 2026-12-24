@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { type BlockResult, defineOutput, failed, finished } from "../../../kernel/block.ts";
-import type { FlowField } from "../../../model/data.ts";
+import { type FlowData, type FlowField, fits } from "../../../model/data.ts";
+import { listOf } from "../../../model/list.ts";
 import {
   fieldsNeededByText,
   isEmptyText,
@@ -8,9 +9,10 @@ import {
   resolveText,
   textSourceSchema,
 } from "../../../model/value-source.ts";
-import type { GoogleFileFailure } from "../../../ports/google-files.ts";
+import type { FlowTools } from "../../../ports/flow-tools.ts";
+import type { GoogleFileFailure, SheetCell, SheetRow } from "../../../ports/google-files.ts";
 
-const operationSchema = z.enum(["create", "add-row"]);
+const operationSchema = z.enum(["create", "add-row", "add-rows"]);
 export type SheetsOperation = z.output<typeof operationSchema>;
 
 const settingsSchema = z.object({
@@ -22,6 +24,8 @@ const settingsSchema = z.object({
   spreadsheet: z.object({ id: z.string(), name: z.string() }).nullable(),
   /** Uma por coluna: os valores da linha nova, ou os títulos da planilha nova. */
   columns: z.array(textSourceSchema.nullable()),
+  /** Só ao pôr várias linhas: o campo que traz a lista. */
+  list: z.string().nullable().default(null),
 });
 export type SheetsActionSettings = z.output<typeof settingsSchema>;
 
@@ -31,16 +35,72 @@ const FAILURES = {
   "not-connected": "files-not-connected",
 } as const;
 
+/** O Google aceita mais, mas um engano não pode encher a planilha. */
+const MAX_ROWS = 500;
+
+/** A data se lê como nos outros campos; o vazio vira célula em branco. */
+function cellOf(value: unknown): SheetCell {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "number" || typeof value === "boolean") return value;
+  const written = String(value);
+  return fits(written, "date") ? written.split("-").reverse().join("/") : written;
+}
+
+/** Cada item vira uma linha: com nomes, pelas colunas; em ordem (`[]`) ou simples, como está. */
+function rowsOf(items: ReadonlyArray<FlowData[string]>): SheetRow[] | null {
+  const rows = items.map((item): SheetRow => {
+    if (Array.isArray(item)) return item.map(cellOf);
+    if (typeof item !== "object" || item === null) return [cellOf(item)];
+    return Object.fromEntries(Object.entries(item).map(([name, value]) => [name, cellOf(value)]));
+  });
+  const named = rows.filter((row) => !Array.isArray(row)).length;
+  return named === 0 || named === rows.length ? rows : null;
+}
+
+type ListRows = {
+  settings: SheetsActionSettings;
+  input: FlowData;
+  stepId: string;
+  tools: FlowTools;
+};
+
+async function addList({ settings, input, stepId, tools }: ListRows): Promise<BlockResult> {
+  const { spreadsheet, list } = settings;
+  const items = list === null ? null : listOf(input, list);
+  if (spreadsheet === null || items === null) {
+    return failed("invalid-data", "Não chegou a lista para pôr na planilha.");
+  }
+  if (items.length > MAX_ROWS) {
+    return failed("invalid-data", `A lista tem ${items.length} itens; o limite é ${MAX_ROWS}.`);
+  }
+  const rows = rowsOf(items);
+  if (rows === null) {
+    return failed("invalid-data", "A lista mistura itens com e sem nome de coluna.");
+  }
+  const added = { ...input, linhas_adicionadas: rows.length };
+  // Uma lista vazia não é erro: não há o que pôr.
+  if (rows.length === 0) return finished({ ...added, planilha: spreadsheet.name });
+  const outcome = await tools.files.addRows({ id: stepId, spreadsheetId: spreadsheet.id, rows });
+  if (typeof outcome === "string") return failedBy(outcome);
+  if ("missingColumn" in outcome) {
+    return failed("invalid-data", `A planilha não tem a coluna “${outcome.missingColumn}”.`);
+  }
+  return finished({ ...added, planilha: outcome.name, link: outcome.link });
+}
+
 const failedBy = (failure: GoogleFileFailure) => failed(FAILURES[failure]);
 
-function isMissing({ operation, name, spreadsheet, columns }: SheetsActionSettings): boolean {
+function isMissing(settings: SheetsActionSettings): boolean {
+  const { operation, name, spreadsheet, columns, list } = settings;
   if (operation === null) return true;
+  if (operation === "add-rows") return spreadsheet === null || list === null;
   if (operation === "create") return isEmptyText(name);
   return spreadsheet === null || columns.every(isEmptyText);
 }
 
 /** Os campos que vêm do Node anterior, com o tipo que cada um precisa ter. */
-function neededFields({ operation, name, columns }: SheetsActionSettings): FlowField[] {
+function neededFields({ operation, name, columns, list }: SheetsActionSettings): FlowField[] {
+  if (operation === "add-rows") return list === null ? [] : [{ name: list, kind: "list" }];
   // Uma coluna com um dado só, que chegue vazio, fica em branco sem segurar o fluxo.
   const mixed = columns.filter((column) => column?.from === "template");
   return [
@@ -54,13 +114,14 @@ export const sheetsAction = defineOutput({
   type: "sheets-action",
   family: "output",
   settings: settingsSchema,
-  initialSettings: { operation: null, name: null, spreadsheet: null, columns: [null] },
+  initialSettings: { operation: null, name: null, spreadsheet: null, columns: [null], list: null },
   needsTask: false,
   touchesMoney: () => false,
   isMissingText: isMissing,
   needs: neededFields,
   async run({ settings, input, stepId, tools }): Promise<BlockResult> {
     const { operation, spreadsheet } = settings;
+    if (operation === "add-rows") return addList({ settings, input, stepId, tools });
     const cells = settings.columns.map((column) => resolveCell(column, input));
     if (operation === "create") {
       const name = resolveText(settings.name, input);

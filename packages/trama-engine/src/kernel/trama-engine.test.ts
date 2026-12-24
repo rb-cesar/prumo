@@ -72,6 +72,7 @@ function setUp(...flows: Flow[]) {
       files: {
         createSpreadsheet: async () => "not-connected",
         addRow: async () => "not-connected",
+        addRows: async () => "not-connected",
         createTextFile: async () => "not-connected",
       },
       github: {

@@ -15,9 +15,18 @@ export function sheetsActionPhrase({
   operation,
   name,
   spreadsheet,
+  list,
 }: FlowSettingsOf<"sheets-action">): Array<Part<FlowSettingsOf<"sheets-action">>> {
   if (operation === null) return [chosen("operation", undefined)];
   if (operation === "create") return [text("Criar a planilha "), chosen("name", namedText(name))];
+  if (operation === "add-rows") {
+    return [
+      text("Pôr a lista "),
+      chosen("list", list ?? undefined),
+      text(" na planilha "),
+      chosen("spreadsheet", spreadsheet?.name),
+    ];
+  }
   return [text("Pôr uma linha na planilha "), chosen("spreadsheet", spreadsheet?.name)];
 }
 

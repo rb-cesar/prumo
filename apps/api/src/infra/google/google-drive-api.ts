@@ -12,6 +12,8 @@ import {
   TIMEOUT_IN_MS,
 } from "./google-auth.ts";
 
+type SheetCell = string | number | boolean;
+
 export type DriveFile = {
   id: string;
   name: string;
@@ -43,11 +45,16 @@ export type GoogleDriveApi = {
     marks: Record<string, string>,
   ): Promise<DriveFile>;
   mark(refreshToken: string, fileId: string, marks: Record<string, string>): Promise<void>;
-  /** Na primeira aba, depois da última linha. Os valores entram como estão: nada vira fórmula. */
-  appendRow(
+  /** Os títulos: a primeira linha da primeira aba; vazia se não há. */
+  header(refreshToken: string, spreadsheetId: string): Promise<string[]>;
+  /**
+   * Na primeira aba, depois da última linha, num pedido só. Os valores entram como estão: nada vira
+   * fórmula.
+   */
+  appendRows(
     refreshToken: string,
     spreadsheetId: string,
-    cells: ReadonlyArray<string | number>,
+    rows: ReadonlyArray<ReadonlyArray<SheetCell>>,
   ): Promise<void>;
 };
 
@@ -126,13 +133,19 @@ export class HttpGoogleDriveApi implements GoogleDriveApi {
     await this.bodyOf(await this.send(refreshToken, url, request));
   }
 
-  async appendRow(
+  async header(refreshToken: string, spreadsheetId: string): Promise<string[]> {
+    const url = `${SHEETS_URL}/${encodeURIComponent(spreadsheetId)}/values/1:1`;
+    const body = await this.bodyOf<{ values?: unknown[][] }>(await this.send(refreshToken, url));
+    return (body.values?.[0] ?? []).map(String);
+  }
+
+  async appendRows(
     refreshToken: string,
     spreadsheetId: string,
-    cells: ReadonlyArray<string | number>,
+    rows: ReadonlyArray<ReadonlyArray<SheetCell>>,
   ): Promise<void> {
     const url = `${SHEETS_URL}/${encodeURIComponent(spreadsheetId)}/values/A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
-    const request = { method: "POST", body: JSON.stringify({ values: [cells] }) };
+    const request = { method: "POST", body: JSON.stringify({ values: rows }) };
     await this.bodyOf(await this.send(refreshToken, url, request));
   }
 

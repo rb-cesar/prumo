@@ -40,6 +40,11 @@ function newTaskText(
     : `${task}, com um valor que não serve`;
 }
 
+function rowsText(count: number): string {
+  if (count === 0) return "Nenhuma linha para pôr";
+  return count === 1 ? "1 linha adicionada" : `${count} linhas adicionadas`;
+}
+
 function gitHubResultText({ operation }: GitHubActionSettings, data: FlowData): string {
   const issue = `issue #${data.numero}`;
   if (operation === "create") return `Issue #${data.numero} criada: ${data.titulo}.`;
@@ -66,7 +71,9 @@ export function resultText({ step, node }: RecordedStep, today: string): string 
   if (node.type === "sheets-action") {
     return node.settings.operation === "create"
       ? `Planilha criada: ${data.planilha}.`
-      : `Linha adicionada em ${data.planilha}.`;
+      : node.settings.operation === "add-row"
+        ? `Linha adicionada em ${data.planilha}.`
+        : `${rowsText(Number(data.linhas_adicionadas))} em ${data.planilha}.`;
   }
   if (node.type === "drive-action") return `Arquivo criado no Drive: ${data.arquivo}.`;
   return node.type === "notice-action" ? `Aviso: ${resolved(node.settings.message, data)}.` : null;
@@ -106,7 +113,12 @@ export function requestText({ step, node }: RecordedStep, today: string): string
   if (node.type === "github-action") return gitHubRequestText(node.settings, input);
   if (node.type === "calendar-action") return calendarRequestText(node.settings, input);
   if (node.type === "sheets-action") {
-    const { operation, name, spreadsheet } = node.settings;
+    const { operation, name, spreadsheet, list } = node.settings;
+    if (operation === "add-rows") {
+      const items = list === null ? [] : input[list];
+      const count = Array.isArray(items) ? items.length : 0;
+      return `Pôr ${count === 1 ? "1 linha" : `${count} linhas`} na planilha ${quoted(spreadsheet?.name)}`;
+    }
     return operation === "create"
       ? `Criar a planilha ${quoted(resolved(name, input))}`
       : `Pôr uma linha na planilha ${quoted(spreadsheet?.name)}`;

@@ -6,10 +6,12 @@ import type {
 } from "trama-engine/editor";
 import { OperationChoice } from "../operation-choice";
 import { PluginForm } from "../plugin-form";
+import { ListSelect } from "../plugin-form/list-select";
 import { SpreadsheetSelect } from "../spreadsheet-select";
 
 const OPERATIONS: ReadonlyArray<readonly [SheetsOperation, string, string]> = [
   ["add-row", "Adicionar linha", "numa planilha do Prumo"],
+  ["add-rows", "Adicionar várias linhas", "uma por item de uma lista"],
   ["create", "Criar planilha", "uma planilha nova"],
 ];
 
@@ -22,7 +24,7 @@ type SheetsActionFormProps = {
 
 /** A Action das Planilhas: primeiro o que fazer, depois a planilha e cada coluna. */
 export function SheetsActionForm({ node, incoming, isNew, onChange }: SheetsActionFormProps) {
-  const { operation, name, spreadsheet, columns } = node.settings;
+  const { operation, name, spreadsheet, columns, list } = node.settings;
   const change = (settings: Partial<SheetsActionSettings>) =>
     onChange({ ...node, settings: { ...node.settings, ...settings } });
 
@@ -41,7 +43,7 @@ export function SheetsActionForm({ node, incoming, isNew, onChange }: SheetsActi
     <PluginForm plugin="sheets" incoming={incoming} showsMissing={!isNew}>
       <PluginForm.Operation
         title={OPERATIONS.find(([value]) => value === operation)?.[1] ?? ""}
-        onSwap={() => change({ operation: null, columns: [null] })}
+        onSwap={() => change({ operation: null, columns: [null], list: null })}
       />
       {isCreating ? (
         <>
@@ -59,16 +61,35 @@ export function SheetsActionForm({ node, incoming, isNew, onChange }: SheetsActi
           onChange={(value) => change({ spreadsheet: value })}
         />
       )}
-      <PluginForm.TextList
-        itemName="Coluna"
-        addLabel="+ Coluna"
-        items={columns}
-        onChange={(value) => change({ columns: value })}
-      />
+      {operation === "add-rows" ? (
+        <>
+          <ListSelect
+            value={list}
+            lists={incoming.filter((field) => field.kind === "list")}
+            incoming={incoming}
+            onChange={(value) => change({ list: value })}
+          />
+          <p className="small muted">
+            Cada nome da lista vai para a coluna de mesmo título. Numa planilha sem títulos, os
+            nomes viram a primeira linha.
+          </p>
+        </>
+      ) : (
+        <PluginForm.TextList
+          itemName="Coluna"
+          addLabel="+ Coluna"
+          items={columns}
+          onChange={(value) => change({ columns: value })}
+        />
+      )}
       <PluginForm.Preview>
         {isCreating ? (
           <>
             Criar a planilha <PluginForm.PreviewText value={name} />.
+          </>
+        ) : operation === "add-rows" ? (
+          <>
+            Pôr a lista {list ?? "…"} na planilha {spreadsheet?.name ?? "…"}.
           </>
         ) : (
           <>Pôr uma linha na planilha {spreadsheet?.name ?? "…"}.</>

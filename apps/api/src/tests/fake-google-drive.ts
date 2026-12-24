@@ -4,7 +4,10 @@ import {
   GoogleForbiddenError,
 } from "../infra/google/google-drive-api.ts";
 
-type Stored = DriveFile & { rows: Array<ReadonlyArray<string | number>>; content: string | null };
+type Stored = DriveFile & {
+  rows: Array<ReadonlyArray<string | number | boolean>>;
+  content: string | null;
+};
 
 /** O Drive na memória: só o que o Prumo criou. */
 export class FakeGoogleDrive implements GoogleDriveApi {
@@ -52,12 +55,16 @@ export class FakeGoogleDrive implements GoogleDriveApi {
     file.appProperties = { ...file.appProperties, ...marks };
   }
 
-  async appendRow(
+  async header(_refreshToken: string, spreadsheetId: string): Promise<string[]> {
+    return (this.require(spreadsheetId).rows[0] ?? []).map(String);
+  }
+
+  async appendRows(
     _refreshToken: string,
     spreadsheetId: string,
-    cells: ReadonlyArray<string | number>,
+    rows: ReadonlyArray<ReadonlyArray<string | number | boolean>>,
   ): Promise<void> {
-    this.require(spreadsheetId).rows.push(cells);
+    this.require(spreadsheetId).rows.push(...rows);
   }
 
   private add(name: string, marks: Record<string, string>, content: string | null): Stored {

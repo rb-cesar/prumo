@@ -22,3 +22,9 @@
 
 - Uma comparação por Condição. Para juntar duas, ligam-se duas em seguida.
 - Um fluxo com Condição, Filter, Map ou lista pede o app novo.
+
+## Planilhas: várias linhas
+
+- "Adicionar várias linhas" leva a lista inteira num pedido só ao Google: entram todas ou nenhuma. Até 500.
+- Item com nomes vai para a coluna de mesmo título; planilha sem títulos os ganha na primeira linha. Item em
+  ordem (`[]`) ou simples vai como está. Um nome sem coluna é erro, e nada é escrito.

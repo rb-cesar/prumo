@@ -45,6 +45,7 @@ export type {
   GoogleFileActions,
   GoogleFileFailure,
   SheetCell,
+  SheetRow,
   WrittenFile,
 } from "./ports/google-files.ts";
 export type { Notices } from "./ports/notices.ts";

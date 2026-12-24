@@ -35,6 +35,34 @@ describe("GoogleFilesService", () => {
     ]);
   });
 
+  it("põe cada nome na coluna de mesmo título, uma vez só", async () => {
+    const { files, drive } = await connectedFiles();
+    await files.createSpreadsheet({ id: "a", name: "Gastos", header: ["Nome", "Valor"] });
+    const rows = {
+      id: "b",
+      spreadsheetId: "arquivo-1",
+      rows: [{ valor: 80, nome: "Luz" }, { nome: "Água" }],
+    };
+    await files.addRows(rows);
+    await files.addRows(rows);
+
+    expect(drive.files.get("arquivo-1")?.rows).toEqual([
+      ["Nome", "Valor"],
+      ["Luz", 80],
+      ["Água", ""],
+    ]);
+    const unknown = { id: "c", spreadsheetId: "arquivo-1", rows: [{ Dia: "hoje" }] };
+    expect(await files.addRows(unknown)).toEqual({ missingColumn: "Dia" });
+  });
+
+  it("numa planilha sem títulos, os nomes viram a primeira linha", async () => {
+    const { files, drive } = await connectedFiles();
+    await files.createSpreadsheet({ id: "a", name: "Vazia", header: [] });
+    await files.addRows({ id: "b", spreadsheetId: "arquivo-1", rows: [{ Nome: "Luz" }] });
+
+    expect(drive.files.get("arquivo-1")?.rows).toEqual([["Nome"], ["Luz"]]);
+  });
+
   it("diz quando a planilha sumiu e quando falta a permissão", async () => {
     const { files, drive } = await connectedFiles();
     const row = { id: "passo", spreadsheetId: "sumiu", cells: ["x"] };

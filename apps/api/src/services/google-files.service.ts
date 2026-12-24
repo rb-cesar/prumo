@@ -1,6 +1,12 @@
 import { createHash } from "node:crypto";
 import type { SpreadsheetsResponse } from "@prumo/shared/schemas/connection.schema";
-import type { GoogleFileActions, GoogleFileFailure, SheetCell, WrittenFile } from "trama-engine";
+import type {
+  GoogleFileActions,
+  GoogleFileFailure,
+  SheetCell,
+  SheetRow,
+  WrittenFile,
+} from "trama-engine";
 import { ValidationError } from "../helpers/application-error.ts";
 import {
   type DriveFile,
@@ -15,6 +21,8 @@ const LAST_ROW_BY = "prumoRow";
 
 /** Curto o bastante para caber numa marca do Drive. */
 const markOf = (stepId: string) => createHash("sha256").update(stepId).digest("hex").slice(0, 40);
+
+const plainTitle = (title: string) => title.trim().toLocaleLowerCase("pt-BR");
 
 const writtenOf = ({ name, webViewLink }: DriveFile): WrittenFile => ({ name, link: webViewLink });
 
@@ -59,7 +67,7 @@ export class GoogleFilesService implements GoogleFileActions {
       const file =
         (await drive.findMarked(token, CREATED_BY, mark)) ??
         (await drive.createSpreadsheet(token, name, { [CREATED_BY]: mark }));
-      if (header.length > 0) await this.appendOnce(drive, token, file, header, mark);
+      if (header.length > 0) await this.appendOnce(drive, token, file, [header], mark);
       return file;
     });
   }
@@ -68,9 +76,25 @@ export class GoogleFilesService implements GoogleFileActions {
     return this.write(async (drive, token) => {
       const file = await drive.find(token, spreadsheetId);
       if (file === null) return null;
-      await this.appendOnce(drive, token, file, cells, markOf(id));
+      await this.appendOnce(drive, token, file, [cells], markOf(id));
       return file;
     });
+  }
+
+  async addRows({ id, spreadsheetId, rows }: Parameters<GoogleFileActions["addRows"]>[0]) {
+    let missing: string | null = null;
+    const written = await this.write(async (drive, token) => {
+      const file = await drive.find(token, spreadsheetId);
+      if (file === null) return null;
+      const mark = markOf(id);
+      // Antes dos títulos: repetir o passo não pode ler o que ele mesmo escreveu e falhar.
+      if (file.appProperties?.[LAST_ROW_BY] === mark) return file;
+      const laid = await this.layOut(drive, token, file.id, rows);
+      if ("missingColumn" in laid) missing = laid.missingColumn;
+      else await this.appendOnce(drive, token, file, laid.values, mark);
+      return file;
+    });
+    return missing === null ? written : { missingColumn: missing };
   }
 
   createTextFile({ id, name, content }: Parameters<GoogleFileActions["createTextFile"]>[0]) {
@@ -86,13 +110,40 @@ export class GoogleFilesService implements GoogleFileActions {
     drive: GoogleDriveApi,
     token: string,
     file: DriveFile,
-    cells: SheetCell[],
+    rows: SheetCell[][],
     mark: string,
   ): Promise<void> {
     if (file.appProperties?.[LAST_ROW_BY] === mark) return;
-    await drive.appendRow(token, file.id, cells);
+    await drive.appendRows(token, file.id, rows);
     // A linha já entrou: falhar ao marcar não pode fazer o passo ser repetido.
     await drive.mark(token, file.id, { [LAST_ROW_BY]: mark }).catch(console.error);
+  }
+
+  /**
+   * Põe cada valor na coluna de mesmo título, sem olhar maiúsculas. Numa planilha sem títulos, os
+   * nomes da lista viram a primeira linha. As linhas em ordem vão como estão.
+   */
+  private async layOut(
+    drive: GoogleDriveApi,
+    token: string,
+    spreadsheetId: string,
+    rows: SheetRow[],
+  ): Promise<{ values: SheetCell[][] } | { missingColumn: string }> {
+    const named = rows.filter((row): row is Record<string, SheetCell> => !Array.isArray(row));
+    if (named.length === 0) return { values: rows as SheetCell[][] };
+    const names = [...new Set(named.flatMap(Object.keys))];
+    const header = await drive.header(token, spreadsheetId);
+    const titles = header.length > 0 ? header : names;
+    const columns = titles.map(plainTitle);
+    const missing = names.find((name) => !columns.includes(plainTitle(name)));
+    if (missing !== undefined) return { missingColumn: missing };
+    const values = named.map((row) => {
+      const byTitle = new Map(
+        Object.entries(row).map(([name, cell]) => [plainTitle(name), cell] as const),
+      );
+      return columns.map((column) => byTitle.get(column) ?? "");
+    });
+    return { values: header.length > 0 ? values : [titles, ...values] };
   }
 
   /** `work` devolve `null` se a planilha não existe mais. */
