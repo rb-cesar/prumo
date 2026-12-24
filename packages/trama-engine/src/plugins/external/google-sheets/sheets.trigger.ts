@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { defineInput, failed, finished } from "../../../kernel/block.ts";
 import { flowDataSchema } from "../../../model/data.ts";
-import { dailyStart } from "../../../model/moments.ts";
+import { dailyStart, dayOf, timeOf } from "../../../model/moments.ts";
 
 /** Trigger: todo dia, num horário, traz as linhas de uma planilha que o Prumo criou. */
 export const sheetsTrigger = defineInput({
@@ -18,6 +18,10 @@ export const sheetsTrigger = defineInput({
   sample: { linhas: [{ Nome: "Mercado", Valor: 250 }], data: "2026-12-22", hora: "08:00" },
   sampleFrom: ({ example }) => example,
   bringsTask: false,
+  startsNow: (_settings, now, timeZone) => ({
+    data: dayOf(now, timeZone),
+    hora: timeOf(now, timeZone),
+  }),
   isIncomplete: ({ spreadsheet }) => spreadsheet === null,
   start(signal, { spreadsheet, time }, activeSince) {
     if (signal.kind !== "tick" || spreadsheet === null) return null;

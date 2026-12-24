@@ -22,6 +22,8 @@ export type GitHubApi = {
   listRepositories(token: string): Promise<string[]>;
   /** As issues e os pull requests mexidos desde `since`. */
   listUpdated(token: string, repository: string, since: Date): Promise<GitHubIssue[]>;
+  /** As issues ou os pull requests abertos, os mais novos primeiro. */
+  listOpen(token: string, repository: string, kind: "issues" | "pulls"): Promise<GitHubIssue[]>;
   create(
     token: string,
     repository: string,
@@ -73,6 +75,17 @@ export class HttpGitHubApi implements GitHubApi {
       per_page: String(PAGE_SIZE),
     });
     return this.listAll<GitHubIssue>(token, `${pathOf(repository)}/issues?${parameters}`);
+  }
+
+  async listOpen(
+    token: string,
+    repository: string,
+    kind: "issues" | "pulls",
+  ): Promise<GitHubIssue[]> {
+    const path = `${pathOf(repository)}/${kind}?state=open&per_page=${PAGE_SIZE}`;
+    const items = await this.listAll<GitHubIssue>(token, path);
+    // A lista de issues do GitHub traz os pull requests junto.
+    return kind === "issues" ? items.filter((item) => item.pull_request === undefined) : items;
   }
 
   async create(

@@ -9,10 +9,10 @@ import { PluginForm } from "../plugin-form";
 import { ListSelect } from "../plugin-form/list-select";
 import { SpreadsheetSelect } from "../spreadsheet-select";
 
-const OPERATIONS: ReadonlyArray<readonly [SheetsOperation, string, string]> = [
-  ["add-row", "Adicionar linha", "numa planilha do Prumo"],
-  ["add-rows", "Adicionar várias linhas", "uma por item de uma lista"],
-  ["create", "Criar planilha", "uma planilha nova"],
+const OPERATIONS: ReadonlyArray<readonly [SheetsOperation, string, string, string]> = [
+  ["add-row", "Adicionar linha", "numa planilha do Prumo", "Linha"],
+  ["add-rows", "Adicionar várias linhas", "uma por item de uma lista", "Linha"],
+  ["create", "Criar planilha", "uma planilha nova", "Planilha"],
 ];
 
 type SheetsActionFormProps = {

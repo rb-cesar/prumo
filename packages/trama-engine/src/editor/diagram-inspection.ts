@@ -81,6 +81,6 @@ function dataSourceOf(diagram: FlowDiagram, nodeId: string): FlowNodeType | null
   const edge = diagram.edges.find((candidate) => candidate.to === nodeId);
   if (edge === undefined) return null;
   const { type } = requireNode(diagram, edge.from);
-  const isSource = familyOf(type) === "input" || type === "node";
+  const isSource = familyOf(type) !== "treatment" || type === "node";
   return isSource ? type : dataSourceOf(diagram, edge.from);
 }

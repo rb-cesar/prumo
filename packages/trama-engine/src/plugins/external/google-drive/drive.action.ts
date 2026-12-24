@@ -33,6 +33,10 @@ export const driveAction = defineOutput({
   family: "output",
   settings: settingsSchema,
   initialSettings: { name: null, lines: [null] },
+  delivers: () => [
+    { name: "arquivo", kind: "text", example: null },
+    { name: "link", kind: "text", example: null },
+  ],
   needsTask: false,
   touchesMoney: () => false,
   isMissingText: isMissing,

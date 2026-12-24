@@ -72,7 +72,11 @@ export function paletteOf({ place, only, hasInput }: PaletteRequest) {
     return { title: "Novo Node", families: ["treatment"], initialFamily: "treatment" } as const;
   }
   if (place.kind === "between") {
-    return { title: "No meio", families: ["treatment"], initialFamily: "treatment" } as const;
+    return {
+      title: "No meio",
+      families: ["treatment", "output"],
+      initialFamily: "treatment",
+    } as const;
   }
   if (place.kind === "after") {
     return {

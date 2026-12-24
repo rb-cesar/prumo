@@ -5,7 +5,13 @@
 
 import { blockOf } from "../kernel/registry.ts";
 import { type FlowData, fits } from "../model/data.ts";
-import { appliedTo, inFlowOrder, linkedNodeIds, sampleInputOf } from "../model/diagram.ts";
+import {
+  afterAction,
+  appliedTo,
+  inFlowOrder,
+  linkedNodeIds,
+  sampleInputOf,
+} from "../model/diagram.ts";
 import type { FlowDiagram, FlowNode, FlowNodeOf, FlowPort } from "../model/flow.ts";
 import { examplesOf, type NodeInputField, shapeOutput } from "../node/node.ts";
 import type { ScriptSandbox } from "../ports/script-sandbox.ts";
@@ -14,7 +20,7 @@ import type { ScriptSandbox } from "../ports/script-sandbox.ts";
 export type RehearsalStep = {
   nodeId: string;
   input: FlowData;
-  /** `null` se o caminho parou aqui; numa Action, o que entrou, porque ela não age no teste. */
+  /** `null` se o caminho parou aqui; numa Action, que não age no teste, o resultado vem vazio. */
   output: FlowData | null;
   /** Por qual saída seguiu: na Condição, o Sim ou o Não. */
   port: FlowPort;
@@ -93,7 +99,9 @@ function incomingOf(
 /** O que um bloco sem código faz no teste. Uma Action não age: os dados só passam. */
 function applied(node: FlowNode, input: FlowData) {
   const result = appliedTo(node, input);
-  if (result === undefined) return { output: input, port: "out" as const, error: null };
+  if (result === undefined) {
+    return { output: afterAction(node, input), port: "out" as const, error: null };
+  }
   if (result.kind === "continue") return { output: result.output, port: result.port, error: null };
   const detail = result.kind === "fail" ? result.detail : null;
   return { output: null, port: "out" as const, error: detail ?? "Os dados não servem aqui." };

@@ -39,6 +39,12 @@ describe("link", () => {
     expect(outcome.ok && outcome.diagram.edges).toHaveLength(3);
   });
 
+  it("segue o fluxo depois de uma Action", () => {
+    const outcome = link({ ...diagram, edges: [] }, makeEdge("out", "a"));
+
+    expect(outcome.ok).toBe(true);
+  });
+
   it("não repete uma ligação que já existe", () => {
     expect(link(diagram, makeEdge("a", "b"))).toEqual({ ok: true, diagram });
   });
@@ -46,7 +52,6 @@ describe("link", () => {
   it.each([
     ["um bloco nele mesmo", makeEdge("a", "a"), "same-block"],
     ["algo numa entrada", makeEdge("a", "in"), "input-starts-flow"],
-    ["uma saída em outro bloco", makeEdge("out", "a"), "output-ends-path"],
     ["uma volta", makeEdge("b", "a"), "flow-would-loop"],
   ])("recusa ligar %s", (_name, edge, reason) => {
     expect(link(diagram, edge)).toEqual({ ok: false, reason });

@@ -22,6 +22,5 @@ export const familyOf = (type: FlowNodeType): FlowBlockFamily => blockOf(type).f
 
 export function portsOf(type: FlowNodeType): readonly FlowPort[] {
   const block = blockOf(type);
-  if (block.family === "output") return [];
   return block.family === "treatment" ? block.ports : ["out"];
 }

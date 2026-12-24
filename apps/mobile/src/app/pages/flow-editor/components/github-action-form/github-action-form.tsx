@@ -10,12 +10,17 @@ import { OperationChoice } from "../operation-choice";
 import { PluginForm } from "../plugin-form";
 import { RepositorySelect } from "../repository-select";
 
-const OPERATIONS: ReadonlyArray<readonly [GitHubOperation, string, string]> = [
-  ["create", "Criar issue", "uma issue nova"],
-  ["create-each", "Criar issues de uma lista", "uma por item, ou uma com todos"],
-  ["comment", "Comentar em uma issue", "a que chegou pelo fluxo"],
-  ["close", "Fechar issue", "a que chegou pelo fluxo"],
+const OPERATIONS: ReadonlyArray<readonly [GitHubOperation, string, string, string]> = [
+  ["list-pulls", "Listar pull requests", "os que estão abertos", "Pull request"],
+  ["list-issues", "Listar issues", "as que estão abertas", "Issue"],
+  ["create", "Criar issue", "uma issue nova", "Issue"],
+  ["create-each", "Criar issues de uma lista", "uma por item, ou uma com todos", "Issue"],
+  ["comment", "Comentar em uma issue", "a que chegou pelo fluxo", "Issue"],
+  ["close", "Fechar issue", "a que chegou pelo fluxo", "Issue"],
 ];
+
+const isListing = (operation: GitHubOperation) =>
+  operation === "list-issues" || operation === "list-pulls";
 
 type GitHubActionFormProps = {
   node: FlowNodeOf<"github-action">;
@@ -41,16 +46,22 @@ export function GitHubActionForm(props: GitHubActionFormProps) {
         question="O que fazer no repositório?"
         operations={OPERATIONS}
         onPick={(choice) =>
-          change({
-            operation: choice,
-            title:
-              choice === "create" && arrives("titulo", "text")
-                ? { from: "field", name: "titulo" }
-                : null,
-            issue:
-              (choice === "comment" || choice === "close") && arrives("numero", "number")
-                ? { from: "field", name: "numero" }
-                : null,
+          onChange({
+            ...node,
+            // Listar só lê: não precisa do ok. Escrever no GitHub volta a pedir.
+            asksFirst: !isListing(choice),
+            settings: {
+              ...node.settings,
+              operation: choice,
+              title:
+                choice === "create" && arrives("titulo", "text")
+                  ? { from: "field", name: "titulo" }
+                  : null,
+              issue:
+                (choice === "comment" || choice === "close") && arrives("numero", "number")
+                  ? { from: "field", name: "numero" }
+                  : null,
+            },
           })
         }
       />
@@ -105,6 +116,10 @@ export function GitHubActionForm(props: GitHubActionFormProps) {
             </>
           )}
         </EachFields>
+      ) : isListing(operation) ? (
+        <p className="small muted">
+          Sai uma lista com numero, titulo, autor, link e criado, para os próximos Nodes.
+        </p>
       ) : operation === "create" ? (
         <>
           <PluginForm.Text
@@ -142,6 +157,8 @@ export function GitHubActionForm(props: GitHubActionFormProps) {
         </>
       )}
       <PluginForm.Preview>
+        {operation === "list-issues" ? <>Listar as issues abertas</> : null}
+        {operation === "list-pulls" ? <>Listar os pull requests abertos</> : null}
         {operation === "create" ? (
           <>
             Criar a issue <PluginForm.PreviewText value={title} />

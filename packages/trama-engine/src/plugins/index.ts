@@ -14,6 +14,7 @@ import { calendarTrigger } from "./external/google-calendar/calendar.trigger.ts"
 import { driveAction } from "./external/google-drive/drive.action.ts";
 import { sheetsAction } from "./external/google-sheets/sheets.action.ts";
 import { sheetsTrigger } from "./external/google-sheets/sheets.trigger.ts";
+import { manualTrigger } from "./internal/manual/manual.trigger.ts";
 import { milestoneAction } from "./internal/milestone/milestone.action.ts";
 import { milestoneTrigger } from "./internal/milestone/milestone.trigger.ts";
 import { noticeAction } from "./internal/notice/notice.action.ts";
@@ -22,6 +23,7 @@ import { taskAction } from "./internal/task/task.action.ts";
 import { taskTrigger } from "./internal/task/task.trigger.ts";
 
 export const BLOCKS = [
+  manualTrigger,
   milestoneTrigger,
   taskTrigger,
   scheduleTrigger,

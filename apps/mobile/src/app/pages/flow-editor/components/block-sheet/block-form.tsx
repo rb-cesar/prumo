@@ -72,6 +72,10 @@ export function BlockForm(props: BlockFormProps) {
           onChange={onChange}
         />
       );
+    case "manual-trigger":
+      return (
+        <p className="small muted">Começa quando você tocar em Rodar. Sai: a data e a hora.</p>
+      );
     case "sheets-trigger":
       return <SheetsTriggerForm node={node} phrase={view.phrase} onChange={onChange} />;
     case "milestone-trigger":

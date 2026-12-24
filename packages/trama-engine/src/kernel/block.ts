@@ -53,6 +53,11 @@ export type InputBlock<Type extends string, Schema extends z.ZodType> = BlockBas
   sampleFrom?(settings: z.output<Schema>): FlowData | null | undefined;
   /** Para quem precisa buscar os dados depois de começar; roda como o primeiro passo. */
   load?(context: BlockRun<z.output<Schema>>): Promise<BlockResult>;
+  /**
+   * Para quem não depende de um acontecimento: o que sai quando a pessoa roda o fluxo na hora. Sem
+   * ele, o Trigger só começa quando a coisa acontece.
+   */
+  startsNow?(settings: z.output<Schema>, now: Date, timeZone?: string): FlowData;
   /** Se quem começa é uma tarefa. */
   bringsTask: boolean;
   /** Se falta escolher alguma coisa nos ajustes. */
@@ -87,12 +92,17 @@ export type TreatmentBlock<Type extends string, Schema extends z.ZodType> = Work
   sampleOutput?(settings: z.output<Schema>): FlowData | null;
 };
 
-/** Termina o caminho. */
+/** Um campo que a Action acrescenta ao que recebeu, com um exemplo vazio do formato. */
+export type DeliveredField = FlowField & { example: FlowData[string] };
+
+/** Faz alguma coisa num serviço e passa adiante o que recebeu, mais o resultado. */
 export type OutputBlock<Type extends string, Schema extends z.ZodType> = WorkingBlock<
   Type,
   Schema
 > & {
   family: "output";
+  /** Os campos que acrescenta, para quem vem depois saber o que chega. */
+  delivers?(settings: z.output<Schema>): readonly DeliveredField[];
   /** Se só funciona quando uma tarefa começou o fluxo. */
   needsTask: boolean | ((settings: z.output<Schema>) => boolean);
   /** Se mexe em dinheiro: pede sempre o ok da pessoa. */
@@ -114,7 +124,7 @@ export const defineOutput = <const Type extends string, Schema extends z.ZodType
   block: OutputBlock<Type, Schema>,
 ) => block;
 
-/** O fim de um caminho: os dados seguem como chegaram, para aparecer no histórico. */
+/** Deu certo: os dados seguem para o que estiver ligado depois. */
 export const finished = (output: FlowData): BlockResult => ({
   kind: "continue",
   port: "out",

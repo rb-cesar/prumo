@@ -36,6 +36,16 @@ export class FakeGitHub implements GitHubApi {
     );
   }
 
+  async listOpen(_token: string, repository: string, kind: "issues" | "pulls") {
+    if (this.isRevoked) throw new GitHubAccessRevokedError("recusada");
+    return this.issues.filter(
+      (issue) =>
+        issue.repository === repository &&
+        issue.closed_at === null &&
+        (issue.pull_request !== undefined) === (kind === "pulls"),
+    );
+  }
+
   async create(_token: string, repository: string, { title }: { title: string }) {
     this.checkWrite(repository);
     return this.add(repository, title, "ana");

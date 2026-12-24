@@ -27,6 +27,12 @@ export const BLOCK_WIDTH = 184;
 const COLUMN_STEP = 208;
 const ROW_STEP = 216;
 
+/** Se o Trigger pode começar quando a pessoa manda, sem esperar um acontecimento. */
+export function canStartNow(type: FlowNodeType): boolean {
+  const block = blockOf(type);
+  return block.family === "input" && block.startsNow !== undefined;
+}
+
 /** Os blocos que existem, na ordem em que aparecem para escolher. */
 export function listBlockTypes(): Array<{ type: FlowNodeType; family: FlowBlockFamily }> {
   return registeredBlocks.map(({ type, family }) => ({ type, family }));

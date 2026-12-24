@@ -6,7 +6,12 @@ export type { ExternalSignal, FlowSignal } from "./events/signal.ts";
 export type { ConnectionStatus, ExternalAdapter, ExternalReading } from "./external/adapter.ts";
 export { deliverExternalSignals } from "./external/inbox.ts";
 export { listenedChannels } from "./external/listening.ts";
-export type { StepOutcome, StepRefusal } from "./kernel/trama-engine.ts";
+export type {
+  RunNowOutcome,
+  RunNowRefusal,
+  StepOutcome,
+  StepRefusal,
+} from "./kernel/trama-engine.ts";
 export { TramaEngine } from "./kernel/trama-engine.ts";
 export type { FlowData } from "./model/data.ts";
 export { flowDataSchema } from "./model/data.ts";
@@ -40,7 +45,13 @@ export type {
   CalendarOutcome,
   NewCalendarEvent,
 } from "./ports/calendar.ts";
-export type { CreatedIssue, GitHubActions, GitHubFailure } from "./ports/github.ts";
+export type {
+  CreatedIssue,
+  GitHubActions,
+  GitHubFailure,
+  GitHubListedItem,
+  GitHubListKind,
+} from "./ports/github.ts";
 export type {
   GoogleFileActions,
   GoogleFileFailure,

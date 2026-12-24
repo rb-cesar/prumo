@@ -1,6 +1,6 @@
 import type { EventStore } from "@prumo/event-log";
 import { SerialQueue } from "@prumo/shared/helpers/serial-queue";
-import type { StepAnswer } from "@prumo/shared/schemas/flow.schema";
+import type { FlowRefusal, RunFlowRequest, StepAnswer } from "@prumo/shared/schemas/flow.schema";
 import {
   type CalendarActions,
   deliverExternalSignals,
@@ -98,6 +98,17 @@ export class AutomationService implements FlowRunCanceller {
         const outcome: StepOutcome = await this.engine[answer](stepId);
         if (!outcome.ok) throw this.refusalOf(outcome.reason);
       }
+      await this.engine.advance();
+    });
+  }
+
+  /** A pessoa mandou rodar agora: o fluxo inteiro, ou só o que leva até um bloco. */
+  runNow(flowId: string, request: RunFlowRequest): Promise<void> {
+    return this.queue.add(async () => {
+      const flow = await this.flowRepository.findById(flowId);
+      if (flow === null) throw new NotFoundError<FlowRefusal>("flow-not-found");
+      const outcome = await this.engine.runNow(flow, request);
+      if (!outcome.ok) throw new ValidationError<FlowRefusal>(outcome.reason);
       await this.engine.advance();
     });
   }

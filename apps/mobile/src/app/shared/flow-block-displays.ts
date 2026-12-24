@@ -14,6 +14,12 @@ type BlockDisplay = {
 
 /** Um bloco novo do motor precisa de uma linha aqui, e o TypeScript cobra. */
 export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
+  "manual-trigger": {
+    title: "Rodar na mão",
+    icon: "play",
+    source: "Você",
+    dataName: "a data e a hora",
+  },
   "milestone-trigger": {
     title: "Milestone",
     icon: "flag",
@@ -49,23 +55,33 @@ export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
     dataName: "as linhas",
   },
   node: { title: "Node", icon: "code", source: "Node", dataName: "o que foi tratado" },
-  "milestone-action": { title: "Criar tarefa", icon: "flag", source: "Milestone", dataName: null },
-  "task-action": { title: "Tarefa", icon: "tasks", source: "Tarefa", dataName: null },
+  "milestone-action": {
+    title: "Criar tarefa",
+    icon: "flag",
+    source: "Milestone",
+    dataName: "o resultado",
+  },
+  "task-action": { title: "Tarefa", icon: "tasks", source: "Tarefa", dataName: "o resultado" },
   "calendar-action": {
     title: "Google Agenda",
     icon: "calendar",
     source: "Google Agenda",
-    dataName: null,
+    dataName: "o resultado",
   },
-  "github-action": { title: "GitHub", icon: "github", source: "GitHub", dataName: null },
+  "github-action": { title: "GitHub", icon: "github", source: "GitHub", dataName: "o resultado" },
   "sheets-action": {
     title: "Google Planilhas",
     icon: "sheet",
     source: "Google Planilhas",
-    dataName: null,
+    dataName: "o resultado",
   },
-  "drive-action": { title: "Google Drive", icon: "file", source: "Google Drive", dataName: null },
-  "notice-action": { title: "Aviso", icon: "bell", source: "Aviso", dataName: null },
+  "drive-action": {
+    title: "Google Drive",
+    icon: "file",
+    source: "Google Drive",
+    dataName: "o resultado",
+  },
+  "notice-action": { title: "Aviso", icon: "bell", source: "Aviso", dataName: "o resultado" },
 };
 
 export const FAMILY_DISPLAYS: Record<
@@ -110,6 +126,13 @@ export const TREATMENT_NODES: ReadonlyArray<{
 
 /** O que aparece para escolher em cada aba: só plugins, um Node de cada plugin por aba. */
 export const PLUGINS: readonly PluginDisplay[] = [
+  {
+    title: "Rodar na mão",
+    description: "quando você tocar em Rodar",
+    icon: "play",
+    family: "input",
+    type: "manual-trigger",
+  },
   {
     title: "Milestone",
     description: "tarefas de um milestone",
@@ -189,7 +212,7 @@ export const PLUGINS: readonly PluginDisplay[] = [
   },
   {
     title: "GitHub",
-    description: "criar, comentar ou fechar issue",
+    description: "listar, criar, comentar ou fechar",
     icon: "github",
     family: "output",
     type: "github-action",

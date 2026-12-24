@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { type BlockResult, defineOutput, failed, finished } from "../../../kernel/block.ts";
+import {
+  type BlockResult,
+  type DeliveredField,
+  defineOutput,
+  failed,
+  finished,
+} from "../../../kernel/block.ts";
 import { type FlowData, type FlowField, fits } from "../../../model/data.ts";
 import { listOf } from "../../../model/list.ts";
 import {
@@ -109,6 +115,17 @@ function neededFields({ operation, name, columns, list }: SheetsActionSettings):
   ];
 }
 
+/** O que cada operação acrescenta ao que passa. */
+function delivers({ operation }: SheetsActionSettings): DeliveredField[] {
+  if (operation === null) return [];
+  const written: DeliveredField[] = [
+    { name: "planilha", kind: "text", example: null },
+    { name: "link", kind: "text", example: null },
+  ];
+  const count: DeliveredField = { name: "linhas_adicionadas", kind: "number", example: null };
+  return operation === "add-rows" ? [count, ...written] : written;
+}
+
 /** Action: cria uma planilha, ou põe uma linha numa que o Prumo criou. */
 export const sheetsAction = defineOutput({
   type: "sheets-action",
@@ -119,6 +136,7 @@ export const sheetsAction = defineOutput({
   touchesMoney: () => false,
   isMissingText: isMissing,
   needs: neededFields,
+  delivers,
   async run({ settings, input, stepId, tools }): Promise<BlockResult> {
     const { operation, spreadsheet } = settings;
     if (operation === "add-rows") return addList({ settings, input, stepId, tools });

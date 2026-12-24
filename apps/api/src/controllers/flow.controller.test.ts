@@ -121,3 +121,33 @@ describe("/flows", () => {
     expect(await repeated.json()).toEqual({ reason: "step-not-waiting" });
   });
 });
+
+describe("POST /flows/:flowId/runs", () => {
+  const manualDiagram = {
+    nodes: [makeNode("in", "manual-trigger"), makeNotice("out", "Rodei")],
+    edges: [makeEdge("in", "out")],
+  };
+  const requestId = "1c7d4a0e-5b2f-4d8a-9f31-6e2b8c4a7d90";
+
+  it("roda na hora um fluxo desligado", async () => {
+    const { createFlow, flow, param, runs, notices } = await setUp();
+    await createFlow();
+    await flow.$patch({ param, json: { diagram: manualDiagram } });
+
+    const response = await flow.runs.$post({ param, json: { requestId } });
+
+    expect(response.status).toBe(204);
+    expect((await runs()).recentRuns).toHaveLength(1);
+    expect(await notices()).toMatchObject([{ text: "Rodei" }]);
+  });
+
+  it("diz quando o Trigger só começa com um acontecimento", async () => {
+    const { createFlow, flow, param } = await setUp();
+    await createFlow();
+    await flow.$patch({ param, json: { diagram: noticeDiagram } });
+
+    const response = await flow.runs.$post({ param, json: { requestId } });
+
+    expect(await response.json()).toEqual({ reason: "needs-event" });
+  });
+});

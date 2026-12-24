@@ -28,6 +28,8 @@ export function gitHubTriggerPhrase({
 }
 
 const ACTION_PHRASES = {
+  "list-issues": "Listar as issues abertas do repositório ",
+  "list-pulls": "Listar os pull requests abertos do repositório ",
   create: "Criar uma issue no repositório ",
   comment: "Comentar na issue que chegou, no repositório ",
   close: "Fechar a issue que chegou, no repositório ",

@@ -1,5 +1,6 @@
 import {
   type CreatedIssue,
+  dayOf,
   type ExternalAdapter,
   type ExternalReading,
   type ExternalSignal,
@@ -7,6 +8,8 @@ import {
   GITHUB_SERVICE,
   type GitHubActions,
   type GitHubFailure,
+  type GitHubListedItem,
+  type GitHubListKind,
   gitHubEventFactory,
 } from "trama-engine";
 import type { Clock } from "../infra/clock.ts";
@@ -104,6 +107,28 @@ export class GitHubService implements ExternalAdapter, GitHubActions {
     const connection = await connectionRepository.find();
     if (connection.cursors === null) return;
     await connectionRepository.save({ ...connection, cursors: null });
+  }
+
+  async list(
+    repository: string,
+    kind: GitHubListKind,
+  ): Promise<GitHubListedItem[] | GitHubFailure> {
+    try {
+      const used = await this.dependencies.connectionService.use((github, token) =>
+        github.listOpen(token, repository, kind),
+      );
+      if (used === null) return "not-connected";
+      return used.result.map((issue) => ({
+        numero: issue.number,
+        titulo: issue.title,
+        autor: issue.user?.login ?? "",
+        link: issue.html_url,
+        criado: dayOf(new Date(issue.created_at), this.dependencies.clock.timeZone),
+      }));
+    } catch (error) {
+      if (error instanceof GitHubForbiddenError) return "not-allowed";
+      throw error;
+    }
   }
 
   async create({

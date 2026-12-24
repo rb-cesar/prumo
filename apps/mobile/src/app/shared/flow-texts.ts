@@ -19,7 +19,6 @@ const REFUSAL_TEXTS: Record<FlowRefusal, string> = {
   "invalid-field-name": "Nome de campo inválido: use letras, números e _.",
   "same-block": "Um Node não se liga a ele mesmo.",
   "input-starts-flow": "Um Trigger começa o fluxo, então nada se liga a ele.",
-  "output-ends-path": "Uma Action termina o caminho.",
   "flow-would-loop": "Essa ligação faria o fluxo girar sem parar.",
   "name-required": "Dê um nome ao fluxo.",
   "invalid-time": "Horário inválido.",
@@ -28,6 +27,8 @@ const REFUSAL_TEXTS: Record<FlowRefusal, string> = {
   "unknown-block": "Atualize o app: ele está em uma versão diferente da do servidor.",
   "notices-not-allowed": "O celular não deixou o Prumo avisar. Libere os avisos nos ajustes dele.",
   "invalid-id": "Não foi possível criar o fluxo. Tente de novo.",
+  "needs-event": "Este Trigger só começa quando a coisa acontece. Ligue o fluxo e espere.",
+  "node-not-found": "Este Node não está mais no fluxo.",
   "step-not-found": "Este passo não existe mais.",
   "step-not-waiting": "Este passo já foi resolvido.",
 };

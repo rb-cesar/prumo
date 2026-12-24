@@ -4,6 +4,7 @@ import type { FlowData } from "../model/data.ts";
 import type { Flow } from "../model/flow.ts";
 import type { TaskActionSettings } from "../plugins/internal/task/task.action.ts";
 import type { TaskTriggerEvent } from "../plugins/internal/task/task.trigger.ts";
+import type { GitHubListedItem } from "../ports/github.ts";
 import type { ScriptOutcome } from "../ports/script-sandbox.ts";
 import type { ChangeAmountOutcome, NewFlowTask } from "../ports/task-actions.ts";
 import {
@@ -42,6 +43,10 @@ function setUp(...flows: Flow[]) {
     completed: [] as string[],
     amounts: [] as number[],
     changeAmount: "done" as ChangeAmountOutcome,
+    openPulls: [
+      { numero: 7, titulo: "Ajusta o tema", autor: "ana", link: "l", criado: "2026-12-20" },
+    ] as GitHubListedItem[],
+    rows: [] as unknown[],
     notices: [] as { text: string; at: Date | null }[],
     allowsNotices: true,
     script: { ok: true, output: {} } as ScriptOutcome,
@@ -75,11 +80,15 @@ function setUp(...flows: Flow[]) {
       files: {
         createSpreadsheet: async () => "not-connected",
         addRow: async () => "not-connected",
-        addRows: async () => "not-connected",
+        addRows: async ({ rows }) => {
+          world.rows.push(...rows);
+          return { name: "Acompanhamento", link: "p" };
+        },
         readRows: async () => "not-connected",
         createTextFile: async () => "not-connected",
       },
       github: {
+        list: async () => world.openPulls,
         create: async () => ({ number: 1, link: "" }),
         comment: async () => "done",
         close: async () => "done",
@@ -584,5 +593,69 @@ describe("TramaEngine: falhas e paradas", () => {
 
     expect(statuses(runs)).toEqual(["cancelled"]);
     expect(world.notices).toEqual([]);
+  });
+});
+
+/** Manual → pull requests abertos → linhas na planilha → aviso. */
+const reportFlow = () =>
+  makeFlow(
+    [
+      makeNode("in", "manual-trigger"),
+      makeNode("list", "github-action", { operation: "list-pulls", repository: "ana/casa" }),
+      makeNode("sheet", "sheets-action", {
+        operation: "add-rows",
+        spreadsheet: { id: "s1", name: "Acompanhamento" },
+        list: "pull_requests",
+      }),
+      makeNotice("out", "Planilha atualizada"),
+    ],
+    [makeEdge("in", "list"), makeEdge("list", "sheet"), makeEdge("sheet", "out")],
+    { activeSince: null },
+  );
+
+describe("TramaEngine: rodar na hora", () => {
+  it("roda o fluxo desligado e leva o que a Action devolve para a próxima", async () => {
+    const flow = reportFlow();
+    const { engine, runs, world } = setUp(flow);
+
+    expect(await engine.runNow(flow, { requestId: "1" })).toEqual({ ok: true, startedCount: 1 });
+    await engine.advance();
+
+    expect(world.rows).toEqual([{ ...world.openPulls[0], criado: "20/12/2026" }]);
+    expect(world.notices).toHaveLength(1);
+    expect(statuses(runs)).toEqual(["done"]);
+  });
+
+  it("roda só até o Node pedido", async () => {
+    const flow = reportFlow();
+    const { engine, runs, world } = setUp(flow);
+
+    await engine.runNow(flow, { requestId: "1", untilNodeId: "list" });
+    await engine.advance();
+
+    expect(runs.steps.map((step) => step.nodeId)).toEqual(["in", "list"]);
+    expect(runs.steps[1]?.output?.total).toBe(1);
+    expect(world.rows).toEqual([]);
+  });
+
+  it("não roda de novo o mesmo pedido", async () => {
+    const flow = reportFlow();
+    const { engine, world } = setUp(flow);
+
+    await engine.runNow(flow, { requestId: "1" });
+    await engine.runNow(flow, { requestId: "1" });
+    await engine.advance();
+
+    expect(world.notices).toHaveLength(1);
+  });
+
+  it("diz quando o Trigger só começa com um acontecimento", async () => {
+    const flow = noticeFlow();
+    const { engine } = setUp(flow);
+
+    expect(await engine.runNow(flow, { requestId: "1" })).toEqual({
+      ok: false,
+      reason: "needs-event",
+    });
   });
 });

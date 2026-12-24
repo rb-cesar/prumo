@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { type BlockResult, defineOutput, failed, finished } from "../../../kernel/block.ts";
+import {
+  type BlockResult,
+  type DeliveredField,
+  defineOutput,
+  failed,
+  finished,
+} from "../../../kernel/block.ts";
 import type { FlowData, FlowField } from "../../../model/data.ts";
 import { actOnEach, eachModeSchema, itemsOf } from "../../../model/each.ts";
 import {
@@ -14,7 +20,14 @@ import {
 import type { FlowTools } from "../../../ports/flow-tools.ts";
 import type { GitHubFailure } from "../../../ports/github.ts";
 
-const operationSchema = z.enum(["create", "create-each", "comment", "close"]);
+const operationSchema = z.enum([
+  "list-issues",
+  "list-pulls",
+  "create",
+  "create-each",
+  "comment",
+  "close",
+]);
 export type GitHubOperation = z.output<typeof operationSchema>;
 
 const settingsSchema = z.object({
@@ -43,11 +56,44 @@ const FAILURES = {
   "not-connected": "github-not-connected",
 } as const;
 
+const LISTS = {
+  "list-issues": { kind: "issues", field: "issues" },
+  "list-pulls": { kind: "pulls", field: "pull_requests" },
+} as const;
+
+const isListing = (operation: GitHubOperation | null): operation is keyof typeof LISTS =>
+  operation === "list-issues" || operation === "list-pulls";
+
+/** As colunas de cada item, vazias: só o formato. */
+const EMPTY_ITEM = { numero: null, titulo: null, autor: null, link: null, criado: null };
+
+/** O que cada operação acrescenta ao que passa. */
+function delivers({ operation, mode }: GitHubActionSettings): DeliveredField[] {
+  const number: DeliveredField = { name: "numero", kind: "number", example: null };
+  const link: DeliveredField = { name: "link", kind: "text", example: null };
+  if (isListing(operation)) {
+    const { field } = LISTS[operation];
+    return [
+      { name: field, kind: "list", example: [EMPTY_ITEM] },
+      { name: "total", kind: "number", example: null },
+    ];
+  }
+  if (operation === "create") {
+    return [{ name: "titulo", kind: "text", example: null }, number, link];
+  }
+  if (operation === "create-each") {
+    const count: DeliveredField = { name: "issues_criadas", kind: "number", example: null };
+    return mode === "each" ? [count] : [count, number, link];
+  }
+  return operation === null ? [] : [number];
+}
+
 const failedBy = (failure: GitHubFailure) => failed(FAILURES[failure]);
 
 function isMissing(settings: GitHubActionSettings): boolean {
   const { operation, repository, title, text, issue, list, mode } = settings;
   if (operation === null || repository === null) return true;
+  if (isListing(operation)) return false;
   if (operation === "create-each") {
     return list === null || isEmptyText(title) || (mode === "once" && isEmptyText(text));
   }
@@ -58,6 +104,7 @@ function isMissing(settings: GitHubActionSettings): boolean {
 /** Os campos que vêm do Node anterior, com o tipo que cada um precisa ter. */
 function neededFields(settings: GitHubActionSettings): FlowField[] {
   const { operation, title, text, issue, list, mode } = settings;
+  if (isListing(operation)) return [];
   if (operation === "create-each") {
     const needed = list === null ? [] : [{ name: list, kind: "list" as const }];
     return [...needed, ...(mode === "once" ? fieldsNeededByText(title) : [])];
@@ -122,7 +169,7 @@ async function issueWithItems({ settings, repository, input, stepId, github }: E
   return finished({ ...input, issues_criadas: 1, titulo: title, numero: number, link });
 }
 
-/** Action: cria uma issue, ou comenta ou fecha a que chegou pelo fluxo. */
+/** Action: lista, cria, comenta ou fecha issues de um repositório. */
 export const gitHubAction = defineOutput({
   type: "github-action",
   family: "output",
@@ -142,12 +189,19 @@ export const gitHubAction = defineOutput({
   touchesMoney: () => false,
   isMissingText: isMissing,
   needs: neededFields,
+  delivers,
   async run({ settings, input, stepId, tools }): Promise<BlockResult> {
     const { operation, repository } = settings;
     if (operation === null || repository === null) return failed("invalid-data");
     if (operation === "create-each") {
       const run = { settings, repository, input, stepId, github: tools.github };
       return settings.mode === "each" ? issuePerItem(run) : issueWithItems(run);
+    }
+    if (isListing(operation)) {
+      const { kind, field } = LISTS[operation];
+      const items = await tools.github.list(repository, kind);
+      if (typeof items === "string") return failedBy(items);
+      return finished({ ...input, [field]: items, total: items.length });
     }
     const where = { id: stepId, repository };
     const text = resolveText(settings.text, input);

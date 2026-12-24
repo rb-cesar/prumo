@@ -75,6 +75,11 @@ function rowsText(count: number): string {
 
 function gitHubResultText({ operation }: GitHubActionSettings, data: FlowData): string {
   const issue = `issue #${data.numero}`;
+  if (operation === "list-issues" || operation === "list-pulls") {
+    const one = operation === "list-issues" ? "issue" : "pull request";
+    const total = Number(data.total);
+    return `${total} ${total === 1 ? one : `${one}s`} na lista.`;
+  }
   if (operation === "create-each") {
     const count = Number(data.issues_criadas);
     if (count === 0) return "Nenhuma issue para criar.";
@@ -137,6 +142,8 @@ function calendarRequestText({ operation, title }: CalendarActionSettings, data:
 function gitHubRequestText(settings: GitHubActionSettings, data: FlowData): string {
   const { operation, repository, title, text, issue } = settings;
   const where = `em ${repositoryName(repository)}`;
+  if (operation === "list-issues") return `Listar as issues abertas ${where}`;
+  if (operation === "list-pulls") return `Listar os pull requests abertos ${where}`;
   if (operation === "create-each") {
     const { list, mode } = settings;
     const { count, names } = listedItems(mode === "each" ? title : text, list, data);

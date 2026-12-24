@@ -9,6 +9,7 @@ import {
   flowSchema,
   flowStepSchema,
   type RehearsedDiagram,
+  type RunNowRefusal,
   type StepRefusal,
 } from "trama-engine";
 import { z } from "zod";
@@ -18,6 +19,7 @@ export type FlowRefusal =
   | FlowProblemReason
   | FlowLinkRefusal
   | StepRefusal
+  | RunNowRefusal
   | "invalid-id"
   | "name-required"
   | "invalid-time"
@@ -41,6 +43,13 @@ export const flowActivityRequestSchema = z.object({ isOn: z.boolean() });
 
 export const rehearseFlowRequestSchema = z.object({ diagram: flowDiagramSchema });
 
+/** Rodar agora. O mesmo `requestId` não roda duas vezes. */
+export const runFlowRequestSchema = z.object({
+  requestId: z.uuid("invalid-id"),
+  /** Só o que leva até este bloco; sem ele, o fluxo inteiro. */
+  untilNodeId: z.string().optional(),
+});
+
 /** O fluxo no endereço: um id malformado é de um fluxo que não existe. */
 export const flowAddressSchema = z.object({ flowId: z.uuid("flow-not-found") });
 
@@ -50,6 +59,7 @@ export const answerStepsRequestSchema = z.object({
   stepIds: z.array(z.string()).min(1),
 });
 
+export type RunFlowRequest = z.infer<typeof runFlowRequestSchema>;
 export type CreateFlowRequest = z.infer<typeof createFlowRequestSchema>;
 export type EditFlowRequest = z.infer<typeof editFlowRequestSchema>;
 export type StepAnswer = z.infer<typeof answerStepsRequestSchema>["answer"];

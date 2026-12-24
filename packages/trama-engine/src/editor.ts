@@ -7,6 +7,7 @@ export type { AddedBlock, BlockPlace } from "./editor/diagram-editing.ts";
 export {
   addBlock,
   BLOCK_WIDTH,
+  canStartNow,
   listBlockTypes,
   removeBlock,
   removeEdge,

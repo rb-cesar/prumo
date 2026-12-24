@@ -1,6 +1,6 @@
 /* Lê o diagrama: quem se liga a quem, que dados passam e o que falta. Só funções puras. */
 
-import type { BlockResult } from "../kernel/block.ts";
+import type { BlockResult, DeliveredField } from "../kernel/block.ts";
 import { blockOf, familyOf } from "../kernel/registry.ts";
 import {
   type FlowData,
@@ -38,11 +38,7 @@ export type FlowProblem = {
 };
 
 /** Por que uma ligação é recusada. */
-export type FlowLinkRefusal =
-  | "same-block"
-  | "input-starts-flow"
-  | "output-ends-path"
-  | "flow-would-loop";
+export type FlowLinkRefusal = "same-block" | "input-starts-flow" | "flow-would-loop";
 
 export type FlowLinkOutcome =
   | { ok: true; diagram: FlowDiagram }
@@ -79,9 +75,6 @@ export function link(diagram: FlowDiagram, edge: FlowEdge): FlowLinkOutcome {
   if (edge.from === edge.to) return { ok: false, reason: "same-block" };
   if (familyOf(requireNode(diagram, edge.to).type) === "input") {
     return { ok: false, reason: "input-starts-flow" };
-  }
-  if (familyOf(requireNode(diagram, edge.from).type) === "output") {
-    return { ok: false, reason: "output-ends-path" };
   }
   if (reachableFrom(diagram, [edge.to]).has(edge.from)) {
     return { ok: false, reason: "flow-would-loop" };
@@ -134,6 +127,19 @@ export function appliedTo(node: FlowNode, input: FlowData): BlockResult | undefi
   return (block.apply as (settings: unknown, input: FlowData) => BlockResult)(node.settings, input);
 }
 
+/** O que uma Action acrescenta ao que passa por ela. */
+function deliveredByAction(node: FlowNode): readonly DeliveredField[] {
+  const block = blockOf(node.type);
+  if (block.family !== "output" || block.delivers === undefined) return [];
+  return (block.delivers as (settings: unknown) => readonly DeliveredField[])(node.settings);
+}
+
+/** O exemplo que sai de uma Action: o que entrou e, vazio, o que ela acrescenta. */
+export function afterAction(node: FlowNode, input: FlowData): FlowData {
+  const added = deliveredByAction(node).map(({ name, example }) => [name, example]);
+  return added.length === 0 ? input : { ...input, ...Object.fromEntries(added) };
+}
+
 /** Os dados de exemplo que saem de um bloco. */
 export function sampleOutputOf(diagram: FlowDiagram, node: FlowNode): FlowData {
   const transformed = transformedSampleOf(node);
@@ -141,6 +147,7 @@ export function sampleOutputOf(diagram: FlowDiagram, node: FlowNode): FlowData {
   const input = sampleInputOf(diagram, node.id);
   const block = blockOf(node.type);
   if (block.family === "treatment" && block.keepsSample) return input;
+  if (block.family === "output") return afterAction(node, input);
   const result = appliedTo(node, input);
   // Enquanto falta escolher, o exemplo passa como chegou.
   return result?.kind === "continue" ? (result.output ?? input) : input;
@@ -154,6 +161,8 @@ function declaredKindOf(node: FlowNode, name: string): FlowFieldKind | undefined
   if (node.type === "node") {
     return node.settings.outputs.find((field) => field.name === name)?.kind;
   }
+  const added = deliveredByAction(node).find((field) => field.name === name);
+  if (added !== undefined) return added.kind;
   const block = blockOf(node.type);
   const usual = block.family === "input" ? block.sample[name] : undefined;
   return usual === undefined ? undefined : kindOf(usual);
@@ -161,6 +170,12 @@ function declaredKindOf(node: FlowNode, name: string): FlowFieldKind | undefined
 
 /** Os campos que um bloco entrega. */
 function deliveredBy(diagram: FlowDiagram, node: FlowNode): ArrivingField[] {
+  if (familyOf(node.type) === "output") {
+    const passing = arrivingFields(diagram, node.id);
+    const fields = new Map(passing.map((field) => [field.name, field]));
+    for (const field of deliveredByAction(node)) fields.set(field.name, field);
+    return [...fields.values()];
+  }
   // Um Node sem código entrega os mesmos campos que recebe, com os mesmos tipos.
   if (familyOf(node.type) === "treatment" && node.type !== "node") {
     const sample = sampleOutputOf(diagram, node);
@@ -204,12 +219,17 @@ export function needsOf(node: FlowNode): readonly FlowField[] {
 export function demandAfter(diagram: FlowDiagram, nodeId: string): FlowDemand {
   const fields = new Map<string, FlowField>();
   const visitedIds = new Set<string>();
+  /** O que alguma Action no caminho acrescenta: não precisa vir de antes. */
+  const added = new Set<string>();
   const visitAfter = (fromId: string) => {
     for (const edge of diagram.edges) {
       if (edge.from !== fromId || visitedIds.has(edge.to)) continue;
       visitedIds.add(edge.to);
       const node = requireNode(diagram, edge.to);
-      for (const field of needsOf(node)) fields.set(field.name, field);
+      for (const field of needsOf(node)) {
+        if (!added.has(field.name)) fields.set(field.name, field);
+      }
+      for (const field of deliveredByAction(node)) added.add(field.name);
       if (transformedSampleOf(node) === undefined) visitAfter(node.id);
     }
   };
@@ -293,14 +313,32 @@ function problemOfNode(diagram: FlowDiagram, node: FlowNode): NodeProblem | null
   return missingInput();
 }
 
-/** O primeiro motivo por que o diagrama ainda não pode rodar; `null` se está pronto. */
-export function problemOf(diagram: FlowDiagram): FlowProblem | null {
+/** Só o bloco e o que vem antes dele: é o que roda quando se roda até ali. */
+export function diagramUpTo(diagram: FlowDiagram, nodeId: string): FlowDiagram {
+  const keptIds = new Set<string>();
+  const keep = (id: string) => {
+    if (keptIds.has(id)) return;
+    keptIds.add(id);
+    for (const edge of diagram.edges) if (edge.to === id) keep(edge.from);
+  };
+  keep(nodeId);
+  return {
+    nodes: diagram.nodes.filter((node) => keptIds.has(node.id)),
+    edges: diagram.edges.filter((edge) => keptIds.has(edge.from) && keptIds.has(edge.to)),
+  };
+}
+
+/**
+ * O primeiro motivo por que o diagrama ainda não pode rodar; `null` se está pronto. Rodar até um
+ * bloco (`isPartial`) não exige uma Action no caminho.
+ */
+export function problemOf(diagram: FlowDiagram, { isPartial = false } = {}): FlowProblem | null {
   if (inputsOf(diagram).length === 0) return { reason: "no-input", nodeId: null };
   const linkedIds = linkedNodeIds(diagram);
   const hasLinkedOutput = diagram.nodes.some(
     (node) => familyOf(node.type) === "output" && linkedIds.has(node.id),
   );
-  if (!hasLinkedOutput) return { reason: "no-output", nodeId: null };
+  if (!hasLinkedOutput && !isPartial) return { reason: "no-output", nodeId: null };
   for (const node of inFlowOrder(diagram)) {
     const problem: NodeProblem | null = linkedIds.has(node.id)
       ? problemOfNode(diagram, node)

@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { type BlockResult, defineOutput, failed, finished } from "../../../kernel/block.ts";
+import {
+  type BlockResult,
+  type DeliveredField,
+  defineOutput,
+  failed,
+  finished,
+} from "../../../kernel/block.ts";
 import { FIELDS, type FlowData, fits, textOf } from "../../../model/data.ts";
 import { actOnEach, eachModeSchema, itemsOf } from "../../../model/each.ts";
 import { moneyOf } from "../../../model/money.ts";
@@ -177,6 +183,19 @@ function neededFields({ operation, value, title, dueDate, amount, list }: TaskAc
   return kind === null ? [] : fieldNeededBy(value, kind);
 }
 
+/** O que cada operação devolve ao fluxo. */
+function delivers({ operation }: TaskActionSettings): DeliveredField[] {
+  if (operation === null) return [];
+  const field = {
+    create: FIELDS.title,
+    "create-each": { name: "tarefas_criadas", kind: "number" as const },
+    complete: FIELDS.situation,
+    "change-due-date": FIELDS.dueDate,
+    "change-amount": FIELDS.amount,
+  }[operation];
+  return [{ ...field, example: null }];
+}
+
 /** Action: cria uma tarefa, ou conclui, muda o prazo ou o valor de uma. */
 export const taskAction = defineOutput({
   type: "task-action",
@@ -195,6 +214,7 @@ export const taskAction = defineOutput({
     mode: "once",
   },
   initialAsksFirst: true,
+  delivers,
   needsTask: ({ operation, target }) =>
     operation !== "create" && operation !== "create-each" && target.from === "flow",
   touchesMoney: ({ operation, amount }) =>

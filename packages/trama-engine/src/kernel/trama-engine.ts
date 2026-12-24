@@ -1,5 +1,12 @@
 import type { FlowSignal } from "../events/signal.ts";
-import { argumentNamesOf, problemOf, requireNode } from "../model/diagram.ts";
+import type { FlowData } from "../model/data.ts";
+import {
+  argumentNamesOf,
+  diagramUpTo,
+  type FlowProblemReason,
+  problemOf,
+  requireNode,
+} from "../model/diagram.ts";
 import type { Flow, FlowNode } from "../model/flow.ts";
 import { type FlowRun, type FlowStep, newStep, statusOfRun } from "../model/run.ts";
 import type { ActiveFlows } from "../ports/active-flows.ts";
@@ -9,12 +16,20 @@ import type { BlockResult, BlockRun, FlowStart } from "./block.ts";
 import { asksApproval, nextStepsOf } from "./progress.ts";
 import { blockOf } from "./registry.ts";
 
+/** Por que não dá para rodar na hora. `needs-event`: o Trigger só começa quando a coisa acontece. */
+export type RunNowRefusal = FlowProblemReason | "needs-event" | "node-not-found";
+export type RunNowOutcome =
+  | { ok: true; startedCount: number }
+  | { ok: false; reason: RunNowRefusal };
+
 /** Por que um pedido sobre um passo é recusado. */
 export type StepRefusal = "step-not-found" | "step-not-waiting";
 export type StepOutcome = { ok: true } | { ok: false; reason: StepRefusal };
 
 type RunBlock = (context: BlockRun<unknown>) => Promise<BlockResult>;
 type StartBlock = (signal: FlowSignal, settings: unknown, activeSince: Date) => FlowStart | null;
+
+type StartsNow = (settings: unknown, now: Date, timeZone?: string) => FlowData;
 
 /**
  * O executor. Trabalha em dois tempos: `receive` transforma um sinal em execuções, e `advance` dá os
@@ -43,6 +58,35 @@ export class TramaEngine {
       }
     }
     return startedCount;
+  }
+
+  /**
+   * A pessoa pediu para rodar: começa agora, ligado ou não. Com `untilNodeId`, roda só o que leva
+   * até aquele bloco. Repetir o mesmo `requestId` não roda de novo. Quem chama roda `advance`.
+   */
+  async runNow(
+    flow: Flow,
+    { requestId, untilNodeId }: { requestId: string; untilNodeId?: string | undefined },
+  ): Promise<RunNowOutcome> {
+    const isPartial = untilNodeId !== undefined;
+    if (isPartial && !flow.diagram.nodes.some((node) => node.id === untilNodeId)) {
+      return { ok: false, reason: "node-not-found" };
+    }
+    const diagram = isPartial ? diagramUpTo(flow.diagram, untilNodeId) : flow.diagram;
+    const problem = problemOf(diagram, { isPartial });
+    if (problem !== null) return { ok: false, reason: problem.reason };
+    let startedCount = 0;
+    let startable = 0;
+    for (const node of diagram.nodes) {
+      const block = blockOf(node.type);
+      if (block.family !== "input" || block.startsNow === undefined) continue;
+      startable += 1;
+      const startsNow = block.startsNow as StartsNow;
+      const data = startsNow(node.settings, this.tools.now(), this.tools.timeZone);
+      const start = { key: `now:${requestId}`, taskId: null, data };
+      if (await this.begin({ ...flow, diagram }, node, start)) startedCount += 1;
+    }
+    return startable === 0 ? { ok: false, reason: "needs-event" } : { ok: true, startedCount };
   }
 
   /** Dá todos os passos que já podem ser dados. Diz quantos deu. */

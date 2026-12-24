@@ -127,6 +127,7 @@ type PhraseMaker<Type extends FlowNodeType> = (
 ) => Array<Part<FlowSettingsOf<Type>>>;
 
 const PHRASES: { [Type in Exclude<FlowNodeType, "node">]: PhraseMaker<Type> } = {
+  "manual-trigger": () => [text("Quando eu tocar em Rodar")],
   "milestone-trigger": ({ milestoneId, event }, { milestones }) => [
     text("Quando uma tarefa for "),
     chosen("event", event === null ? undefined : MILESTONE_EVENT_LABELS[event]),
