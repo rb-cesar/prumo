@@ -13,11 +13,12 @@ export function useTodayPage() {
   const finance = useFinanceQueries();
   const activity = useActivityQueries();
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isAppearanceOpen, setIsAppearanceOpen] = useState(false);
   const board = finance.finances;
   const status = joinedStatus(tasks.status, finance.status);
 
   return {
-    state: { status, isFormOpen },
+    state: { status, isFormOpen, isAppearanceOpen },
     /** `null` enquanto carrega ou se não carregou. */
     view:
       status !== "ready" || board === null
@@ -30,6 +31,11 @@ export function useTodayPage() {
             rows: tasks.todayTasks.map((task) => taskRowMapper.toView(task, tasks.today)),
             activity: activity.items.map((item) => activityMapper.toView(item, activity.today)),
           },
-    controls: { openForm: () => setIsFormOpen(true), closeForm: () => setIsFormOpen(false) },
+    controls: {
+      openForm: () => setIsFormOpen(true),
+      closeForm: () => setIsFormOpen(false),
+      openAppearance: () => setIsAppearanceOpen(true),
+      closeAppearance: () => setIsAppearanceOpen(false),
+    },
   };
 }

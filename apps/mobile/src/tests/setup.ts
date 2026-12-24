@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, vi } from "vitest";
 import { useAccessStore } from "@/stores/access.store";
+import { useAppearanceStore } from "@/stores/appearance.store";
 import { initialChat, useChatStore } from "@/stores/chat.store";
 import { testAndroidBack } from "./android-back";
 import { fakeApi } from "./fake-api";
@@ -32,6 +33,8 @@ beforeEach(() => {
   testNotifier.reset();
   testAndroidBack.reset();
   localStorage.clear();
+  useAppearanceStore.setState({ darkPalette: "carvao" });
+  delete document.documentElement.dataset.darkPalette;
   useAccessStore.setState({ accessKey: testAccessKey, wasRejected: false });
   useChatStore.setState(initialChat());
 });

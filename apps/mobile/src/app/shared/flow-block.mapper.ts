@@ -5,6 +5,9 @@ import type { IconName } from "@/app/components/atoms/icon";
 import { BLOCK_DISPLAYS, FAMILY_DISPLAYS } from "./flow-block-displays";
 import { type PhraseContext, type PhrasePart, phraseOf } from "./flow-block-phrase";
 
+/** Uma ponta do bloco. `isData` diz que o texto é um dado que passa, e não um conector. */
+export type FlowBlockLine = { label: string; text: string; isData: boolean };
+
 export type FlowBlockView = {
   id: string;
   title: string;
@@ -13,8 +16,8 @@ export type FlowBlockView = {
   familyLabel: string;
   familyIcon: IconName;
   /** "Vem de Tarefas" ou "Entra a tarefa". */
-  enters: { label: string; text: string };
-  leaves: { label: string; text: string };
+  enters: FlowBlockLine;
+  leaves: FlowBlockLine;
   phrase: PhrasePart[];
   asksApproval: boolean;
   isLoose: boolean;
@@ -35,12 +38,12 @@ function toView(block: InspectedBlock, context: PhraseContext): FlowBlockView {
     familyIcon: FAMILY_DISPLAYS[family].icon,
     enters:
       family === "input"
-        ? { label: "Vem de", text: source }
-        : { label: "Entra", text: received ?? "" },
+        ? { label: "Vem de", text: source, isData: false }
+        : { label: "Entra", text: received ?? "", isData: dataFrom !== null },
     leaves:
       family === "output"
-        ? { label: "Vai para", text: source }
-        : { label: "Sai", text: dataName ?? received ?? "" },
+        ? { label: "Vai para", text: source, isData: false }
+        : { label: "Sai", text: dataName ?? received ?? "", isData: true },
     phrase: phraseOf(block, context),
     asksApproval,
     isLoose,

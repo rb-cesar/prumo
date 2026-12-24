@@ -24,6 +24,15 @@ describe("tokens.css e tailwind.config", () => {
     expect(missing).toEqual([]);
   });
 
+  it("dá a cada paleta escura as mesmas variáveis", () => {
+    const blocks = [...tokensCss.matchAll(/data-(?:theme="dark"|dark-palette)[^{]*\{([^}]*)\}/g)];
+
+    const variables = blocks.map(([, body = ""]) => body.match(/--[\w-]+(?=:)/g)?.join(" "));
+
+    expect(blocks.length).toBeGreaterThan(3);
+    expect(new Set(variables).size).toBe(1);
+  });
+
   it("redefine as cores no tema escuro", () => {
     expect(tokensCss).toContain(':root[data-theme="dark"]');
   });

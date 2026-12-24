@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { FlowBlockFamily } from "trama-engine/editor";
 import { Icon, type IconName } from "@/app/components/atoms/icon";
+import type { FlowBlockLine } from "@/app/shared/flow-block.mapper";
 import type { PhrasePart } from "@/app/shared/flow-block-phrase";
 
 type BlockCardProps = {
@@ -41,10 +42,10 @@ function BlockCardFamily({ icon, label, note }: { icon: IconName; label: string;
   );
 }
 
-function BlockCardLine({ label, text }: { label: string; text: string }) {
+function BlockCardLine({ label, text, isData }: FlowBlockLine) {
   return (
     <span className="block-card-line">
-      <strong>{label}</strong> <span>{text}</span>
+      <strong>{label}</strong> <span className={isData ? "chip" : undefined}>{text}</span>
     </span>
   );
 }
