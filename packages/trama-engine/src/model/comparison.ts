@@ -26,6 +26,7 @@ export const COMPARISONS_BY_KIND: Record<FlowFieldKind, readonly Comparison[]> =
   number: ["equals", "differs", "greater", "less", "at-least", "at-most", ...BOTH_ENDS],
   date: ORDERED,
   time: ORDERED,
+  list: BOTH_ENDS,
 };
 
 /** Se a comparação precisa de um segundo valor. */
@@ -33,7 +34,10 @@ export const needsOperand = (comparison: Comparison) =>
   comparison !== "empty" && comparison !== "filled";
 
 export const isEmptyValue = (value: unknown) =>
-  value === null || value === undefined || (typeof value === "string" && value.trim() === "");
+  value === null ||
+  value === undefined ||
+  (typeof value === "string" && value.trim() === "") ||
+  (Array.isArray(value) && value.length === 0);
 
 /** Maiúsculas e espaços nas pontas não fazem dois textos diferentes. */
 const plain = (value: unknown) =>

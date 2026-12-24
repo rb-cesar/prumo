@@ -4,7 +4,7 @@ import { z } from "zod";
 export const flowDataSchema = z.record(z.string(), z.json());
 export type FlowData = z.output<typeof flowDataSchema>;
 
-export const flowFieldKindSchema = z.enum(["text", "number", "date", "time"]);
+export const flowFieldKindSchema = z.enum(["text", "number", "date", "time", "list"]);
 export type FlowFieldKind = z.output<typeof flowFieldKindSchema>;
 
 /** Um dado que um bloco espera receber. */
@@ -40,7 +40,17 @@ export const SAMPLE_TASK: FlowData = {
   situacao: "aberta",
 };
 
+const isCell = (value: unknown) =>
+  value === null || ["string", "number", "boolean"].includes(typeof value);
+
+/** Um item de lista: um valor simples, ou uma linha deles, com nome (`{}`) ou em ordem (`[]`). */
+function isListItem(item: unknown): boolean {
+  if (isCell(item)) return true;
+  return typeof item === "object" && item !== null && Object.values(item).every(isCell);
+}
+
 export function fits(value: unknown, kind: FlowFieldKind): boolean {
+  if (kind === "list") return Array.isArray(value) && value.every(isListItem);
   if (kind === "number") return typeof value === "number" && Number.isFinite(value);
   if (kind === "date") return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
   if (kind === "time") return typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
@@ -64,6 +74,7 @@ export function textOf(data: FlowData, field: FlowField): string | null {
 /** O tipo de um valor de exemplo; o que não dá para saber vale como texto. */
 export function kindOf(value: unknown): FlowFieldKind {
   if (typeof value === "number") return "number";
+  if (Array.isArray(value)) return "list";
   if (fits(value, "date")) return "date";
   return fits(value, "time") ? "time" : "text";
 }

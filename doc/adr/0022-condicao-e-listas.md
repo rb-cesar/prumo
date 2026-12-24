@@ -10,9 +10,15 @@
   valor num formulário. Os dados passam como chegaram.
 - O passo guarda a saída por onde seguiu; o outro caminho é descartado, como no `null` de um Node.
 - Um campo vazio só é "vazio" e "diferente de". Textos se comparam sem olhar maiúsculas.
+- **Lista** é um tipo de dado. Cada item é um valor simples ou uma linha deles, com nome ou em ordem; nada
+  dentro de célula.
+- **Filter** fica só com os itens que passam numa comparação. **Map** monta cada item de novo, escolhendo
+  colunas, nomes e o que vai em cada uma. Os dois devolvem a lista no mesmo campo, junto do resto da entrada.
+- No editor, o Filter não filtra o exemplo, para as colunas não sumirem. No teste e no fluxo, filtra.
+- Ordenar, limitar e somar ficam no código do Node.
 - Sem migração: `flow_steps.port` já aceitava `yes` e `no`.
 
 ## Limites
 
 - Uma comparação por Condição. Para juntar duas, ligam-se duas em seguida.
-- Um fluxo com Condição pede o app novo.
+- Um fluxo com Condição, Filter, Map ou lista pede o app novo.

@@ -7,6 +7,7 @@ const KIND_NAMES: Record<FlowFieldKind, string> = {
   number: "número",
   date: "data",
   time: "hora",
+  list: "lista",
 };
 
 /** `null` se o dado chega como o campo precisa. */

@@ -5,8 +5,10 @@ import { CalendarActionForm } from "../calendar-action-form";
 import { CalendarTriggerForm } from "../calendar-trigger-form";
 import { ConditionForm } from "../condition-form";
 import { DriveActionForm } from "../drive-action-form";
+import { FilterForm } from "../filter-form";
 import { GitHubActionForm } from "../github-action-form";
 import { GitHubTriggerForm } from "../github-trigger-form";
+import { MapForm } from "../map-form";
 import { MilestoneActionForm } from "../milestone-action-form";
 import { MilestoneTriggerForm } from "../milestone-trigger-form";
 import { NodeForm } from "../node-form";
@@ -48,6 +50,26 @@ export function BlockForm(props: BlockFormProps) {
       );
     case "condition":
       return <ConditionForm node={node} incoming={incoming} isNew={isNew} onChange={onChange} />;
+    case "filter":
+      return (
+        <FilterForm
+          node={node}
+          diagram={diagram}
+          incoming={incoming}
+          isNew={isNew}
+          onChange={onChange}
+        />
+      );
+    case "map":
+      return (
+        <MapForm
+          node={node}
+          diagram={diagram}
+          incoming={incoming}
+          isNew={isNew}
+          onChange={onChange}
+        />
+      );
     case "milestone-trigger":
       return (
         <MilestoneTriggerForm

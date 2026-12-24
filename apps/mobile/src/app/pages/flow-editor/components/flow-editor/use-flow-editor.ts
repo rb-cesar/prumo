@@ -46,6 +46,8 @@ function withoutExample(node: FlowNode): FlowNode {
 /** Os formulários na base nova apontam o que falta no próprio campo. */
 const FORMS_WITH_FIELD_ERRORS: readonly FlowNodeType[] = [
   "condition",
+  "filter",
+  "map",
   "task-trigger",
   "task-action",
   "github-trigger",

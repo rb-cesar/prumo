@@ -173,6 +173,46 @@ describe("FlowEditorPage", () => {
     expect(screen.getByLabelText("Criar depois do Não")).toBeDefined();
   });
 
+  it("monta um Filter e um Map sobre a lista que um Node devolve", async () => {
+    const source = makeNode("lista", "node", {
+      body: "return { linhas: [] };",
+      outputs: [{ name: "linhas", kind: "list" }],
+      sampleOutput: { linhas: [{ nome: "Luz", valor: 80 }] },
+    });
+    const savedFlows = keepFlows(
+      makeFlow([makeMilestoneTrigger("in", "closed"), source], [makeEdge("in", "lista")], {
+        id: "f",
+        activeSince: null,
+      }),
+    );
+    openAppAt("/flows/f");
+
+    fireEvent.click(await screen.findByLabelText("Criar Node aqui"));
+    await click(/fica só com alguns itens/);
+    const sheet = await screen.findByRole("dialog", { name: "Filter" });
+    const choose = (label: string, value: string) =>
+      fireEvent.change(within(sheet).getByLabelText(label), { target: { value } });
+    choose("Lista", "linhas");
+    choose("Coluna", "valor");
+    choose("Fica o item que", "empty");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Adicionar ao fluxo" }));
+
+    fireEvent.click(await screen.findByLabelText("Criar Node aqui"));
+    await click(/muda as colunas/);
+    const map = await screen.findByRole("dialog", { name: "Map" });
+    fireEvent.change(within(map).getByLabelText("Lista"), { target: { value: "linhas" } });
+    fireEvent.click(within(map).getByRole("button", { name: "Adicionar ao fluxo" }));
+
+    await waitFor(() =>
+      expect(savedFlows()[0]?.diagram.nodes).toMatchObject([
+        {},
+        {},
+        { type: "filter", settings: { list: "linhas", column: "valor", comparison: "empty" } },
+        { type: "map", settings: { columns: [{ name: "nome" }, { name: "valor" }] } },
+      ]),
+    );
+  });
+
   it("monta o Trigger da Google Agenda com a agenda escolhida", async () => {
     const savedFlows = keepFlows(makeFlow([], [], { id: "f", activeSince: null }));
     fakeApi.answer("GET /connections/google/calendars", 200, {

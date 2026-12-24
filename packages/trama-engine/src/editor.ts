@@ -50,10 +50,13 @@ export type {
   FlowPort,
   FlowSettingsOf,
 } from "./model/flow.ts";
+export { columnsOf } from "./model/list.ts";
 export type { FlowRunStatus, FlowStepFailure } from "./model/run.ts";
 export type { TextPart, TextSource, ValueSource } from "./model/value-source.ts";
 export { resolveText } from "./model/value-source.ts";
 export type { ConditionSettings } from "./node/condition.ts";
+export type { FilterSettings } from "./node/filter.ts";
+export type { MapColumn, MapSettings } from "./node/map.ts";
 export type { NodeInputField, NodeOutputField } from "./node/node.ts";
 export type { GitHubEventType } from "./plugins/external/github/events/index.ts";
 export type {

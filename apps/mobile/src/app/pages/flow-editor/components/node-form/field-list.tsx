@@ -6,6 +6,7 @@ export const KIND_LABELS: ReadonlyArray<readonly [FlowFieldKind, string]> = [
   ["number", "número"],
   ["date", "data"],
   ["time", "hora"],
+  ["list", "lista"],
 ];
 
 type FieldListProps = {

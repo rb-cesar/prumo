@@ -3,10 +3,9 @@
  * fariam. Diz o que cada Node entrega e, para o teste do fluxo inteiro, o que entrou e saiu de cada um.
  */
 
-import type { BlockResult } from "../kernel/block.ts";
 import { blockOf } from "../kernel/registry.ts";
 import { type FlowData, fits } from "../model/data.ts";
-import { inFlowOrder, linkedNodeIds, sampleInputOf } from "../model/diagram.ts";
+import { appliedTo, inFlowOrder, linkedNodeIds, sampleInputOf } from "../model/diagram.ts";
 import type { FlowDiagram, FlowNode, FlowNodeOf, FlowPort } from "../model/flow.ts";
 import { examplesOf, type NodeInputField, shapeOutput } from "../node/node.ts";
 import type { ScriptSandbox } from "../ports/script-sandbox.ts";
@@ -93,16 +92,11 @@ function incomingOf(
 
 /** O que um bloco sem código faz no teste. Uma Action não age: os dados só passam. */
 function applied(node: FlowNode, input: FlowData) {
-  const block = blockOf(node.type);
-  const apply = block.family === "treatment" ? block.apply : undefined;
-  const result = (apply as ((settings: unknown, input: FlowData) => BlockResult) | undefined)?.(
-    node.settings,
-    input,
-  );
+  const result = appliedTo(node, input);
   if (result === undefined) return { output: input, port: "out" as const, error: null };
   if (result.kind === "continue") return { output: result.output, port: result.port, error: null };
   const detail = result.kind === "fail" ? result.detail : null;
-  return { output: null, port: "out" as const, error: `O dado “${detail}” não serve aqui.` };
+  return { output: null, port: "out" as const, error: detail ?? "Os dados não servem aqui." };
 }
 
 async function walk(diagram: FlowDiagram, sandbox: ScriptSandbox): Promise<RehearsalStep[]> {

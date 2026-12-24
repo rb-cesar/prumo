@@ -41,7 +41,8 @@ function decide(settings: ConditionSettings, input: FlowData): BlockResult {
   const expected = resolveValue(operand, input);
   const passed = compare(input[field] ?? null, comparison, expected, kind);
   // Sem com o que comparar, o caminho é o "Não"; um dado de outro tipo é um erro de montagem.
-  if (passed === null && expected !== null) return failed("invalid-data", field);
+  if (passed === null && expected !== null)
+    return failed("invalid-data", `O dado “${field}” não serve aqui.`);
   return { kind: "continue", port: passed ? "yes" : "no", output: input };
 }
 

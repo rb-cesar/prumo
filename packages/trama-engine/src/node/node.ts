@@ -55,6 +55,7 @@ const KIND_NAMES: Record<FlowFieldKind, string> = {
   number: "um número",
   date: "uma data",
   time: "uma hora",
+  list: "uma lista de itens simples",
 };
 
 /** Deixa só os campos combinados. Um campo pode vir `null`, mas não faltar nem vir de outro tipo. */

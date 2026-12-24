@@ -79,6 +79,8 @@ export type TreatmentBlock<Type extends string, Schema extends z.ZodType> = Work
   isIncomplete?(settings: z.output<Schema>): boolean;
   /** Só para quem trata sem código: o mesmo que `run` faz, sem esperar, para o teste do fluxo. */
   apply?(settings: z.output<Schema>, input: FlowData): BlockResult;
+  /** No editor, o exemplo passa sem `apply`: filtrar os exemplos esconderia as colunas da lista. */
+  keepsSample?: boolean;
   /** Só para quem transforma os dados: o que sai do exemplo, ou `null` se ainda não funciona. */
   sampleOutput?(settings: z.output<Schema>): FlowData | null;
 };

@@ -4,6 +4,8 @@
  */
 
 import { conditionNode } from "../node/condition.ts";
+import { filterNode } from "../node/filter.ts";
+import { mapNode } from "../node/map.ts";
 import { commonNode } from "../node/node.ts";
 import { gitHubAction } from "./external/github/github.action.ts";
 import { gitHubTrigger } from "./external/github/github.trigger.ts";
@@ -25,6 +27,8 @@ export const BLOCKS = [
   calendarTrigger,
   gitHubTrigger,
   conditionNode,
+  filterNode,
+  mapNode,
   commonNode,
   milestoneAction,
   taskAction,

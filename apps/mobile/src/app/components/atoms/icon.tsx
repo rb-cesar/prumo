@@ -24,6 +24,8 @@ const ICON_PATHS = {
     '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.8v4.7h4.7"/><path d="M12 7.5V12l3 2"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
   stop: '<rect x="7" y="7" width="10" height="10" rx="2"/>',
+  filter: '<path d="M4 5h16l-6.2 7.2v5.3L10.2 19.5v-7.3z"/>',
+  map: '<path d="M4 7h6M4 12h6M4 17h6M14 7h6M14 12h6M14 17h6M11 12h2"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   split:
     '<path d="M12 3.5V8M12 8c0 6-6 4-6 11M12 8c0 6 6 4 6 11M3.5 16.5 6 19l2.5-2.5M15.5 16.5 18 19l2.5-2.5"/>',

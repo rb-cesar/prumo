@@ -10,6 +10,13 @@ import { KIND_LABELS } from "./field-list";
 
 const kindName = Object.fromEntries(KIND_LABELS);
 
+/** O exemplo de um campo; de uma lista, só o tamanho. */
+function exampleText(example: NodeInputField["example"]): string {
+  if (example === null || example === "") return "vazio";
+  if (!Array.isArray(example)) return String(example);
+  return example.length === 1 ? "1 item" : `${example.length} itens`;
+}
+
 type NodeInputProps = {
   node: FlowNodeOf<"node">;
   diagram: FlowDiagram;
@@ -36,9 +43,7 @@ export function NodeInput({ node, diagram, onRead }: NodeInputProps) {
             <li key={name}>
               <strong>{name}</strong>
               <span className="tiny muted">{kindName[kind]}</span>
-              <span className="small">
-                {example === null || example === "" ? "vazio" : String(example)}
-              </span>
+              <span className="small">{exampleText(example)}</span>
               {arriving.has(name) ? null : (
                 <span className="small node-input-missing">Não chega do Node anterior.</span>
               )}

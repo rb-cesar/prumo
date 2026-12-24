@@ -22,6 +22,7 @@ import { conditionPhrase } from "./condition-phrases";
 import { chosen, type Option, type Part, type PhrasePart, text, word } from "./flow-phrase-parts";
 import { gitHubActionPhrase, gitHubTriggerPhrase } from "./github-phrases";
 import { driveActionPhrase, sheetsActionPhrase } from "./google-files-phrases";
+import { filterPhrase, mapPhrase } from "./list-phrases";
 
 export type { PhrasePart, PhraseWord } from "./flow-phrase-parts";
 
@@ -177,6 +178,8 @@ const PHRASES: { [Type in Exclude<FlowNodeType, "node">]: PhraseMaker<Type> } = 
   "calendar-trigger": calendarTriggerPhrase,
   "calendar-action": calendarActionPhrase,
   condition: conditionPhrase,
+  filter: filterPhrase,
+  map: mapPhrase,
   "milestone-action": milestoneActionPhrase,
   "github-trigger": gitHubTriggerPhrase,
   "github-action": gitHubActionPhrase,

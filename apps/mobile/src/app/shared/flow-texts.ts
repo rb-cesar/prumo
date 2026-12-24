@@ -43,6 +43,7 @@ const KIND_NAMES: Record<FlowFieldKind, string> = {
   number: "número",
   date: "data",
   time: "hora",
+  list: "lista",
 };
 
 function fieldText(title: string, { name, expected, arrives }: FlowFieldMismatch): string {

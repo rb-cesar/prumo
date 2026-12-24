@@ -1,5 +1,6 @@
 /* Lê o diagrama: quem se liga a quem, que dados passam e o que falta. Só funções puras. */
 
+import type { BlockResult } from "../kernel/block.ts";
 import { blockOf, familyOf } from "../kernel/registry.ts";
 import {
   type FlowData,
@@ -126,10 +127,23 @@ function transformedSampleOf(node: FlowNode): FlowData | null | undefined {
   return (block.sampleOutput as (settings: unknown) => FlowData | null)(node.settings);
 }
 
+/** O que um Node sem código faz com os dados; `undefined` nos outros blocos. */
+export function appliedTo(node: FlowNode, input: FlowData): BlockResult | undefined {
+  const block = blockOf(node.type);
+  if (block.family !== "treatment" || block.apply === undefined) return undefined;
+  return (block.apply as (settings: unknown, input: FlowData) => BlockResult)(node.settings, input);
+}
+
 /** Os dados de exemplo que saem de um bloco. */
 export function sampleOutputOf(diagram: FlowDiagram, node: FlowNode): FlowData {
   const transformed = transformedSampleOf(node);
-  return transformed === undefined ? sampleInputOf(diagram, node.id) : (transformed ?? {});
+  if (transformed !== undefined) return transformed ?? {};
+  const input = sampleInputOf(diagram, node.id);
+  const block = blockOf(node.type);
+  if (block.family === "treatment" && block.keepsSample) return input;
+  const result = appliedTo(node, input);
+  // Enquanto falta escolher, o exemplo passa como chegou.
+  return result?.kind === "continue" ? (result.output ?? input) : input;
 }
 
 /** Um campo que chega a um bloco: o nome, o tipo e o exemplo, `null` se vem vazio. */
@@ -147,10 +161,14 @@ function declaredKindOf(node: FlowNode, name: string): FlowFieldKind | undefined
 
 /** Os campos que um bloco entrega. */
 function deliveredBy(diagram: FlowDiagram, node: FlowNode): ArrivingField[] {
-  // Quem só deixa os dados passarem entrega o que recebeu, com os mesmos tipos.
-  const passesThrough =
-    familyOf(node.type) === "treatment" && transformedSampleOf(node) === undefined;
-  if (passesThrough) return arrivingFields(diagram, node.id);
+  // Um Node sem código entrega os mesmos campos que recebe, com os mesmos tipos.
+  if (familyOf(node.type) === "treatment" && node.type !== "node") {
+    const sample = sampleOutputOf(diagram, node);
+    return arrivingFields(diagram, node.id).map((field) => ({
+      ...field,
+      example: sample[field.name] ?? null,
+    }));
+  }
   return Object.entries(sampleOutputOf(diagram, node)).map(([name, example]) => ({
     name,
     kind: declaredKindOf(node, name) ?? kindOf(example),

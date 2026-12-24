@@ -56,7 +56,11 @@ export function TextField(props: TextFieldProps) {
           document.execCommand("insertText", false, event.clipboardData.getData("text/plain"));
         }}
       />
-      <ChipTray label={label} fields={incoming} onPick={actions.add} />
+      <ChipTray
+        label={label}
+        fields={incoming.filter((field) => field.kind !== "list")}
+        onPick={actions.add}
+      />
       {issues.map((issue) => (
         <p key={issue} className="field-issue">
           {issue}

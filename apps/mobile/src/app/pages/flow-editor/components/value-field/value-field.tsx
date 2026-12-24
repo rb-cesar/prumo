@@ -8,6 +8,7 @@ const INPUT_TYPES: Record<FlowFieldKind, string> = {
   number: "number",
   date: "date",
   time: "time",
+  list: "text",
 };
 
 type ValueFieldProps = {
