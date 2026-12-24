@@ -6,6 +6,7 @@ import type {
 import { hc } from "hono/client";
 import { describe, expect, it } from "vitest";
 import type { AppType } from "../app.ts";
+import type { PhraseInterpreter } from "../infra/chat-engines/phrase-interpreter.ts";
 import { createTestApp } from "../tests/test-app.ts";
 
 const emptyPlan: ChatPlan = {
@@ -16,8 +17,8 @@ const emptyPlan: ChatPlan = {
   unsupportedPieces: [],
 };
 
-async function setUp() {
-  const { app, key } = await createTestApp();
+async function setUp(interpreter: PhraseInterpreter | null = null) {
+  const { app, key } = await createTestApp(interpreter);
   const client = hc<AppType>("http://api.test", {
     headers: { Authorization: `Bearer ${key}` },
     fetch: (input: string | URL | Request, init?: RequestInit) => app.request(input, init),
@@ -32,7 +33,55 @@ async function setUp() {
   return { client, sessionId, send };
 }
 
+/** Uma IA que só entende "adia o dentista". */
+const postpones: PhraseInterpreter = {
+  async interpret({ phrase }) {
+    if (!phrase.startsWith("adia")) return null;
+    return {
+      kind: "lookup",
+      mode: "edit",
+      target: { type: null, name: "dentista", date: null, status: null, amountInCents: null },
+      changes: { dueDate: "2027-01-08" },
+    };
+  },
+};
+
 describe("/chat", () => {
+  it("um pedido de mudança escrito em Criar só acha e propõe; nada muda", async () => {
+    const { client, sessionId, send } = await setUp(postpones);
+    const { plan } = await send("preciso ligar para o dentista amanhã");
+    await client.chat.plan.confirm.$post({ json: { plan } });
+    const before = await (await client.tasks.$get()).json();
+
+    const answer = await send("adia o dentista");
+
+    expect(answer).toMatchObject({ notice: null, board: { cardCount: 0 } });
+    const session = await client.chat.sessions[":sessionId"].$get({ param: { sessionId } });
+    const { requests } = (await session.json()) as ChatSessionResponse;
+    expect(requests.at(-1)).toMatchObject({
+      mode: "edit",
+      found: [{ type: "task", id: plan.tasks[0]?.id }],
+      changes: { dueDate: "2027-01-08" },
+    });
+    expect(await (await client.tasks.$get()).json()).toEqual(before);
+  });
+
+  it("sem a IA, o verbo da frase faz a busca e nada é criado", async () => {
+    const { client, sessionId, send } = await setUp();
+    const { plan } = await send("preciso ligar para o dentista amanhã");
+    await client.chat.plan.confirm.$post({ json: { plan } });
+
+    const answer = await send("apaga o dentista");
+
+    expect(answer).toMatchObject({ engine: "rules", board: { cardCount: 0 } });
+    const session = await client.chat.sessions[":sessionId"].$get({ param: { sessionId } });
+    const { requests } = (await session.json()) as ChatSessionResponse;
+    expect(requests.at(-1)).toMatchObject({
+      mode: "delete",
+      found: [{ type: "task", id: plan.tasks[0]?.id }],
+    });
+  });
+
   it("pesquisa o que existe, guarda o pedido na conversa e não muda nada", async () => {
     const { client, sessionId, send } = await setUp();
     const { plan } = await send("preciso ligar para o dentista amanhã");
@@ -42,7 +91,10 @@ describe("/chat", () => {
       json: { requestId: crypto.randomUUID(), sessionId, mode: "delete", phrase: "dentista" },
     });
 
-    expect(await response.json()).toEqual({ found: [{ type: "task", id: plan.tasks[0]?.id }] });
+    expect(await response.json()).toEqual({
+      found: [{ type: "task", id: plan.tasks[0]?.id }],
+      changes: null,
+    });
     const session = await client.chat.sessions[":sessionId"].$get({ param: { sessionId } });
     const { requests } = (await session.json()) as ChatSessionResponse;
     expect(requests.map(({ mode, found }) => [mode, found.length])).toEqual([

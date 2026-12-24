@@ -1,46 +1,40 @@
+import type { NewEvent } from "@prumo/event-log";
 import type { Task } from "@prumo/shared/schemas/task.schema";
-import type { TaskEvent, TaskEventKind, TaskOrigin } from "@prumo/shared/schemas/task-event.schema";
 import type { Database } from "../infra/database/database.ts";
 import type { TaskMapper } from "../mappers/task.mapper.ts";
-import type { TaskEventMapper } from "../mappers/task-event.mapper.ts";
 import type { TaskModel } from "../models/task.model.ts";
-import type { TaskEventModel } from "../models/task-event.model.ts";
+import { InMemoryEventRepository, type PostgresEventRepository } from "./event.repository.ts";
 
-/** O que aconteceu e por quem: fica guardado junto com a mudança, ou nenhum dos dois. */
-export type TaskChange = {
-  kind: Exclude<TaskEventKind, "created" | "removed">;
-  origin: TaskOrigin;
-};
+/*
+ * Toda mudança chega com os seus eventos, e os dois são guardados juntos ou nenhum. Sem mudança (id
+ * repetido, tarefa excluída), o evento também não é guardado.
+ */
+
+export type NewTask = { task: Task; events: readonly NewEvent[] };
 
 export type TaskRepository = {
   /** Todas, na ordem em que foram criadas. */
   list(): Promise<Task[]>;
   findById(taskId: string): Promise<Task | null>;
   /** Todas ou nenhuma. Um id que já existe, mesmo de uma excluída, fica como está. */
-  add(tasks: readonly Task[], origin: TaskOrigin): Promise<void>;
-  save(task: Task, change: TaskChange): Promise<void>;
+  add(tasks: readonly NewTask[]): Promise<void>;
+  save(task: Task, events: readonly NewEvent[]): Promise<void>;
   /** Exclusão lógica. */
-  remove(taskId: string, origin: TaskOrigin): Promise<void>;
+  remove(taskId: string, events: readonly NewEvent[]): Promise<void>;
   /** As tarefas do milestone ficam soltas. */
-  releaseFromMilestone(milestoneId: string, origin: TaskOrigin): Promise<void>;
-  /** O que aconteceu com uma tarefa, do mais novo para o mais antigo. */
-  listEvents(taskId: string): Promise<TaskEvent[]>;
-  /** O que os fluxos ainda não leram, na ordem em que aconteceu. */
-  listEventsUnreadByFlows(): Promise<TaskEvent[]>;
-  markEventReadByFlows(sequence: number): Promise<void>;
+  releaseFromMilestone(milestoneId: string, eventOf: (released: Task) => NewEvent): Promise<void>;
 };
 
 export class PostgresTaskRepository implements TaskRepository {
   private readonly database: Database;
   private readonly mapper: TaskMapper;
-  private readonly eventMapper: TaskEventMapper;
+  private readonly eventRepository: PostgresEventRepository;
 
-  constructor(database: Database, mapper: TaskMapper, eventMapper: TaskEventMapper) {
+  constructor(database: Database, mapper: TaskMapper, eventRepository: PostgresEventRepository) {
     this.database = database;
     this.mapper = mapper;
-    this.eventMapper = eventMapper;
+    this.eventRepository = eventRepository;
   }
-
   async list(): Promise<Task[]> {
     const rows = await this.database<TaskModel[]>`
       SELECT id, title, status, priority, due_date, due_time, milestone_id, amount_in_cents,
@@ -62,36 +56,28 @@ export class PostgresTaskRepository implements TaskRepository {
     return row === undefined ? null : this.mapper.fromDatabase(row);
   }
 
-  async add(tasks: readonly Task[], origin: TaskOrigin): Promise<void> {
-    const rows = tasks.map((task) => this.mapper.toDatabase(task));
+  async add(tasks: readonly NewTask[]): Promise<void> {
     await this.database.begin(async (transaction) => {
-      for (const row of rows) {
-        // A que nasce fechada tem os dois eventos.
-        await transaction`
-          WITH added AS (
-            INSERT INTO tasks (id, title, status, priority, due_date, due_time, milestone_id,
-                               amount_in_cents, money_direction, envelope_id, closed_date)
-            VALUES (${row.id}, ${row.title}, ${row.status}, ${row.priority}, ${row.due_date},
-                    ${row.due_time}, ${row.milestone_id}, ${row.amount_in_cents},
-                    ${row.money_direction}, ${row.envelope_id}, ${row.closed_date})
-            ON CONFLICT (id) DO NOTHING
-            RETURNING id, status
-          )
-          INSERT INTO task_events (task_id, kind, origin)
-          SELECT added.id, events.kind, ${origin}
-            FROM added
-            JOIN (VALUES (1, 'created'), (2, 'closed')) AS events (position, kind)
-              ON events.kind = 'created' OR added.status = 'closed'
-           ORDER BY events.position
+      for (const { task, events } of tasks) {
+        const row = this.mapper.toDatabase(task);
+        const added = await transaction`
+          INSERT INTO tasks (id, title, status, priority, due_date, due_time, milestone_id,
+                             amount_in_cents, money_direction, envelope_id, closed_date)
+          VALUES (${row.id}, ${row.title}, ${row.status}, ${row.priority}, ${row.due_date},
+                  ${row.due_time}, ${row.milestone_id}, ${row.amount_in_cents},
+                  ${row.money_direction}, ${row.envelope_id}, ${row.closed_date})
+          ON CONFLICT (id) DO NOTHING
+          RETURNING id
         `;
+        if (added.length > 0) await this.eventRepository.append(events, transaction);
       }
     });
   }
 
-  async save(task: Task, { kind, origin }: TaskChange): Promise<void> {
+  async save(task: Task, events: readonly NewEvent[]): Promise<void> {
     const row = this.mapper.toDatabase(task);
-    await this.database`
-      WITH saved AS (
+    await this.database.begin(async (transaction) => {
+      const saved = await transaction`
         UPDATE tasks
            SET title = ${row.title},
                status = ${row.status},
@@ -106,67 +92,49 @@ export class PostgresTaskRepository implements TaskRepository {
                updated_at = now()
          WHERE id = ${row.id} AND deleted_at IS NULL
         RETURNING id
-      )
-      INSERT INTO task_events (task_id, kind, origin) SELECT id, ${kind}, ${origin} FROM saved
-    `;
+      `;
+      if (saved.length > 0) await this.eventRepository.append(events, transaction);
+    });
   }
 
-  async remove(taskId: string, origin: TaskOrigin): Promise<void> {
-    await this.database`
-      WITH removed AS (
+  async remove(taskId: string, events: readonly NewEvent[]): Promise<void> {
+    await this.database.begin(async (transaction) => {
+      const removed = await transaction`
         UPDATE tasks
            SET deleted_at = now(), updated_at = now()
          WHERE id = ${taskId} AND deleted_at IS NULL
         RETURNING id
-      )
-      INSERT INTO task_events (task_id, kind, origin) SELECT id, 'removed', ${origin} FROM removed
-    `;
+      `;
+      if (removed.length > 0) await this.eventRepository.append(events, transaction);
+    });
   }
 
-  async releaseFromMilestone(milestoneId: string, origin: TaskOrigin): Promise<void> {
-    await this.database`
-      WITH released AS (
+  async releaseFromMilestone(
+    milestoneId: string,
+    eventOf: (released: Task) => NewEvent,
+  ): Promise<void> {
+    await this.database.begin(async (transaction) => {
+      const released = await transaction<TaskModel[]>`
         UPDATE tasks
            SET milestone_id = NULL, updated_at = now()
          WHERE milestone_id = ${milestoneId} AND deleted_at IS NULL
-        RETURNING id
-      )
-      INSERT INTO task_events (task_id, kind, origin) SELECT id, 'edited', ${origin} FROM released
-    `;
-  }
-
-  async listEvents(taskId: string): Promise<TaskEvent[]> {
-    const rows = await this.database<TaskEventModel[]>`
-      SELECT sequence, task_id, kind, origin, happened_at
-        FROM task_events
-       WHERE task_id = ${taskId}
-       ORDER BY sequence DESC
-    `;
-    return rows.map((row) => this.eventMapper.fromDatabase(row));
-  }
-
-  async listEventsUnreadByFlows(): Promise<TaskEvent[]> {
-    const rows = await this.database<TaskEventModel[]>`
-      SELECT sequence, task_id, kind, origin, happened_at
-        FROM task_events
-       WHERE NOT is_read_by_flows
-       ORDER BY sequence
-    `;
-    return rows.map((row) => this.eventMapper.fromDatabase(row));
-  }
-
-  async markEventReadByFlows(sequence: number): Promise<void> {
-    await this.database`
-      UPDATE task_events SET is_read_by_flows = true WHERE sequence = ${sequence}
-    `;
+        RETURNING id, title, status, priority, due_date, due_time, milestone_id, amount_in_cents,
+                  money_direction, envelope_id, closed_date
+      `;
+      const events = released.map((row) => eventOf(this.mapper.fromDatabase(row)));
+      await this.eventRepository.append(events, transaction);
+    });
   }
 }
 
 export class InMemoryTaskRepository implements TaskRepository {
   private readonly tasksById = new Map<string, Task>();
   private readonly removedIds = new Set<string>();
-  private readonly events: TaskEvent[] = [];
-  private readonly readSequences = new Set<number>();
+  private readonly eventRepository: InMemoryEventRepository;
+
+  constructor(eventRepository = new InMemoryEventRepository()) {
+    this.eventRepository = eventRepository;
+  }
 
   async list(): Promise<Task[]> {
     return [...this.tasksById.values()].filter(({ id }) => !this.removedIds.has(id));
@@ -176,47 +144,34 @@ export class InMemoryTaskRepository implements TaskRepository {
     return (await this.list()).find((task) => task.id === taskId) ?? null;
   }
 
-  async add(tasks: readonly Task[], origin: TaskOrigin): Promise<void> {
-    for (const task of tasks.filter(({ id }) => !this.tasksById.has(id))) {
+  async add(tasks: readonly NewTask[]): Promise<void> {
+    for (const { task, events } of tasks) {
+      if (this.tasksById.has(task.id)) continue;
       this.tasksById.set(task.id, task);
-      this.note(task.id, "created", origin);
-      if (task.status === "closed") this.note(task.id, "closed", origin);
+      await this.eventRepository.append(events);
     }
   }
 
-  async save(task: Task, { kind, origin }: TaskChange): Promise<void> {
+  async save(task: Task, events: readonly NewEvent[]): Promise<void> {
     if ((await this.findById(task.id)) === null) return;
     this.tasksById.set(task.id, task);
-    this.note(task.id, kind, origin);
+    await this.eventRepository.append(events);
   }
 
-  async remove(taskId: string, origin: TaskOrigin): Promise<void> {
+  async remove(taskId: string, events: readonly NewEvent[]): Promise<void> {
     if ((await this.findById(taskId)) === null) return;
     this.removedIds.add(taskId);
-    this.note(taskId, "removed", origin);
+    await this.eventRepository.append(events);
   }
 
-  async releaseFromMilestone(milestoneId: string, origin: TaskOrigin): Promise<void> {
+  async releaseFromMilestone(
+    milestoneId: string,
+    eventOf: (released: Task) => NewEvent,
+  ): Promise<void> {
     for (const task of await this.list()) {
       if (task.milestoneId !== milestoneId) continue;
-      await this.save({ ...task, milestoneId: null }, { kind: "edited", origin });
+      const released = { ...task, milestoneId: null };
+      await this.save(released, [eventOf(released)]);
     }
-  }
-
-  async listEvents(taskId: string): Promise<TaskEvent[]> {
-    return this.events.filter((event) => event.taskId === taskId).reverse();
-  }
-
-  async listEventsUnreadByFlows(): Promise<TaskEvent[]> {
-    return this.events.filter(({ sequence }) => !this.readSequences.has(sequence));
-  }
-
-  async markEventReadByFlows(sequence: number): Promise<void> {
-    this.readSequences.add(sequence);
-  }
-
-  private note(taskId: string, kind: TaskEventKind, origin: TaskOrigin): void {
-    const sequence = this.events.length + 1;
-    this.events.push({ sequence, taskId, kind, origin, happenedAt: new Date().toISOString() });
   }
 }

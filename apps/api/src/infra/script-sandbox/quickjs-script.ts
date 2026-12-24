@@ -1,4 +1,4 @@
-import type { QuickJSContext, QuickJSWASMModule } from "quickjs-emscripten-core";
+import type { InterruptHandler, QuickJSContext, QuickJSWASMModule } from "quickjs-emscripten-core";
 import { shouldInterruptAfterDeadline } from "quickjs-emscripten-core";
 import type { ScriptOutcome, ScriptRequest } from "trama-engine";
 import { flowDataSchema } from "trama-engine";
@@ -13,8 +13,12 @@ const OUTPUT_LIMIT_IN_CHARACTERS = 100_000;
 export const TIMEOUT: ScriptOutcome = {
   ok: false,
   reason: "script-timeout",
-  detail: "Passou de 1 segundo e foi interrompido.",
+  detail: "Demorou demais e foi interrompido.",
 };
+
+const EXAMPLE = "os campos entre chaves, como return { titulo };";
+const MISSING_RETURN = `Falta o return. Devolva um objeto, com ${EXAMPLE}`;
+const NOT_AN_OBJECT = `O return precisa ser um objeto, com ${EXAMPLE}`;
 
 const errorOf = (detail: string): ScriptOutcome => ({ ok: false, reason: "script-error", detail });
 
@@ -28,8 +32,10 @@ const PROGRAM = `(() => {
   const signature = argumentNames.length === 0 ? "" : "{" + argumentNames.join(",") + "}";
   const tratar = new Function(signature, body + "\\n");
   const output = tratar(complete);
-  const isObject = output !== null && typeof output === "object" && !Array.isArray(output);
-  return isObject ? JSON.stringify(output) : null;
+  if (output === null) return "null";
+  if (output === undefined) return "undefined";
+  const isObject = typeof output === "object" && !Array.isArray(output);
+  return isObject ? JSON.stringify(output) : "other";
 })()`;
 
 function describeError(name: string, message: string): string {
@@ -56,9 +62,13 @@ function evaluate(context: QuickJSContext, request: ScriptRequest): ScriptOutcom
   if (typeof text === "string" && text.length > OUTPUT_LIMIT_IN_CHARACTERS) {
     return errorOf("O script devolveu dados demais.");
   }
+  // `null` é o código dizendo que o caminho para ali.
+  if (text === "null") return { ok: true, output: null };
+  if (text === "undefined") return errorOf(MISSING_RETURN);
+  if (text === "other") return errorOf(NOT_AN_OBJECT);
   // Confere de novo do lado de cá: um `toJSON` no objeto pode ter virado outra coisa.
   const output = flowDataSchema.safeParse(typeof text === "string" ? JSON.parse(text) : null);
-  if (!output.success) return errorOf("Falta o return com os dados que saem.");
+  if (!output.success) return errorOf(NOT_AN_OBJECT);
   return { ok: true, output: output.data };
 }
 
@@ -66,12 +76,16 @@ function evaluate(context: QuickJSContext, request: ScriptRequest): ScriptOutcom
  * Roda o código da pessoa num JavaScript à parte (QuickJS), que nasce vazio a cada vez: lá dentro não
  * existe tela, rede, banco nem relógio de espera. Tem memória e tempo contados.
  */
-export function runScript(quickJs: QuickJSWASMModule, request: ScriptRequest): ScriptOutcome {
+export function runScript(
+  quickJs: QuickJSWASMModule,
+  request: ScriptRequest,
+  shouldInterrupt: InterruptHandler = shouldInterruptAfterDeadline(Date.now() + SCRIPT_TIME_LIMIT),
+): ScriptOutcome {
   const runtime = quickJs.newRuntime();
   try {
     runtime.setMemoryLimit(MEMORY_LIMIT_IN_BYTES);
     runtime.setMaxStackSize(STACK_LIMIT_IN_BYTES);
-    runtime.setInterruptHandler(shouldInterruptAfterDeadline(Date.now() + SCRIPT_TIME_LIMIT));
+    runtime.setInterruptHandler(shouldInterrupt);
     const context = runtime.newContext();
     try {
       return evaluate(context, request);

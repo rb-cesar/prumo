@@ -1,14 +1,14 @@
 /* Fluxos de exemplo para os testes. */
 
-import {
-  blockOf,
-  type Flow,
-  type FlowEdge,
-  type FlowNode,
-  type FlowNodeType,
-  type FlowPort,
-  type FlowSettingsOf,
-} from "../flow.ts";
+import { blockOf } from "../kernel/registry.ts";
+import type {
+  Flow,
+  FlowEdge,
+  FlowNode,
+  FlowNodeType,
+  FlowPort,
+  FlowSettingsOf,
+} from "../model/flow.ts";
 
 /** Um bloco com os ajustes de fábrica, menos os que o teste muda. */
 export function makeNode<Type extends FlowNodeType>(
@@ -26,7 +26,23 @@ export function makeNode<Type extends FlowNodeType>(
   } as FlowNode;
 }
 
-/** Uma ligação: `edge("a", "b")`, ou `edge("a", "b", "yes")`. */
+/** O Trigger de Milestone já preenchido: tarefa criada ou concluída nele. */
+export const makeMilestoneTrigger = (
+  id: string,
+  event: "created" | "closed",
+  milestoneId = "quarto",
+) => makeNode(id, "milestone-trigger", { milestoneId, event });
+
+/** A Action de Aviso já preenchida; sem mensagem dita, avisa o título que chegou. */
+export const makeNotice = (id: string, written?: string, asksFirst = false) => {
+  const message =
+    written === undefined
+      ? ({ from: "field", name: "titulo" } as const)
+      : ({ from: "fixed", value: written } as const);
+  return makeNode(id, "notice-action", { message }, asksFirst);
+};
+
+/** Uma ligação: `makeEdge("a", "b")`. */
 export const makeEdge = (from: string, to: string, port: FlowPort = "out"): FlowEdge => ({
   from,
   port,

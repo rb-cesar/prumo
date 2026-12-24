@@ -5,11 +5,27 @@ import { type Flow, type FlowDiagram, inspectDiagram } from "trama-engine/editor
 import { makeFlow } from "trama-engine/testing";
 import { type Answer, type ApiRequest, fakeApi } from "./fake-api";
 
-export { makeEdge, makeFlow, makeNode } from "trama-engine/testing";
+export {
+  makeEdge,
+  makeFlow,
+  makeMilestoneTrigger,
+  makeNode,
+  makeNotice,
+} from "trama-engine/testing";
 
 export const inspectedOf = (flow: Flow) => inspectDiagram(flow.diagram);
 
 type FlowRequest = { id: string; name: string; diagram: FlowDiagram; isOn: boolean };
+
+/** O objeto que o código de cada Node devolve, quando ele não usa a entrada. */
+function returnedBy({ nodes }: FlowDiagram): Record<string, unknown> {
+  return Object.fromEntries(
+    nodes.flatMap((node) => {
+      if (node.type !== "node" || node.settings.inputs.length > 0) return [];
+      return [[node.id, new Function(node.settings.body)()]];
+    }),
+  );
+}
 
 /** A API passa a guardar os fluxos. Devolve como ler o que está guardado. */
 export function keepFlows(...seeds: Flow[]): () => Flow[] {
@@ -21,10 +37,19 @@ export function keepFlows(...seeds: Flow[]): () => Flow[] {
     const request = body as FlowRequest;
     const [, method, id = "", part] = /^(\w+) \/flows\/?([^/]*)\/?(\w*)$/.exec(endpoint) ?? [];
     if (endpoint === "POST /flow-rehearsals") {
-      return { status: 200, body: { diagram: request.diagram, errorByNodeId: {} } };
+      const steps = request.diagram.nodes.map((node) => ({
+        nodeId: node.id,
+        input: { titulo: "Aluguel" },
+        output: { titulo: "Aluguel" },
+        error: null,
+      }));
+      const returnedByNodeId = returnedBy(request.diagram);
+      const answered = { diagram: request.diagram, errorByNodeId: {}, returnedByNodeId, steps };
+      return { status: 200, body: answered };
     }
     if (method === undefined) return null;
     if (method === "GET") return { status: 200, body: { flows } };
+    if (part === "runs") return { status: 204 };
     if (method === "POST") {
       const { id: newId, name } = request;
       flows = [...flows, makeFlow([], [], { id: newId, name, activeSince: null })];

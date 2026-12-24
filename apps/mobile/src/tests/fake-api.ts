@@ -21,13 +21,23 @@ type Answerer = (request: ApiRequest) => Answer | null;
 const DEFAULT_ANSWERS: Record<string, Answer> = {
   "GET /health": { status: 200, body: { status: "ok" } },
   "GET /access": { status: 204 },
+  "GET /activity": { status: 200, body: { today, items: [] } },
   "GET /chat/sessions": { status: 200, body: { engine: "rules", sessions: [] } },
   "GET /tasks": { status: 200, body: { today, tasks: [] } },
   "GET /milestones": { status: 200, body: { today, milestones: [], looseOpenCount: 0 } },
   "GET /flows": { status: 200, body: { flows: [] } },
   "GET /flow-runs": { status: 200, body: { today, recentRuns: [], runsAwaitingApproval: [] } },
+  "GET /connections/google": { status: 200, body: { status: "disconnected" } },
+  "GET /connections/google/spreadsheets": {
+    status: 200,
+    body: { access: "ready", spreadsheets: [] },
+  },
+  "GET /connections/google/calendars": { status: 200, body: { calendars: [] } },
+  "GET /connections/github": { status: 200, body: { status: "disconnected" } },
+  "GET /connections/github/repositories": { status: 200, body: { repositories: [] } },
   "GET /flow-notices": { status: 200, body: { notices: [] } },
   "GET /finances": { status: 200, body: financesOf() },
+  "POST /chat/understand": { status: 200, body: { understanding: null } },
 };
 
 /**

@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { LoadError } from "@/app/components/molecules/load-error";
-import { MODE_PLACEHOLDERS } from "@/app/pages/chat/chat-mode";
 import { ChatBubble } from "@/app/pages/chat/components/chat-bubble";
 import { ChatHeader } from "@/app/pages/chat/components/chat-header";
 import { Composer } from "@/app/pages/chat/components/composer";
@@ -63,7 +62,7 @@ export function ChatPage() {
                 </span>
                 <div className="empty">
                   <strong>Diga o que você gastou ou precisa fazer</strong>
-                  Escreva ou use o microfone do teclado. Nada é gravado antes de você confirmar.
+                  Escreva ou toque no microfone. Nada é gravado antes de você confirmar.
                 </div>
                 {EXAMPLE_PHRASES.map((phrase) => (
                   <button
@@ -159,13 +158,7 @@ export function ChatPage() {
 
       <Composer
         text={state.text}
-        mode={state.mode}
-        onChooseMode={controls.choose}
-        placeholder={
-          view?.hasPlan && state.mode === "create"
-            ? "Acrescente outro pedido"
-            : MODE_PLACEHOLDERS[state.mode]
-        }
+        placeholder={view?.hasPlan ? "Acrescente outro pedido" : "Escreva ou fale o que precisa"}
         isSending={state.isSending}
         onChange={controls.write}
         onSend={() => actions.send()}

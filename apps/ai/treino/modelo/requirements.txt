@@ -5,3 +5,5 @@ transformers==5.24.1
 peft==0.22.0
 datasets==5.2.0
 accelerate==1.16.0
+# Já vem com o accelerate; o treino usa para vigiar a RAM.
+psutil

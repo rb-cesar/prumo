@@ -7,7 +7,7 @@ import { TASKS } from "./vocabulario-tarefas.mjs";
 
 const DAY_WORDS = ["hoje", "amanhã", "sexta", "segunda", "sábado"];
 
-const NOT_CREATING = [
+export const NOT_CREATING = [
   // Quanto a pessoa tem.
   [
     (_, v) => `tenho ${v} na conta`,

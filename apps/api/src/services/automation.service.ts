@@ -1,6 +1,13 @@
+import type { EventStore } from "@prumo/event-log";
 import { SerialQueue } from "@prumo/shared/helpers/serial-queue";
-import type { StepAnswer } from "@prumo/shared/schemas/flow.schema";
+import type { FlowRefusal, RunFlowRequest, StepAnswer } from "@prumo/shared/schemas/flow.schema";
 import {
+  type CalendarActions,
+  deliverExternalSignals,
+  type ExternalAdapter,
+  type GitHubActions,
+  type GoogleFileActions,
+  listenedChannels,
   type Notices,
   type ScriptSandbox,
   type StepOutcome,
@@ -11,16 +18,18 @@ import { NotFoundError, ValidationError } from "../helpers/application-error.ts"
 import type { Clock } from "../infra/clock.ts";
 import type { FlowRepository } from "../repositories/flow.repository.ts";
 import type { FlowRunRepository } from "../repositories/flow-run.repository.ts";
-import type { TaskRepository } from "../repositories/task.repository.ts";
 import type { FlowRunCanceller } from "./flow.service.ts";
 import type { FlowTaskService } from "./flow-task.service.ts";
 
 type AutomationDependencies = {
   flowRepository: FlowRepository;
   flowRunRepository: FlowRunRepository;
-  taskRepository: TaskRepository;
+  eventStore: EventStore;
   flowTaskService: FlowTaskService;
   notices: Notices;
+  calendar: ExternalAdapter & CalendarActions;
+  github: ExternalAdapter & GitHubActions;
+  files: GoogleFileActions;
   scripts: ScriptSandbox;
   clock: Clock;
 };
@@ -32,27 +41,49 @@ type AutomationDependencies = {
 export class AutomationService implements FlowRunCanceller {
   private readonly queue = new SerialQueue();
   private readonly engine: TramaEngine;
-  private readonly taskRepository: TaskRepository;
+  private readonly eventStore: EventStore;
   private readonly flowTaskService: FlowTaskService;
+  private readonly flowRepository: FlowRepository;
+  /** Os serviços de fora. Um serviço novo entra nesta lista. */
+  private readonly adapters: readonly ExternalAdapter[];
   private readonly clock: Clock;
 
   constructor(dependencies: AutomationDependencies) {
     const { flowRepository, flowRunRepository, notices, scripts } = dependencies;
-    this.taskRepository = dependencies.taskRepository;
+    this.eventStore = dependencies.eventStore;
     this.flowTaskService = dependencies.flowTaskService;
     this.clock = dependencies.clock;
+    this.flowRepository = flowRepository;
+    this.adapters = [dependencies.calendar, dependencies.github];
     this.engine = new TramaEngine({
       flows: flowRepository,
       runs: flowRunRepository,
-      tools: { now: () => this.clock.now(), tasks: this.flowTaskService, notices, scripts },
+      tools: {
+        now: () => this.clock.now(),
+        timeZone: this.clock.timeZone,
+        tasks: this.flowTaskService,
+        notices,
+        calendar: dependencies.calendar,
+        github: dependencies.github,
+        files: dependencies.files,
+        scripts,
+      },
     });
   }
 
-  /** Põe o motor em dia com o que aconteceu e com o relógio. */
-  catchUp(): Promise<void> {
+  /**
+   * Põe o motor em dia com o que aconteceu e com o relógio. Os serviços de fora ficam de fora depois de
+   * uma gravação: perguntar a eles atrasaria a resposta ao app.
+   */
+  catchUp({ readsExternal = true } = {}): Promise<void> {
     return this.queue.add(async () => {
-      await this.receiveTaskEvents();
-      await this.engine.receive({ kind: "tick", now: this.clock.now() });
+      await this.receivePrumoEvents();
+      if (readsExternal) await this.receiveExternalChanges();
+      const { timeZone } = this.clock;
+      await this.engine.receive({ kind: "tick", now: this.clock.now(), timeZone });
+      for (const signal of await this.flowTaskService.dueSignals()) {
+        await this.engine.receive(signal);
+      }
       await this.engine.advance();
     });
   }
@@ -71,16 +102,47 @@ export class AutomationService implements FlowRunCanceller {
     });
   }
 
+  /** A pessoa mandou rodar agora: o fluxo inteiro, ou só o que leva até um bloco. */
+  runNow(flowId: string, request: RunFlowRequest): Promise<void> {
+    return this.queue.add(async () => {
+      const flow = await this.flowRepository.findById(flowId);
+      if (flow === null) throw new NotFoundError<FlowRefusal>("flow-not-found");
+      const outcome = await this.engine.runNow(flow, request);
+      if (!outcome.ok) throw new ValidationError<FlowRefusal>(outcome.reason);
+      await this.engine.advance();
+    });
+  }
+
   cancelRunsOf(flowId: string): Promise<void> {
     return this.queue.add(() => this.engine.cancelRunsOf(flowId));
   }
 
   /** Só conta como lido depois que o motor guardou o acontecimento: nada se perde. */
-  private async receiveTaskEvents(): Promise<void> {
-    for (const event of await this.taskRepository.listEventsUnreadByFlows()) {
+  private async receivePrumoEvents(): Promise<void> {
+    for (const event of await this.eventStore.listUnreadByFlows()) {
       const signal = await this.flowTaskService.signalOf(event);
       if (signal !== null) await this.engine.receive(signal);
-      await this.taskRepository.markEventReadByFlows(event.sequence);
+      await this.eventStore.markReadByFlows(event.sequence);
+    }
+  }
+
+  /** Só pergunta a um serviço quando algum fluxo ligado o usa. */
+  private async receiveExternalChanges(): Promise<void> {
+    const listened = listenedChannels(await this.flowRepository.listActive());
+    for (const adapter of this.adapters) {
+      // Um serviço fora do ar não para o resto: a próxima passada lê de onde parou.
+      try {
+        const channels = listened.get(adapter.service);
+        if (channels === undefined) {
+          await adapter.forget();
+          continue;
+        }
+        const reading = await adapter.listen(channels);
+        await deliverExternalSignals(this.engine, reading.signals);
+        await reading.commit();
+      } catch (error) {
+        console.error(error);
+      }
     }
   }
 

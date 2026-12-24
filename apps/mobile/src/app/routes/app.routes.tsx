@@ -9,6 +9,7 @@ import { TaskPage } from "@/app/pages/task/task-page";
 import { TasksPage } from "@/app/pages/tasks/tasks-page";
 import { TodayPage } from "@/app/pages/today/today-page";
 import { useFlowNoticeQueries } from "@/queries/flow-notice.queries";
+import { useAndroidBack } from "./use-android-back";
 
 /** A base das telas comuns: o conteúdo troca e a barra de baixo fica. */
 function TabLayout() {
@@ -23,6 +24,7 @@ function TabLayout() {
 /** Qual endereço abre cada tela. */
 export function AppRoutes() {
   useFlowNoticeQueries();
+  useAndroidBack();
   return (
     <Routes>
       <Route element={<TabLayout />}>

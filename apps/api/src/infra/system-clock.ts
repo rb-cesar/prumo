@@ -4,7 +4,10 @@ import type { Clock } from "./clock.ts";
 export class SystemClock implements Clock {
   private readonly dayFormat: Intl.DateTimeFormat;
 
+  readonly timeZone: string;
+
   constructor(timeZone: string) {
+    this.timeZone = timeZone;
     // sv-SE formata como AAAA-MM-DD.
     this.dayFormat = new Intl.DateTimeFormat("sv-SE", { timeZone, dateStyle: "short" });
   }

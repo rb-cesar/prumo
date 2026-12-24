@@ -1,14 +1,22 @@
 import { type FlowRun, type FlowStep, flowSchema } from "trama-engine";
-import { makeEdge, makeFlow, makeNode } from "trama-engine/testing";
+import {
+  makeEdge,
+  makeFlow,
+  makeMilestoneTrigger,
+  makeNode,
+  makeNotice,
+} from "trama-engine/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { taskCreationEvents } from "../helpers/task-events.ts";
+import { EventMapper } from "../mappers/event.mapper.ts";
 import { FlowMapper } from "../mappers/flow.mapper.ts";
 import { FlowNoticeMapper } from "../mappers/flow-notice.mapper.ts";
 import { FlowRunMapper } from "../mappers/flow-run.mapper.ts";
 import { FlowStepMapper } from "../mappers/flow-step.mapper.ts";
 import { TaskMapper } from "../mappers/task.mapper.ts";
-import { TaskEventMapper } from "../mappers/task-event.mapper.ts";
 import { task } from "../tests/tasks.ts";
 import { createTestDatabase, type TestDatabase } from "../tests/test-database.ts";
+import { PostgresEventRepository } from "./event.repository.ts";
 import { PostgresFlowRepository } from "./flow.repository.ts";
 import { PostgresFlowNoticeRepository } from "./flow-notice.repository.ts";
 import { PostgresFlowRunRepository } from "./flow-run.repository.ts";
@@ -20,15 +28,15 @@ beforeAll(async () => {
 });
 afterAll(() => testDatabase.drop());
 beforeEach(async () => {
-  await testDatabase.database`TRUNCATE flows, flow_runs, flow_steps, flow_notices, task_events, tasks`;
+  await testDatabase.database`TRUNCATE flows, flow_runs, flow_steps, flow_notices, events, tasks CASCADE`;
 });
 
 const flow = makeFlow(
   [
-    makeNode("in", "task-closed"),
+    makeMilestoneTrigger("in", "closed"),
     // A ordem dos campos do exemplo é a dos argumentos do script: o banco não pode trocá-la.
-    makeNode("js", "script", { body: "return {};", sampleOutput: { valor: 1, titulo: "x" } }),
-    makeNode("out", "notify"),
+    makeNode("js", "node", { body: "return {};", sampleOutput: { valor: 1, titulo: "x" } }),
+    makeNotice("out"),
   ],
   [makeEdge("in", "js"), makeEdge("js", "out")],
   { id: "5d3b3f7e-2b1a-4f43-9a2f-6a0c3a3b9e21" },
@@ -159,19 +167,28 @@ describe("PostgresFlowNoticeRepository", () => {
   });
 });
 
-describe("PostgresTaskRepository", () => {
+describe("PostgresEventRepository", () => {
   it("diz aos fluxos o que aconteceu, uma vez só", async () => {
-    const tasks = new PostgresTaskRepository(
-      testDatabase.database,
-      new TaskMapper(),
-      new TaskEventMapper(),
-    );
-    await tasks.add([task({ closedDate: "2026-12-22" })], "person");
-    const [created, closed] = await tasks.listEventsUnreadByFlows();
-    expect([created?.kind, closed?.kind]).toEqual(["created", "closed"]);
+    const events = new PostgresEventRepository(testDatabase.database, new EventMapper());
+    const tasks = new PostgresTaskRepository(testDatabase.database, new TaskMapper(), events);
+    const paid = task({ closedDate: "2026-12-22" });
+    await tasks.add([{ task: paid, events: taskCreationEvents(paid, "person") }]);
+    const [created, closed] = await events.listUnreadByFlows();
+    expect([created?.type, closed?.type]).toEqual(["task.created", "task.closed"]);
 
-    await tasks.markEventReadByFlows(created?.sequence ?? 0);
+    await events.markReadByFlows(created?.sequence ?? 0);
 
-    expect(await tasks.listEventsUnreadByFlows()).toEqual([closed]);
+    expect(await events.listUnreadByFlows()).toEqual([closed]);
+  });
+
+  it("entrega os últimos acontecimentos, do mais novo para o mais antigo", async () => {
+    const events = new PostgresEventRepository(testDatabase.database, new EventMapper());
+    const tasks = new PostgresTaskRepository(testDatabase.database, new TaskMapper(), events);
+    const paid = task({ closedDate: "2026-12-22" });
+    await tasks.add([{ task: paid, events: taskCreationEvents(paid, "chat") }]);
+
+    const [newest] = await events.listRecent(1);
+
+    expect(newest).toMatchObject({ type: "task.closed", actor: "chat" });
   });
 });

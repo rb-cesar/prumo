@@ -7,6 +7,13 @@ import type {
 } from "@prumo/shared/schemas/milestone.schema";
 import { milestoneSchema } from "@prumo/shared/schemas/milestone.schema";
 import { NotFoundError } from "../helpers/application-error.ts";
+import {
+  milestoneCreationEvent,
+  milestoneEditEvents,
+  milestoneRemovalEvent,
+  milestoneStatusEvents,
+} from "../helpers/milestone-events.ts";
+import { taskReleaseEvent } from "../helpers/task-events.ts";
 import type { Clock } from "../infra/clock.ts";
 import type { MilestoneRepository } from "../repositories/milestone.repository.ts";
 import type { TaskRepository } from "../repositories/task.repository.ts";
@@ -44,25 +51,37 @@ export class MilestoneService {
 
   /** Repetir o pedido não cria outro. */
   create(request: CreateMilestoneRequest): Promise<void> {
-    return this.milestoneRepository.add({ ...request, closedDate: null });
+    const milestone = { ...request, closedDate: null };
+    return this.milestoneRepository.add(milestone, [milestoneCreationEvent(milestone, "person")]);
   }
 
   async edit(milestoneId: string, request: EditMilestoneRequest): Promise<void> {
     const milestone = await this.require(milestoneId);
-    await this.milestoneRepository.save(milestoneSchema.parse({ ...milestone, ...request }));
+    const changed = milestoneSchema.parse({ ...milestone, ...request });
+    await this.milestoneRepository.save(changed, milestoneEditEvents(milestone, changed, "person"));
   }
 
   /** Fechar o milestone não mexe nas tarefas dele. */
   async changeStatus(milestoneId: string, status: MilestoneStatus): Promise<void> {
     const milestone = await this.require(milestoneId);
     const closedDate = status === "closed" ? (milestone.closedDate ?? this.clock.today()) : null;
-    await this.milestoneRepository.save({ ...milestone, closedDate });
+    const changed = { ...milestone, closedDate };
+    await this.milestoneRepository.save(
+      changed,
+      milestoneStatusEvents(milestone, changed, "person"),
+    );
   }
 
   /** As tarefas ficam, soltas. Vêm antes: se algo falhar no meio, nenhuma aponta para um excluído. */
   async remove(milestoneId: string): Promise<void> {
-    await this.taskRepository.releaseFromMilestone(milestoneId, "person");
-    await this.milestoneRepository.remove(milestoneId);
+    const milestone = await this.milestoneRepository.findById(milestoneId);
+    if (milestone === null) return;
+    await this.taskRepository.releaseFromMilestone(milestoneId, (task) =>
+      taskReleaseEvent(task, "person"),
+    );
+    await this.milestoneRepository.remove(milestoneId, [
+      milestoneRemovalEvent(milestone, "person"),
+    ]);
   }
 
   private async require(milestoneId: string) {

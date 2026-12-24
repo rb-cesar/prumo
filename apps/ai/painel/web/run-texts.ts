@@ -11,8 +11,11 @@ export const STATUS_DISPLAYS: Record<RunStatus, { label: string; tone: string }>
   concluido: { label: "Concluído", tone: "pos" },
   falhou: { label: "Falhou", tone: "neg" },
   parado: { label: "Parado", tone: "near" },
+  pausado: { label: "Pausado", tone: "steel" },
   interrompido: { label: "Interrompido", tone: "near" },
 };
+
+export const runLabel = ({ kind, crud }: RunDto) => `${KIND_LABELS[kind]}${crud ? " · CRUD" : ""}`;
 
 export const scoreText = ({ right, total }: Score) => `${right} de ${total}`;
 

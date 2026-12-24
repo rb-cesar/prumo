@@ -5,7 +5,7 @@ import {
   useReactFlow,
 } from "@xyflow/react";
 import { useEffect, useMemo, useState } from "react";
-import type { FlowEdge, FlowNode, FlowPort } from "trama-engine/editor";
+import type { FlowBlockFamily, FlowEdge, FlowNode, FlowPort } from "trama-engine/editor";
 import {
   type BlockNode,
   blockNodes,
@@ -29,6 +29,7 @@ export type FlowCanvasProps = {
   /** Uma saída arrastada até um lugar vazio. */
   onDropPort: (from: string, port: FlowPort, position: Position) => void;
   onInsertInEdge: (edge: FlowEdge) => void;
+  onAddAfter: (nodeId: string, port: FlowPort, family?: FlowBlockFamily) => void;
   onRemoveEdge: (edge: FlowEdge) => void;
 };
 
@@ -36,7 +37,7 @@ export type FlowCanvasProps = {
 const snap = (value: number) => Math.round(value / 8) * 8;
 
 export function useFlowCanvas(props: FlowCanvasProps) {
-  const { blocks, edges, onTapPort, onInsertInEdge, onRemoveEdge } = props;
+  const { blocks, edges, onTapPort, onInsertInEdge, onAddAfter, onRemoveEdge } = props;
   const { screenToFlowPosition } = useReactFlow();
   // Enquanto um bloco é arrastado, a posição dele vive só aqui; ao soltar, vai para o diagrama.
   const [nodes, setNodes] = useState<BlockNode[]>(() => blockNodes(blocks, []));
@@ -60,8 +61,13 @@ export function useFlowCanvas(props: FlowCanvasProps) {
   return {
     view: { nodes, edges: useMemo(() => wireEdges(edges), [edges]) },
     canvasActions: useMemo(
-      () => ({ tapPort: onTapPort, insertInEdge: onInsertInEdge, removeEdge: onRemoveEdge }),
-      [onTapPort, onInsertInEdge, onRemoveEdge],
+      () => ({
+        tapPort: onTapPort,
+        insertInEdge: onInsertInEdge,
+        addAfter: onAddAfter,
+        removeEdge: onRemoveEdge,
+      }),
+      [onTapPort, onInsertInEdge, onAddAfter, onRemoveEdge],
     ),
     actions: {
       changeNodes,

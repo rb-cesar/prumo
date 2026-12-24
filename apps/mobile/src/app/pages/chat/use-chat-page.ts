@@ -11,7 +11,7 @@ import { chatPageMapper } from "./chat-page.mapper";
 
 const ENGINE_LABELS: Record<PlanDrafterEngine, string> = {
   rules: "Motor provisório: só frases simples de gasto",
-  "trained-model": "IA em teste: modelo treinado",
+  "trained-model": "IA em teste",
 };
 
 type Notice = { text: string; tone: "neg" | "near" };
@@ -38,7 +38,6 @@ export function useChatPage() {
   const sessionId = useChatStore((store) => store.sessionId);
   const text = useChatStore((store) => store.text);
   const edits = useChatStore((store) => store.edits);
-  const mode = useChatStore((store) => store.mode);
   const outgoing = useChatStore((store) => store.outgoing[store.sessionId] ?? null);
   const [isListOpen, setIsListOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -94,7 +93,7 @@ export function useChatPage() {
   }
 
   return {
-    state: { status, isListOpen, isSending, text, mode },
+    state: { status, isListOpen, isSending, text },
     view: status === "ready" ? buildView() : null,
     controls: {
       write: (value: string) => useChatStore.getState().write(value),
@@ -109,15 +108,17 @@ export function useChatPage() {
         setIsListOpen(false);
       },
       reload: chat.reload,
-      choose: (value: ChatMode) => useChatStore.getState().choose(value),
     },
     actions: {
-      send(phrase: string = text) {
+      send(example?: string) {
+        // Lido na hora: o que acabou de ser transcrito ainda não chegou à tela.
+        const phrase = example ?? useChatStore.getState().text;
         const trimmed = phrase.trim();
         if (trimmed === "" || isSending) return;
         // A caixa fica limpa na hora; a frase já está no balão.
-        if (phrase === text) useChatStore.getState().write("");
-        void send(trimmed, mode);
+        if (example === undefined) useChatStore.getState().write("");
+        // O que fazer com a frase quem diz é a API: "apaga o dentista" volta como busca.
+        void send(trimmed, "create");
       },
       retry() {
         if (outgoing === null) return;

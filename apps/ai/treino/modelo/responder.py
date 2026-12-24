@@ -13,8 +13,10 @@ import torch
 from peft import PeftModel
 
 from comum import END_OF_ANSWER, load_model, load_tokenizer, prompt_ids
+from memoria import limit_vram
 
 LONGEST_ANSWER_TOKENS = 600
+VRAM_HEADROOM_GB = 1.0
 
 
 def parse_arguments():
@@ -67,6 +69,7 @@ def answer_all(answerer, requests):
 
 def main():
     arguments = parse_arguments()
+    limit_vram(VRAM_HEADROOM_GB)
     answerer = load_answerer(arguments.modelo, arguments.adaptador)
     requests = json.loads(Path(arguments.pedidos).read_text(encoding="utf-8"))
     answers = answer_all(answerer, requests)

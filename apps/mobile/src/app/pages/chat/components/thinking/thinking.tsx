@@ -1,22 +1,13 @@
 import type { ChatMode } from "@prumo/shared/schemas/chat.schema";
-import { useEffect, useState } from "react";
 import { MODE_STEPS } from "@/app/pages/chat/chat-mode";
+import type { OutgoingPhrase } from "@/stores/chat.store";
 
-const STEP_IN_MS = 500;
+type ThinkingProps = { mode: ChatMode; step: OutgoingPhrase["step"]; isDone: boolean };
 
 /** As etapas enquanto a resposta não vem; depois, recolhidas. */
-export function Thinking({ mode, isDone }: { mode: ChatMode; isDone: boolean }) {
+export function Thinking({ mode, step: running, isDone }: ThinkingProps) {
   const steps = MODE_STEPS[mode];
-  const [current, setCurrent] = useState(0);
-
-  useEffect(() => {
-    if (isDone) return;
-    const timer = setInterval(
-      () => setCurrent((step) => Math.min(step + 1, steps.length - 1)),
-      STEP_IN_MS,
-    );
-    return () => clearInterval(timer);
-  }, [isDone, steps.length]);
+  const current = running === "understanding" ? 0 : 1;
 
   const list = (
     <ol className="chat-steps">

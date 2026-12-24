@@ -1,6 +1,6 @@
 import type { LanguageModelEngine, ModelCompletionRequest } from "./model-plan-drafter.ts";
 
-type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
+export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
 const LONGEST_ANSWER_TOKENS = 600;
 
@@ -20,7 +20,7 @@ export class LlamaServerEngine implements LanguageModelEngine {
     baseUrl: string;
     apiKey?: string | null;
     timeoutInMs: number;
-    fetchFn?: FetchLike;
+    fetchFn?: FetchLike | undefined;
   }) {
     this.baseUrl = baseUrl.replace(/\/$/, "");
     this.apiKey = apiKey;

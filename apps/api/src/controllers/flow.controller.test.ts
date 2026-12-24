@@ -4,15 +4,16 @@ import {
   flowRunListResponseSchema,
 } from "@prumo/shared/schemas/flow.schema";
 import { hc } from "hono/client";
-import { makeEdge, makeNode } from "trama-engine/testing";
+import { makeEdge, makeMilestoneTrigger, makeNode, makeNotice } from "trama-engine/testing";
 import { describe, expect, it } from "vitest";
 import type { AppType } from "../app.ts";
 import { createTestApp } from "../tests/test-app.ts";
 
 const id = "5d3b3f7e-2b1a-4f43-9a2f-6a0c3a3b9e21";
 const taskId = "0b8f5d0e-6d3c-4b6e-9a57-0f2a7f6a1c11";
+const milestoneId = "7a1c2f64-9d0e-4f6b-8b0a-2c5d1e9f3a44";
 const noticeDiagram = {
-  nodes: [makeNode("in", "task-created"), makeNode("out", "notify", {}, true)],
+  nodes: [makeMilestoneTrigger("in", "created", milestoneId), makeNotice("out", undefined, true)],
   edges: [makeEdge("in", "out")],
 };
 
@@ -73,17 +74,21 @@ describe("/flows", () => {
     const nameless = await client.flows.$post({ json: { id, name: " " } });
     expect(await nameless.json()).toEqual({ reason: "name-required" });
     await createFlow();
-    const diagram = { nodes: [makeNode("in", "daily", { time: "25:00" })], edges: [] };
+    const diagram = { nodes: [makeNode("in", "schedule-trigger", { time: "25:00" })], edges: [] };
     expect(await (await flow.$patch({ param, json: { diagram } })).json()).toEqual({
       reason: "invalid-time",
     });
   });
 
-  it("ensaia os scripts com o exemplo, sem gravar", async () => {
+  it("ensaia o código dos Nodes com o exemplo, sem gravar", async () => {
     const { client } = await setUp();
-    const script = makeNode("js", "script", { body: "return { dobro: valor * 2 };" });
+    const script = makeNode("js", "node", {
+      inputs: [{ name: "valor", kind: "number", example: 240 }],
+      body: "return { dobro: valor * 2 };",
+      outputs: [{ name: "dobro", kind: "number" }],
+    });
     const diagram = {
-      nodes: [makeNode("in", "task-created"), script],
+      nodes: [makeMilestoneTrigger("in", "created"), script],
       edges: [makeEdge("in", "js")],
     };
     const rehearsed = await (await client["flow-rehearsals"].$post({ json: { diagram } })).json();
@@ -95,11 +100,12 @@ describe("/flows", () => {
 
   it("criar uma tarefa roda o fluxo; o ok manda o aviso, que o celular recebe uma vez", async () => {
     const { client, createFlow, flow, param, turn, runs, notices } = await setUp();
+    await client.milestones.$post({ json: { id: milestoneId, title: "Reforma" } });
     await createFlow();
     await flow.$patch({ param, json: { diagram: noticeDiagram } });
     await turn(true);
 
-    await client.tasks.$post({ json: { id: taskId, title: "Comprar tinta" } });
+    await client.tasks.$post({ json: { id: taskId, title: "Comprar tinta", milestoneId } });
     const [asking] = (await runs()).runsAwaitingApproval;
     expect(asking).toMatchObject({ run: { flowName: "Avisar", taskId, status: "needs-approval" } });
     const stepIds = [`${asking?.run.id}/out`];
@@ -113,5 +119,35 @@ describe("/flows", () => {
 
     const repeated = await answers.$post({ json: { answer: "approve", stepIds } });
     expect(await repeated.json()).toEqual({ reason: "step-not-waiting" });
+  });
+});
+
+describe("POST /flows/:flowId/runs", () => {
+  const manualDiagram = {
+    nodes: [makeNode("in", "manual-trigger"), makeNotice("out", "Rodei")],
+    edges: [makeEdge("in", "out")],
+  };
+  const requestId = "1c7d4a0e-5b2f-4d8a-9f31-6e2b8c4a7d90";
+
+  it("roda na hora um fluxo desligado", async () => {
+    const { createFlow, flow, param, runs, notices } = await setUp();
+    await createFlow();
+    await flow.$patch({ param, json: { diagram: manualDiagram } });
+
+    const response = await flow.runs.$post({ param, json: { requestId } });
+
+    expect(response.status).toBe(204);
+    expect((await runs()).recentRuns).toHaveLength(1);
+    expect(await notices()).toMatchObject([{ text: "Rodei" }]);
+  });
+
+  it("diz quando o Trigger só começa com um acontecimento", async () => {
+    const { createFlow, flow, param } = await setUp();
+    await createFlow();
+    await flow.$patch({ param, json: { diagram: noticeDiagram } });
+
+    const response = await flow.runs.$post({ param, json: { requestId } });
+
+    expect(await response.json()).toEqual({ reason: "needs-event" });
   });
 });

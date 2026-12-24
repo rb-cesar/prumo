@@ -9,17 +9,20 @@ import type {
   ChatLookupMode,
   ChatLookupResponse,
   ChatMessageResponse,
+  ChatMode,
   ChatPlan,
   ChatPlanChange,
   ChatPlanResponse,
   ChatRefusal,
   ChatSessionListResponse,
   ChatSessionResponse,
+  ChatUnderstanding,
+  ChatUnderstandResponse,
 } from "@prumo/shared/schemas/chat.schema";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { handleError } from "../helpers/handle-error";
 import { apiClient } from "../infra/api-client";
-import { type CardEdit, useChatStore } from "../stores/chat.store";
+import { type CardEdit, type OutgoingPhrase, useChatStore } from "../stores/chat.store";
 import { STALE_TIME_IN_MS } from "./_queries.base";
 import { AUTOMATION_KEYS } from "./automation-keys";
 import { financeKeys } from "./finance.queries";
@@ -121,6 +124,86 @@ export function useChatQueries() {
   const invalidate = (...queryKeys: ReadonlyArray<readonly string[]>) =>
     Promise.all(queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 
+  /** A primeira etapa: só entender. `null` se não deu, e aí as regras da API respondem. */
+  async function understand(
+    mode: ChatMode,
+    phrase: string,
+    signal: AbortSignal,
+  ): Promise<ChatUnderstanding | null> {
+    const outcome = await handleError<ChatUnderstandResponse, Reason>(async () => {
+      const reply = await apiClient.chat.understand.$post(
+        { json: { mode, phrase } },
+        { init: { signal } },
+      );
+      return reply.json();
+    }).catch(() => ({ ok: false as const }));
+    return outcome.ok ? outcome.data.understanding : null;
+  }
+
+  /** Para quem está em Criar mas pediu para achar, mudar ou apagar, segue por aquele caminho. */
+  async function runPhrase(mode: ChatMode, phrase: string, requestId: string) {
+    const id = sessionId;
+    const controller = new AbortController();
+    let outgoing: Omit<OutgoingPhrase, "status"> = {
+      requestId,
+      phrase,
+      mode,
+      step: "understanding",
+      reason: null,
+      stop: () => controller.abort(),
+    };
+    useChatStore.getState().setOutgoing(id, { ...outgoing, status: "sending" });
+    let response: ChatMessageResponse | null = null;
+
+    await queue.mutateAsync(async () => {
+      const understanding = await understand(mode, phrase, controller.signal);
+      const lookupMode =
+        understanding?.kind === "lookup" ? understanding.mode : mode === "create" ? null : mode;
+      outgoing = { ...outgoing, mode: lookupMode ?? "create", step: "acting" };
+      const chat = useChatStore.getState();
+      if (!controller.signal.aborted) chat.setOutgoing(id, { ...outgoing, status: "sending" });
+
+      const sentPlan = currentPlan(id);
+      const outcome = controller.signal.aborted
+        ? { ok: false as const, reason: "api-unavailable" as const }
+        : await handleError<ChatMessageResponse | ChatLookupResponse, Reason>(async () => {
+            const json = { requestId, sessionId: id, phrase, understanding };
+            const init = { init: { signal: controller.signal } };
+            const reply =
+              lookupMode === null
+                ? await apiClient.chat.messages.$post(
+                    { json: { ...json, plan: sentPlan ?? emptyPlan } },
+                    init,
+                  )
+                : await apiClient.chat.lookups.$post({ json: { ...json, mode: lookupMode } }, init);
+            return reply.json();
+          }).catch((error: unknown) => {
+            // Parar no meio da resposta interrompe a leitura dela.
+            if (!controller.signal.aborted) throw error;
+            return { ok: false as const, reason: "api-unavailable" as const };
+          });
+      if (controller.signal.aborted) {
+        chat.dropOutgoing(id);
+        if (chat.text === "") chat.write(phrase);
+        return succeeded;
+      }
+      const message = outcome.ok && "plan" in outcome.data ? outcome.data : null;
+      const reason = outcome.ok ? (message?.notice ?? null) : outcome.reason;
+      if (!outcome.ok || reason === "drafter-failed") {
+        chat.setOutgoing(id, { ...outgoing, status: "failed", reason });
+        return succeeded;
+      }
+      if (message !== null) {
+        response = message;
+        keep(id, sentPlan, message);
+      }
+      chat.setOutgoing(id, { ...outgoing, status: "sent" });
+      await invalidate(chatKeys.sessions);
+      return succeeded;
+    });
+    return response as ChatMessageResponse | null;
+  }
+
   return {
     sessionsStatus: sessionsQuery.data !== undefined ? "ready" : sessionsQuery.status,
     hasBoardFailed: plan !== null && boardQuery.data === undefined && boardQuery.isError,
@@ -137,82 +220,12 @@ export function useChatQueries() {
       if (plan !== null) void boardQuery.refetch();
     },
 
-    /** Envia a frase; devolve quem a interpretou, ou `null` se não deu certo. */
-    async send(phrase: string, requestId: string = generateId()) {
-      const id = sessionId;
-      const controller = new AbortController();
-      const outgoing = {
-        requestId,
-        phrase,
-        mode: "create" as const,
-        reason: null,
-        stop: () => controller.abort(),
-      };
-      useChatStore.getState().setOutgoing(id, { ...outgoing, status: "sending" });
-      let response: ChatMessageResponse | null = null;
-
-      await queue.mutateAsync(async () => {
-        const sentPlan = currentPlan(id);
-        const outcome = await handleError<ChatMessageResponse, Reason>(async () => {
-          const reply = await apiClient.chat.messages.$post(
-            { json: { requestId, sessionId: id, phrase, plan: sentPlan ?? emptyPlan } },
-            { init: { signal: controller.signal } },
-          );
-          return reply.json();
-        }).catch((error: unknown) => {
-          // Parar no meio da resposta interrompe a leitura dela.
-          if (!controller.signal.aborted) throw error;
-          return { ok: false as const, reason: "api-unavailable" as const };
-        });
-        const chat = useChatStore.getState();
-        if (controller.signal.aborted) {
-          chat.dropOutgoing(id);
-          if (chat.text === "") chat.write(phrase);
-          return succeeded;
-        }
-        const reason = outcome.ok ? outcome.data.notice : outcome.reason;
-        if (!outcome.ok || reason === "drafter-failed") {
-          chat.setOutgoing(id, { ...outgoing, status: "failed", reason });
-          return succeeded;
-        }
-        response = outcome.data;
-        keep(id, sentPlan, outcome.data);
-        chat.setOutgoing(id, { ...outgoing, status: "sent" });
-        await invalidate(chatKeys.sessions);
-        return succeeded;
-      });
-      return response as ChatMessageResponse | null;
-    },
+    /** Envia a frase em Criar; devolve quem a interpretou, ou `null` se não há plano novo. */
+    send: (phrase: string, requestId: string = generateId()) =>
+      runPhrase("create", phrase, requestId),
     /** Procura o que a frase descreve; o pedido fica guardado na conversa. */
-    async lookup(mode: ChatLookupMode, phrase: string, requestId: string = generateId()) {
-      const id = sessionId;
-      const controller = new AbortController();
-      const outgoing = { requestId, phrase, mode, reason: null, stop: () => controller.abort() };
-      useChatStore.getState().setOutgoing(id, { ...outgoing, status: "sending" });
-      await queue.mutateAsync(async () => {
-        const outcome = await handleError<ChatLookupResponse, Reason>(async () => {
-          const reply = await apiClient.chat.lookups.$post(
-            { json: { requestId, sessionId: id, mode, phrase } },
-            { init: { signal: controller.signal } },
-          );
-          return reply.json();
-        }).catch((error: unknown) => {
-          if (!controller.signal.aborted) throw error;
-          return { ok: false as const, reason: "api-unavailable" as const };
-        });
-        const chat = useChatStore.getState();
-        if (controller.signal.aborted) {
-          chat.dropOutgoing(id);
-          if (chat.text === "") chat.write(phrase);
-        } else if (!outcome.ok) {
-          chat.setOutgoing(id, { ...outgoing, status: "failed", reason: outcome.reason });
-        } else {
-          chat.setOutgoing(id, { ...outgoing, status: "sent" });
-          await invalidate(chatKeys.sessions);
-        }
-        return succeeded;
-      });
-    },
+    lookup: (mode: ChatLookupMode, phrase: string, requestId: string = generateId()) =>
+      runPhrase(mode, phrase, requestId),
     change(cardId: string, change: CardEdit) {
       const id = sessionId;
       useChatStore.getState().edit(cardId, change);

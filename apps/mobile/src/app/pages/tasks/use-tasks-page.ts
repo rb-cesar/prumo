@@ -9,6 +9,7 @@ import { type TaskFilter, useTaskQueries } from "@/queries/task.queries";
 export type TasksView = "milestones" | "all";
 
 export const FILTER_OPTIONS: ReadonlyArray<{ value: TaskFilter; label: string }> = [
+  { value: "all", label: "Todas" },
   { value: "open", label: "Abertas" },
   { value: "money", label: "Com valor" },
   { value: "high", label: "Prioridade alta" },
@@ -17,6 +18,7 @@ export const FILTER_OPTIONS: ReadonlyArray<{ value: TaskFilter; label: string }>
 ];
 
 const EMPTY_TEXTS = {
+  all: { title: "Nenhuma tarefa ainda", hint: "Crie uma no botão + do alto." },
   open: { title: "Nenhuma tarefa aberta", hint: "Crie uma no botão + do alto." },
   money: { title: "Nada a pagar ou a receber", hint: "Só entram aqui as abertas com valor." },
   high: { title: "Nada com prioridade alta", hint: "A prioridade se escolhe ao editar a tarefa." },
@@ -37,7 +39,7 @@ export function useTasksPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const shownView: TasksView = searchParams.get("view") === "all" ? "all" : "milestones";
   const filter =
-    FILTER_OPTIONS.find((option) => option.value === searchParams.get("filter"))?.value ?? "open";
+    FILTER_OPTIONS.find((option) => option.value === searchParams.get("filter"))?.value ?? "all";
 
   const status = joinedStatus(tasks.status, milestones.status);
   const { today } = tasks;

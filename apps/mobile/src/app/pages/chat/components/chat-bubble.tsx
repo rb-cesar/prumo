@@ -10,7 +10,7 @@ export function ChatBubble({ bubble, onRetry }: ChatBubbleProps) {
     <div className="chat-turn">
       <p className="chat-bubble">{bubble.phrase}</p>
       {bubble.showsSteps && bubble.status !== "failed" ? (
-        <Thinking mode={bubble.mode} isDone={bubble.status === "sent"} />
+        <Thinking mode={bubble.mode} step={bubble.step} isDone={bubble.status === "sent"} />
       ) : null}
       {bubble.failureText === null ? null : (
         <div className="chat-alert" data-tone="neg" role="alert">
@@ -23,7 +23,7 @@ export function ChatBubble({ bubble, onRetry }: ChatBubbleProps) {
       {bubble.outcomeText === null ? null : <p className="small muted">{bubble.outcomeText}</p>}
       {bubble.mode === "create" || bubble.found === null ? null : (
         <div className="chat-results">
-          <LookupResults mode={bubble.mode} found={bubble.found} />
+          <LookupResults mode={bubble.mode} found={bubble.found} changes={bubble.changes} />
         </div>
       )}
     </div>

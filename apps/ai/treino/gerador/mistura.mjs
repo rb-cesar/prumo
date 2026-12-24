@@ -28,7 +28,20 @@ const inRandomOrder = (random, clauses) => (random.chance(0.5) ? clauses : claus
  * Quanto de cada tipo de frase entra nos dados. As fatias somam 1. O terceiro item, quando existe, são
  * os únicos conectores que servem: um prazo dito no começo vale para todos os pedaços ligados por "e".
  */
-const KINDS = [
+const onlyNotCreating = (random) => [notCreatingClause(random)];
+const expenseAndNotCreating = (random) =>
+  inRandomOrder(random, [expenseClause(random), notCreatingClause(random)]);
+const taskAndNotCreating = (random, today) =>
+  inRandomOrder(random, [intentTask(random, today), notCreatingClause(random)]);
+
+/** As que têm pedaço "não cria nada": quem também pesquisa, muda e apaga usa as suas. */
+export const NOT_CREATING_KINDS = new Set([
+  onlyNotCreating,
+  expenseAndNotCreating,
+  taskAndNotCreating,
+]);
+
+export const KINDS = [
   [0.17, (random) => [expenseClause(random)]],
   [0.07, (random) => several(random, 2, expenseClause)],
   [0.03, (random) => several(random, random.between(3, 4), expenseClause)],
@@ -51,7 +64,7 @@ const KINDS = [
   [0.03, (random, today) => storyThenTask(random, today), [", ", ", ", ". ", " e "]],
   [0.05, (random) => [pastTask(random)]],
   [0.03, (random) => [receivedTask(random)]],
-  [0.09, (random) => [notCreatingClause(random)]],
+  [0.09, onlyNotCreating],
   [
     0.05,
     (random, today) =>
@@ -60,21 +73,17 @@ const KINDS = [
         random.pick([eventTask(random, today), pastTask(random), intentTask(random, today)]),
       ]),
   ],
-  [0.04, (random) => inRandomOrder(random, [expenseClause(random), notCreatingClause(random)])],
-  [
-    0.02,
-    (random, today) =>
-      inRandomOrder(random, [intentTask(random, today), notCreatingClause(random)]),
-  ],
+  [0.04, expenseAndNotCreating],
+  [0.02, taskAndNotCreating],
 ];
 
-export function randomExample(random) {
+export function randomExample(random, kinds = KINDS) {
   const hoje = addDays(FIRST_TODAY, random.between(0, TODAYS - 1));
   let draw = random.next();
   const [, makeClauses, connectors] =
-    KINDS.find(([share]) => {
+    kinds.find(([share]) => {
       draw -= share;
       return draw <= 0;
-    }) ?? KINDS[0];
+    }) ?? kinds[0];
   return { hoje, ...assemble(random, makeClauses(random, hoje), connectors) };
 }

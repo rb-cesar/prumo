@@ -19,8 +19,10 @@ de código aberto, separado do resto e em pacote, e um bloco de JavaScript que s
 
 - A **Trama Engine** fica em `packages/trama-engine`, com testes e README próprios. É usada pelo workspace do pnpm e
   não é publicada. Não importa nada do Prumo.
-- Dentro dela não há camadas nem services: são **blocos** que se descrevem inteiros, um **registro** com a lista deles
-  e um **executor** que não conhece nenhum pelo nome. O que ela precisa do mundo de fora está em `ports.ts`.
+- Dentro dela não há camadas nem services. A arquitetura é a de **microkernel**: um **executor** que não conhece
+  nenhum bloco pelo nome, um **registro**, **plugins** com blocos que se descrevem inteiros, **eventos** que fazem o
+  motor andar e **portas** para o mundo de fora. A árvore e as regras de import, que o lint cobra, estão no README do
+  pacote.
 - São duas portas de entrada: `trama-engine`, com o motor, para a API; e `trama-engine/editor`, com funções puras que
   montam e conferem o desenho, para as telas. O lint barra a primeira nas telas.
 - De onde veio cada ideia, com a licença, está no README do pacote.
