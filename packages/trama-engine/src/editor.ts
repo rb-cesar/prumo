@@ -27,6 +27,8 @@ export {
 export type { RehearsalStep, RehearsedDiagram } from "./editor/rehearsal.ts";
 export { adoptSamples } from "./editor/rehearsal.ts";
 export type { FlowBlockFamily } from "./kernel/block.ts";
+export type { Comparison } from "./model/comparison.ts";
+export { COMPARISONS_BY_KIND, needsOperand } from "./model/comparison.ts";
 export type { FlowData, FlowField, FlowFieldKind } from "./model/data.ts";
 export { FIELD_NAME, SAMPLE_TASK } from "./model/data.ts";
 export type {
@@ -51,6 +53,7 @@ export type {
 export type { FlowRunStatus, FlowStepFailure } from "./model/run.ts";
 export type { TextPart, TextSource, ValueSource } from "./model/value-source.ts";
 export { resolveText } from "./model/value-source.ts";
+export type { ConditionSettings } from "./node/condition.ts";
 export type { NodeInputField, NodeOutputField } from "./node/node.ts";
 export type { GitHubEventType } from "./plugins/external/github/events/index.ts";
 export type {

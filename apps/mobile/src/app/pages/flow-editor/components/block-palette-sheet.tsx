@@ -3,7 +3,7 @@ import type { FlowBlockFamily, FlowNodeType } from "trama-engine/editor";
 import { Icon, type IconName } from "@/app/components/atoms/icon";
 import { Segmented } from "@/app/components/molecules/segmented";
 import { BottomSheet } from "@/app/components/organisms/bottom-sheet";
-import { FAMILY_DISPLAYS, PLUGINS } from "@/app/shared/flow-block-displays";
+import { FAMILY_DISPLAYS, PLUGINS, TREATMENT_NODES } from "@/app/shared/flow-block-displays";
 
 type BlockPaletteSheetProps = {
   title: string;
@@ -58,19 +58,18 @@ export function BlockPaletteSheet({
         />
       )}
       <div className="palette">
-        {family === "treatment" ? (
-          <Choice
-            family="treatment"
-            icon="code"
-            title="Node"
-            description="trata os dados com o seu código"
-            onClick={() => onPick("node")}
-          />
-        ) : (
-          PLUGINS.filter((plugin) => plugin.family === family).map((plugin) => (
-            <Choice key={plugin.type} {...plugin} onClick={() => onPick(plugin.type)} />
-          ))
-        )}
+        {family === "treatment"
+          ? TREATMENT_NODES.map((choice) => (
+              <Choice
+                key={choice.type}
+                {...choice}
+                family="treatment"
+                onClick={() => onPick(choice.type)}
+              />
+            ))
+          : PLUGINS.filter((plugin) => plugin.family === family).map((plugin) => (
+              <Choice key={plugin.type} {...plugin} onClick={() => onPick(plugin.type)} />
+            ))}
       </div>
     </BottomSheet>
   );

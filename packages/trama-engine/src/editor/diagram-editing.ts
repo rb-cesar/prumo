@@ -90,7 +90,9 @@ function positionOf(diagram: FlowDiagram, place: BlockPlace): Position {
   if (place.kind === "free") return place.position;
   if (place.kind === "between") return requireNode(diagram, place.edge.to).position;
   const from = requireNode(diagram, place.from).position;
-  return place.position ?? { x: from.x, y: from.y + ROW_STEP };
+  // O "Sim" abre para a esquerda e o "Não" para a direita, como os encaixes da Condição.
+  const side = { out: 0, yes: -1, no: 1 }[place.port];
+  return place.position ?? { x: from.x + (side * COLUMN_STEP) / 2, y: from.y + ROW_STEP };
 }
 
 /** Desce tudo o que vem depois da ligação, para o bloco novo caber no meio. */

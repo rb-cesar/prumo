@@ -21,7 +21,7 @@ export function useBlockPlaces() {
       return { kind: "free", position: centeredAt(viewport.screenToFlowPosition(point)) };
     },
     /** Logo abaixo, ligado à saída dele. */
-    after: (from: string): BlockPlace => ({ kind: "after", from, port: "out" }),
+    after: (from: string, port: FlowPort): BlockPlace => ({ kind: "after", from, port }),
     /** Onde a ligação arrastada foi solta. */
     dropped: (from: string, port: FlowPort, position: Position): BlockPlace => ({
       kind: "after",

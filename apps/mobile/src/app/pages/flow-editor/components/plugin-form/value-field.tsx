@@ -7,7 +7,7 @@ import { fieldIssue } from "./field-issue";
 
 type ValueFieldProps = {
   label: string;
-  kind: Exclude<FlowFieldKind, "text">;
+  kind: FlowFieldKind;
   value: ValueSource | null;
   isRequired?: boolean;
   /** Sem escrever: o valor só faz sentido se chegar pelo fluxo. */
@@ -15,7 +15,7 @@ type ValueFieldProps = {
   onChange: (value: ValueSource | null) => void;
 };
 
-/** Um número, um dia ou uma hora: o dado que chegou, num toque, ou escrito aqui. */
+/** Um valor só, sem mistura: um número, um dia, uma hora ou um texto. o dado que chegou, num toque, ou o escrito aqui. */
 export function ValueField(props: ValueFieldProps) {
   const { label, kind, value, isRequired, isFromFlowOnly, onChange } = props;
   const id = useId();

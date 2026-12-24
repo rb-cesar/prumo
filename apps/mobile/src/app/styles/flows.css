@@ -227,6 +227,28 @@
   border: 0;
   background: none;
 }
+.flow-canvas .flow-port[data-port="yes"] {
+  left: 25%;
+}
+.flow-canvas .flow-port[data-port="no"] {
+  left: 75%;
+}
+.flow-port-name {
+  position: absolute;
+  top: calc(50% + 10px);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--steel-ink);
+  pointer-events: none;
+}
+.flow-next[data-port="yes"] {
+  right: 50%;
+  top: calc(100% + 38px);
+}
+.flow-next[data-port="no"] {
+  left: 50%;
+  top: calc(100% + 38px);
+}
 .flow-port-dot {
   width: 16px;
   height: 16px;
@@ -584,6 +606,10 @@
 .plugin-form[data-plugin="sheets"] {
   --chip-ink: var(--pos-ink);
   --chip-bg: var(--pos-bg);
+}
+.plugin-form[data-plugin="condition"] {
+  --chip-ink: var(--node-ink);
+  --chip-bg: var(--node-bg);
 }
 .plugin-form[data-plugin="drive"] {
   --chip-ink: var(--steel-ink);

@@ -29,7 +29,7 @@ export type FlowCanvasProps = {
   /** Uma saída arrastada até um lugar vazio. */
   onDropPort: (from: string, port: FlowPort, position: Position) => void;
   onInsertInEdge: (edge: FlowEdge) => void;
-  onAddAfter: (nodeId: string, family: FlowBlockFamily) => void;
+  onAddAfter: (nodeId: string, port: FlowPort, family?: FlowBlockFamily) => void;
   onRemoveEdge: (edge: FlowEdge) => void;
 };
 

@@ -18,6 +18,7 @@ import type {
 } from "trama-engine/editor";
 import { localToday } from "@/helpers/local-today";
 import { calendarActionPhrase, calendarTriggerPhrase } from "./calendar-phrases";
+import { conditionPhrase } from "./condition-phrases";
 import { chosen, type Option, type Part, type PhrasePart, text, word } from "./flow-phrase-parts";
 import { gitHubActionPhrase, gitHubTriggerPhrase } from "./github-phrases";
 import { driveActionPhrase, sheetsActionPhrase } from "./google-files-phrases";
@@ -175,6 +176,7 @@ const PHRASES: { [Type in Exclude<FlowNodeType, "node">]: PhraseMaker<Type> } = 
   },
   "calendar-trigger": calendarTriggerPhrase,
   "calendar-action": calendarActionPhrase,
+  condition: conditionPhrase,
   "milestone-action": milestoneActionPhrase,
   "github-trigger": gitHubTriggerPhrase,
   "github-action": gitHubActionPhrase,

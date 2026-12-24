@@ -3,6 +3,7 @@ import type { FlowBlockView } from "@/app/shared/flow-block.mapper";
 import type { PhraseContext } from "@/app/shared/flow-block-phrase";
 import { CalendarActionForm } from "../calendar-action-form";
 import { CalendarTriggerForm } from "../calendar-trigger-form";
+import { ConditionForm } from "../condition-form";
 import { DriveActionForm } from "../drive-action-form";
 import { GitHubActionForm } from "../github-action-form";
 import { GitHubTriggerForm } from "../github-trigger-form";
@@ -45,6 +46,8 @@ export function BlockForm(props: BlockFormProps) {
           onPendingChange={props.onPendingChange}
         />
       );
+    case "condition":
+      return <ConditionForm node={node} incoming={incoming} isNew={isNew} onChange={onChange} />;
     case "milestone-trigger":
       return (
         <MilestoneTriggerForm

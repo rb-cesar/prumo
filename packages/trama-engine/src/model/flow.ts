@@ -3,8 +3,11 @@
 import { z } from "zod";
 import { type FlowBlockDefinition, type FlowNodeType, findBlock } from "../kernel/registry.ts";
 
-/** Por onde o caminho sai do bloco. Cada bloco tem uma saída só, que liga em quantos quiser. */
-export const flowPortSchema = z.enum(["out"]);
+/**
+ * Por onde o caminho sai do bloco: a saída única ou, na Condição, o "Sim" e o "Não". Cada saída liga
+ * em quantos quiser.
+ */
+export const flowPortSchema = z.enum(["out", "yes", "no"]);
 
 export type FlowPort = z.output<typeof flowPortSchema>;
 

@@ -6,7 +6,7 @@ export type CanvasActions = {
   tapPort: (nodeId: string, port: FlowPort) => void;
   insertInEdge: (edge: FlowEdge) => void;
   /** Cria um Node ou uma Action já ligado à saída solta. */
-  addAfter: (nodeId: string, family: FlowBlockFamily) => void;
+  addAfter: (nodeId: string, port: FlowPort, family?: FlowBlockFamily) => void;
   removeEdge: (edge: FlowEdge) => void;
 };
 

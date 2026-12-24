@@ -39,6 +39,7 @@ export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
     source: "GitHub",
     dataName: "a issue ou o pull request",
   },
+  condition: { title: "Condição", icon: "split", source: "Condição", dataName: null },
   node: { title: "Node", icon: "code", source: "Node", dataName: "o que foi tratado" },
   "milestone-action": { title: "Criar tarefa", icon: "flag", source: "Milestone", dataName: null },
   "task-action": { title: "Tarefa", icon: "tasks", source: "Tarefa", dataName: null },
@@ -75,6 +76,22 @@ export type PluginDisplay = {
   family: "input" | "output";
   type: FlowNodeType;
 };
+
+/** Os Nodes do meio: tratam os dados, sem plugin. */
+export const TREATMENT_NODES: ReadonlyArray<{
+  type: FlowNodeType;
+  title: string;
+  description: string;
+  icon: IconName;
+}> = [
+  {
+    type: "condition",
+    title: "Condição",
+    description: "segue por Sim ou por Não",
+    icon: "split",
+  },
+  { type: "node", title: "Node", description: "trata os dados com o seu código", icon: "code" },
+];
 
 /** O que aparece para escolher em cada aba: só plugins, um Node de cada plugin por aba. */
 export const PLUGINS: readonly PluginDisplay[] = [

@@ -118,6 +118,7 @@ describe("FlowEditorPage", () => {
     openAppAt("/flows/f");
 
     fireEvent.click(await screen.findByLabelText("Criar Node aqui"));
+    await click(/trata os dados com o seu código/);
     const sheet = await screen.findByRole("dialog", { name: "Novo Node" });
     fireEvent.change(within(sheet).getByLabelText("Código do Node"), {
       target: { value: "  return null;" },
@@ -134,6 +135,42 @@ describe("FlowEditorPage", () => {
         settings: { body: "  return null;" },
       }),
     );
+  });
+
+  it("monta uma Condição no formulário e oferece o que vem depois de cada lado", async () => {
+    const savedFlows = keepFlows(
+      makeFlow([makeMilestoneTrigger("in", "closed")], [], { id: "f", activeSince: null }),
+    );
+    openAppAt("/flows/f");
+
+    fireEvent.click(await screen.findByLabelText("Criar Node aqui"));
+    await click(/Condição/);
+    const sheet = await screen.findByRole("dialog", { name: "Condição" });
+    const choose = (label: string, value: string) =>
+      fireEvent.change(within(sheet).getByLabelText(label), { target: { value } });
+    choose("Se o dado", "valor");
+    choose("Comparação", "greater");
+    fireEvent.change(
+      within(sheet)
+        .getByRole("group", { name: "Valor para comparar" })
+        .querySelector("input") as HTMLInputElement,
+      { target: { value: "100" } },
+    );
+    fireEvent.click(within(sheet).getByRole("button", { name: "Adicionar ao fluxo" }));
+
+    await waitFor(() =>
+      expect(savedFlows()[0]?.diagram.nodes[1]).toMatchObject({
+        type: "condition",
+        settings: {
+          field: "valor",
+          kind: "number",
+          comparison: "greater",
+          operand: { from: "fixed", value: 100 },
+        },
+      }),
+    );
+    expect(screen.getByLabelText("Criar depois do Sim")).toBeDefined();
+    expect(screen.getByLabelText("Criar depois do Não")).toBeDefined();
   });
 
   it("monta o Trigger da Google Agenda com a agenda escolhida", async () => {

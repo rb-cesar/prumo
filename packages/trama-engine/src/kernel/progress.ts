@@ -21,6 +21,8 @@ function arrivalOf(run: FlowRun, steps: readonly FlowStep[], edge: FlowEdge): Ar
   }
   if (step.status === "refused") return { kind: "discarded" };
   if (step.status !== "done") return { kind: "open" };
+  // Os dados foram pela outra saída da Condição.
+  if (step.port !== edge.port) return { kind: "discarded" };
   // Sem saída é o código que devolveu `null`: o caminho para aqui.
   return step.output === null ? { kind: "discarded" } : { kind: "delivered", data: step.output };
 }

@@ -3,6 +3,7 @@
  * linha aqui. A ordem é a em que aparecem para escolher no editor.
  */
 
+import { conditionNode } from "../node/condition.ts";
 import { commonNode } from "../node/node.ts";
 import { gitHubAction } from "./external/github/github.action.ts";
 import { gitHubTrigger } from "./external/github/github.trigger.ts";
@@ -23,6 +24,7 @@ export const BLOCKS = [
   scheduleTrigger,
   calendarTrigger,
   gitHubTrigger,
+  conditionNode,
   commonNode,
   milestoneAction,
   taskAction,

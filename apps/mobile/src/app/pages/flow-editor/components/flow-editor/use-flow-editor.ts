@@ -45,6 +45,7 @@ function withoutExample(node: FlowNode): FlowNode {
 
 /** Os formulários na base nova apontam o que falta no próprio campo. */
 const FORMS_WITH_FIELD_ERRORS: readonly FlowNodeType[] = [
+  "condition",
   "task-trigger",
   "task-action",
   "github-trigger",
@@ -225,11 +226,10 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
       close: () => setFocus(null),
       openSettings: () => setFocus({ kind: "settings" }),
       openPalette: () => setFocus({ kind: "palette", place: places.inView() }),
-      /** Um Node já abre a folha dele; uma Action pede primeiro o plugin. */
-      addAfter(nodeId: string, family: FlowBlockFamily): void {
-        const place = places.after(nodeId);
-        if (family === "treatment") startBlock("node", place);
-        else setFocus({ kind: "palette", place, only: family });
+      /** Pergunta qual Node ou qual plugin; sem família, os dois cabem. */
+      addAfter(nodeId: string, port: FlowPort, family?: FlowBlockFamily): void {
+        const place = places.after(nodeId, port);
+        setFocus({ kind: "palette", place, ...(family && { only: family }) });
       },
       openPaletteAt: (from: string, port: FlowPort, position: FlowNode["position"]) =>
         setFocus({ kind: "palette", place: places.dropped(from, port, position) }),

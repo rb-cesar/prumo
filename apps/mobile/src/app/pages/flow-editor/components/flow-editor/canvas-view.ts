@@ -48,7 +48,9 @@ export function canvasBlocks(
     position: block.node.position,
     mark: markOf(block, focus),
     linkingPort: focus?.kind === "linking" && focus.from === block.node.id ? focus.port : null,
-    isOpenEnded: block.ports.length > 0 && !edges.some((edge) => edge.from === block.node.id),
+    openPorts: block.ports.filter(
+      (port) => !edges.some((edge) => edge.from === block.node.id && edge.port === port),
+    ),
   }));
 }
 
@@ -65,6 +67,9 @@ type PaletteRequest = { place: BlockPlace; only?: FlowBlockFamily; hasInput: boo
 export function paletteOf({ place, only, hasInput }: PaletteRequest) {
   if (only === "output") {
     return { title: "Nova Action", families: ["output"], initialFamily: "output" } as const;
+  }
+  if (only === "treatment") {
+    return { title: "Novo Node", families: ["treatment"], initialFamily: "treatment" } as const;
   }
   if (place.kind === "between") {
     return { title: "No meio", families: ["treatment"], initialFamily: "treatment" } as const;

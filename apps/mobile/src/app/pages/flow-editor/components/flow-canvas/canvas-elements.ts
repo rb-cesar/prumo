@@ -12,8 +12,8 @@ export type CanvasBlock = {
   mark: CanvasMark;
   /** A saída que espera o bloco de destino. */
   linkingPort: FlowPort | null;
-  /** O fio está solto embaixo dele: oferece criar o que vem depois. */
-  isOpenEnded: boolean;
+  /** As saídas sem fio: oferecem criar o que vem depois. */
+  openPorts: readonly FlowPort[];
 };
 export type CanvasEdge = { edge: FlowEdge; mark: "selected" | null };
 

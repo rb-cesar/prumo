@@ -9,7 +9,7 @@ import { ValueField } from "./value-field";
 
 type PluginFormProps = Partial<PluginFormState> & {
   /** Dá a cor do plugin. */
-  plugin: "task" | "github" | "sheets" | "drive";
+  plugin: "task" | "github" | "sheets" | "drive" | "condition";
   children: ReactNode;
 };
 

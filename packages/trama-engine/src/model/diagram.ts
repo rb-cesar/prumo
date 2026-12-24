@@ -145,17 +145,26 @@ function declaredKindOf(node: FlowNode, name: string): FlowFieldKind | undefined
   return usual === undefined ? undefined : kindOf(usual);
 }
 
+/** Os campos que um bloco entrega. */
+function deliveredBy(diagram: FlowDiagram, node: FlowNode): ArrivingField[] {
+  // Quem só deixa os dados passarem entrega o que recebeu, com os mesmos tipos.
+  const passesThrough =
+    familyOf(node.type) === "treatment" && transformedSampleOf(node) === undefined;
+  if (passesThrough) return arrivingFields(diagram, node.id);
+  return Object.entries(sampleOutputOf(diagram, node)).map(([name, example]) => ({
+    name,
+    kind: declaredKindOf(node, name) ?? kindOf(example),
+    example,
+  }));
+}
+
 /** Os campos que chegam a um bloco, na ordem em que quem vem antes os entrega. */
 export function arrivingFields(diagram: FlowDiagram, nodeId: string): ArrivingField[] {
   const fields = new Map<string, ArrivingField>();
   for (const edge of diagram.edges) {
     if (edge.to !== nodeId) continue;
     const previous = requireNode(diagram, edge.from);
-    for (const [name, example] of Object.entries(sampleOutputOf(diagram, previous))) {
-      const declared = declaredKindOf(previous, name);
-      // Quem só deixa os dados passarem não declara nada: o valor diz o tipo.
-      fields.set(name, { name, kind: declared ?? kindOf(example), example });
-    }
+    for (const field of deliveredBy(diagram, previous)) fields.set(field.name, field);
   }
   return [...fields.values()];
 }
@@ -242,7 +251,9 @@ function fieldProblem(
 }
 
 function problemOfNode(diagram: FlowDiagram, node: FlowNode): NodeProblem | null {
-  if (node.type === "node" && isIncompleteNode(node)) return { reason: "missing-text" };
+  if (familyOf(node.type) === "treatment" && isIncompleteNode(node)) {
+    return { reason: "missing-text" };
+  }
   const output = transformedSampleOf(node);
   if (output === null) return { reason: "script-incomplete" };
   const missingInput = () =>

@@ -40,6 +40,8 @@ function Step({ node, step }: { node: FlowNode; step: RehearsalStep }) {
         <p className="flow-problem">{step.error}</p>
       ) : isAction ? (
         <Line label="Faria" text={intentOf(node, step.input)} />
+      ) : node.type === "condition" ? (
+        <Line label="Seguiu por" text={step.port === "yes" ? "Sim" : "Não"} />
       ) : step.output === null ? (
         <Line label="Parou" text="o código devolveu null" />
       ) : (

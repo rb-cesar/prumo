@@ -3,10 +3,11 @@
  * fariam. Diz o que cada Node entrega e, para o teste do fluxo inteiro, o que entrou e saiu de cada um.
  */
 
+import type { BlockResult } from "../kernel/block.ts";
 import { blockOf } from "../kernel/registry.ts";
 import { type FlowData, fits } from "../model/data.ts";
 import { inFlowOrder, linkedNodeIds, sampleInputOf } from "../model/diagram.ts";
-import type { FlowDiagram, FlowNode, FlowNodeOf } from "../model/flow.ts";
+import type { FlowDiagram, FlowNode, FlowNodeOf, FlowPort } from "../model/flow.ts";
 import { examplesOf, type NodeInputField, shapeOutput } from "../node/node.ts";
 import type { ScriptSandbox } from "../ports/script-sandbox.ts";
 
@@ -16,6 +17,8 @@ export type RehearsalStep = {
   input: FlowData;
   /** `null` se o caminho parou aqui; numa Action, o que entrou, porque ela não age no teste. */
   output: FlowData | null;
+  /** Por qual saída seguiu: na Condição, o Sim ou o Não. */
+  port: FlowPort;
   /** Por que o código falhou com os dados deste teste. */
   error: string | null;
 };
@@ -80,8 +83,26 @@ function incomingOf(
 ): FlowData | null {
   const delivered = diagram.edges
     .filter((edge) => edge.to === nodeId)
-    .flatMap((edge) => steps.find((step) => step.nodeId === edge.from)?.output ?? []);
+    .flatMap((edge) => {
+      const step = steps.find((candidate) => candidate.nodeId === edge.from);
+      // Depois de uma Condição, só o caminho escolhido recebe.
+      return step?.port === edge.port ? (step.output ?? []) : [];
+    });
   return delivered.length === 0 ? null : Object.assign({}, ...delivered);
+}
+
+/** O que um bloco sem código faz no teste. Uma Action não age: os dados só passam. */
+function applied(node: FlowNode, input: FlowData) {
+  const block = blockOf(node.type);
+  const apply = block.family === "treatment" ? block.apply : undefined;
+  const result = (apply as ((settings: unknown, input: FlowData) => BlockResult) | undefined)?.(
+    node.settings,
+    input,
+  );
+  if (result === undefined) return { output: input, port: "out" as const, error: null };
+  if (result.kind === "continue") return { output: result.output, port: result.port, error: null };
+  const detail = result.kind === "fail" ? result.detail : null;
+  return { output: null, port: "out" as const, error: `O dado “${detail}” não serve aqui.` };
 }
 
 async function walk(diagram: FlowDiagram, sandbox: ScriptSandbox): Promise<RehearsalStep[]> {
@@ -92,18 +113,18 @@ async function walk(diagram: FlowDiagram, sandbox: ScriptSandbox): Promise<Rehea
     const block = blockOf(node.type);
     if (block.family === "input") {
       const output = sampleInputOf(diagram, node.id);
-      steps.push({ nodeId: node.id, input: {}, output, error: null });
+      steps.push({ nodeId: node.id, input: {}, output, port: "out", error: null });
       continue;
     }
     const incoming = incomingOf(diagram, node.id, steps);
     if (incoming === null) continue;
     if (node.type !== "node") {
-      steps.push({ nodeId: node.id, input: incoming, output: incoming, error: null });
+      steps.push({ nodeId: node.id, input: incoming, ...applied(node, incoming) });
       continue;
     }
     const input = receivedBy(node, incoming);
     const { output, error } = await runCode(node, input, sandbox);
-    steps.push({ nodeId: node.id, input, output, error });
+    steps.push({ nodeId: node.id, input, port: "out", output, error });
   }
   return steps;
 }
