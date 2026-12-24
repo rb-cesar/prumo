@@ -43,6 +43,18 @@ function withoutExample(node: FlowNode): FlowNode {
   return { ...node, settings } as FlowNode;
 }
 
+/** Os formulários na base nova apontam o que falta no próprio campo. */
+const FORMS_WITH_FIELD_ERRORS: readonly FlowNodeType[] = [
+  "task-trigger",
+  "task-action",
+  "github-trigger",
+  "github-action",
+];
+
+const isShownInForm = (type: FlowNodeType, reason: FlowProblem["reason"]) =>
+  FORMS_WITH_FIELD_ERRORS.includes(type) &&
+  ["missing-data", "missing-text", "missing-choice"].includes(reason);
+
 export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
   const flows = useFlowQueries();
   const notice = useNotice();
@@ -192,7 +204,9 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
               isNew: focus.isNew,
               view: flowBlockMapper.toView(sheet.block, context),
               problemText:
-                !focus.isNew && sheet.problem?.nodeId === sheet.block.node.id
+                !focus.isNew &&
+                sheet.problem?.nodeId === sheet.block.node.id &&
+                !isShownInForm(sheet.block.node.type, sheet.problem.reason)
                   ? problemTextOf(sheet.problem, sheet.diagram)
                   : null,
             },

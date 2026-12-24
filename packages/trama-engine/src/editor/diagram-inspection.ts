@@ -2,8 +2,9 @@
 
 import type { FlowBlockFamily } from "../kernel/block.ts";
 import { familyOf, portsOf } from "../kernel/registry.ts";
-import { type FlowField, kindOf } from "../model/data.ts";
+import type { FlowField } from "../model/data.ts";
 import {
+  arrivingFields,
   type FlowProblem,
   isIncompleteNode,
   linkedNodeIds,
@@ -27,6 +28,8 @@ export type InspectedBlock = {
   dataFrom: FlowNodeType | null;
   /** Os campos que chegam até ele, com o tipo de cada um. */
   incoming: FlowField[];
+  /** Só no Trigger: os nomes dos dados que ele entrega. */
+  outgoing: string[];
   /** Pede o ok da pessoa, por escolha dela ou porque mexe em dinheiro. */
   asksApproval: boolean;
   /** Pede o ok mesmo sem a pessoa escolher, e isso não se desliga. */
@@ -61,7 +64,10 @@ export function inspectDiagram(
         isIncomplete: isIncompleteNode(node),
         isLoose: !linkedIds.has(node.id),
         dataFrom: dataSourceOf(diagram, node.id),
-        incoming: incomingOf(diagram, node.id),
+        // O tipo é o combinado por quem entrega: um valor vazio no exemplo não vira texto.
+        incoming: arrivingFields(diagram, node.id).map(({ name, kind }) => ({ name, kind })),
+        outgoing:
+          familyOf(node.type) === "input" ? Object.keys(sampleInputOf(diagram, node.id)) : [],
         asksApproval: node.asksFirst || alwaysAsksApproval,
         alwaysAsksApproval,
         error: errorByNodeId[node.id] ?? null,
@@ -77,12 +83,4 @@ function dataSourceOf(diagram: FlowDiagram, nodeId: string): FlowNodeType | null
   const { type } = requireNode(diagram, edge.from);
   const isSource = familyOf(type) === "input" || type === "node";
   return isSource ? type : dataSourceOf(diagram, edge.from);
-}
-
-function incomingOf(diagram: FlowDiagram, nodeId: string): FlowField[] {
-  if (familyOf(requireNode(diagram, nodeId).type) === "input") return [];
-  return Object.entries(sampleInputOf(diagram, nodeId)).map(([name, value]) => ({
-    name,
-    kind: kindOf(value),
-  }));
 }

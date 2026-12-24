@@ -62,9 +62,27 @@ export function BlockForm(props: BlockFormProps) {
         />
       );
     case "task-trigger":
-      return <TaskTriggerForm node={node} phrase={view.phrase} tasks={tasks} onChange={onChange} />;
+      return (
+        <TaskTriggerForm
+          node={node}
+          phrase={view.phrase}
+          tasks={tasks}
+          outgoing={block.outgoing}
+          isNew={isNew}
+          onChange={onChange}
+        />
+      );
     case "task-action":
-      return <TaskActionForm node={node} tasks={tasks} incoming={incoming} onChange={onChange} />;
+      return (
+        <TaskActionForm
+          node={node}
+          tasks={tasks}
+          milestones={milestones}
+          incoming={incoming}
+          isNew={isNew}
+          onChange={onChange}
+        />
+      );
     case "notice-action":
       return <NoticeActionForm node={node} incoming={incoming} onChange={onChange} />;
     case "calendar-trigger":
@@ -72,9 +90,17 @@ export function BlockForm(props: BlockFormProps) {
     case "calendar-action":
       return <CalendarActionForm node={node} incoming={incoming} onChange={onChange} />;
     case "github-trigger":
-      return <GitHubTriggerForm node={node} phrase={view.phrase} onChange={onChange} />;
+      return (
+        <GitHubTriggerForm
+          node={node}
+          phrase={view.phrase}
+          outgoing={block.outgoing}
+          isNew={isNew}
+          onChange={onChange}
+        />
+      );
     case "github-action":
-      return <GitHubActionForm node={node} incoming={incoming} onChange={onChange} />;
+      return <GitHubActionForm node={node} incoming={incoming} isNew={isNew} onChange={onChange} />;
     case "schedule-trigger":
       return (
         <>

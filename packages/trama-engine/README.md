@@ -39,7 +39,7 @@ src/
 | `plugins/external/google-calendar/` e `github/` | Trigger, Action e a tradução (`events/`, um arquivo por tipo) |
 | `model/flow.ts`, `run.ts`, `data.ts` | Os formatos: o fluxo, a execução e os dados |
 | `model/diagram.ts` | Lê o desenho: o que se liga a quê, que dados passam, o que falta |
-| `model/value-source.ts` | De onde vem o valor de um campo de Action: do Node anterior ou escrito nela |
+| `model/value-source.ts` | De onde vem o valor de um campo de Action: do Node anterior, escrito nela ou, num texto, os dois juntos |
 | `model/moments.ts` | Contas com dia e hora de um fuso |
 | `editor/diagram-editing.ts` | Muda o desenho: pôr, trocar e tirar blocos e ligações |
 | `editor/diagram-inspection.ts` | Confere o desenho para a tela: o que cada bloco recebe e o que falta |

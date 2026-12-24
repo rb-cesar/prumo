@@ -231,8 +231,9 @@ describe("FlowEditorPage", () => {
     const choose = (label: string, value: string) =>
       fireEvent.change(within(sheet).getByLabelText(label), { target: { value } });
     choose("Repositório", "ana/casa");
-    choose("Comentário", "fixed");
-    choose("Texto do comentário", "Vi aqui");
+    const comment = within(sheet).getByRole("textbox", { name: "Comentário" });
+    comment.textContent = "Vi aqui";
+    fireEvent.input(comment);
     fireEvent.click(within(sheet).getByRole("button", { name: "Adicionar ao fluxo" }));
 
     await waitFor(() =>
@@ -242,6 +243,68 @@ describe("FlowEditorPage", () => {
         settings: { operation: "comment", issue: { from: "field", name: "numero" } },
       }),
     );
+  });
+
+  it("monta a Action que cria uma tarefa, com o título já ligado e texto junto do dado", async () => {
+    const savedFlows = keepFlows(
+      makeFlow([makeMilestoneTrigger("in", "closed")], [], { id: "f", activeSince: null }),
+    );
+    openAppAt("/flows/f");
+
+    fireEvent.click(await screen.findByLabelText("Criar Action aqui"));
+    await click(/Tarefa.*criar/);
+    await click(/Criar.*uma tarefa nova/);
+    const sheet = await screen.findByRole("dialog", { name: "Tarefa" });
+    const title = within(sheet).getByRole("textbox", { name: "Título" });
+    expect(title.querySelector("[data-field]")?.getAttribute("data-field")).toBe("titulo");
+    expect(within(sheet).getByRole("region", { name: "Prévia" }).textContent).toContain(
+      "Criar a tarefa “titulo”, sem prazo e sem valor.",
+    );
+
+    title.prepend("Revisar: ");
+    fireEvent.input(title);
+    fireEvent.click(within(sheet).getByRole("button", { name: /Mais opções/ }));
+    const amounts = within(sheet).getByRole("group", { name: "Valor, em reais" });
+    fireEvent.click(within(amounts).getByRole("button", { name: "valor" }));
+    fireEvent.click(within(sheet).getByRole("button", { name: "Adicionar ao fluxo" }));
+
+    await waitFor(() =>
+      expect(savedFlows()[0]?.diagram.nodes[1]?.settings).toMatchObject({
+        operation: "create",
+        title: {
+          from: "template",
+          parts: [{ text: "Revisar: " }, { field: "titulo", kind: "text" }],
+        },
+        amount: { from: "field", name: "valor" },
+        dueDate: null,
+      }),
+    );
+  });
+
+  it("marca no campo o dado que não chega, e deixa tirar", async () => {
+    keepFlows(
+      makeFlow(
+        [
+          makeMilestoneTrigger("in", "closed"),
+          makeNode("out", "task-action", {
+            operation: "create",
+            target: { from: "flow" },
+            value: null,
+            title: { from: "field", name: "autor" },
+          }),
+        ],
+        [makeEdge("in", "out")],
+        { id: "f", activeSince: null },
+      ),
+    );
+    openAppAt("/flows/f");
+    fireEvent.click(await screen.findByLabelText("Tarefa, Action"));
+
+    const sheet = await screen.findByRole("dialog", { name: "Tarefa" });
+    expect(within(sheet).getByText("“autor” não chega do Node anterior.")).not.toBeNull();
+    fireEvent.click(within(sheet).getByRole("button", { name: "Tirar autor" }));
+
+    expect(within(sheet).getByText("Falta preencher.")).not.toBeNull();
   });
 
   it("preenche a entrada de um Node solto quando ele é ligado", async () => {

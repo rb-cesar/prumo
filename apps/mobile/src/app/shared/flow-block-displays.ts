@@ -115,7 +115,7 @@ export const PLUGINS: readonly PluginDisplay[] = [
   },
   {
     title: "Tarefa",
-    description: "concluir, mudar prazo ou valor",
+    description: "criar, concluir, mudar prazo ou valor",
     icon: "tasks",
     family: "output",
     type: "task-action",

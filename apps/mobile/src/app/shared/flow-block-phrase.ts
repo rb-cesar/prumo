@@ -14,7 +14,7 @@ import type {
   InspectedBlock,
   MilestoneTriggerEvent,
   TaskTriggerEvent,
-  ValueSource,
+  TextSource,
 } from "trama-engine/editor";
 import { localToday } from "@/helpers/local-today";
 import { calendarActionPhrase, calendarTriggerPhrase } from "./calendar-phrases";
@@ -80,10 +80,14 @@ const quotedText = (value: string | number) => `“${value}”`;
 
 /** Como se lê um campo de Action; `undefined` enquanto falta escolher ou escrever. */
 function sourceText(
-  source: ValueSource | null,
+  source: TextSource | null,
   format: (value: string | number) => string,
 ): string | undefined {
   if (source === null) return undefined;
+  if (source.from === "template") {
+    const written = source.parts.map((part) => ("text" in part ? part.text : `[${part.field}]`));
+    return `“${written.join("").trim()}”`;
+  }
   if (source.from === "field") return `o que vier em “${source.name}”`;
   return source.value === "" ? undefined : format(source.value);
 }
@@ -152,6 +156,9 @@ const PHRASES: { [Type in Exclude<FlowNodeType, "node">]: PhraseMaker<Type> } = 
   "task-action": (settings, { tasks }) => {
     const { operation, target } = settings;
     if (operation === null) return [chosen("operation", undefined)];
+    if (operation === "create") {
+      return [text("Criar a tarefa "), chosen("title", sourceText(settings.title, quotedText))];
+    }
     const task = target.from === "flow" ? "a tarefa que chegou" : titleOf(tasks, target.taskId);
     if (operation === "complete") return [text("Concluir "), chosen("task", task)];
     const what = operation === "change-due-date" ? "o prazo" : "o valor";

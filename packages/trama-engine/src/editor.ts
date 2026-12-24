@@ -49,7 +49,8 @@ export type {
   FlowSettingsOf,
 } from "./model/flow.ts";
 export type { FlowRunStatus, FlowStepFailure } from "./model/run.ts";
-export type { ValueSource } from "./model/value-source.ts";
+export type { TextPart, TextSource, ValueSource } from "./model/value-source.ts";
+export { resolveText } from "./model/value-source.ts";
 export type { NodeInputField, NodeOutputField } from "./node/node.ts";
 export type { GitHubEventType } from "./plugins/external/github/events/index.ts";
 export type {

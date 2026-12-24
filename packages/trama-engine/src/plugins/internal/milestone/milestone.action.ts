@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { defineOutput, failed, finished } from "../../../kernel/block.ts";
 import { FIELDS, fits, textOf } from "../../../model/data.ts";
+import { moneyOf } from "../../../model/money.ts";
 import {
   fieldNeededBy,
   isBlank,
   resolveValue,
   valueSourceSchema,
 } from "../../../model/value-source.ts";
-import type { NewFlowTask } from "../../../ports/task-actions.ts";
 
 const directionSchema = z.enum(["expense", "income"]);
 
@@ -23,18 +23,6 @@ const settingsSchema = z.object({
   direction: directionSchema,
 });
 export type MilestoneActionSettings = z.output<typeof settingsSchema>;
-
-/** O dinheiro da tarefa; `null` se não veio valor, `"invalid"` se veio e não dá para usar. */
-function moneyOf(
-  amount: unknown,
-  direction: MilestoneActionSettings["direction"],
-): NewFlowTask["money"] | "invalid" {
-  if (amount === null) return null;
-  const amountInCents = fits(amount, "number") ? Math.round((amount as number) * 100) : 0;
-  return Number.isSafeInteger(amountInCents) && amountInCents > 0
-    ? { amountInCents, direction }
-    : "invalid";
-}
 
 /** Action: cria uma tarefa num milestone, com ou sem prazo e valor. */
 export const milestoneAction = defineOutput({

@@ -7,10 +7,10 @@ import type {
   CalendarActionSettings,
   FlowData,
   GitHubActionSettings,
-  MilestoneActionSettings,
   TaskActionSettings,
-  ValueSource,
+  TextSource,
 } from "trama-engine/editor";
+import { resolveText } from "trama-engine/editor";
 import { BLOCK_DISPLAYS } from "./flow-block-displays";
 import { repositoryName } from "./github-phrases";
 
@@ -21,11 +21,13 @@ const dayText = (value: unknown, today: string) => describeDay(String(value), to
 
 const moneyOf = (value: unknown) => Money.ofCents(Math.round(Number(value) * 100)).format();
 
-const resolved = (source: ValueSource | null, data: FlowData) =>
-  source?.from === "field" ? data[source.name] : source?.value;
+const resolved = (source: TextSource | null, data: FlowData) => {
+  if (source?.from === "template") return resolveText(source, data);
+  return source?.from === "field" ? data[source.name] : source?.value;
+};
 
 function newTaskText(
-  { title, amount, direction }: MilestoneActionSettings,
+  { title, amount, direction }: Pick<TaskActionSettings, "title" | "amount" | "direction">,
   data: FlowData,
 ): string {
   const task = `Criar a tarefa ${quoted(resolved(title, data))}`;
@@ -50,6 +52,7 @@ export function resultText({ step, node }: RecordedStep, today: string): string 
   if (step.status !== "done" || data === null) return null;
   if (node.type === "milestone-action") return `Tarefa criada: ${data.titulo}.`;
   if (node.type === "task-action") {
+    if (node.settings.operation === "create") return `Tarefa criada: ${data.titulo}.`;
     if (node.settings.operation === "complete") return "Tarefa concluída.";
     return node.settings.operation === "change-due-date"
       ? `Prazo mudado para ${dayText(data.prazo, today)}.`
@@ -63,11 +66,9 @@ export function resultText({ step, node }: RecordedStep, today: string): string 
   return node.type === "notice-action" ? `Aviso: ${resolved(node.settings.message, data)}.` : null;
 }
 
-function taskRequestText(
-  { operation, value }: TaskActionSettings,
-  data: FlowData,
-  today: string,
-): string {
+function taskRequestText(settings: TaskActionSettings, data: FlowData, today: string): string {
+  const { operation, value } = settings;
+  if (operation === "create") return newTaskText(settings, data);
   const name = quoted(data.titulo);
   if (operation === "complete") return `Concluir ${name}`;
   const received = resolved(value, data);

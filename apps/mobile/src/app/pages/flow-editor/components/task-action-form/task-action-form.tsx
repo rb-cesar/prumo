@@ -1,73 +1,69 @@
-import type { FlowField, FlowNodeOf, TaskOperation } from "trama-engine/editor";
-import { VALUE_KIND_BY_OPERATION } from "trama-engine/editor";
-import { Field } from "@/app/components/molecules/field";
+import type { Milestone } from "@prumo/shared/schemas/milestone.schema";
+import type { FlowField, FlowNodeOf, TaskActionSettings, TaskOperation } from "trama-engine/editor";
 import { OperationChoice } from "../operation-choice";
-import { ValueField } from "../value-field";
+import { PluginForm } from "../plugin-form";
+import { CreateTaskFields } from "./create-task-fields";
+import { ExistingTaskFields } from "./existing-task-fields";
 
 const OPERATIONS: ReadonlyArray<readonly [TaskOperation, string, string]> = [
+  ["create", "Criar", "uma tarefa nova"],
   ["complete", "Concluir", "marca como feita"],
   ["change-due-date", "Mudar o prazo", "escolhe o novo dia"],
   ["change-amount", "Mudar o valor", "escolhe o novo valor"],
 ];
 
-/** O valor que "a que chegou pelo fluxo" tem na lista de tarefas. */
-const FROM_FLOW = "flow";
-
 type TaskActionFormProps = {
   node: FlowNodeOf<"task-action">;
   tasks: ReadonlyArray<{ id: string; title: string }>;
+  milestones: readonly Milestone[];
   incoming: readonly FlowField[];
+  isNew: boolean;
   onChange: (node: FlowNodeOf<"task-action">) => void;
 };
 
-/** A Action de Tarefa: primeiro o que fazer, depois em qual tarefa e com que valor. */
-export function TaskActionForm({ node, tasks, incoming, onChange }: TaskActionFormProps) {
-  const { operation, target, value } = node.settings;
-  const change = (settings: Partial<FlowNodeOf<"task-action">["settings"]>) =>
+/** A Action de Tarefa: primeiro o que fazer, depois os campos daquela ação. */
+export function TaskActionForm(props: TaskActionFormProps) {
+  const { node, tasks, milestones, incoming, isNew, onChange } = props;
+  const { operation } = node.settings;
+  const change = (settings: Partial<TaskActionSettings>) =>
     onChange({ ...node, settings: { ...node.settings, ...settings } });
 
   if (operation === null) {
+    /** O título que chega já vem ligado. */
+    const hasTitle = incoming.some((field) => field.name === "titulo" && field.kind === "text");
     return (
       <OperationChoice
-        question="O que fazer com a tarefa?"
+        question="O que fazer?"
         operations={OPERATIONS}
-        onPick={(choice) => change({ operation: choice })}
+        onPick={(choice) =>
+          change({
+            operation: choice,
+            title:
+              choice === "create" && hasTitle
+                ? (node.settings.title ?? { from: "field", name: "titulo" })
+                : node.settings.title,
+          })
+        }
       />
     );
   }
 
-  const kind = VALUE_KIND_BY_OPERATION[operation];
   return (
-    <>
-      <Field label="Tarefa">
-        <Field.Select
-          value={target.from === "flow" ? FROM_FLOW : (target.taskId ?? "")}
-          onChange={(choice) =>
-            change({
-              target:
-                choice === FROM_FLOW ? { from: "flow" } : { from: "task", taskId: choice || null },
-            })
-          }
-        >
-          <option value="">Escolher…</option>
-          <option value={FROM_FLOW}>A que chegou pelo fluxo</option>
-          {tasks.map((task) => (
-            <option key={task.id} value={task.id}>
-              {task.title}
-            </option>
-          ))}
-        </Field.Select>
-      </Field>
-      {kind === null ? null : (
-        <ValueField
-          label={kind === "date" ? "Prazo" : "Valor"}
-          fixedLabel={kind === "date" ? "Dia" : "Novo valor, em reais"}
-          kind={kind}
-          value={value}
-          incoming={incoming}
-          onChange={(next) => change({ value: next })}
+    <PluginForm plugin="task" incoming={incoming} showsMissing={!isNew}>
+      <PluginForm.Operation
+        title={OPERATIONS.find(([value]) => value === operation)?.[1] ?? ""}
+        onSwap={() => change({ operation: null, value: null })}
+      />
+      {operation === "create" ? (
+        <CreateTaskFields settings={node.settings} milestones={milestones} onChange={change} />
+      ) : (
+        <ExistingTaskFields
+          settings={node.settings}
+          operation={operation}
+          tasks={tasks}
+          onChange={change}
         />
       )}
-    </>
+    </PluginForm>
   );
 }
