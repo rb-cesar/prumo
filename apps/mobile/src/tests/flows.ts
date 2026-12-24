@@ -49,6 +49,7 @@ export function keepFlows(...seeds: Flow[]): () => Flow[] {
     }
     if (method === undefined) return null;
     if (method === "GET") return { status: 200, body: { flows } };
+    if (part === "runs") return { status: 204 };
     if (method === "POST") {
       const { id: newId, name } = request;
       flows = [...flows, makeFlow([], [], { id: newId, name, activeSince: null })];

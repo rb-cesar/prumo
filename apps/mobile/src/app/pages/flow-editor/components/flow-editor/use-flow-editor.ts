@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 import {
   addBlock,
   type BlockPlace,
+  canStartNow,
   connectBlocks,
   type Flow,
   type FlowBlockFamily,
@@ -23,6 +24,7 @@ import { useNotice } from "@/app/components/molecules/notice";
 import { flowBlockMapper } from "@/app/shared/flow-block.mapper";
 import { type FlowFailure, flowFailureText, flowProblemText } from "@/app/shared/flow-texts";
 import { useFlowQueries } from "@/queries/flow.queries";
+import { useFlowRunQueries } from "@/queries/flow-run.queries";
 import { useSheetSamples } from "@/queries/spreadsheet.queries";
 import { useTaskQueries } from "@/queries/task.queries";
 import { canvasBlocks, canvasEdges, type Focus, paletteOf } from "./canvas-view";
@@ -69,6 +71,7 @@ const isShownInForm = (type: FlowNodeType, reason: FlowProblem["reason"]) =>
 
 export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
   const flows = useFlowQueries();
+  const { recentRuns } = useFlowRunQueries();
   const notice = useNotice();
   const fail = (reason: FlowFailure) => notice.say(flowFailureText(reason));
   const draft = useDiagramDraft(flow, fail);
@@ -76,6 +79,7 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
   const allTasks = useTaskQueries().matching("all");
   const [focus, setFocus] = useState<Focus>(null);
   const [isTesting, setIsTesting] = useState(false);
+  const [isRunning, setIsRunning] = useState(false);
 
   const { diagram, errorByNodeId } = draft;
   // A planilha escolhida na folha também conta, antes de ser salva.
@@ -181,6 +185,20 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
     setIsTesting(false);
   }
 
+  /** Roda de verdade, agora: o fluxo inteiro, ou só o que leva até o Node aberto. */
+  async function run(untilNodeId?: string): Promise<void> {
+    setIsRunning(true);
+    // O que está na folha também vale: é o que a pessoa está vendo.
+    if (focus?.kind === "block") draft.change(focus.diagram);
+    const settled = await draft.settle();
+    const outcome = settled.ok ? await flows.runNow(flow.id, untilNodeId) : settled;
+    if (!outcome.ok) fail(outcome.reason);
+    else if (untilNodeId === undefined) {
+      notice.say("Rodou. Toque num Node para ver o que entrou e saiu.");
+    }
+    setIsRunning(false);
+  }
+
   async function toggleActive(): Promise<void> {
     if (isOn) {
       const outcome = await flows.turnOff(flow.id);
@@ -203,9 +221,11 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
 
   const sheet = openSheet();
   return {
-    state: { focus, isTesting, canUndo: draft.canUndo },
+    state: { focus, isTesting, isRunning, canUndo: draft.canUndo },
     view: {
       isOn,
+      canRun: diagram.nodes.some((node) => canStartNow(node.type)),
+      runs: recentRuns.filter(({ run }) => run.flowId === flow.id),
       isPaused: isOn && inspected.problem !== null,
       stateText: stateTextOf(isOn, inspected.problem),
       isEmpty: diagram.nodes.length === 0,
@@ -303,6 +323,7 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
         setFocus(null);
       },
       test,
+      run,
       toggleActive,
     },
   };

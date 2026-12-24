@@ -21,6 +21,7 @@ import { apiClient } from "../infra/api-client";
 import { LocalNotifier } from "../infra/notifier/local-notifier";
 import { STALE_TIME_IN_MS, statusOf, useWriteQueries } from "./_queries.base";
 import { flowRunKeys } from "./automation-keys";
+import { taskKeys } from "./task.queries";
 
 const localNotifier = new LocalNotifier();
 
@@ -101,6 +102,19 @@ export function useFlowQueries() {
         }
         await changeActivity(id, true);
       }, flowKeys.all),
+    /** Roda agora, de verdade. O que ele fez aparece nas execuções e nas listas. */
+    runNow: (flowId: string, untilNodeId?: string) =>
+      write<FlowRefusal>(
+        () =>
+          apiClient.flows[":flowId"].runs.$post({
+            param: { flowId },
+            json: { requestId: crypto.randomUUID(), ...(untilNodeId && { untilNodeId }) },
+          }),
+        flowRunKeys.all,
+        taskKeys.all,
+        ["milestones"],
+        ["finances"],
+      ),
     turnOff: (flowId: string) =>
       write<FlowRefusal>(() => changeActivity(flowId, false), flowKeys.all, flowRunKeys.all),
     remove: (flowId: string) =>

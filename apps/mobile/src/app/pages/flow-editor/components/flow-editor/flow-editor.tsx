@@ -81,6 +81,17 @@ function EditorScreen(props: FlowEditorProps) {
           <Icon name="play" />
           Testar
         </button>
+        {view.canRun ? (
+          <button
+            className="btn btn-primary grow"
+            type="button"
+            disabled={state.isRunning}
+            onClick={() => void actions.run()}
+          >
+            <Icon name="play" />
+            Rodar
+          </button>
+        ) : null}
       </footer>
 
       {sheet === null ? null : (
@@ -95,6 +106,9 @@ function EditorScreen(props: FlowEditorProps) {
           onChange={actions.editBlock}
           onSave={actions.saveBlock}
           onRemove={() => actions.removeBlock(sheet.view.id)}
+          runs={view.runs}
+          isRunning={state.isRunning}
+          onRunUntil={() => void actions.run(sheet.view.id)}
           onClose={controls.close}
         />
       )}

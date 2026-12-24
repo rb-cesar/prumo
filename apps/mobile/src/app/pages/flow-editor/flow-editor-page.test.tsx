@@ -1,7 +1,15 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeApi } from "@/tests/fake-api";
-import { keepFlows, makeEdge, makeFlow, makeMilestoneTrigger, makeNode } from "@/tests/flows";
+import {
+  keepFlows,
+  makeEdge,
+  makeFlow,
+  makeMilestoneTrigger,
+  makeNode,
+  makeNotice,
+  recordedRun,
+} from "@/tests/flows";
 import { freezeDay } from "@/tests/freeze-day";
 import { openAppAt } from "@/tests/open-app";
 import { listedTask, milestoneSummary } from "@/tests/tasks";
@@ -582,6 +590,35 @@ describe("FlowEditorPage", () => {
     const sheet = await screen.findByRole("dialog", { name: "Teste do fluxo" });
     expect(within(sheet).getByRole("region", { name: "Horário" })).not.toBeNull();
     expect(within(sheet).getByText(/Nada foi criado nem mudado/)).not.toBeNull();
+  });
+
+  it("roda na mão e mostra no Node o que entrou e saiu de verdade", async () => {
+    const flow = makeFlow(
+      [makeNode("in", "manual-trigger"), makeNotice("out", "Veja")],
+      [makeEdge("in", "out")],
+      { id: "f", activeSince: null },
+    );
+    keepFlows(flow);
+    const data = { data: "2026-12-24", hora: "09:30" };
+    const step = { status: "done", input: data, output: data } as const;
+    const run = recordedRun(flow, "done", [
+      { ...step, nodeId: "in" },
+      { ...step, nodeId: "out" },
+    ]);
+    fakeApi.answer("GET /flow-runs", 200, {
+      today: "2026-12-24",
+      recentRuns: [{ ...run, run: { ...run.run, flowId: "f" } }],
+      runsAwaitingApproval: [],
+    });
+    openAppAt("/flows/f");
+
+    await click("Rodar");
+    expect(await screen.findByText(/Rodou/)).not.toBeNull();
+    fireEvent.click(await screen.findByLabelText("Aviso, Action"));
+
+    const sheet = await screen.findByRole("dialog", { name: "Aviso" });
+    expect(within(sheet).getByText("Entrou, de Rodar na mão")).not.toBeNull();
+    expect(within(sheet).getByRole("button", { name: /Rodar até aqui/ })).not.toBeNull();
   });
 
   it("não liga um fluxo sem Action, e diz o que falta", async () => {

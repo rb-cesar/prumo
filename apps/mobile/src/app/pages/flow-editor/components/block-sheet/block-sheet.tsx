@@ -1,10 +1,21 @@
+import type { RecordedRun } from "@prumo/shared/schemas/flow.schema";
 import { useState } from "react";
 import { Icon } from "@/app/components/atoms/icon";
 import { Switch } from "@/app/components/atoms/switch";
 import { BottomSheet } from "@/app/components/organisms/bottom-sheet";
 import { BlockForm, type BlockFormProps } from "./block-form";
+import { ArrivingSummary, LastRun } from "./run-data";
+
+/** Ler do GitHub não muda nada lá: não há o que aprovar. */
+const onlyReads = (node: BlockFormProps["block"]["node"]) =>
+  node.type === "github-action" &&
+  (node.settings.operation === "list-issues" || node.settings.operation === "list-pulls");
 
 type BlockSheetProps = Omit<BlockFormProps, "onPendingChange"> & {
+  /** As execuções deste fluxo, da mais nova para a mais antiga. */
+  runs: readonly RecordedRun[];
+  isRunning: boolean;
+  onRunUntil: () => void;
   /** O que falta neste bloco para o fluxo funcionar. */
   problemText: string | null;
   onSave: () => void;
@@ -45,6 +56,9 @@ export function BlockSheet(props: BlockSheetProps) {
       }
     >
       {problemText === null ? null : <p className="flow-problem">{problemText}</p>}
+      {block.family === "input" || node.type === "node" ? null : (
+        <ArrivingSummary diagram={props.diagram} nodeId={node.id} incoming={block.incoming} />
+      )}
       <BlockForm
         block={block}
         view={view}
@@ -55,7 +69,7 @@ export function BlockSheet(props: BlockSheetProps) {
         onPendingChange={setIsPending}
       />
 
-      {block.family !== "output" || isChoosing ? null : (
+      {block.family !== "output" || isChoosing || onlyReads(node) ? null : (
         <div className="row between">
           <span className="small">
             Pedir meu ok antes
@@ -70,6 +84,22 @@ export function BlockSheet(props: BlockSheetProps) {
             onToggle={() => onChange({ ...node, asksFirst: !node.asksFirst })}
           />
         </div>
+      )}
+
+      {isNew ? null : (
+        <>
+          <LastRun runs={props.runs} nodeId={node.id} />
+          <button
+            className="btn btn-secondary btn-block"
+            type="button"
+            disabled={block.isIncomplete || isPending || props.isRunning}
+            onClick={props.onRunUntil}
+          >
+            <Icon name="play" />
+            {props.isRunning ? "Rodando…" : "Rodar até aqui"}
+          </button>
+          <p className="tiny muted">Roda de verdade: as Actions do caminho fazem o que dizem.</p>
+        </>
       )}
 
       <div className="row">
