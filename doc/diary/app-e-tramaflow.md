@@ -136,3 +136,9 @@ campo de entrada à mão.
   depois.
 - Um teste antigo do app ("acordar a API") continua falhando.
 - O PR 45 (`stage` para `main`) segue aberto.
+
+### Aba Conexões (23/12, fim da noite)
+
+- **Feito:** a tela Flow ganhou a terceira aba, "Conexões", com os cartões da Google Agenda e do GitHub, que
+  saíram da aba Fluxos. O Node sem conta conectada aponta para ela.
+- **Não testado:** no celular. Precisa de APK novo.
