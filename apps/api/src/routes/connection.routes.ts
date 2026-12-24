@@ -10,6 +10,10 @@ export const connectionRoutes = (connectionController: ConnectionController) =>
     .get("/connections/google", ...connectionController.show)
     .get("/connections/google/calendars", ...connectionController.calendars)
     .get("/connections/google/spreadsheets", ...connectionController.spreadsheets)
+    .get(
+      "/connections/google/spreadsheets/:spreadsheetId/rows",
+      ...connectionController.spreadsheetRows,
+    )
     .post("/connections/google/spreadsheets", ...connectionController.addSpreadsheet)
     .post("/connections/google/authorization", ...connectionController.authorize)
     .delete("/connections/google", ...connectionController.remove);

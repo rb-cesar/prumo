@@ -44,6 +44,10 @@ export class ConnectionController {
     context.json(await this.filesService.listSpreadsheets(), 200),
   );
 
+  readonly spreadsheetRows = factory.createHandlers(async (context) =>
+    context.json(await this.filesService.sampleRows(context.req.param("spreadsheetId") ?? ""), 200),
+  );
+
   readonly addSpreadsheet = factory.createHandlers(
     validateRequest("json", newSpreadsheetSchema),
     async (context) => {

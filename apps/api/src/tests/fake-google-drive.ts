@@ -59,6 +59,10 @@ export class FakeGoogleDrive implements GoogleDriveApi {
     return (this.require(spreadsheetId).rows[0] ?? []).map(String);
   }
 
+  async values(_refreshToken: string, spreadsheetId: string) {
+    return this.require(spreadsheetId).rows.map((row) => [...row]);
+  }
+
   async appendRows(
     _refreshToken: string,
     spreadsheetId: string,

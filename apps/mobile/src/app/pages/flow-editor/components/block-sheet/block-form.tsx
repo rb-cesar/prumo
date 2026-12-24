@@ -14,6 +14,7 @@ import { MilestoneTriggerForm } from "../milestone-trigger-form";
 import { NodeForm } from "../node-form";
 import { NoticeActionForm } from "../notice-action-form";
 import { SheetsActionForm } from "../sheets-action-form";
+import { SheetsTriggerForm } from "../sheets-trigger-form";
 import { TaskActionForm } from "../task-action-form";
 import { TaskTriggerForm } from "../task-trigger-form";
 import { PhraseEditor } from "./phrase-editor";
@@ -70,6 +71,8 @@ export function BlockForm(props: BlockFormProps) {
           onChange={onChange}
         />
       );
+    case "sheets-trigger":
+      return <SheetsTriggerForm node={node} phrase={view.phrase} onChange={onChange} />;
     case "milestone-trigger":
       return (
         <MilestoneTriggerForm

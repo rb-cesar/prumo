@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
-import type { SpreadsheetsResponse } from "@prumo/shared/schemas/connection.schema";
+import type {
+  SheetRowsResponse,
+  SpreadsheetsResponse,
+} from "@prumo/shared/schemas/connection.schema";
 import type {
   GoogleFileActions,
   GoogleFileFailure,
@@ -21,6 +24,34 @@ const LAST_ROW_BY = "prumoRow";
 
 /** Curto o bastante para caber numa marca do Drive. */
 const markOf = (stepId: string) => createHash("sha256").update(stepId).digest("hex").slice(0, 40);
+
+const MAX_ROWS = 500;
+const SAMPLE_ROWS = 5;
+
+/** Os títulos preenchidos da primeira linha, cada um com a sua coluna; um repetido ganha número. */
+function titlesOf(header: readonly SheetCell[]) {
+  const seen = new Map<string, number>();
+  return header.flatMap((cell, index) => {
+    const name = String(cell).trim();
+    if (name === "") return [];
+    const count = (seen.get(name) ?? 0) + 1;
+    seen.set(name, count);
+    return [{ title: count === 1 ? name : `${name} ${count}`, index }];
+  });
+}
+
+/** `23/12/2026`, que é como o Prumo escreve, volta a ser uma data. */
+const readCell = (cell: SheetCell): SheetCell =>
+  typeof cell === "string" ? cell.replace(/^(\d{2})\/(\d{2})\/(\d{4})$/, "$3-$2-$1") : cell;
+
+/** Cada linha com alguma coisa, pelos títulos da primeira. */
+function namedRows([header = [], ...rows]: SheetCell[][]): Record<string, SheetCell>[] {
+  const titles = titlesOf(header);
+  return rows.flatMap((row) => {
+    const cells = titles.map(({ title, index }) => [title, readCell(row[index] ?? "")] as const);
+    return cells.every(([, cell]) => cell === "") ? [] : [Object.fromEntries(cells)];
+  });
+}
 
 const plainTitle = (title: string) => title.trim().toLocaleLowerCase("pt-BR");
 
@@ -95,6 +126,31 @@ export class GoogleFilesService implements GoogleFileActions {
       return file;
     });
     return missing === null ? written : { missingColumn: missing };
+  }
+
+  async readRows(spreadsheetId: string) {
+    const used = await this.use(async (drive, token) => {
+      const file = await drive.find(token, spreadsheetId);
+      return file === null ? null : drive.values(token, file.id);
+    });
+    if (used === "not-allowed") return used;
+    if (used === "disconnected") return "not-connected";
+    if (used.result === null) return "spreadsheet-not-found";
+    const rows = namedRows(used.result);
+    return rows.length > MAX_ROWS ? { tooMany: rows.length, limit: MAX_ROWS } : { rows };
+  }
+
+  /** As primeiras linhas, para o editor mostrar o que vai chegar. Só os títulos dão uma em branco. */
+  async sampleRows(spreadsheetId: string): Promise<SheetRowsResponse> {
+    const used = await this.use(async (drive, token) => {
+      const file = await drive.find(token, spreadsheetId);
+      return file === null ? [] : drive.values(token, file.id);
+    });
+    if (typeof used === "string") return { rows: [] };
+    const rows = namedRows(used.result).slice(0, SAMPLE_ROWS);
+    const titles = titlesOf(used.result[0] ?? []);
+    if (rows.length > 0 || titles.length === 0) return { rows };
+    return { rows: [Object.fromEntries(titles.map(({ title }) => [title, ""]))] };
   }
 
   createTextFile({ id, name, content }: Parameters<GoogleFileActions["createTextFile"]>[0]) {

@@ -24,6 +24,12 @@ export type GoogleFileActions = {
   addRows(
     rows: FileWrite & { spreadsheetId: string; rows: SheetRow[] },
   ): Promise<WrittenFile | GoogleFileFailure | { missingColumn: string }>;
+  /** As linhas da primeira aba, cada uma pelos títulos da primeira linha. */
+  readRows(
+    spreadsheetId: string,
+  ): Promise<
+    { rows: Record<string, SheetCell>[] } | { tooMany: number; limit: number } | GoogleFileFailure
+  >;
   createTextFile(
     file: FileWrite & { name: string; content: string },
   ): Promise<WrittenFile | GoogleFileFailure>;

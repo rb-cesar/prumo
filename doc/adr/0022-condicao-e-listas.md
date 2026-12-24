@@ -28,3 +28,10 @@
 - "Adicionar várias linhas" leva a lista inteira num pedido só ao Google: entram todas ou nenhuma. Até 500.
 - Item com nomes vai para a coluna de mesmo título; planilha sem títulos os ganha na primeira linha. Item em
   ordem (`[]`) ou simples vai como está. Um nome sem coluna é erro, e nada é escrito.
+
+## Planilhas: Trigger
+
+- "Todo dia, num horário, trazer as linhas": lê uma planilha criada pelo Prumo (`drive.file`, ADR 0021) só
+  nessa hora. A leitura é o primeiro passo da execução, então dá para tentar de novo.
+- Cada linha vira um item pelos títulos da primeira; `dd/mm/aaaa` volta a ser data. Até 500 linhas.
+- No editor, o exemplo do Trigger são as primeiras linhas de verdade, e não vai para o desenho guardado.

@@ -79,3 +79,15 @@ export function timeOf(moment: Date, timeZone?: string): string {
 export function weekdayOf(moment: Date, timeZone?: string): number {
   return new Date(`${dayOf(moment, timeZone)}T00:00:00Z`).getUTCDay();
 }
+
+/**
+ * O começo de um Trigger de horário: vale uma vez por dia, e só para o horário que chegou depois de o
+ * fluxo ser ligado. `null` se ainda não é a hora.
+ */
+export function dailyStart(now: Date, time: string, activeSince: Date, timeZone?: string) {
+  const [hour = 0, minute = 0] = time.split(":").map(Number);
+  const moment = momentAt(now, 0, hour, minute, timeZone);
+  if (now < moment || moment <= activeSince) return null;
+  const day = dayOf(moment, timeZone);
+  return { key: day, taskId: null, data: { data: day, hora: time } };
+}

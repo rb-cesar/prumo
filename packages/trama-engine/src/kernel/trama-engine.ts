@@ -116,9 +116,10 @@ export class TramaEngine {
   /** Nada que um bloco faça de errado derruba o motor: vira um passo que falhou. */
   private async runBlock(run: FlowRun, node: FlowNode, step: FlowStep): Promise<BlockResult> {
     const block = blockOf(node.type);
-    if (block.family === "input") return { kind: "continue", port: "out", output: step.input };
+    const work = block.family === "input" ? block.load : block.run;
+    if (work === undefined) return { kind: "continue", port: "out", output: step.input };
     try {
-      return await (block.run as RunBlock)({
+      return await (work as RunBlock)({
         settings: node.settings,
         input: step.input,
         stepId: step.id,

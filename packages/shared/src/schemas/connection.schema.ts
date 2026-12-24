@@ -34,3 +34,6 @@ export type SpreadsheetsResponse = {
 export const newSpreadsheetSchema = z.object({ name: z.string().trim().min(1).max(100) });
 
 export type FilesRefusal = "files-not-connected" | "files-not-allowed";
+
+/** As primeiras linhas de uma planilha, pelos títulos: o exemplo do Trigger no editor. */
+export type SheetRowsResponse = { rows: Record<string, string | number | boolean>[] };

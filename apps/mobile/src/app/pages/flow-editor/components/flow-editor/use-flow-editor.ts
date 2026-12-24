@@ -23,9 +23,10 @@ import { useNotice } from "@/app/components/molecules/notice";
 import { flowBlockMapper } from "@/app/shared/flow-block.mapper";
 import { type FlowFailure, flowFailureText, flowProblemText } from "@/app/shared/flow-texts";
 import { useFlowQueries } from "@/queries/flow.queries";
+import { useSheetSamples } from "@/queries/spreadsheet.queries";
 import { useTaskQueries } from "@/queries/task.queries";
 import { canvasBlocks, canvasEdges, type Focus, paletteOf } from "./canvas-view";
-import { triggerExampleOf } from "./trigger-examples";
+import { spreadsheetIdsIn, triggerExampleOf } from "./trigger-examples";
 import { useBlockPlaces } from "./use-block-places";
 import { useDiagramDraft } from "./use-diagram-draft";
 
@@ -38,7 +39,13 @@ function stateTextOf(isOn: boolean, problem: FlowProblem | null): string {
 
 /** O exemplo do Trigger é só da tela: não vai para o desenho guardado. */
 function withoutExample(node: FlowNode): FlowNode {
-  if (node.type !== "task-trigger" && node.type !== "milestone-trigger") return node;
+  if (
+    node.type !== "task-trigger" &&
+    node.type !== "milestone-trigger" &&
+    node.type !== "sheets-trigger"
+  ) {
+    return node;
+  }
   const { example: _shown, ...settings } = node.settings;
   return { ...node, settings } as FlowNode;
 }
@@ -71,12 +78,21 @@ export function useFlowEditor({ flow, milestones }: FlowEditorProps) {
   const [isTesting, setIsTesting] = useState(false);
 
   const { diagram, errorByNodeId } = draft;
+  // A planilha escolhida na folha também conta, antes de ser salva.
+  const sheets = useSheetSamples([
+    ...new Set([
+      ...spreadsheetIdsIn(diagram),
+      ...(focus?.kind === "block" ? spreadsheetIdsIn(focus.diagram) : []),
+    ]),
+  ]);
   const context = useMemo(() => ({ milestones, tasks: allTasks }), [milestones, allTasks]);
   /** O diagrama com os dados das tarefas escolhidas, que é o que se mostra, lê e testa. */
   const prepare = useCallback(
     (from: FlowDiagram) =>
-      withTriggerExamples(from, (node) => triggerExampleOf(node, { tasks: allTasks, milestones })),
-    [allTasks, milestones],
+      withTriggerExamples(from, (node) =>
+        triggerExampleOf(node, { tasks: allTasks, milestones, sheets }),
+      ),
+    [allTasks, milestones, sheets],
   );
   const shown = useMemo(() => prepare(diagram), [prepare, diagram]);
   const inspected = useMemo(() => inspectDiagram(shown, errorByNodeId), [shown, errorByNodeId]);

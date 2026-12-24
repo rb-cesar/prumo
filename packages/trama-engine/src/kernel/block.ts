@@ -51,6 +51,8 @@ export type InputBlock<Type extends string, Schema extends z.ZodType> = BlockBas
   sample: FlowData;
   /** O exemplo tirado dos ajustes, quando eles dizem o que vai chegar de verdade. */
   sampleFrom?(settings: z.output<Schema>): FlowData | null | undefined;
+  /** Para quem precisa buscar os dados depois de começar; roda como o primeiro passo. */
+  load?(context: BlockRun<z.output<Schema>>): Promise<BlockResult>;
   /** Se quem começa é uma tarefa. */
   bringsTask: boolean;
   /** Se falta escolher alguma coisa nos ajustes. */

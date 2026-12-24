@@ -1,7 +1,12 @@
 /* As planilhas que o Prumo criou na conta do Google da pessoa. */
 
-import type { FilesRefusal, SpreadsheetsResponse } from "@prumo/shared/schemas/connection.schema";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type {
+  FilesRefusal,
+  SheetRowsResponse,
+  SpreadsheetsResponse,
+} from "@prumo/shared/schemas/connection.schema";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { handleError } from "../helpers/handle-error";
 import { apiClient } from "../infra/api-client";
 
@@ -32,4 +37,38 @@ export function useSpreadsheetQueries() {
         },
       ),
   };
+}
+
+type SampleRows = SheetRowsResponse["rows"];
+
+/** Fora do hook: assim o react-query devolve a mesma lista enquanto as linhas não mudam. */
+const rowsOf = (results: ReadonlyArray<{ data?: SheetRowsResponse | undefined }>) =>
+  results.map((result) => result.data?.rows);
+
+/** As primeiras linhas de cada planilha pedida; fica de fora a que ainda não respondeu. */
+export function useSheetSamples(
+  spreadsheetIds: readonly string[],
+): ReadonlyMap<string, SampleRows> {
+  const rows = useQueries({
+    queries: spreadsheetIds.map((spreadsheetId) => ({
+      queryKey: ["spreadsheet-sample", spreadsheetId],
+      queryFn: async (): Promise<SheetRowsResponse> => {
+        const route = apiClient.connections.google.spreadsheets[":spreadsheetId"].rows;
+        return (await route.$get({ param: { spreadsheetId } })).json();
+      },
+    })),
+    combine: rowsOf,
+  });
+  const key = spreadsheetIds.join();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a lista de ids é nova a cada vez; o texto dela não
+  return useMemo(
+    () =>
+      new Map(
+        spreadsheetIds.flatMap((id, index) => {
+          const found = rows[index];
+          return found === undefined ? [] : [[id, found] as const];
+        }),
+      ),
+    [key, rows],
+  );
 }

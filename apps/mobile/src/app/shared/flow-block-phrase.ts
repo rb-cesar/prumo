@@ -21,7 +21,7 @@ import { calendarActionPhrase, calendarTriggerPhrase } from "./calendar-phrases"
 import { conditionPhrase } from "./condition-phrases";
 import { chosen, type Option, type Part, type PhrasePart, text, word } from "./flow-phrase-parts";
 import { gitHubActionPhrase, gitHubTriggerPhrase } from "./github-phrases";
-import { driveActionPhrase, sheetsActionPhrase } from "./google-files-phrases";
+import { driveActionPhrase, sheetsActionPhrase, sheetsTriggerPhrase } from "./google-files-phrases";
 import { filterPhrase, mapPhrase } from "./list-phrases";
 
 export type { PhrasePart, PhraseWord } from "./flow-phrase-parts";
@@ -184,6 +184,7 @@ const PHRASES: { [Type in Exclude<FlowNodeType, "node">]: PhraseMaker<Type> } = 
   "github-trigger": gitHubTriggerPhrase,
   "github-action": gitHubActionPhrase,
   "sheets-action": sheetsActionPhrase,
+  "sheets-trigger": sheetsTriggerPhrase,
   "drive-action": driveActionPhrase,
   "notice-action": ({ message }) => [
     text("Me avisar: "),

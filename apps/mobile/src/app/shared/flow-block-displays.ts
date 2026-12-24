@@ -42,6 +42,12 @@ export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
   condition: { title: "Condição", icon: "split", source: "Condição", dataName: null },
   filter: { title: "Filter", icon: "filter", source: "Filter", dataName: null },
   map: { title: "Map", icon: "map", source: "Map", dataName: null },
+  "sheets-trigger": {
+    title: "Google Planilhas",
+    icon: "sheet",
+    source: "Google Planilhas",
+    dataName: "as linhas",
+  },
   node: { title: "Node", icon: "code", source: "Node", dataName: "o que foi tratado" },
   "milestone-action": { title: "Criar tarefa", icon: "flag", source: "Milestone", dataName: null },
   "task-action": { title: "Tarefa", icon: "tasks", source: "Tarefa", dataName: null },
@@ -138,6 +144,13 @@ export const PLUGINS: readonly PluginDisplay[] = [
     icon: "github",
     family: "input",
     type: "github-trigger",
+  },
+  {
+    title: "Google Planilhas",
+    description: "trazer as linhas, num horário",
+    icon: "sheet",
+    family: "input",
+    type: "sheets-trigger",
   },
   {
     title: "Milestone",

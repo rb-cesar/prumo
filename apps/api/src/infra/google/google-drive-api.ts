@@ -47,6 +47,8 @@ export type GoogleDriveApi = {
   mark(refreshToken: string, fileId: string, marks: Record<string, string>): Promise<void>;
   /** Os títulos: a primeira linha da primeira aba; vazia se não há. */
   header(refreshToken: string, spreadsheetId: string): Promise<string[]>;
+  /** Tudo o que há na primeira aba; número e sim/não vêm como são, data vem como se lê. */
+  values(refreshToken: string, spreadsheetId: string): Promise<SheetCell[][]>;
   /**
    * Na primeira aba, depois da última linha, num pedido só. Os valores entram como estão: nada vira
    * fórmula.
@@ -137,6 +139,13 @@ export class HttpGoogleDriveApi implements GoogleDriveApi {
     const url = `${SHEETS_URL}/${encodeURIComponent(spreadsheetId)}/values/1:1`;
     const body = await this.bodyOf<{ values?: unknown[][] }>(await this.send(refreshToken, url));
     return (body.values?.[0] ?? []).map(String);
+  }
+
+  async values(refreshToken: string, spreadsheetId: string): Promise<SheetCell[][]> {
+    const options = "valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING";
+    const url = `${SHEETS_URL}/${encodeURIComponent(spreadsheetId)}/values/A:ZZ?${options}`;
+    const body = await this.bodyOf<{ values?: SheetCell[][] }>(await this.send(refreshToken, url));
+    return body.values ?? [];
   }
 
   async appendRows(

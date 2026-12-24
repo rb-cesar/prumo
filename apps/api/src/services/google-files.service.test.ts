@@ -63,6 +63,21 @@ describe("GoogleFilesService", () => {
     expect(drive.files.get("arquivo-1")?.rows).toEqual([["Nome"], ["Luz"]]);
   });
 
+  it("lê as linhas pelos títulos, com a data de volta e sem linha vazia", async () => {
+    const { files } = await connectedFiles();
+    await files.createSpreadsheet({ id: "a", name: "Gastos", header: ["Nome", "Dia", "Nome"] });
+    expect(await files.sampleRows("arquivo-1")).toEqual({
+      rows: [{ Nome: "", Dia: "", "Nome 2": "" }],
+    });
+    await files.addRow({ id: "b", spreadsheetId: "arquivo-1", cells: ["Luz", "23/12/2026", 1] });
+    await files.addRow({ id: "c", spreadsheetId: "arquivo-1", cells: ["", "", ""] });
+
+    expect(await files.readRows("arquivo-1")).toEqual({
+      rows: [{ Nome: "Luz", Dia: "2026-12-23", "Nome 2": 1 }],
+    });
+    expect(await files.readRows("sumiu")).toBe("spreadsheet-not-found");
+  });
+
   it("diz quando a planilha sumiu e quando falta a permissão", async () => {
     const { files, drive } = await connectedFiles();
     const row = { id: "passo", spreadsheetId: "sumiu", cells: ["x"] };

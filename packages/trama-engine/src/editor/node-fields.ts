@@ -55,7 +55,8 @@ export function withTriggerExamples(
   exampleOf: (node: FlowNode) => FlowData | null | undefined,
 ): FlowDiagram {
   return diagram.nodes.reduce((current, node) => {
-    if (node.type !== "task-trigger" && node.type !== "milestone-trigger") return current;
+    const takesExample = ["task-trigger", "milestone-trigger", "sheets-trigger"];
+    if (!takesExample.includes(node.type)) return current;
     const example = exampleOf(node);
     if (example === undefined) return current;
     return replaceBlock(current, { ...node, settings: { ...node.settings, example } } as FlowNode);

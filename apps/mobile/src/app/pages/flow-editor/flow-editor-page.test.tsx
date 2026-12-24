@@ -213,6 +213,39 @@ describe("FlowEditorPage", () => {
     );
   });
 
+  it("monta o Trigger das Planilhas e mostra as linhas de verdade como exemplo", async () => {
+    const savedFlows = keepFlows(makeFlow([], [], { id: "f", activeSince: null }));
+    fakeApi.answer("GET /connections/google/spreadsheets", 200, {
+      access: "ready",
+      spreadsheets: [{ id: "abc", name: "Gastos" }],
+    });
+    fakeApi.answer("GET /connections/google/spreadsheets/abc/rows", 200, {
+      rows: [{ Conta: "Luz" }],
+    });
+    openAppAt("/flows/f");
+
+    await click("Node");
+    await click(/trazer as linhas/);
+    const sheet = await screen.findByRole("dialog", { name: "Google Planilhas" });
+    await within(sheet).findByRole("option", { name: "Gastos" });
+    fireEvent.change(within(sheet).getByLabelText("Planilha"), { target: { value: "abc" } });
+    await waitFor(() =>
+      expect(fakeApi.requestsTo("GET /connections/google/spreadsheets/abc/rows")).not.toHaveLength(
+        0,
+      ),
+    );
+    fireEvent.click(within(sheet).getByRole("button", { name: "Adicionar ao fluxo" }));
+
+    await waitFor(() =>
+      expect(savedFlows()[0]?.diagram.nodes[0]).toMatchObject({
+        type: "sheets-trigger",
+        settings: { spreadsheet: { id: "abc", name: "Gastos" }, time: "08:00" },
+      }),
+    );
+    // O exemplo é só da tela.
+    expect(savedFlows()[0]?.diagram.nodes[0]?.settings).not.toHaveProperty("example");
+  });
+
   it("monta o Trigger da Google Agenda com a agenda escolhida", async () => {
     const savedFlows = keepFlows(makeFlow([], [], { id: "f", activeSince: null }));
     fakeApi.answer("GET /connections/google/calendars", 200, {

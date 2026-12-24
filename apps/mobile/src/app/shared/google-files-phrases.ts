@@ -35,3 +35,15 @@ export function driveActionPhrase({
 }: FlowSettingsOf<"drive-action">): Array<Part<FlowSettingsOf<"drive-action">>> {
   return [text("Criar no Drive o arquivo "), chosen("name", namedText(name))];
 }
+
+export function sheetsTriggerPhrase({
+  spreadsheet,
+  time,
+}: FlowSettingsOf<"sheets-trigger">): Array<Part<FlowSettingsOf<"sheets-trigger">>> {
+  return [
+    text("Todo dia, às "),
+    chosen("time", time.replace(/^0/, "")),
+    text(", trazer as linhas da planilha "),
+    chosen("spreadsheet", spreadsheet?.name),
+  ];
+}
