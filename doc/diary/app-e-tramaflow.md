@@ -142,3 +142,11 @@ campo de entrada à mão.
 - **Feito:** a tela Flow ganhou a terceira aba, "Conexões", com os cartões da Google Agenda e do GitHub, que
   saíram da aba Fluxos. O Node sem conta conectada aponta para ela.
 - **Não testado:** no celular. Precisa de APK novo.
+
+### Tema claro ou escuro (24/12)
+
+- **Errado:** depois dos temas Carvão, Petróleo e Névoa, a janela Aparência só oferecia opções do escuro e não
+  havia como escolher o claro.
+- **Corrigido:** a janela ganhou o tema "Do celular" (padrão), "Claro" ou "Escuro", guardado no aparelho. Os
+  ícones das barras do sistema acompanham a escolha.
+- **Não testado:** no celular. Precisa de APK novo.

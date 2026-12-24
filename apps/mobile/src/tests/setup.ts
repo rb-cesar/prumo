@@ -24,6 +24,8 @@ vi.mock("@/infra/android-back", async () => {
   return { listenAndroidBack: testAndroidBack.listen, leaveApp: testAndroidBack.leave };
 });
 
+vi.mock("@/infra/system-bars", () => ({ paintSystemBars: vi.fn() }));
+
 /** A chave dos testes: quem testa a entrada no app a tira. */
 const testAccessKey = "prumo_teste";
 
@@ -33,7 +35,8 @@ beforeEach(() => {
   testNotifier.reset();
   testAndroidBack.reset();
   localStorage.clear();
-  useAppearanceStore.setState({ darkPalette: "carvao" });
+  useAppearanceStore.setState({ theme: "system", darkPalette: "carvao" });
+  delete document.documentElement.dataset.theme;
   delete document.documentElement.dataset.darkPalette;
   useAccessStore.setState({ accessKey: testAccessKey, wasRejected: false });
   useChatStore.setState(initialChat());

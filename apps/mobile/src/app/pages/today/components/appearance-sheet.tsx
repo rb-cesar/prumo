@@ -1,24 +1,35 @@
 import { Segmented } from "@/app/components/molecules/segmented";
 import { BottomSheet } from "@/app/components/organisms/bottom-sheet";
-import { DARK_PALETTES, useAppearanceStore } from "@/stores/appearance.store";
+import { DARK_PALETTES, THEMES, useAppearanceStore } from "@/stores/appearance.store";
 
-/** A escolha da paleta do tema escuro. */
+/** A escolha do tema e, para o escuro, das cores. */
 export function AppearanceSheet({ onClose }: { onClose: () => void }) {
+  const theme = useAppearanceStore((state) => state.theme);
+  const chooseTheme = useAppearanceStore((state) => state.chooseTheme);
   const darkPalette = useAppearanceStore((state) => state.darkPalette);
-  const choose = useAppearanceStore((state) => state.chooseDarkPalette);
+  const chooseDarkPalette = useAppearanceStore((state) => state.chooseDarkPalette);
 
   return (
-    <BottomSheet title="Tema escuro" onClose={onClose}>
+    <BottomSheet title="Aparência" onClose={onClose}>
       <Segmented
-        label="Cores do tema escuro"
+        label="Tema"
         kind="choice"
-        options={[...DARK_PALETTES]}
-        value={darkPalette}
-        onChange={choose}
+        options={[...THEMES]}
+        value={theme}
+        onChange={chooseTheme}
       />
-      <p className="small muted">
-        Vale quando o celular está no tema escuro. O tema claro não muda.
-      </p>
+      {theme === "light" ? null : (
+        <>
+          <p className="small muted">Cores do tema escuro</p>
+          <Segmented
+            label="Cores do tema escuro"
+            kind="choice"
+            options={[...DARK_PALETTES]}
+            value={darkPalette}
+            onChange={chooseDarkPalette}
+          />
+        </>
+      )}
     </BottomSheet>
   );
 }
