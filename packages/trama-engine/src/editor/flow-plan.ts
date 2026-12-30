@@ -101,6 +101,9 @@ export function planGuide(): string {
     "Não escolha agenda, planilha, hora ou outro campo que a pessoa não disse: deixe sem, e o que faltar é perguntado.",
     "Data DD/MM/AAAA, hora HH:MM. {nome} usa um dado de um passo anterior, com o nome exato listado (ex.: {titulo}, {prazo}).",
     "Depois de uma busca, o passo seguinte age em cada item da lista.",
+    "O começo já entrega os dados dele: não busque de novo o que começou o fluxo.",
+    // Sem o exemplo, a IA esquece o "se" e cria o fluxo sem a condição.
+    'Exemplo de "se": "quando eu concluir Mercado, se o valor passar de 50, crie Anotar gasto" → steps: [{"action":"condition:condition","params":{"field":"valor","comparison":"greater","operand":50}},{"action":"task-action:create","params":{"title":"Anotar gasto"}}].',
   ].join("\n");
 }
 
@@ -140,7 +143,8 @@ function writtenFrom(raw: Raw, param: ParamDescription): string | string[] {
   if (param.kind === "flag") return BOOLEANS[String(raw)] ?? String(raw);
   if (param.kind === "rows" || param.kind === "weekdays") return String(raw).split(/\s*[\n;]\s*/);
   if (param.kind === "number" && typeof raw === "number") return String(raw).replace(".", ",");
-  return String(raw);
+  // {{titulo}} é o mesmo que {titulo}.
+  return String(raw).replace(/\{\{([^{}]+)\}\}/g, "{$1}");
 }
 
 /** Um campo do plano nos ajustes, ou por que não serve. */
