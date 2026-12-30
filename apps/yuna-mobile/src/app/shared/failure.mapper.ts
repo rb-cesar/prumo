@@ -13,6 +13,21 @@ const TEXTS: Record<string, string> = {
   "nothing-heard": "Não ouvi nada. Tente de novo.",
   "voice-unavailable": "A transcrição não está disponível agora.",
   "audio-too-long": "O áudio ficou longo demais. Grave um trecho menor.",
+  "flow-not-found": "Esse fluxo não existe mais.",
+  "name-required": "Escreva um nome.",
+  "no-input": "Falta escolher quando o fluxo começa.",
+  "no-output": "Falta um passo que faça alguma coisa.",
+  "loose-block": "Este passo está solto: nada chega até ele.",
+  "missing-choice": "Falta escolher alguma coisa neste passo.",
+  "missing-text": "Falta preencher alguma coisa neste passo.",
+  "missing-data": "Este passo usa um dado que não chega até ele.",
+  "script-incomplete": "O código ainda não entrega o que os próximos passos pedem.",
+  "needs-task": "Este passo mexe na tarefa do fluxo, mas o começo não traz tarefa.",
+  "invalid-field-name": "Um nome de dado no código não vale.",
+  "unknown-block": "O app e o servidor estão em versões diferentes.",
+  "github-token-required": "Cole a chave do GitHub.",
+  "github-token-refused": "O GitHub recusou essa chave.",
+  "calendar-unavailable": "O servidor ainda não tem as credenciais do Google.",
 };
 
 function toText(reason: string): string {

@@ -16,6 +16,7 @@ import { colors } from "@/app/styles/tokens";
 const TABS: Record<string, { icon: IconName; label: string }> = {
   index: { icon: "message-circle", label: "Yuna" },
   tasks: { icon: "check-square", label: "Tarefas" },
+  automations: { icon: "zap", label: "Automações" },
 };
 
 const GAP = 4;

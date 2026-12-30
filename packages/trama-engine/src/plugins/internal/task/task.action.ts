@@ -214,6 +214,8 @@ function neededFields(settings: TaskActionSettings) {
   if (operation === "create-each") {
     return list === null ? [] : [{ name: list, kind: "list" as const }];
   }
+  // Por item, os campos saem de cada um; o que precisa chegar é a lista.
+  if (list !== null) return [{ name: list, kind: "list" as const }];
   if (operation === "create") {
     return [
       ...fieldsNeededByText(title),
@@ -221,8 +223,6 @@ function neededFields(settings: TaskActionSettings) {
       ...fieldNeededBy(amount, "number"),
     ];
   }
-  // Por item, os campos saem de cada um; o que precisa chegar é a lista.
-  if (list !== null) return [{ name: list, kind: "list" as const }];
   const kind = operation === null ? null : VALUE_KIND_BY_OPERATION[operation];
   const id = target.from === "field" ? [{ name: target.name, kind: "text" as const }] : [];
   if (operation === "change-title") {

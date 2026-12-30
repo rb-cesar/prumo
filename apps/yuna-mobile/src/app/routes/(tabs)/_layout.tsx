@@ -16,6 +16,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="tasks" />
+      <Tabs.Screen name="automations" />
     </Tabs>
   );
 }

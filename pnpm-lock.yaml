@@ -314,6 +314,9 @@ importers:
       react-native-worklets:
         specifier: 0.13.3
         version: 0.13.3(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(react-native@0.88.2(@babel/core@7.29.21)(@react-native/metro-config@0.88.2(@babel/core@7.29.21))(@types/react@19.3.0)(react@19.3.0))(react@19.3.0)
+      trama-engine:
+        specifier: workspace:*
+        version: link:../../packages/trama-engine
       zod:
         specifier: ^4.6.7
         version: 4.6.7
