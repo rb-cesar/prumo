@@ -7,47 +7,83 @@ import type { MilestoneCardView } from "@/app/pages/milestones/milestone-card.ma
 import type { TaskRowView } from "@/app/shared/task-row.mapper";
 import { ApprovalCard } from "./approval-card";
 import { ChatBubble } from "./chat-bubble";
+import { ReplyText } from "./reply-text";
+import { StepList } from "./step-list";
+import { TypingDots } from "./typing-dots";
 import { UndoButton } from "./undo-button";
 
 type Props = {
   entry: ChatEntry;
+  /** Chegou agora, e não da conversa guardada: o texto dela surge aos poucos. */
+  isNew: boolean;
   taskRow: (id: string) => TaskRowView | null;
   milestoneCard: (id: string) => MilestoneCardView | null;
   titleOf: (id: string) => string;
   onApproval: (approvalId: string, approved: boolean) => void;
 };
 
-export function ChatEntryView({ entry, taskRow, milestoneCard, titleOf, onApproval }: Props) {
+/** O que vem dela e não é balão começa onde o balão começa, depois da marca. */
+function Indented({ children }: { children: React.ReactNode }) {
+  return <View className="gap-1.5 pl-10">{children}</View>;
+}
+
+export function ChatEntryView({ entry, isNew, taskRow, milestoneCard, ...handlers }: Props) {
   switch (entry.kind) {
     case "bubble":
-      return <ChatBubble mine={entry.mine} text={entry.text} />;
+      return entry.mine ? (
+        <ChatBubble.Mine>
+          <Text>{entry.text}</Text>
+        </ChatBubble.Mine>
+      ) : (
+        <ChatBubble.Yuna>
+          <ReplyText text={entry.text} isNew={isNew} />
+        </ChatBubble.Yuna>
+      );
+    case "typing":
+      return (
+        <ChatBubble.Yuna>
+          <TypingDots />
+        </ChatBubble.Yuna>
+      );
+    case "steps":
+      return <StepList steps={entry.steps} />;
     case "tasks":
       return (
-        <View className="gap-2">
+        <Indented>
           <TaskList rows={entry.ids.flatMap((id) => taskRow(id) ?? [])} />
           {entry.summary === null ? null : <Text variant="muted">{entry.summary}</Text>}
-        </View>
+        </Indented>
       );
     case "milestones":
       return (
-        <View className="gap-2">
+        <Indented>
           {entry.ids.flatMap((id) => {
             const card = milestoneCard(id);
             return card === null ? [] : [<MilestoneCard key={id} card={card} />];
           })}
-        </View>
+        </Indented>
       );
     case "approval":
       return (
-        <ApprovalCard
-          question={entry.question}
-          title={titleOf(entry.targetId)}
-          onAnswer={(approved) => onApproval(entry.approvalId, approved)}
-        />
+        <Indented>
+          <ApprovalCard
+            question={entry.question}
+            title={handlers.titleOf(entry.targetId)}
+            onAnswer={(approved) => handlers.onApproval(entry.approvalId, approved)}
+          />
+        </Indented>
       );
     case "note":
-      return <Text variant="muted">{entry.text}</Text>;
+      return (
+        <Indented>
+          <Text variant="muted">{entry.text}</Text>
+        </Indented>
+      );
     case "undo":
-      return <UndoButton steps={entry.steps} />;
+      return (
+        <Indented>
+          <UndoButton steps={entry.steps} />
+        </Indented>
+      );
   }
 }

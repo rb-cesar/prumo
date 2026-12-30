@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import { useState } from "react";
 import { useReloadQueries } from "@/queries/_queries.base";
 import { useMilestoneQueries } from "@/queries/milestone.queries";
@@ -20,6 +21,7 @@ export function useMilestonesPage() {
       openForm: () => setIsFormOpen(true),
       closeForm: () => setIsFormOpen(false),
       reload,
+      goBack: () => (router.canGoBack() ? router.back() : router.replace("/tasks")),
     },
   };
 }

@@ -11,5 +11,6 @@ export const colors = {
   "on-accent": "#08211e",
   expense: "#e8c677",
   danger: "#ff8f85",
+  mine: "#2a2e55",
   overlay: "rgba(0,0,0,0.6)",
 };

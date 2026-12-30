@@ -8,11 +8,13 @@ module.exports = {
     extend: {
       colors,
       fontFamily: {
-        body: ["Manrope_400Regular"],
-        medium: ["Manrope_600SemiBold"],
-        bold: ["Manrope_700Bold"],
-        display: ["Sora_700Bold"],
-        heading: ["Sora_600SemiBold"],
+        // Os nomes não podem ser os de peso do Tailwind (`bold`, `medium`): o peso junto da fonte faz
+        // o Android trocar pela fonte do sistema.
+        manrope: ["Manrope_400Regular"],
+        "manrope-semibold": ["Manrope_600SemiBold"],
+        "manrope-bold": ["Manrope_700Bold"],
+        sora: ["Sora_700Bold"],
+        "sora-semibold": ["Sora_600SemiBold"],
       },
     },
   },

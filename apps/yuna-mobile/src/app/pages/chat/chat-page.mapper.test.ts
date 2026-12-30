@@ -17,12 +17,19 @@ describe("chatPageMapper", () => {
       reply("2", done("create_task", { id: "t" }), { type: "text", text: "Pronto." }),
     ]);
 
-    expect(entries.map(({ kind }) => kind)).toEqual(["milestones", "tasks", "bubble", "undo"]);
+    expect(entries.map(({ kind }) => kind)).toEqual([
+      "steps",
+      "milestones",
+      "steps",
+      "tasks",
+      "bubble",
+      "undo",
+    ]);
     expect(entries.at(-1)).toMatchObject({ steps: [{ kind: "remove-task", id: "t" }] });
   });
 
   it("pede o ok para apagar", () => {
-    const [entry] = chatPageMapper.toEntries([
+    const [, entry] = chatPageMapper.toEntries([
       reply("1", {
         type: "tool-delete_task",
         state: "approval-requested",
@@ -39,6 +46,44 @@ describe("chatPageMapper", () => {
       reply("1", done("list_tasks", { count: 0, tasks: [] }), done("create_task", { error: "x" })),
     ]);
 
-    expect(entries.map(({ kind }) => kind)).toEqual(["tasks"]);
+    expect(entries.map(({ kind }) => kind)).toEqual(["steps", "tasks"]);
+  });
+
+  it("mostra as etapas e os três pontinhos enquanto a resposta não vem", () => {
+    const asked = { id: "1", role: "user", parts: [{ type: "text", text: "oi" }] } as UIMessage;
+
+    const entries = chatPageMapper.toEntries([asked], true);
+
+    expect(entries.map(({ kind }) => kind)).toEqual(["bubble", "steps", "typing"]);
+  });
+
+  it("risca cada etapa quando ela termina", () => {
+    const [steps] = chatPageMapper.toEntries(
+      [
+        reply("1", done("create_task", { id: "t" }), {
+          type: "tool-create_milestone",
+          state: "input-available",
+          input: { title: "Casa" },
+        }),
+      ],
+      true,
+    );
+
+    expect(steps).toMatchObject({
+      steps: [
+        { label: "Entender o pedido", state: "done" },
+        { label: "Criar a tarefa", state: "done" },
+        { label: "Criar o milestone “Casa”", state: "now" },
+        { label: "Escrever a resposta", state: "next" },
+      ],
+    });
+  });
+
+  it("não mostra as marcas do raciocínio de uma conversa já guardada", () => {
+    const [bubble] = chatPageMapper.toEntries([
+      reply("1", { type: "text", text: "<|channel>thought\n<channel|>Pronto." }),
+    ]);
+
+    expect(bubble).toMatchObject({ kind: "bubble", text: "Pronto." });
   });
 });

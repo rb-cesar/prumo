@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
+import { openTotalMapper } from "@/app/shared/open-total.mapper";
 import { joinedStatus } from "@/app/shared/screen-status";
 import { useMilestoneQueries } from "@/queries/milestone.queries";
 import { type TaskFilter, useTaskQueries } from "@/queries/task.queries";
@@ -22,21 +23,23 @@ export function useTasksPage() {
     state: { status: joinedStatus(tasks.status, milestones.status), filter, isFormOpen },
     view: {
       request,
-      toPay: tasksPageMapper.toOpenTotal(tasks.all, "expense"),
-      toReceive: tasksPageMapper.toOpenTotal(tasks.all, "income"),
+      toPay: openTotalMapper.toText(tasks.all, "expense"),
+      toReceive: openTotalMapper.toText(tasks.all, "income"),
+      openMilestones: tasksPageMapper.toOpenMilestones(milestones.open.length),
       groups: tasksPageMapper.toGroups(tasks.matching(filter), milestones.milestones, tasks.today),
     },
     controls: {
       showFilter: setFilter,
       openForm: () => setIsFormOpen(true),
       closeForm: () => setIsFormOpen(false),
+      openMilestones: () => router.push("/milestones"),
       changeRequest: setRequest,
       reload: tasks.reload,
     },
     actions: {
-      /** O pedido escrito aqui vai para a conversa. */
-      ask(): void {
-        const say = request.trim();
+      /** O pedido escrito ou falado aqui vai para a conversa. */
+      ask(text: string): void {
+        const say = text.trim();
         if (say === "") return;
         setRequest("");
         router.navigate({ pathname: "/", params: { say } });

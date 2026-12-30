@@ -6,7 +6,7 @@ import { useMilestoneQueries } from "@/queries/milestone.queries";
 import { useTaskQueries } from "@/queries/task.queries";
 import { useYunaQueries } from "@/queries/yuna.queries";
 import { useAccessStore } from "@/stores/access.store";
-import { chatPageMapper } from "./chat-page.mapper";
+import { type ChatEntry, chatPageMapper } from "./chat-page.mapper";
 
 export function useChatPage() {
   const accessKey = useAccessStore((state) => state.accessKey) ?? "";
@@ -14,6 +14,8 @@ export function useChatPage() {
   const tasks = useTaskQueries();
   const milestones = useMilestoneQueries();
   const [text, setText] = useState("");
+  // O que já estava guardado quando a tela abriu: isso não se anima de novo.
+  const [stored] = useState(() => new Set(yuna.messages.map((message) => message.id)));
   const { say } = useLocalSearchParams<{ say?: string }>();
 
   // O pedido escrito na tela de tarefas chega pelo endereço e é enviado uma vez.
@@ -39,7 +41,8 @@ export function useChatPage() {
     state: { isAnswering: yuna.isAnswering, hasFailed: yuna.hasFailed },
     view: {
       text,
-      entries: chatPageMapper.toEntries(yuna.messages),
+      entries: chatPageMapper.toEntries(yuna.messages, yuna.isAnswering),
+      isNew: (entry: ChatEntry) => entry.kind === "bubble" && !stored.has(entry.messageId),
       /** `null` se a tarefa já não existe. */
       taskRow: (id: string) => {
         const task = tasks.detailOf(id);
@@ -55,7 +58,7 @@ export function useChatPage() {
     },
     controls: { change: setText },
     actions: {
-      send: () => send(text),
+      send,
       answerApproval: yuna.answerApproval,
     },
   };

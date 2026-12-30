@@ -8,6 +8,11 @@
     "userInterfaceStyle": "dark",
     "backgroundColor": "#101117",
     "android": { "package": "com.rbcesar.yuna" },
-    "plugins": [["expo-router", { "root": "./src/app/routes" }], "expo-secure-store", "expo-font"]
+    "plugins": [
+      ["expo-router", { "root": "./src/app/routes" }],
+      "expo-secure-store",
+      "expo-font",
+      ["expo-audio", { "microphonePermission": "A Yuna ouve o pedido falado." }]
+    ]
   }
 }

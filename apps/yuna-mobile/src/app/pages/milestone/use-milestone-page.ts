@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { milestoneCardMapper } from "@/app/pages/milestones/milestone-card.mapper";
 import { failureMapper } from "@/app/shared/failure.mapper";
+import { openTotalMapper } from "@/app/shared/open-total.mapper";
 import { joinedStatus } from "@/app/shared/screen-status";
 import { taskRowMapper } from "@/app/shared/task-row.mapper";
 import { useMilestoneQueries } from "@/queries/milestone.queries";
@@ -14,6 +15,7 @@ export function useMilestonePage() {
   const [openSheet, setOpenSheet] = useState<"task" | "edit" | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
   const detail = milestones.detailOf(milestoneId);
+  const ownTasks = tasks.ofMilestone(milestoneId);
 
   return {
     state: { status: joinedStatus(milestones.status, tasks.status), openSheet, errorText },
@@ -25,9 +27,9 @@ export function useMilestonePage() {
             milestone: detail,
             card: milestoneCardMapper.toView(detail, milestones.today),
             isClosed: detail.closedDate !== null,
-            rows: tasks
-              .ofMilestone(milestoneId)
-              .map((task) => taskRowMapper.toView(task, tasks.today)),
+            rows: ownTasks.map((task) => taskRowMapper.toView(task, tasks.today)),
+            toPay: openTotalMapper.toText(ownTasks, "expense"),
+            toReceive: openTotalMapper.toText(ownTasks, "income"),
           },
     controls: {
       openTaskForm: () => setOpenSheet("task"),

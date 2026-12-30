@@ -13,6 +13,11 @@ Data: 2026-12-30. Situação: aceito.
 - Criar e mudar acontecem na hora, com Desfazer. Apagar pede ok antes.
 - O modelo é o `@cf/google/gemma-4-26b-a4b-it`, do Workers AI, sem o modo de raciocínio.
 - A conversa usa a mesma chave de acesso das rotas, no cabeçalho `Authorization`.
+- As marcas de raciocínio que o modelo às vezes deixa escapar saem da resposta antes de chegar à
+  tela, e das respostas guardadas.
+- A fala é gravada no celular e transcrita por `/voice/transcriptions`. O texto vai para a caixa; só é
+  enviado quando a pessoa manda.
+- O menu tem a conversa e as tarefas; os milestones abrem por um cartão na tela de tarefas.
 - A Yuna não chama o TramaFlow. O que ela grava entra no log de eventos como `chat`.
 
 ## Consequências

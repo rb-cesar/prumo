@@ -5,13 +5,13 @@ import { MilestoneFormSheet } from "@/app/components/organisms/milestone-form-sh
 import { MilestoneCard } from "./milestone-card";
 import { useMilestonesPage } from "./use-milestones-page";
 
-/** A aba ao lado de Tarefas: os objetivos que juntam tarefas. */
+/** Os objetivos que juntam tarefas, abertos a partir da tela de tarefas. */
 export function MilestonesPage() {
   const { state, view, controls } = useMilestonesPage();
 
   return (
     <Screen>
-      <Screen.Header title="Milestones">
+      <Screen.Header title="Milestones" onBack={controls.goBack}>
         <Screen.IconButton icon="plus" label="Novo milestone" onPress={controls.openForm} />
       </Screen.Header>
       <Screen.Body>

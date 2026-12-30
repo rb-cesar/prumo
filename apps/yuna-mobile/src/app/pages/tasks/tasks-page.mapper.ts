@@ -1,17 +1,15 @@
-import { Money } from "@prumo/shared/helpers/money";
 import type { MilestoneSummary } from "@prumo/shared/schemas/milestone.schema";
-import type { ListedTask, MoneyDirection } from "@prumo/shared/schemas/task.schema";
+import type { ListedTask } from "@prumo/shared/schemas/task.schema";
 import { type TaskRowView, taskRowMapper } from "@/app/shared/task-row.mapper";
 
-/* A tela de tarefas: o que falta pagar e receber, e as tarefas separadas por milestone. */
+/* A tela de tarefas: o cartão dos milestones e as tarefas separadas por milestone. */
 
 export type TaskGroupView = { key: string; title: string; count: string; rows: TaskRowView[] };
 
-function openTotal(tasks: readonly ListedTask[], direction: MoneyDirection): string {
-  const cents = tasks
-    .filter((task) => task.status === "open" && task.money?.direction === direction)
-    .reduce((total, task) => total + (task.money?.amountInCents ?? 0), 0);
-  return Money.ofCents(cents).formatWhole();
+/** Quantos milestones estão abertos, para o cartão que leva a eles. */
+function openMilestonesText(open: number): string {
+  if (open === 0) return "Nenhum aberto";
+  return open === 1 ? "1 aberto" : `${open} abertos`;
 }
 
 /** Primeiro os milestones, na ordem deles; as soltas no fim. Grupo sem tarefa no filtro não aparece. */
@@ -34,4 +32,4 @@ function groupsOf(
   return groups.filter((group) => group.rows.length > 0);
 }
 
-export const tasksPageMapper = { toGroups: groupsOf, toOpenTotal: openTotal };
+export const tasksPageMapper = { toGroups: groupsOf, toOpenMilestones: openMilestonesText };

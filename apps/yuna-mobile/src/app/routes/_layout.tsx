@@ -27,9 +27,16 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <StatusBar style="light" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.bg },
+            animation: "slide_from_right",
+          }}
+        >
           <Stack.Protected guard={accessKey !== null}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="milestones" />
             <Stack.Screen name="task/[taskId]" />
             <Stack.Screen name="milestone/[milestoneId]" />
           </Stack.Protected>

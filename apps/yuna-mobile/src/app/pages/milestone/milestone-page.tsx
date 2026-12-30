@@ -2,6 +2,7 @@ import { Button } from "@/app/components/atoms/button";
 import { ProgressBar } from "@/app/components/atoms/progress-bar";
 import { Text } from "@/app/components/atoms/text";
 import { EmptyCard } from "@/app/components/molecules/empty-card";
+import { MoneySummary } from "@/app/components/molecules/money-summary";
 import { Screen } from "@/app/components/molecules/screen";
 import { MilestoneFormSheet } from "@/app/components/organisms/milestone-form-sheet";
 import { TaskFormSheet } from "@/app/components/organisms/task-form-sheet";
@@ -34,16 +35,7 @@ export function MilestonePage() {
         {view === null ? null : (
           <>
             <ProgressBar progress={view.card.progress} />
-            {view.card.toPay === null ? null : (
-              <Text variant="strong" className="text-expense">
-                {view.card.toPay}
-              </Text>
-            )}
-            {view.card.toReceive === null ? null : (
-              <Text variant="strong" className="text-accent">
-                {view.card.toReceive}
-              </Text>
-            )}
+            <MoneySummary toPay={view.toPay} toReceive={view.toReceive} />
             <TaskList rows={view.rows} />
             <Button
               variant="secondary"

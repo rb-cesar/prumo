@@ -1,6 +1,10 @@
-/* A conversa como a tela mostra: balões, cartões do que mudou, o pedido de ok e o Desfazer. */
+/*
+ * A conversa como a tela mostra: as etapas, os balões, os cartões do que mudou, o pedido de ok e o
+ * Desfazer.
+ */
 
 import { Money } from "@prumo/shared/helpers/money";
+import { withoutReasoning } from "@prumo/shared/helpers/reasoning-marks";
 import type { UIMessage } from "ai";
 
 /** Como voltar atrás no que uma tool fez, pelas mesmas rotas das telas. */
@@ -9,8 +13,15 @@ export type UndoStep =
   | { kind: "restore-task"; id: string; before: Record<string, unknown> }
   | { kind: "restore-milestone"; id: string; before: Record<string, unknown> };
 
+export type StepState = "next" | "now" | "done" | "failed";
+
+export type Step = { id: string; label: string; state: StepState };
+
 export type ChatEntry =
-  | { kind: "bubble"; key: string; mine: boolean; text: string }
+  | { kind: "bubble"; key: string; messageId: string; mine: boolean; text: string }
+  | { kind: "steps"; key: string; steps: Step[] }
+  /** O balão dos três pontinhos. */
+  | { kind: "typing"; key: string }
   | { kind: "tasks"; key: string; ids: string[]; summary: string | null }
   | { kind: "milestones"; key: string; ids: string[] }
   | { kind: "approval"; key: string; approvalId: string; question: string; targetId: string }
@@ -83,31 +94,122 @@ function entryOfTool(part: ToolPart, key: string): ChatEntry | null {
   return { kind: "milestones", key, ids: [String(output.id)] };
 }
 
-/** Só a última resposta pode ser desfeita: voltar uma antiga passaria por cima do que veio depois. */
-function toEntries(messages: readonly UIMessage[]): ChatEntry[] {
-  return messages.flatMap((message, position) => {
-    const entries: ChatEntry[] = [];
-    const steps: UndoStep[] = [];
-    message.parts.forEach((part, index) => {
-      const key = `${message.id}-${index}`;
-      if (part.type === "text" && part.text.trim() !== "") {
-        entries.push({ kind: "bubble", key, mine: message.role === "user", text: part.text });
-        return;
-      }
-      if (!part.type.startsWith("tool-")) return;
-      const tool = part as unknown as ToolPart;
-      const entry = entryOfTool(tool, key);
-      if (entry !== null) entries.push(entry);
-      if (tool.state === "output-available" && tool.output && !tool.output.error) {
-        const step = undoOf(tool.type.replace(/^tool-/, ""), tool.output);
-        if (step !== null) steps.push(step);
-      }
-    });
-    if (position === messages.length - 1 && steps.length > 0) {
-      entries.push({ kind: "undo", key: `${message.id}-undo`, steps });
+const STEP_LABELS: Record<string, string> = {
+  create_task: "Criar a tarefa",
+  list_tasks: "Procurar nas tarefas",
+  edit_task: "Mudar a tarefa",
+  close_task: "Concluir a tarefa",
+  delete_task: "Apagar a tarefa",
+  create_milestone: "Criar o milestone",
+  list_milestones: "Ver os milestones",
+  edit_milestone: "Mudar o milestone",
+  close_milestone: "Concluir o milestone",
+  delete_milestone: "Apagar o milestone",
+};
+
+const nameOf = (part: ToolPart) => part.type.replace(/^tool-/, "");
+
+function stateOfStep(part: ToolPart, isLive: boolean): StepState {
+  // Recusada pela pessoa também não foi feita.
+  if (part.state === "output-error" || part.state === "output-denied" || part.output?.error) {
+    return "failed";
+  }
+  if (part.state === "output-available") return "done";
+  // Parada à espera do ok, ou de uma resposta que foi interrompida.
+  if (!isLive || part.state === "approval-requested") return "next";
+  return "now";
+}
+
+/** O nome do que está sendo criado, quando o pedido já chegou. */
+function stepLabel(part: ToolPart): string {
+  const label = STEP_LABELS[nameOf(part)] ?? "Executar";
+  const title = nameOf(part).startsWith("create_") ? part.input?.title : undefined;
+  return typeof title === "string" ? `${label} “${title}”` : label;
+}
+
+/**
+ * As etapas de uma resposta: entender, cada tool e escrever. Sem tool, só há o que mostrar enquanto a
+ * resposta não vem.
+ */
+function stepsOf(tools: readonly ToolPart[], hasText: boolean, isLive: boolean): Step[] {
+  if (tools.length === 0 && (hasText || !isLive)) return [];
+  const understood = tools.length > 0 || hasText;
+  const steps: Step[] = [
+    { id: "understand", label: "Entender o pedido", state: understood ? "done" : "now" },
+    ...tools.map((part, index) => ({
+      id: `tool-${index}`,
+      label: stepLabel(part),
+      state: stateOfStep(part, isLive),
+    })),
+  ];
+  const isWorking = steps.some((step) => step.state === "now");
+  if (tools.length > 0 && (hasText || isLive)) {
+    const state = hasText && !isLive ? "done" : isWorking ? "next" : "now";
+    steps.push({ id: "reply", label: "Escrever a resposta", state });
+  }
+  return steps;
+}
+
+const textOf = (message: UIMessage, text: string) =>
+  message.role === "user" ? text : withoutReasoning(text);
+
+/** O que uma mensagem mostra, na ordem das partes dela. */
+function entriesOfMessage(message: UIMessage, isLive: boolean) {
+  const entries: ChatEntry[] = [];
+  const steps: UndoStep[] = [];
+  const tools: ToolPart[] = [];
+  let endsWithText = false;
+  message.parts.forEach((part, index) => {
+    const key = `${message.id}-${index}`;
+    if (part.type === "text") {
+      const text = textOf(message, part.text);
+      if (text.trim() === "") return;
+      const mine = message.role === "user";
+      entries.push({ kind: "bubble", key, messageId: message.id, mine, text });
+      endsWithText = true;
+      return;
     }
-    return entries;
+    if (!part.type.startsWith("tool-")) return;
+    const tool = part as unknown as ToolPart;
+    tools.push(tool);
+    endsWithText = false;
+    const entry = entryOfTool(tool, key);
+    if (entry !== null) entries.push(entry);
+    if (tool.state === "output-available" && tool.output && !tool.output.error) {
+      const step = undoOf(nameOf(tool), tool.output);
+      if (step !== null) steps.push(step);
+    }
   });
+  if (message.role === "user") return { entries, undo: steps };
+
+  const hasText = entries.some((entry) => entry.kind === "bubble");
+  const progress = stepsOf(tools, hasText, isLive);
+  if (progress.length > 0) {
+    entries.unshift({ kind: "steps", key: `${message.id}-steps`, steps: progress });
+  }
+  if (isLive && !endsWithText) entries.push({ kind: "typing", key: `${message.id}-typing` });
+  return { entries, undo: steps };
+}
+
+/** Entre o pedido e a primeira parte da resposta. */
+const waiting = (): ChatEntry[] => [
+  { kind: "steps", key: "waiting-steps", steps: stepsOf([], false, true) },
+  { kind: "typing", key: "waiting-typing" },
+];
+
+/** Só a última resposta pode ser desfeita: voltar uma antiga passaria por cima do que veio depois. */
+function toEntries(messages: readonly UIMessage[], isAnswering = false): ChatEntry[] {
+  const last = messages.length - 1;
+  const entries = messages.flatMap((message, position) => {
+    const isLast = position === last;
+    const shown = entriesOfMessage(message, isLast && isAnswering);
+    if (isLast && shown.undo.length > 0 && !isAnswering) {
+      shown.entries.push({ kind: "undo", key: `${message.id}-undo`, steps: shown.undo });
+    }
+    return shown.entries;
+  });
+  const hasNoReplyYet = isAnswering && messages[last]?.role === "user";
+  return hasNoReplyYet ? [...entries, ...waiting()] : entries;
 }
 
 export const chatPageMapper = { toEntries };

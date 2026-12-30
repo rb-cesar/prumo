@@ -1,8 +1,8 @@
 import { type ComponentRef, Suspense, useRef } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, ScrollView } from "react-native";
 import { Text } from "@/app/components/atoms/text";
-import { Composer } from "@/app/components/molecules/composer";
 import { Screen } from "@/app/components/molecules/screen";
+import { Composer } from "@/app/components/organisms/composer";
 import { colors } from "@/app/styles/tokens";
 import { ChatEntryView } from "./components/chat-entry";
 import { Opening } from "./components/opening";
@@ -17,7 +17,7 @@ function Conversation() {
       <ScrollView
         ref={list}
         className="flex-1"
-        contentContainerClassName="gap-2 px-4 py-2"
+        contentContainerClassName="gap-2 px-3.5 py-3"
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => list.current?.scrollToEnd()}
       >
@@ -26,13 +26,13 @@ function Conversation() {
           <ChatEntryView
             key={entry.key}
             entry={entry}
+            isNew={view.isNew(entry)}
             taskRow={view.taskRow}
             milestoneCard={view.milestoneCard}
             titleOf={view.titleOf}
             onApproval={actions.answerApproval}
           />
         ))}
-        {state.isAnswering ? <ActivityIndicator color={colors.accent} /> : null}
         {state.hasFailed ? (
           <Text variant="danger">Não consegui responder. Confira a internet e peça de novo.</Text>
         ) : null}
