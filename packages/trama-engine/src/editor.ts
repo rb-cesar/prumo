@@ -3,28 +3,45 @@
  * executor: quem desenha o fluxo não precisa saber rodá-lo.
  */
 
-export type { FlowBlockFamily } from "./block.ts";
-export type { ConditionTest } from "./blocks/condition.block.ts";
-export type { FlowData, FlowField, FlowFieldKind } from "./data.ts";
-export type {
-  FlowLinkOutcome,
-  FlowLinkRefusal,
-  FlowProblem,
-  FlowProblemReason,
-} from "./diagram.ts";
-export { link } from "./diagram.ts";
-export type { AddedBlock, BlockPlace } from "./diagram-editing.ts";
+export type { AddedBlock, BlockPlace } from "./editor/diagram-editing.ts";
 export {
   addBlock,
   BLOCK_WIDTH,
-  fillScript,
+  canStartNow,
   listBlockTypes,
   removeBlock,
   removeEdge,
   replaceBlock,
-} from "./diagram-editing.ts";
-export type { InspectedBlock, InspectedDiagram, InspectedScript } from "./diagram-inspection.ts";
-export { inspectDiagram } from "./diagram-inspection.ts";
+} from "./editor/diagram-editing.ts";
+export type {
+  InspectedBlock,
+  InspectedDiagram,
+} from "./editor/diagram-inspection.ts";
+export { inspectDiagram } from "./editor/diagram-inspection.ts";
+export {
+  connectBlocks,
+  hasNewReading,
+  outputsOfReturn,
+  readInputsOf,
+  withTriggerExamples,
+} from "./editor/node-fields.ts";
+export type { RehearsalStep, RehearsedDiagram } from "./editor/rehearsal.ts";
+export { adoptSamples } from "./editor/rehearsal.ts";
+export type { FlowBlockFamily } from "./kernel/block.ts";
+export type { Comparison } from "./model/comparison.ts";
+export { COMPARISONS_BY_KIND, needsOperand } from "./model/comparison.ts";
+export type { FlowData, FlowField, FlowFieldKind } from "./model/data.ts";
+export { FIELD_NAME, SAMPLE_TASK } from "./model/data.ts";
+export type {
+  ArrivingField,
+  FlowFieldMismatch,
+  FlowLinkOutcome,
+  FlowLinkRefusal,
+  FlowProblem,
+  FlowProblemReason,
+} from "./model/diagram.ts";
+export { arrivingFields } from "./model/diagram.ts";
+export type { EachMode } from "./model/each.ts";
 export type {
   Flow,
   FlowDiagram,
@@ -34,7 +51,37 @@ export type {
   FlowNodeType,
   FlowPort,
   FlowSettingsOf,
-} from "./flow.ts";
-export type { FlowRunStatus, FlowStepFailure } from "./run.ts";
-export type { RehearsedDiagram } from "./script-writing.ts";
-export { adoptSamples } from "./script-writing.ts";
+} from "./model/flow.ts";
+export { columnsOf, namedItem } from "./model/list.ts";
+export type { FlowRunStatus, FlowStepFailure } from "./model/run.ts";
+export type { TextPart, TextSource, ValueSource } from "./model/value-source.ts";
+export { resolveText } from "./model/value-source.ts";
+export type { ConditionSettings } from "./node/condition.ts";
+export type { FilterSettings } from "./node/filter.ts";
+export type { MapColumn, MapSettings } from "./node/map.ts";
+export type { NodeInputField, NodeOutputField } from "./node/node.ts";
+export type { GitHubEventType } from "./plugins/external/github/events/index.ts";
+export type {
+  GitHubActionSettings,
+  GitHubOperation,
+} from "./plugins/external/github/github.action.ts";
+export type { GitHubTriggerSettings } from "./plugins/external/github/github.trigger.ts";
+export type {
+  CalendarActionSettings,
+  CalendarDuration,
+  CalendarOperation,
+} from "./plugins/external/google-calendar/calendar.action.ts";
+export type {
+  CalendarTriggerEvent,
+  CalendarTriggerSettings,
+} from "./plugins/external/google-calendar/calendar.trigger.ts";
+export type { DriveActionSettings } from "./plugins/external/google-drive/drive.action.ts";
+export type {
+  SheetsActionSettings,
+  SheetsOperation,
+} from "./plugins/external/google-sheets/sheets.action.ts";
+export type { MilestoneActionSettings } from "./plugins/internal/milestone/milestone.action.ts";
+export type { MilestoneTriggerEvent } from "./plugins/internal/milestone/milestone.trigger.ts";
+export type { TaskActionSettings, TaskOperation } from "./plugins/internal/task/task.action.ts";
+export { VALUE_KIND_BY_OPERATION } from "./plugins/internal/task/task.action.ts";
+export type { TaskTriggerEvent } from "./plugins/internal/task/task.trigger.ts";

@@ -104,7 +104,7 @@ export function randomDay(random, today) {
 }
 
 /** Uma hora redonda ou quebrada, entre 7h e 22h (e, de vez em quando, meia-noite). */
-function randomClock(random) {
+export function randomClock(random) {
   if (random.chance(0.02)) return { text: "meia-noite", time: "00:00" };
   const hour = random.pick([
     7, 8, 9, 9, 10, 11, 12, 13, 14, 14, 15, 16, 17, 18, 18, 19, 20, 20, 21, 22,

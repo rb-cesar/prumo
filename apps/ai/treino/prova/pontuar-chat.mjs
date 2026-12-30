@@ -1,13 +1,40 @@
 // Compara o que o modelo respondeu com o que deveria sair, campo a campo. Regra pura: sem arquivo nem rede.
 import { daysBetween } from "../gerador/calendario.mjs";
 
-const ACTION_OF = { gasto: "createExpense", tarefa: "createTask", fora: "unsupported" };
+const ACTION_OF = {
+  gasto: "createExpense",
+  tarefa: "createTask",
+  fora: "unsupported",
+  pesquisa: "find",
+  muda: "update",
+  apaga: "delete",
+  milestone: "createMilestone",
+};
+
+/** O alvo de um caso, como a resposta o escreve. */
+const expectedTarget = (hoje, { tipo = null, nome = "", dia, situacao = null, valor = null }) => ({
+  tipo,
+  nome,
+  dias: dia === undefined ? null : daysBetween(hoje, dia),
+  situacao,
+  valor,
+});
+
+/** Nas mudanças, o dia do caso é uma data; `null` é tirar. */
+const expectedChanges = (hoje, mudancas) => ({
+  ...mudancas,
+  ...(typeof mudancas.days === "string" && { days: daysBetween(hoje, mudancas.days) }),
+});
 
 /** Os campos que cada ação confere, na ordem em que aparecem no relatório. */
 export const FIELDS = {
   createExpense: ["valor", "envelope"],
   createTask: ["dias", "hora", "valor", "sentido", "feita"],
   unsupported: [],
+  find: ["tipo", "nome", "diaDoAlvo", "situacao", "valorDoAlvo"],
+  delete: ["tipo", "nome", "diaDoAlvo", "situacao", "valorDoAlvo"],
+  update: ["tipo", "nome", "diaDoAlvo", "situacao", "valorDoAlvo", "mudancas"],
+  createMilestone: ["titulo", "dias"],
 };
 
 /** O esperado de um caso, com o prazo já em dias a partir de `hoje` (o caso guarda a data). */
@@ -26,7 +53,17 @@ export function expectedItems({ hoje, itens }) {
     if (item.acao === "gasto") {
       return { action: "createExpense", valor: item.valor, envelope: item.envelope };
     }
-    return { action: ACTION_OF[item.acao] };
+    const action = ACTION_OF[item.acao];
+    if (item.acao === "milestone") {
+      const dias = item.dia === null ? null : daysBetween(hoje, item.dia);
+      return { action, titulo: item.nome, dias };
+    }
+    if (item.alvo === undefined) return { action };
+    return {
+      action,
+      ...expectedTarget(hoje, item.alvo),
+      ...(item.mudancas && { mudancas: expectedChanges(hoje, item.mudancas) }),
+    };
   });
 }
 
@@ -37,7 +74,39 @@ const sameAmount = (expected, drafted) =>
 
 const orNull = (value) => (value === undefined ? null : value);
 
+/** Nome sem acento, maiúscula nem artigo: "A Faxina" é "faxina". */
+const plainName = (text) =>
+  String(text ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim()
+    .replace(/^(os?|as?) /, "");
+
+const sameChange = (field, expected, drafted) => {
+  if (expected === null || drafted === null) return expected === drafted;
+  if (field === "title" || field === "milestone") return plainName(expected) === plainName(drafted);
+  if (field === "amount") return sameAmount(expected, drafted);
+  return expected === drafted;
+};
+
+/** Certo é mudar exatamente os campos pedidos: nem a mais, nem a menos. */
+const sameChanges = (expected, drafted = {}) => {
+  const fields = Object.keys(expected);
+  return (
+    Object.keys(drafted).length === fields.length &&
+    fields.every((field) => field in drafted && sameChange(field, expected[field], drafted[field]))
+  );
+};
+
 const checkers = {
+  tipo: (expected, drafted) => expected.tipo === orNull(drafted.target?.type),
+  nome: (expected, drafted) => plainName(expected.nome) === plainName(drafted.target?.name),
+  diaDoAlvo: (expected, drafted) => expected.dias === orNull(drafted.target?.days),
+  situacao: (expected, drafted) => expected.situacao === orNull(drafted.target?.status),
+  valorDoAlvo: (expected, drafted) => sameAmount(expected.valor, drafted.target?.amount),
+  mudancas: (expected, drafted) => sameChanges(expected.mudancas, drafted.changes),
+  titulo: (expected, drafted) => plainName(expected.titulo) === plainName(drafted.description),
   valor: (expected, drafted) => sameAmount(expected.valor, drafted.amount),
   envelope: (expected, drafted) => expected.envelope.includes(orNull(drafted.envelopeName)),
   dias: (expected, drafted) => expected.dias === orNull(drafted.days),

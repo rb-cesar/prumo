@@ -4,6 +4,7 @@ import type { Clock } from "../infra/clock.ts";
 export const today = "2026-11-13";
 
 export class FixedClock implements Clock {
+  readonly timeZone = "America/Sao_Paulo";
   private day: string;
 
   constructor(day = "2026-12-19") {

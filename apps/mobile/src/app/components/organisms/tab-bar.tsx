@@ -14,7 +14,7 @@ const TABS_BEFORE_CHAT: readonly Tab[] = [
   { path: "/tasks", label: "Tarefas", icon: "tasks", alsoAt: "/milestones" },
 ];
 const TABS_AFTER_CHAT: readonly Tab[] = [
-  { path: "/flows", label: "Fluxos", icon: "flows" },
+  { path: "/flows", label: "Flow", icon: "flows" },
   { path: "/money", label: "Finanças", icon: "money" },
 ];
 

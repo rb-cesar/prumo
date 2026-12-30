@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app/app";
 import { wakeApi } from "./infra/api-client";
 import { useAccessStore } from "./stores/access.store";
+import { useAppearanceStore } from "./stores/appearance.store";
 
 /** Sem internet, o pedido falha na hora, e a tela avisa; quando ela volta, o app pergunta de novo. */
 const queryDefaults = { retry: false, networkMode: "always", refetchOnReconnect: true } as const;
@@ -17,6 +18,7 @@ const queryDefaults = { retry: false, networkMode: "always", refetchOnReconnect:
 async function start(rootElement: HTMLElement): Promise<void> {
   const root = createRoot(rootElement);
   wakeApi();
+  useAppearanceStore.getState().load();
   try {
     await useAccessStore.getState().load();
     const queryClient = new QueryClient({ defaultOptions: { queries: queryDefaults } });

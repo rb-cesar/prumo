@@ -81,7 +81,111 @@
                       "react",
                       "react-dom"
                     ],
-                    "message": "a Trama Engine não conhece o app: fale com ele por uma porta (ports.ts)"
+                    "message": "a Trama Engine não conhece o app: fale com ele por uma porta (ports/)"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/trama-engine/src/kernel/**",
+        "!packages/trama-engine/src/kernel/**/*.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/**",
+                      "@prumo/**",
+                      "../../../**",
+                      "@capacitor/**",
+                      "react",
+                      "react-dom"
+                    ],
+                    "message": "a Trama Engine não conhece o app: fale com ele por uma porta (ports/)"
+                  },
+                  {
+                    "group": ["../plugins/*/**"],
+                    "message": "o núcleo não conhece nenhum plugin pelo nome: use o registro"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": [
+        "packages/trama-engine/src/plugins/*/**",
+        "!packages/trama-engine/src/plugins/external/*/events/**"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/**",
+                      "@prumo/**",
+                      "../../../../**",
+                      "@capacitor/**",
+                      "react",
+                      "react-dom"
+                    ],
+                    "message": "a Trama Engine não conhece o app: fale com ele por uma porta (ports/)"
+                  },
+                  {
+                    "group": [
+                      "../milestone/**",
+                      "../notice/**",
+                      "../schedule/**",
+                      "../task/**",
+                      "../google-calendar/**",
+                      "../github/**",
+                      "../google-sheets/**",
+                      "../google-drive/**"
+                    ],
+                    "message": "um plugin não importa outro: o que for comum vai para o kernel ou o model"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["packages/trama-engine/src/plugins/external/*/events/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "@/**",
+                      "@prumo/**",
+                      "../../../../../**",
+                      "@capacitor/**",
+                      "react",
+                      "react-dom"
+                    ],
+                    "message": "a Trama Engine não conhece o app: fale com ele por uma porta (ports/)"
                   }
                 ]
               }

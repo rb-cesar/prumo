@@ -38,7 +38,7 @@ export function WireEdge({ data, sourceY, ...position }: EdgeProps<WireEdgeType>
             <button
               className="flow-round-button"
               type="button"
-              aria-label="Colocar um bloco no meio"
+              aria-label="Colocar um Node no meio"
               data-tone="accent"
               onClick={onlyHere(insertInEdge)}
             >

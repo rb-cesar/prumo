@@ -1,23 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { inspectedOf, makeEdge, makeFlow, makeNode } from "@/tests/flows";
+import {
+  inspectedOf,
+  makeEdge,
+  makeFlow,
+  makeMilestoneTrigger,
+  makeNode,
+  makeNotice,
+} from "@/tests/flows";
 import { flowCardMapper } from "./flow-card.mapper";
 import { MINI_HEIGHT, MINI_WIDTH } from "./mini-diagram";
 
 const viewOf = (flow: ReturnType<typeof makeFlow>) =>
   flowCardMapper.toView(flow, inspectedOf(flow));
 
-const notify = { ...makeNode("n", "notify"), position: { x: -100, y: 400 } };
-const change = { ...makeNode("c", "change-due-date"), position: { x: 100, y: 400 } };
+const notify = { ...makeNotice("n"), position: { x: -100, y: 400 } };
+const change = {
+  ...makeNode("c", "task-action", { operation: "complete" }),
+  position: { x: 100, y: 400 },
+};
 
 describe("flowCardMapper", () => {
   it("diz de onde vem e para onde vai, sem repetir", () => {
     const flow = makeFlow(
-      [makeNode("in", "task-closed"), notify, change, { ...notify, id: "n2" }],
+      [makeMilestoneTrigger("in", "closed"), notify, change, { ...notify, id: "n2" }],
       [makeEdge("in", "n"), makeEdge("in", "c"), makeEdge("in", "n2")],
     );
 
     expect(viewOf(flow)).toMatchObject({
-      summary: "De Tarefas para Avisos e Tarefas",
+      summary: "De Milestone para Aviso e Tarefa",
       isIncomplete: false,
       isOn: true,
     });
@@ -25,7 +35,7 @@ describe("flowCardMapper", () => {
 
   it("diz o que falta num fluxo incompleto", () => {
     expect(viewOf(makeFlow([], [], { activeSince: null }))).toMatchObject({
-      summary: "Falta uma entrada: de onde vêm os dados?",
+      summary: "Falta um Trigger: o que começa o fluxo?",
       isIncomplete: true,
       isOn: false,
       miniDiagram: { boxes: [], wires: [] },
@@ -34,7 +44,7 @@ describe("flowCardMapper", () => {
 
   it("cabe o diagrama inteiro na miniatura", () => {
     const flow = makeFlow(
-      [makeNode("in", "task-closed"), notify, change],
+      [makeMilestoneTrigger("in", "closed"), notify, change],
       [makeEdge("in", "n"), makeEdge("in", "c")],
     );
     const { boxes, wires } = viewOf(flow).miniDiagram;

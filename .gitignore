@@ -6,3 +6,6 @@ dist/
 
 # modelo da IA
 *.gguf
+
+# Estado local do Wrangler
+.wrangler/

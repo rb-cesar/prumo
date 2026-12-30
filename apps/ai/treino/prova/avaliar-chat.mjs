@@ -1,12 +1,15 @@
 // Prova do chat que cria gastos e tarefas, com a data de hoje no pedido e a nota por campo.
 // Uso, na raiz do projeto:
-//   node apps/ai/treino/prova/avaliar-chat.mjs [--conjunto=prova|dono|gastos] [--detalhes]
+//   node apps/ai/treino/prova/avaliar-chat.mjs [--conjunto=prova|crud|dono|gastos] [--crud] [--detalhes]
 //        [--rotulo=nome] [--dono=D:/ia/prumo-treino/pedidos/gabarito-dono.json] [--saida=nota.json]
 //
 // Conjuntos:
 //   prova   os casos escritos à mão em prova-chat.mjs
 //   dono    as frases reais do dono, com o gabarito dele (arquivo fora do repositório)
+//   crud    pesquisar, mudar, apagar e criar milestone, em prova-crud.mjs (já liga --crud)
 //   gastos  as 65 frases de gasto de frases.json, conferidas só nos cartões de gasto (não regredir)
+//
+// --crud é para o modelo que também pesquisa, muda e apaga: instruções e trava próprias.
 //
 // Como o modelo responde (um dos três):
 //   --servidor=http://127.0.0.1:18080   llama-server já no ar (formato travado, como no app; --sem-trava solta)
@@ -15,6 +18,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { runnerImport } from "vite";
 import { ENVELOPES } from "./envelopes.mjs";
+import { crudSchema } from "./formato-crud.mjs";
 import { llamaServer, recordedAnswers } from "./modelos.mjs";
 import {
   casesFromExpensePhrases,
@@ -25,6 +29,7 @@ import {
 } from "./nota-chat.mjs";
 import { readOptions } from "./opcoes.mjs";
 import { cases } from "./prova-chat.mjs";
+import { creationCasesForCrud, crudCases } from "./prova-crud.mjs";
 
 const { option, has } = readOptions(process.argv.slice(2));
 const phraseSet = option("conjunto", "prova");
@@ -41,14 +46,16 @@ const locksFormat = !has("sem-trava");
 const RECORDS = new URL("../../../../doc/experiments/ia-local/gastos/", import.meta.url);
 const readHere = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
 const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
-const instructions = readHere("./instrucoes.txt");
+const isCrud = has("crud") || phraseSet === "crud";
+const instructions = readHere(`./instrucoes${isCrud ? "-crud" : ""}.txt`);
 
 const CASE_SETS = {
-  prova: () => cases,
+  prova: () => (isCrud ? creationCasesForCrud : cases),
+  crud: () => crudCases,
   dono: () => readJson(ownerFile),
   gastos: () => casesFromExpensePhrases(JSON.parse(readHere("./frases.json")).prova),
 };
-if (!Object.hasOwn(CASE_SETS, phraseSet)) throw new Error("Conjunto: prova, dono ou gastos.");
+if (!Object.hasOwn(CASE_SETS, phraseSet)) throw new Error("Conjunto: prova, crud, dono ou gastos.");
 const chosen = CASE_SETS[phraseSet]();
 
 if (requestsFile) {
@@ -64,7 +71,8 @@ if (requestsFile) {
 if (!answersFile && !serverUrl) throw new Error("Diga --servidor, --exportar ou --respostas.");
 const { AnswerFormat } = (await runnerImport("/apps/api/src/infra/chat-engines/answer-format.ts"))
   .module;
-const schema = new AnswerFormat(ENVELOPES).toSchema();
+const creationSchema = new AnswerFormat(ENVELOPES).toSchema();
+const schema = isCrud ? crudSchema(creationSchema) : creationSchema;
 const ask = answersFile
   ? recordedAnswers(readJson(answersFile))
   : llamaServer({ url: serverUrl, schema: locksFormat ? schema : null });

@@ -1,0 +1,233 @@
+import type { ScriptSandbox } from "trama-engine";
+import { createApp } from "./app.ts";
+import { AccessController } from "./controllers/access.controller.ts";
+import { ActivityController } from "./controllers/activity.controller.ts";
+import { ChatController } from "./controllers/chat.controller.ts";
+import { ConnectionController } from "./controllers/connection.controller.ts";
+import { FinanceController } from "./controllers/finance.controller.ts";
+import { FlowController } from "./controllers/flow.controller.ts";
+import { GitHubConnectionController } from "./controllers/github-connection.controller.ts";
+import { HealthController } from "./controllers/health.controller.ts";
+import { MilestoneController } from "./controllers/milestone.controller.ts";
+import { TaskController } from "./controllers/task.controller.ts";
+import { VoiceController } from "./controllers/voice.controller.ts";
+import type { AiSettings } from "./infra/chat-engines/create-plan-drafter.ts";
+import { createPlanDrafter } from "./infra/chat-engines/create-plan-drafter.ts";
+import type { PhraseInterpreter } from "./infra/chat-engines/phrase-interpreter.ts";
+import type { Clock } from "./infra/clock.ts";
+import type { Database } from "./infra/database/database.ts";
+import { type GitHubApi, HttpGitHubApi } from "./infra/github/github-api.ts";
+import { type GoogleSettings, HttpGoogleCalendarApi } from "./infra/google/google-calendar-api.ts";
+import { HttpGoogleDriveApi } from "./infra/google/google-drive-api.ts";
+import type { SpeechTranscriber } from "./infra/speech/speech-transcriber.ts";
+import { AccessKeyMapper } from "./mappers/access-key.mapper.ts";
+import { ChatRequestMapper } from "./mappers/chat-request.mapper.ts";
+import { EnvelopeMapper } from "./mappers/envelope.mapper.ts";
+import { EventMapper } from "./mappers/event.mapper.ts";
+import { FlowMapper } from "./mappers/flow.mapper.ts";
+import { FlowNoticeMapper } from "./mappers/flow-notice.mapper.ts";
+import { FlowRunMapper } from "./mappers/flow-run.mapper.ts";
+import { FlowStepMapper } from "./mappers/flow-step.mapper.ts";
+import { MilestoneMapper } from "./mappers/milestone.mapper.ts";
+import { TaskMapper } from "./mappers/task.mapper.ts";
+import { TaskEventMapper } from "./mappers/task-event.mapper.ts";
+import { PostgresAccessKeyRepository } from "./repositories/access-key.repository.ts";
+import { PostgresCalendarLinkRepository } from "./repositories/calendar-link.repository.ts";
+import { PostgresChatRequestRepository } from "./repositories/chat-request.repository.ts";
+import { PostgresEnvelopeRepository } from "./repositories/envelope.repository.ts";
+import { PostgresEventRepository } from "./repositories/event.repository.ts";
+import { PostgresFlowRepository } from "./repositories/flow.repository.ts";
+import { PostgresFlowNoticeRepository } from "./repositories/flow-notice.repository.ts";
+import { PostgresFlowRunRepository } from "./repositories/flow-run.repository.ts";
+import { PostgresGitHubConnectionRepository } from "./repositories/github-connection.repository.ts";
+import { PostgresGitHubWriteRepository } from "./repositories/github-write.repository.ts";
+import { PostgresGoogleConnectionRepository } from "./repositories/google-connection.repository.ts";
+import { PostgresMilestoneRepository } from "./repositories/milestone.repository.ts";
+import { PostgresOpeningBalanceRepository } from "./repositories/opening-balance.repository.ts";
+import { PostgresTaskRepository } from "./repositories/task.repository.ts";
+import { AccessKeyService } from "./services/access-key.service.ts";
+import { ActivityService } from "./services/activity.service.ts";
+import { AutomationService } from "./services/automation.service.ts";
+import { CalendarService } from "./services/calendar.service.ts";
+import { CalendarConnectionService } from "./services/calendar-connection.service.ts";
+import { CardAlertsService } from "./services/card-alerts.service.ts";
+import { ChatService } from "./services/chat.service.ts";
+import { ChatPlanService } from "./services/chat-plan.service.ts";
+import { DueMomentService } from "./services/due-moment.service.ts";
+import { EverydayBudgetService } from "./services/everyday-budget.service.ts";
+import { ExpensePlanService } from "./services/expense-plan.service.ts";
+import { FinanceService } from "./services/finance.service.ts";
+import { FinanceBoardService } from "./services/finance-board.service.ts";
+import { FlowService } from "./services/flow.service.ts";
+import { FlowHistoryService } from "./services/flow-history.service.ts";
+import { FlowNoticeService } from "./services/flow-notice.service.ts";
+import { FlowTaskService } from "./services/flow-task.service.ts";
+import { GitHubService } from "./services/github.service.ts";
+import { GitHubConnectionService } from "./services/github-connection.service.ts";
+import { GoogleFilesService } from "./services/google-files.service.ts";
+import { LedgerService } from "./services/ledger.service.ts";
+import { MilestoneService } from "./services/milestone.service.ts";
+import { MilestoneListService } from "./services/milestone-list.service.ts";
+import { PhraseService } from "./services/phrase.service.ts";
+import { TaskService } from "./services/task.service.ts";
+import { TaskListService } from "./services/task-list.service.ts";
+import { TaskPlanService } from "./services/task-plan.service.ts";
+import { TranscriptionService } from "./services/transcription.service.ts";
+
+export type Pieces = {
+  database: Database;
+  clock: Clock;
+  /** `null`: o chat usa só as regras. */
+  ai: AiSettings | null;
+  /** A IA hospedada que entende a frase (criar, achar, mudar); `null` deixa isso com `ai` e as regras. */
+  interpreter: PhraseInterpreter | null;
+  scripts: ScriptSandbox;
+  /** `null`: não há transcrição de voz neste lugar. */
+  transcriber: SpeechTranscriber | null;
+  /** `null`: faltam as credenciais do Google, e a agenda fica indisponível. */
+  google: GoogleSettings | null;
+  /** Só os testes trocam: a chave do GitHub é a pessoa que cola no app. */
+  github?: GitHubApi;
+};
+
+/** Monta a API com as peças de quem a hospeda: o Node, no PC, ou o Cloudflare. */
+export function composeApi(pieces: Pieces) {
+  const { database, clock, ai, interpreter, scripts, transcriber, google } = pieces;
+  const { github = new HttpGitHubApi() } = pieces;
+  const accessKeyRepository = new PostgresAccessKeyRepository(database, new AccessKeyMapper());
+  const envelopeRepository = new PostgresEnvelopeRepository(database, new EnvelopeMapper());
+  const openingBalanceRepository = new PostgresOpeningBalanceRepository(database);
+  const eventRepository = new PostgresEventRepository(database, new EventMapper());
+  const milestoneRepository = new PostgresMilestoneRepository(
+    database,
+    new MilestoneMapper(),
+    eventRepository,
+  );
+  const taskRepository = new PostgresTaskRepository(database, new TaskMapper(), eventRepository);
+
+  const accessKeyService = new AccessKeyService(accessKeyRepository, clock);
+  const ledgerService = new LedgerService();
+  const financeService = new FinanceService(
+    envelopeRepository,
+    taskRepository,
+    openingBalanceRepository,
+    new FinanceBoardService(ledgerService, new EverydayBudgetService(ledgerService)),
+    clock,
+  );
+  const taskService = new TaskService(
+    taskRepository,
+    milestoneRepository,
+    envelopeRepository,
+    new TaskListService(),
+    clock,
+    eventRepository,
+    new TaskEventMapper(),
+  );
+  const milestoneService = new MilestoneService(
+    milestoneRepository,
+    taskRepository,
+    new MilestoneListService(),
+    clock,
+  );
+
+  const phraseService = new PhraseService();
+  const expensePlanService = new ExpensePlanService(
+    new CardAlertsService(ledgerService),
+    phraseService,
+  );
+  const taskPlanService = new TaskPlanService(new DueMomentService());
+  const chatService = new ChatService({
+    milestoneRepository,
+    chatRequestRepository: new PostgresChatRequestRepository(database, new ChatRequestMapper()),
+    envelopeRepository,
+    taskRepository,
+    openingBalanceRepository,
+    planDrafter: createPlanDrafter(ai),
+    engine: ai === null && interpreter === null ? "rules" : "trained-model",
+    phraseInterpreter: interpreter,
+    chatPlanService: new ChatPlanService(phraseService, expensePlanService, taskPlanService, () =>
+      crypto.randomUUID(),
+    ),
+    expensePlanService,
+    taskPlanService,
+    ledgerService,
+    taskService,
+    clock,
+  });
+
+  const flowRepository = new PostgresFlowRepository(database, new FlowMapper());
+  const flowRunRepository = new PostgresFlowRunRepository(
+    database,
+    new FlowRunMapper(),
+    new FlowStepMapper(),
+  );
+  const calendarLinkRepository = new PostgresCalendarLinkRepository(database);
+  const connectionRepository = new PostgresGoogleConnectionRepository(database);
+  const connectionService = new CalendarConnectionService(
+    connectionRepository,
+    google === null ? null : new HttpGoogleCalendarApi(google),
+    clock,
+  );
+  const filesService = new GoogleFilesService(
+    connectionService,
+    google === null ? null : new HttpGoogleDriveApi(google),
+  );
+  const gitHubConnectionRepository = new PostgresGitHubConnectionRepository(database);
+  const gitHubConnectionService = new GitHubConnectionService(gitHubConnectionRepository, github);
+  const flowTaskService = new FlowTaskService(
+    taskService,
+    taskRepository,
+    milestoneRepository,
+    calendarLinkRepository,
+    clock,
+  );
+  const flowNoticeService = new FlowNoticeService(
+    new PostgresFlowNoticeRepository(database, new FlowNoticeMapper()),
+  );
+  const automationService = new AutomationService({
+    flowRepository,
+    flowRunRepository,
+    eventStore: eventRepository,
+    flowTaskService,
+    notices: flowNoticeService,
+    calendar: new CalendarService({
+      connectionService,
+      connectionRepository,
+      linkRepository: calendarLinkRepository,
+      clock,
+    }),
+    github: new GitHubService({
+      connectionService: gitHubConnectionService,
+      connectionRepository: gitHubConnectionRepository,
+      writeRepository: new PostgresGitHubWriteRepository(database),
+      clock,
+    }),
+    files: filesService,
+    scripts,
+    clock,
+  });
+  const flowController = new FlowController({
+    flowService: new FlowService(flowRepository, automationService, scripts, clock),
+    flowHistoryService: new FlowHistoryService(flowRunRepository, clock),
+    flowNoticeService,
+    automationService,
+  });
+
+  const app = createApp({
+    accessKeyService,
+    automationService,
+    healthController: new HealthController(),
+    accessController: new AccessController(),
+    activityController: new ActivityController(new ActivityService(eventRepository, clock)),
+    financeController: new FinanceController(financeService),
+    taskController: new TaskController(taskService),
+    milestoneController: new MilestoneController(milestoneService),
+    chatController: new ChatController(chatService),
+    flowController,
+    connectionController: new ConnectionController(connectionService, filesService),
+    gitHubConnectionController: new GitHubConnectionController(gitHubConnectionService),
+    voiceController: new VoiceController(new TranscriptionService(transcriber)),
+  });
+
+  return { app, automationService };
+}

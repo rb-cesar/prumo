@@ -16,6 +16,8 @@ export type OutgoingPhrase = {
   phrase: string;
   mode: ChatMode;
   status: "sending" | "sent" | "failed";
+  /** Em que etapa está, enquanto envia. */
+  step: "understanding" | "acting";
   /** Por que falhou. */
   reason: string | null;
   stop: () => void;
@@ -26,8 +28,6 @@ type ChatData = {
   sessionId: string;
   /** O que está na caixa de texto. */
   text: string;
-  /** O que a próxima frase faz. */
-  mode: ChatMode;
   /** O plano não confirmado de cada conversa. */
   plans: Record<string, ChatPlan>;
   outgoing: Record<string, OutgoingPhrase>;
@@ -39,7 +39,6 @@ type ChatState = ChatData & {
   openSession: (sessionId: string) => void;
   startSession: () => void;
   write: (text: string) => void;
-  choose: (mode: ChatMode) => void;
   setPlan: (sessionId: string, plan: ChatPlan) => void;
   dropPlan: (sessionId: string) => void;
   setOutgoing: (sessionId: string, outgoing: OutgoingPhrase) => void;
@@ -52,7 +51,6 @@ type ChatState = ChatData & {
 export const initialChat = (): ChatData => ({
   sessionId: generateId(),
   text: "",
-  mode: "create",
   plans: {},
   outgoing: {},
   edits: {},
@@ -68,7 +66,6 @@ export const useChatStore = create<ChatState>()((set) => ({
   openSession: (sessionId) => set({ sessionId }),
   startSession: () => set({ sessionId: generateId() }),
   write: (text) => set({ text }),
-  choose: (mode) => set({ mode }),
   setPlan: (sessionId, plan) => set(({ plans }) => ({ plans: { ...plans, [sessionId]: plan } })),
   dropPlan: (sessionId) => set(({ plans }) => ({ plans: without(plans, sessionId) })),
   setOutgoing: (sessionId, phrase) =>

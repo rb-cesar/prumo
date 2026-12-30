@@ -9,12 +9,18 @@ import { createRandom } from "./sorteio.mjs";
 export const LEAK_THRESHOLD = 0.8;
 
 /** `count` frases diferentes entre si e que não copiam nenhuma das medidas. */
-export function generateDataset({ seed, count, measuredPhrases, random = createRandom(seed) }) {
+export function generateDataset({
+  seed,
+  count,
+  measuredPhrases,
+  random = createRandom(seed),
+  makeExample = randomExample,
+}) {
   const phrases = new Map();
   const copiesMeasuredPhrase = (frase) =>
     measuredPhrases.some((measured) => similarity(measured, frase) > LEAK_THRESHOLD);
   for (let attempt = 0; phrases.size < count && attempt < count * 4; attempt += 1) {
-    const example = randomExample(random);
+    const example = makeExample(random);
     if (phrases.has(example.frase) || copiesMeasuredPhrase(example.frase)) continue;
     phrases.set(example.frase, example);
   }

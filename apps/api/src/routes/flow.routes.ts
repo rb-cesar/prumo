@@ -7,6 +7,7 @@ export const flowRoutes = (flowController: FlowController) =>
     .post("/flows", ...flowController.create)
     .patch("/flows/:flowId", ...flowController.edit)
     .put("/flows/:flowId/activity", ...flowController.changeActivity)
+    .post("/flows/:flowId/runs", ...flowController.run)
     .delete("/flows/:flowId", ...flowController.remove)
     .post("/flow-rehearsals", ...flowController.rehearse)
     .get("/flow-runs", ...flowController.listRuns)

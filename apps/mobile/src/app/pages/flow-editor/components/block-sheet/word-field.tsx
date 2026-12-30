@@ -20,11 +20,7 @@ export function WordField({ field, onChoose }: WordFieldProps) {
 
   return (
     <Field label={field.label}>
-      {field.kind === "money" ? (
-        <Field.Money value={value} onChange={change} />
-      ) : (
-        <Field.Input type={field.kind} value={value} onChange={change} />
-      )}
+      <Field.Input type={field.kind} value={value} onChange={change} />
     </Field>
   );
 }

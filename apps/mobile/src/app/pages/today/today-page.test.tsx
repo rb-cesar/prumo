@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fakeApi } from "@/tests/fake-api";
-import { freezeDay } from "@/tests/freeze-day";
+import { freezeDay, today } from "@/tests/freeze-day";
 import { renderWithQuery } from "@/tests/render-with-query";
 import { dueTodayTask, listedTask } from "@/tests/tasks";
 import { TodayPage } from "./today-page";
@@ -27,6 +27,29 @@ describe("Hoje", () => {
     expect(await screen.findByText("Pagar conta de luz")).not.toBeNull();
     expect(screen.getByText("R$ 158,33", { normalizer: (text) => text.replace(/\s/g, " ") }));
     expect(screen.queryByText("Sem prazo nenhum")).toBeNull();
+  });
+
+  it("mostra a Atividade com quem fez, e pergunta de novo depois de gravar", async () => {
+    fakeApi.hasTasks([dueTodayTask()]);
+    fakeApi.answer("PUT /tasks/task-1/status", 204);
+    fakeApi.answer("GET /activity", 200, {
+      today,
+      items: [
+        {
+          id: "0b8f5d0e-6d3c-4b6e-9a57-0f2a7f6a1c11",
+          at: `${today}T12:00:00.000Z`,
+          actor: "chat",
+          subjectKind: "task",
+          text: "O chat criou a tarefa Aluguel",
+        },
+      ],
+    });
+    open();
+
+    expect(await screen.findByText("O chat criou a tarefa Aluguel")).not.toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Fechar: Pagar conta de luz" }));
+
+    await waitFor(() => expect(fakeApi.requestsTo("GET /activity")).toHaveLength(2));
   });
 
   it("tocar no círculo fecha a tarefa, e o aviso deixa desfazer", async () => {

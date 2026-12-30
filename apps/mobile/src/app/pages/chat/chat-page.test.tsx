@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useChatStore } from "@/stores/chat.store";
 import { chatAnswer, expenseCard } from "@/tests/chat";
 import { fakeApi } from "@/tests/fake-api";
+import { today } from "@/tests/freeze-day";
 import { renderWithQuery } from "@/tests/render-with-query";
 import { listedTask } from "@/tests/tasks";
 import { ChatPage } from "./chat-page";
@@ -131,7 +132,7 @@ describe("ChatPage: a conversa", () => {
     fakeApi.answer("GET /chat/sessions", 200, { engine: "trained-model", sessions: [] });
     fakeApi.answer("POST /chat/messages", 200, chatAnswer({ expenses: [expenseCard()] }));
     renderChat();
-    expect(await screen.findByText("IA em teste: modelo treinado")).not.toBeNull();
+    expect(await screen.findByText("IA em teste")).not.toBeNull();
 
     await send("paguei 45 no mercado");
 
@@ -290,9 +291,17 @@ describe("ChatPage: o plano", () => {
 describe("ChatPage: pesquisar e excluir", () => {
   const task = listedTask({ title: "Pagar a academia" });
 
-  async function lookUp(mode: "Pesquisar" | "Excluir") {
+  async function lookUp(verb: "mostra" | "apaga") {
     let sent: { requestId: string; sessionId: string } | null = null;
     fakeApi.answer("GET /tasks", 200, { today: "2026-11-13", tasks: [task] });
+    fakeApi.answer("POST /chat/understand", 200, {
+      understanding: {
+        kind: "lookup",
+        mode: verb === "apaga" ? "delete" : "find",
+        target: { type: null, name: "academia", date: null, status: null, amountInCents: null },
+        changes: {},
+      },
+    });
     fakeApi.answerWith(({ endpoint, body }) => {
       if (endpoint === "POST /chat/lookups") {
         sent = body as { requestId: string; sessionId: string };
@@ -303,7 +312,7 @@ describe("ChatPage: pesquisar e excluir", () => {
         id: sent.requestId,
         phrase: "academia",
         sentOn: "2026-11-13",
-        mode: mode === "Excluir" ? "delete" : "find",
+        mode: verb === "apaga" ? "delete" : "find",
         found: [{ type: "task", id: task.id }],
         outcome: null,
         expenses: [],
@@ -318,12 +327,11 @@ describe("ChatPage: pesquisar e excluir", () => {
       return null;
     });
     renderChat();
-    fireEvent.click(await screen.findByRole("button", { name: mode }));
-    await send("academia");
+    await send(`${verb} a academia`);
   }
 
   it("mostra o que achou, com o caminho para abrir", async () => {
-    await lookUp("Pesquisar");
+    await lookUp("mostra");
 
     expect((await screen.findByRole("link", { name: "Abrir" })).getAttribute("href")).toBe(
       `/tasks/${task.id}`,
@@ -332,7 +340,7 @@ describe("ChatPage: pesquisar e excluir", () => {
 
   it("não vem nada marcado, e só exclui o que a pessoa marcar", async () => {
     fakeApi.answer(`DELETE /tasks/${task.id}`, 204);
-    await lookUp("Excluir");
+    await lookUp("apaga");
 
     await screen.findByRole("checkbox", { name: "Pagar a academia" });
     expect(screen.getByRole<HTMLInputElement>("checkbox").checked).toBe(false);
@@ -341,5 +349,160 @@ describe("ChatPage: pesquisar e excluir", () => {
 
     expect(await screen.findByText("Excluído: Pagar a academia")).not.toBeNull();
     expect(fakeApi.requestsTo(`DELETE /tasks/${task.id}`)).toHaveLength(1);
+  });
+});
+
+describe("ChatPage: o que a IA entendeu", () => {
+  const dentist = listedTask({ id: "task-9", title: "Dentista", dueDate: today });
+
+  function understandsPostponing() {
+    fakeApi.hasTasks([dentist]);
+    fakeApi.answer("POST /chat/understand", 200, {
+      understanding: {
+        kind: "lookup",
+        mode: "edit",
+        target: { type: null, name: "dentista", date: null, status: null, amountInCents: null },
+        changes: { title: "Dentista da Ana" },
+      },
+    });
+    const found = [{ type: "task", id: dentist.id }];
+    const changes = { title: "Dentista da Ana" };
+    fakeApi.answer("POST /chat/lookups", 200, { found, changes });
+    fakeApi.answerWith(({ endpoint }) => {
+      if (endpoint === "GET /chat/sessions") {
+        const sessionId = useChatStore.getState().sessionId;
+        return {
+          status: 200,
+          body: {
+            engine: "trained-model",
+            sessions: [{ id: sessionId, title: "x", updatedAt: "" }],
+          },
+        };
+      }
+      if (!endpoint.startsWith("GET /chat/sessions/")) return null;
+      const asked = fakeApi.requestsTo("POST /chat/lookups").at(-1)?.body as { requestId: string };
+      if (asked === undefined) return { status: 200, body: { requests: [] } };
+      return {
+        status: 200,
+        body: {
+          requests: [
+            {
+              id: asked.requestId,
+              phrase: "renomeia o dentista",
+              sentOn: today,
+              mode: "edit",
+              found,
+              changes,
+              outcome: null,
+              expenses: [],
+            },
+          ],
+        },
+      };
+    });
+  }
+
+  it("mostra o antes e o depois, e só grava depois de confirmar", async () => {
+    understandsPostponing();
+    fakeApi.answer("PATCH /tasks/task-9", 204);
+    renderChat();
+
+    await send("renomeia o dentista");
+
+    const confirm = await screen.findByRole("button", { name: "Confirmar" });
+    expect(screen.getByText("Dentista da Ana")).not.toBeNull();
+    expect(fakeApi.requestsTo("PATCH /tasks/task-9")).toHaveLength(0);
+    expect(fakeApi.requestsTo("POST /chat/messages")).toHaveLength(0);
+    fireEvent.click(confirm);
+    await screen.findByText("Salvo.");
+    expect(lastBodyOf("PATCH /tasks/task-9")).toEqual({ title: "Dentista da Ana" });
+  });
+});
+
+describe("ChatPage: falar em vez de escrever", () => {
+  class FakeRecorder {
+    static granted = true;
+    state = "inactive";
+    mimeType = "audio/webm";
+    ondataavailable: ((event: { data: Blob }) => void) | null = null;
+    onstop: (() => void) | null = null;
+    stream: { getTracks: () => Array<{ stop: () => void }> };
+    constructor(stream: FakeRecorder["stream"]) {
+      this.stream = stream;
+    }
+    start() {
+      this.state = "recording";
+    }
+    stop() {
+      this.state = "inactive";
+      this.ondataavailable?.({ data: new Blob(["fala"]) });
+      this.onstop?.();
+    }
+  }
+  const stopTrack = vi.fn();
+
+  beforeEach(() => {
+    FakeRecorder.granted = true;
+    vi.stubGlobal("MediaRecorder", FakeRecorder);
+    vi.stubGlobal("navigator", {
+      mediaDevices: {
+        async getUserMedia() {
+          if (!FakeRecorder.granted) throw new Error("NotAllowedError");
+          return { getTracks: () => [{ stop: stopTrack }] };
+        },
+      },
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const record = async () =>
+    fireEvent.click(await screen.findByRole("button", { name: "Gravar áudio" }));
+
+  it("escreve na caixa o que foi dito, sem enviar", async () => {
+    fakeApi.answer("POST /voice/transcriptions", 200, { text: "apaga a academia" });
+    renderChat();
+
+    await record();
+    fireEvent.click(await screen.findByRole("button", { name: "Concluir áudio" }));
+
+    await waitFor(() => expect(messageBox().value).toBe("apaga a academia"));
+    expect(lastBodyOf("POST /voice/transcriptions")).toEqual({ audio: btoa("fala") });
+    expect(screen.getByRole("button", { name: "Enviar" })).not.toBeNull();
+    expect(fakeApi.requestsTo("POST /chat/messages")).toHaveLength(0);
+    expect(stopTrack).toHaveBeenCalled();
+  });
+
+  it("enviar durante a gravação manda o que foi dito", async () => {
+    fakeApi.answer("POST /voice/transcriptions", 200, { text: "paguei 45 no mercado" });
+    fakeApi.answer("POST /chat/messages", 200, chatAnswer({ expenses: [expenseCard()] }));
+    renderChat();
+
+    await record();
+    await screen.findByRole("button", { name: "Concluir áudio" });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+    await waitFor(() =>
+      expect(lastBodyOf("POST /chat/messages")).toMatchObject({ phrase: "paguei 45 no mercado" }),
+    );
+    expect(messageBox().value).toBe("");
+  });
+
+  it("descartar não transcreve nada", async () => {
+    renderChat();
+
+    await record();
+    fireEvent.click(await screen.findByRole("button", { name: "Descartar áudio" }));
+
+    expect(await screen.findByRole("button", { name: "Gravar áudio" })).not.toBeNull();
+    expect(fakeApi.requestsTo("POST /voice/transcriptions")).toHaveLength(0);
+  });
+
+  it("avisa quando o microfone é negado", async () => {
+    FakeRecorder.granted = false;
+    renderChat();
+
+    await record();
+
+    expect((await screen.findByRole("alert")).textContent).toContain("microfone");
   });
 });

@@ -4,7 +4,8 @@ import { Section } from "@/app/components/molecules/section";
 import { PendingApprovals } from "@/app/components/organisms/pending-approvals";
 import { TaskFormSheet } from "@/app/components/organisms/task-form-sheet";
 import { TaskList } from "@/app/components/organisms/task-list";
-import { RecentFlowRuns } from "./components/recent-flow-runs";
+import { AppearanceSheet } from "./components/appearance-sheet";
+import { RecentActivity } from "./components/recent-activity";
 import { useTodayPage } from "./use-today-page";
 
 export function TodayPage() {
@@ -13,7 +14,10 @@ export function TodayPage() {
   return (
     <Screen>
       <Screen.Header title="Hoje" subtitle={view?.dateText ?? null} hasBrand>
-        <Screen.IconButton icon="plus" label="Nova tarefa" onClick={controls.openForm} />
+        <div className="row">
+          <Screen.IconButton icon="contrast" label="Aparência" onClick={controls.openAppearance} />
+          <Screen.IconButton icon="plus" label="Nova tarefa" onClick={controls.openForm} />
+        </div>
       </Screen.Header>
       <Screen.Body>
         <Screen.Status status={state.status} />
@@ -24,7 +28,7 @@ export function TodayPage() {
               <strong>{view.allowanceText}</strong>
             </Link>
             <PendingApprovals />
-            <RecentFlowRuns runs={view.flowRuns} />
+            <RecentActivity items={view.activity} />
             <Section>
               <Section.Title title="Para hoje" />
               <TaskList
@@ -38,6 +42,7 @@ export function TodayPage() {
           </>
         )}
       </Screen.Body>
+      {state.isAppearanceOpen ? <AppearanceSheet onClose={controls.closeAppearance} /> : null}
       {state.isFormOpen ? <TaskFormSheet onClose={controls.closeForm} /> : null}
     </Screen>
   );

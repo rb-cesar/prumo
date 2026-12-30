@@ -463,3 +463,44 @@ próximo script de treino será planejado com o dono antes de rodar (memória, s
 
 **Naquele momento:** a correção ficou guardada para o próximo treino (palavras gerais no gerador). Falta o dono
 decidir o envelope de "bebidas". Antes disso, vem um refactor no app.
+
+---
+
+## 22 e 23/12: ferramentas de treino
+
+Entrada escrita em 23/12, a partir dos commits e das conversas. O chat passou a falar com a API e o app mudou
+muito nesse período: ver o [diário do app](app-e-tramaflow.md).
+
+### O que fizemos
+
+- Um **painel local** para lançar e acompanhar o treino, em oito etapas, com as frases vindas do chat.
+- O código de treino saiu de `doc/experiments` para `apps/ai/treino`, um papel por arquivo.
+- Gerador de frases e prova de 52 casos para **pesquisar, mudar e apagar**, no formato que o dono aprovou.
+
+### Falha e solução
+
+- **Falha:** o treino enchia a RAM e a memória da placa e travava o PC.
+- **Solução:** teto de memória da placa (o menor entre 7,2 GB e o livre menos 0,5 GB), vigia de RAM, salvamento
+  a cada 200 passos, **Pausar** e **Continuar**, e pausa em vez de erro quando a memória não basta.
+
+**Naquele momento:** nada disso rodou na placa do dono. O Python reorganizado e o painel foram testados com
+bibliotecas e programas simulados, e o modelo de pesquisar, mudar e apagar **não foi treinado**.
+
+---
+
+## 23/12: a IA sem depender só do celular
+
+### O que fizemos
+
+- Pesquisar, editar e excluir pelo chat, primeiro por regras, sem treino novo.
+- A IA do Workers AI (Gemma) **só entende a frase**; o Prumo busca, mostra e confirma, e só ele grava. Se a IA
+  falhar, respondem as regras ([ADR 0015](../adr/0015-ia-do-chat-no-workers-ai.md)).
+- Como o `prumo-chat` não roda no Workers AI, foi preparado um **túnel** para o `llama-server` do notebook.
+- **Gravar áudio** no chat: o Whisper transcreve, o texto vai para a caixa e a pessoa envia.
+
+### Onde paramos
+
+- O túnel está criado do lado do Cloudflare. Falta ligar o PC, e o caminho inteiro não foi testado.
+- A gravação de áudio está no APK, sem teste no celular.
+- O chat ainda não cria milestone, faz uma mudança por frase e, em "paguei a conta X", cria um registro novo em
+  vez de concluir o que existe.

@@ -1,6 +1,7 @@
 import { Money } from "@prumo/shared/helpers/money";
 import type {
   ChatBoard,
+  ChatChanges,
   ChatMode,
   ChatPlan,
   ChatSessionResponse,
@@ -19,6 +20,9 @@ export type BubbleView = {
   mode: ChatMode;
   /** O que a busca achou; vazio num pedido de criação ou enquanto não carregou. */
   found: FoundItem[] | null;
+  /** O que a frase pede para mudar, num pedido de editar. */
+  changes: ChatChanges | null;
+  step: OutgoingPhrase["step"];
   /** Só a frase recém-enviada mostra as etapas. */
   showsSteps: boolean;
 };
@@ -69,6 +73,8 @@ const sentBubble = (id: string, phrase: string): BubbleView => ({
   failureText: null,
   mode: "create",
   found: null,
+  changes: null,
+  step: "acting",
   showsSteps: false,
 });
 
@@ -79,6 +85,7 @@ function toBubbles({ requests, plan, outgoing, justSavedIds }: BubbleSources): B
     outcomeText: justSavedIds.includes(request.id) ? null : outcomeTextOf(request),
     mode: request.mode,
     found: request.mode === "create" ? null : request.found,
+    changes: request.changes ?? null,
   }));
   const add = (bubble: BubbleView) => {
     if (bubbles.every((shown) => shown.id !== bubble.id)) bubbles.push(bubble);
@@ -90,7 +97,13 @@ function toBubbles({ requests, plan, outgoing, justSavedIds }: BubbleSources): B
   const failureText = outgoing.status === "failed" ? failureTextOf(outgoing.reason) : null;
   return bubbles.map((bubble) =>
     bubble.id === outgoing.requestId
-      ? { ...bubble, status: outgoing.status, failureText, showsSteps: true }
+      ? {
+          ...bubble,
+          status: outgoing.status,
+          step: outgoing.step,
+          failureText,
+          showsSteps: true,
+        }
       : bubble,
   );
 }

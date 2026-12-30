@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import type { Flow } from "trama-engine/editor";
+import { useGoBack } from "@/app/components/molecules/screen";
 import { flowFailureText } from "@/app/shared/flow-texts";
 import { useFlowQueries } from "@/queries/flow.queries";
 
@@ -8,7 +8,7 @@ export type FlowSettingsSheetProps = { flow: Flow; onClose: () => void };
 
 export function useFlowSettingsSheet({ flow, onClose }: FlowSettingsSheetProps) {
   const flows = useFlowQueries();
-  const navigate = useNavigate();
+  const goBack = useGoBack("/flows");
   const [name, setName] = useState(flow.name);
   const [errorText, setErrorText] = useState<string | null>(null);
 
@@ -27,7 +27,8 @@ export function useFlowSettingsSheet({ flow, onClose }: FlowSettingsSheetProps) 
           setErrorText(flowFailureText(outcome.reason));
           return;
         }
-        navigate("/flows", { replace: true });
+        // Volta em vez de abrir a lista de novo: senão o próximo voltar não mudaria de tela.
+        goBack();
       },
     },
   };

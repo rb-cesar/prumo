@@ -5,13 +5,7 @@ import type {
   FlowRefusal,
   RehearseFlowResponse,
 } from "@prumo/shared/schemas/flow.schema";
-import {
-  type Flow,
-  type FlowDiagram,
-  problemOf,
-  rehearseScripts,
-  type ScriptSandbox,
-} from "trama-engine";
+import { type Flow, type FlowDiagram, problemOf, rehearse, type ScriptSandbox } from "trama-engine";
 import { NotFoundError, ValidationError } from "../helpers/application-error.ts";
 import type { Clock } from "../infra/clock.ts";
 import type { FlowRepository } from "../repositories/flow.repository.ts";
@@ -65,9 +59,9 @@ export class FlowService {
     await this.flowRepository.save({ ...flow, name, diagram, activeSince });
   }
 
-  /** Roda os scripts com os dados de exemplo. Não grava nada nem faz o que as saídas fariam. */
+  /** Roda o código dos Nodes com os dados de exemplo. Não grava nada nem faz o que as Actions fariam. */
   rehearse(diagram: FlowDiagram): Promise<RehearseFlowResponse> {
-    return rehearseScripts(diagram, this.scripts);
+    return rehearse(diagram, this.scripts);
   }
 
   async turnOn(flowId: string): Promise<void> {

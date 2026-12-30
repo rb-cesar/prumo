@@ -6,8 +6,8 @@
   --family-bg: var(--near-bg);
 }
 [data-family="treatment"] {
-  --family: var(--steel-ink);
-  --family-bg: var(--steel-bg);
+  --family: var(--node-ink);
+  --family-bg: var(--node-bg);
 }
 [data-family="output"] {
   --family: var(--pos-ink);
@@ -29,7 +29,6 @@
   gap: 2px;
   padding: calc(10px + var(--safe-area-inset-top, 0px)) 12px 6px 6px;
   background: var(--surface);
-  border-bottom: 1px solid var(--line);
 }
 .flow-header .back-button:disabled {
   color: var(--ink-3);
@@ -59,7 +58,6 @@
   justify-content: space-between;
   gap: var(--space-3);
   padding: 8px 16px;
-  border-bottom: 1px solid var(--line);
   font-size: 12px;
   color: var(--ink-2);
 }
@@ -96,13 +94,12 @@
   gap: var(--space-3);
   padding: 10px 16px calc(10px + var(--safe-area-inset-bottom, 0px));
   background: var(--surface);
-  border-top: 1px solid var(--line);
 }
 
 /* O diagrama */
 .flow-canvas {
   --xy-background-color: var(--bg);
-  --xy-background-pattern-color: var(--line);
+  --xy-background-pattern-color: color-mix(in srgb, var(--ink-3) 40%, var(--bg));
   --xy-attribution-background-color: transparent;
 }
 .flow-canvas .react-flow__attribution a {
@@ -121,7 +118,7 @@
   text-align: left;
   color: var(--ink);
   background: var(--surface);
-  border: 2px solid var(--line);
+  border: 2px solid transparent;
   border-radius: var(--radius-card);
 }
 .block-card[data-loose="true"] {
@@ -134,17 +131,11 @@
 .block-card[data-mark="selected"] {
   border-color: var(--accent);
 }
-.block-card[data-mark="lit"] {
-  border-color: var(--pos);
-}
-.block-card[data-mark="dimmed"] {
-  opacity: 0.55;
-}
 .block-card-family {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 5px 10px;
+  padding: 8px 12px;
   font-size: 11px;
   font-weight: 600;
   color: var(--family);
@@ -154,7 +145,11 @@
   color: var(--neg-ink);
 }
 .block-card-line {
-  padding: 5px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 8px 12px;
   font-size: 11px;
   color: var(--ink-3);
 }
@@ -164,12 +159,16 @@
 .block-card-line span {
   color: var(--ink-2);
 }
+.block-card-line .chip {
+  padding: 2px 9px;
+  font-size: 11px;
+  white-space: normal;
+}
 .block-card-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: 8px 10px;
-  border-block: 1px solid var(--line);
+  padding: 6px 12px;
 }
 .block-card-title {
   display: flex;
@@ -228,6 +227,28 @@
   border: 0;
   background: none;
 }
+.flow-canvas .flow-port[data-port="yes"] {
+  left: 25%;
+}
+.flow-canvas .flow-port[data-port="no"] {
+  left: 75%;
+}
+.flow-port-name {
+  position: absolute;
+  top: calc(50% + 10px);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--steel-ink);
+  pointer-events: none;
+}
+.flow-next[data-port="yes"] {
+  right: 50%;
+  top: calc(100% + 38px);
+}
+.flow-next[data-port="no"] {
+  left: 50%;
+  top: calc(100% + 38px);
+}
 .flow-port-dot {
   width: 16px;
   height: 16px;
@@ -240,27 +261,12 @@
   border-color: var(--accent);
   background: var(--accent);
 }
-.flow-port-label {
-  position: absolute;
-  top: 30px;
-  padding: 0 6px;
-  border-radius: var(--radius-pill);
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--ink-2);
-  background: var(--bg);
-  pointer-events: none;
-}
 .flow-canvas .flow-wire {
   stroke: var(--steel);
   stroke-width: 2.5;
 }
 .flow-canvas .flow-wire[data-mark="selected"] {
   stroke: var(--accent);
-}
-.flow-canvas .flow-wire[data-mark="lit"] {
-  stroke: var(--pos);
-  stroke-width: 3.5;
 }
 /* Por cima dos blocos: os botões de uma ligação não podem ficar escondidos por eles. */
 .flow-canvas .react-flow__edgelabel-renderer {
@@ -318,6 +324,78 @@
 }
 .flow-zoom button + button {
   border-top: 1px solid var(--line);
+}
+
+/* Embaixo de uma saída solta: criar um Node ou uma Action já ligado */
+.flow-next {
+  position: absolute;
+  top: calc(100% + 26px);
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  gap: 35px;
+}
+.flow-next button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--family);
+}
+.flow-next-icon {
+  width: var(--size-touch);
+  height: var(--size-touch);
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--family);
+  border-radius: var(--radius-round);
+  background: var(--surface);
+}
+
+/* Os campos de um Node: nome, tipo e, no que entra, um exemplo */
+.node-field {
+  display: grid;
+  grid-template-columns: 1fr 7.5em auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+.node-inputs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.node-inputs li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.node-inputs .small {
+  margin-left: auto;
+  text-align: right;
+}
+.node-inputs .node-input-missing {
+  width: 100%;
+  margin: 0;
+  text-align: left;
+  color: var(--neg);
+}
+
+/* Um passo do teste */
+.test-step {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
 }
 
 /* A folha dos blocos novos */
@@ -507,4 +585,136 @@
 .run-card {
   display: flex;
   gap: var(--space-5);
+}
+/* O que a execução fez pode trazer códigos sem espaço, como o de um evento da agenda. */
+.run-card p {
+  overflow-wrap: anywhere;
+}
+
+/* A base dos formulários de Trigger e Action. Cada plugin só troca a cor. */
+.plugin-form {
+  display: contents;
+}
+.plugin-form[data-plugin="task"] {
+  --chip-ink: var(--steel-ink);
+  --chip-bg: var(--steel-bg);
+}
+.plugin-form[data-plugin="github"] {
+  --chip-ink: var(--node-ink);
+  --chip-bg: var(--node-bg);
+}
+.plugin-form[data-plugin="sheets"] {
+  --chip-ink: var(--pos-ink);
+  --chip-bg: var(--pos-bg);
+}
+.plugin-form[data-plugin="condition"] {
+  --chip-ink: var(--node-ink);
+  --chip-bg: var(--node-bg);
+}
+.plugin-form[data-plugin="drive"] {
+  --chip-ink: var(--steel-ink);
+  --chip-bg: var(--steel-bg);
+}
+.data-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--chip-ink, var(--steel-ink));
+  background: var(--chip-bg, var(--steel-bg));
+  white-space: nowrap;
+  user-select: none;
+}
+.data-chip[data-wrong] {
+  color: var(--neg-ink);
+  background: var(--neg-bg);
+}
+.data-chip > button {
+  min-width: 24px;
+  margin: 0 -6px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.chip-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+button.data-chip {
+  min-height: 32px;
+}
+.plain-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.template-box {
+  height: auto;
+  min-height: var(--size-touch);
+  padding-block: 8px;
+  display: block;
+  line-height: 2;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.template-box .data-chip {
+  margin-inline: 1px;
+  vertical-align: baseline;
+}
+.template-box[data-empty="true"]:empty::before {
+  content: attr(data-placeholder);
+  color: var(--ink-3);
+}
+.template-box[aria-invalid="true"],
+.plugin-form input[aria-invalid="true"] {
+  border-color: var(--neg);
+}
+.field-issue {
+  margin: 0;
+  font-size: 12px;
+  color: var(--neg-ink);
+}
+.more-toggle {
+  align-self: flex-start;
+  min-height: var(--size-touch);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--steel-ink);
+}
+.preview {
+  padding: 8px 10px;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.preview-title {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+.preview .data-chip {
+  margin-inline: 1px;
+}
+/* O botão que ainda não dá para tocar precisa parecer isso. */
+.sheet .btn:disabled {
+  opacity: 0.5;
 }

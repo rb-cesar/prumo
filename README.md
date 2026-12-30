@@ -37,7 +37,7 @@ Capturas do app no navegador, no tamanho de um celular, com dados de exemplo.
 | `apps/ai/` | o serviço da IA do chat |
 | `packages/shared/` | o que o app e a API usam: dinheiro, datas, ids e o formato dos pedidos |
 | `packages/trama-engine/` | o motor dos fluxos; o guia está no README dele |
-| `doc/adr/` | decisões de stack e estrutura (o desenho atual está no `0011`, no `0012` e no `0013`) |
+| `doc/adr/` | decisões de stack e estrutura (o desenho atual está no `0011`, no `0012`, no `0013` e no `0014`) |
 | `doc/standards/` | o padrão de desenvolvimento; o guia está em `doc/standards/README.md` |
 | `prumo.html` | protótipo visual das telas, só referência |
 | `CLAUDE.md` | instruções para a IA |

@@ -5,6 +5,9 @@ const TEXTS: Record<string, string> = {
   "task-not-found": "Essa tarefa não existe mais.",
   "milestone-not-found": "Esse milestone não existe mais.",
   "envelope-not-found": "Esse envelope não existe mais.",
+  "microphone-unavailable": "Sem acesso ao microfone. Libere a permissão do Prumo no celular.",
+  "nothing-heard": "Não ouvi nada. Grave de novo.",
+  "voice-unavailable": "O áudio não funciona neste servidor.",
 };
 
 function toText(reason: string): string {

@@ -1,3 +1,4 @@
+import { useCloseOnBack } from "@/app/components/molecules/close-on-back";
 import type { SessionView } from "./session-list.mapper";
 
 type SessionListProps = {
@@ -9,6 +10,7 @@ type SessionListProps = {
 
 /** A lista lateral das conversas guardadas (BR-C13). */
 export function SessionList({ sessions, onOpen, onStart, onClose }: SessionListProps) {
+  useCloseOnBack(onClose);
   return (
     <div className="chat-drawer" role="dialog" aria-modal="true" aria-label="Conversas">
       <button

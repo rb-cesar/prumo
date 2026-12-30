@@ -44,7 +44,7 @@ export function FlowCanvas(props: FlowCanvasProps) {
         fitView
         fitViewOptions={FIT_VIEW}
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} />
+        <Background variant={BackgroundVariant.Dots} gap={20} size={2} />
       </ReactFlow>
       <CanvasZoom fitOptions={FIT_VIEW} />
     </CanvasActionsProvider>

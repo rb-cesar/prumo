@@ -9,6 +9,7 @@ const stored = (id: string, phrase: string, outcome: "confirmed" | "cancelled" |
   sentOn: "2026-11-13",
   mode: "create" as const,
   found: [],
+  changes: null,
   outcome,
   expenses: [],
 });
@@ -18,6 +19,7 @@ const outgoing = (change: Partial<OutgoingPhrase> = {}): OutgoingPhrase => ({
   phrase: "gastei 10",
   mode: "create",
   status: "sending",
+  step: "acting",
   reason: null,
   stop: () => {},
   ...change,

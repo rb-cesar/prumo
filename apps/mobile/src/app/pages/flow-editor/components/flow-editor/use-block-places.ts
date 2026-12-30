@@ -1,11 +1,5 @@
 import { useReactFlow } from "@xyflow/react";
-import {
-  BLOCK_WIDTH,
-  type BlockPlace,
-  type FlowDiagram,
-  type FlowNode,
-  type FlowPort,
-} from "trama-engine/editor";
+import { BLOCK_WIDTH, type BlockPlace, type FlowNode, type FlowPort } from "trama-engine/editor";
 
 type Position = FlowNode["position"];
 
@@ -18,7 +12,7 @@ const centeredAt = ({ x, y }: Position): Position => ({
 });
 
 /** Os lugares do diagrama: onde um bloco novo entra e como trazer um deles à vista. */
-export function useBlockPlaces({ edges }: FlowDiagram) {
+export function useBlockPlaces() {
   const viewport = useReactFlow();
   return {
     /** Solto, no meio do que está à vista. */
@@ -26,12 +20,8 @@ export function useBlockPlaces({ edges }: FlowDiagram) {
       const point = { x: window.innerWidth / 2, y: window.innerHeight / 3 };
       return { kind: "free", position: centeredAt(viewport.screenToFlowPosition(point)) };
     },
-    /** Na primeira saída livre: a decisão continua pelo "sim" e, se ele já segue, pelo "não". */
-    after(nodeId: string, ports: readonly FlowPort[]): BlockPlace {
-      const isFree = (port: FlowPort) =>
-        !edges.some((edge) => edge.from === nodeId && edge.port === port);
-      return { kind: "after", from: nodeId, port: ports.find(isFree) ?? ports.at(-1) ?? "out" };
-    },
+    /** Logo abaixo, ligado à saída dele. */
+    after: (from: string, port: FlowPort): BlockPlace => ({ kind: "after", from, port }),
     /** Onde a ligação arrastada foi solta. */
     dropped: (from: string, port: FlowPort, position: Position): BlockPlace => ({
       kind: "after",

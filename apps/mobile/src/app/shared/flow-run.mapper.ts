@@ -42,12 +42,23 @@ const STATUS_CHIPS: Record<FlowRunStatus, ChipView> = {
 };
 
 const FAILURE_TEXTS: Record<FlowStepFailure, string> = {
-  "script-error": "O script deu erro.",
-  "script-timeout": "O script demorou demais e foi parado.",
+  "script-error": "O código deu erro.",
+  "script-timeout": "O código demorou demais e foi parado.",
   "missing-title": "Não chegou nenhum nome para usar.",
   "missing-due-date": "Não chegou nenhum prazo para usar.",
   "invalid-data": "O valor que chegou não serve.",
   "task-not-found": "A tarefa não existe mais.",
+  "output-mismatch": "O que o código entregou não bate com o combinado.",
+  "event-not-found": "O evento não foi encontrado na agenda.",
+  "calendar-not-connected": "A Google Agenda não está conectada.",
+  "issue-not-found": "A issue não foi encontrada no repositório.",
+  "github-not-connected": "O GitHub não está conectado.",
+  "github-not-allowed": "A chave do GitHub não deixa escrever nesse repositório.",
+  "spreadsheet-not-found": "A planilha não existe mais.",
+  "files-not-connected": "A conta do Google não está conectada.",
+  "files-not-allowed":
+    "O Google não deixou mexer nos arquivos. Libere em Flow, aba Conexões, e confira se as APIs estão ativadas.",
+  "task-without-money": "A tarefa não tem valor para mudar.",
   "notices-not-allowed": "O celular não deixou o Prumo avisar. Libere os avisos nos ajustes dele.",
   unexpected: "Algo deu errado neste passo.",
 };

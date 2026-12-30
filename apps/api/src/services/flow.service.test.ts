@@ -1,11 +1,11 @@
-import { makeEdge, makeFlow, makeNode } from "trama-engine/testing";
+import { makeEdge, makeFlow, makeMilestoneTrigger, makeNotice } from "trama-engine/testing";
 import { describe, expect, it } from "vitest";
 import { InMemoryFlowRepository } from "../repositories/flow.repository.ts";
 import { FixedClock } from "../tests/fixed-clock.ts";
 import { FlowService } from "./flow.service.ts";
 
 const longAgo = "2026-12-01T00:00:00.000Z";
-const nodes = [makeNode("in", "task-closed"), makeNode("out", "notify")];
+const nodes = [makeMilestoneTrigger("in", "closed"), makeNotice("out")];
 const edges = [makeEdge("in", "out")];
 
 async function setUp() {

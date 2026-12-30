@@ -6,6 +6,7 @@ import {
   flowActivityRequestSchema,
   flowAddressSchema,
   rehearseFlowRequestSchema,
+  runFlowRequestSchema,
 } from "@prumo/shared/schemas/flow.schema";
 import { createFactory } from "hono/factory";
 import { validateRequest } from "../middlewares/validation.middleware.ts";
@@ -60,6 +61,16 @@ export class FlowController {
       const { flowService } = this.services;
       const { isOn } = context.req.valid("json");
       await (isOn ? flowService.turnOn(flowId) : flowService.turnOff(flowId));
+      return context.body(null, 204);
+    },
+  );
+
+  readonly run = factory.createHandlers(
+    validateRequest("param", flowAddressSchema),
+    validateRequest("json", runFlowRequestSchema),
+    async (context) => {
+      const { flowId } = context.req.valid("param");
+      await this.services.automationService.runNow(flowId, context.req.valid("json"));
       return context.body(null, 204);
     },
   );

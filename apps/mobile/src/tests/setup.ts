@@ -2,7 +2,9 @@
 
 import { afterEach, beforeEach, vi } from "vitest";
 import { useAccessStore } from "@/stores/access.store";
+import { useAppearanceStore } from "@/stores/appearance.store";
 import { initialChat, useChatStore } from "@/stores/chat.store";
+import { testAndroidBack } from "./android-back";
 import { fakeApi } from "./fake-api";
 import { testNotifier } from "./notifier";
 
@@ -17,6 +19,13 @@ vi.mock("@/infra/notifier/local-notifier", async () => {
   };
 });
 
+vi.mock("@/infra/android-back", async () => {
+  const { testAndroidBack } = await import("./android-back");
+  return { listenAndroidBack: testAndroidBack.listen, leaveApp: testAndroidBack.leave };
+});
+
+vi.mock("@/infra/system-bars", () => ({ paintSystemBars: vi.fn() }));
+
 /** A chave dos testes: quem testa a entrada no app a tira. */
 const testAccessKey = "prumo_teste";
 
@@ -24,7 +33,11 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fakeApi.fetch);
   fakeApi.reset();
   testNotifier.reset();
+  testAndroidBack.reset();
   localStorage.clear();
+  useAppearanceStore.setState({ theme: "system", darkPalette: "carvao" });
+  delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.darkPalette;
   useAccessStore.setState({ accessKey: testAccessKey, wasRejected: false });
   useChatStore.setState(initialChat());
 });

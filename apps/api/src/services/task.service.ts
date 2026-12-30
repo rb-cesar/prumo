@@ -1,3 +1,4 @@
+import type { EventStore } from "@prumo/event-log";
 import {
   type CreateTaskRequest,
   type EditTaskRequest,
@@ -9,7 +10,14 @@ import {
 } from "@prumo/shared/schemas/task.schema";
 import type { TaskEventListResponse, TaskOrigin } from "@prumo/shared/schemas/task-event.schema";
 import { NotFoundError, ValidationError } from "../helpers/application-error.ts";
+import {
+  taskCreationEvents,
+  taskEditEvents,
+  taskRemovalEvent,
+  taskStatusEvent,
+} from "../helpers/task-events.ts";
 import type { Clock } from "../infra/clock.ts";
+import type { TaskEventMapper } from "../mappers/task-event.mapper.ts";
 import type { EnvelopeRepository } from "../repositories/envelope.repository.ts";
 import type { MilestoneRepository } from "../repositories/milestone.repository.ts";
 import type { TaskRepository } from "../repositories/task.repository.ts";
@@ -22,6 +30,8 @@ export class TaskService {
   private readonly envelopeRepository: EnvelopeRepository;
   private readonly taskListService: TaskListService;
   private readonly clock: Clock;
+  private readonly eventStore: EventStore;
+  private readonly taskEventMapper: TaskEventMapper;
 
   constructor(
     taskRepository: TaskRepository,
@@ -29,12 +39,16 @@ export class TaskService {
     envelopeRepository: EnvelopeRepository,
     taskListService: TaskListService,
     clock: Clock,
+    eventStore: EventStore,
+    taskEventMapper: TaskEventMapper,
   ) {
     this.taskRepository = taskRepository;
     this.milestoneRepository = milestoneRepository;
     this.envelopeRepository = envelopeRepository;
     this.taskListService = taskListService;
     this.clock = clock;
+    this.eventStore = eventStore;
+    this.taskEventMapper = taskEventMapper;
   }
 
   async list(): Promise<TaskListResponse> {
@@ -43,7 +57,7 @@ export class TaskService {
   }
 
   async events(taskId: string): Promise<TaskEventListResponse> {
-    return { events: await this.taskRepository.listEvents(taskId) };
+    return { events: this.taskEventMapper.toHistory(await this.eventStore.listBySubject(taskId)) };
   }
 
   create(request: CreateTaskRequest, origin: TaskOrigin = "person"): Promise<void> {
@@ -59,7 +73,9 @@ export class TaskService {
       this.valid({ ...request, status: request.closedDate === null ? "open" : "closed" }),
     );
     await this.requireLinksOf(tasks);
-    await this.taskRepository.add(tasks, origin);
+    await this.taskRepository.add(
+      tasks.map((task) => ({ task, events: taskCreationEvents(task, origin) })),
+    );
   }
 
   /** Tirar o prazo tira também o horário. Sem mudança, nada é gravado. */
@@ -77,7 +93,7 @@ export class TaskService {
     );
     if (JSON.stringify(changed) === JSON.stringify(task)) return;
     await this.requireLinksOf([changed]);
-    await this.taskRepository.save(changed, { kind: "edited", origin });
+    await this.taskRepository.save(changed, taskEditEvents(task, changed, origin));
   }
 
   /** Com valor, fechar é pagar ou receber hoje, e reabrir desfaz. Repetir o pedido não muda nada. */
@@ -89,14 +105,15 @@ export class TaskService {
     const task = await this.require(taskId);
     if (task.status === status) return;
     const closedDate = status === "closed" ? this.clock.today() : null;
-    await this.taskRepository.save(
-      { ...task, status, closedDate },
-      { kind: status === "closed" ? "closed" : "reopened", origin },
-    );
+    const changed = { ...task, status, closedDate };
+    await this.taskRepository.save(changed, [taskStatusEvent(changed, origin)]);
   }
 
-  remove(taskId: string, origin: TaskOrigin = "person"): Promise<void> {
-    return this.taskRepository.remove(taskId, origin);
+  /** Excluir o que já não existe não muda nada. */
+  async remove(taskId: string, origin: TaskOrigin = "person"): Promise<void> {
+    const task = await this.taskRepository.findById(taskId);
+    if (task === null) return;
+    await this.taskRepository.remove(taskId, [taskRemovalEvent(task, origin)]);
   }
 
   private async require(taskId: string): Promise<Task> {

@@ -78,7 +78,7 @@ export class PostgresFlowRunRepository implements FlowRunRepository {
   }
 
   listRecent(limit: number): Promise<FlowRun[]> {
-    return this.selectRuns(this.database`true`, this.database`LIMIT ${limit}`);
+    return this.selectRuns(this.database`archived_at IS NULL`, this.database`LIMIT ${limit}`);
   }
 
   listAwaitingApproval(): Promise<FlowRun[]> {

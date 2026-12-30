@@ -5,6 +5,7 @@
 import { type UseQueryResult, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { handleError } from "../helpers/handle-error";
+import { activityKeys } from "./activity-keys";
 
 /**
  * Por quanto tempo o que veio da API vale sem perguntar de novo. Gravar atualiza na hora; isto evita
@@ -36,7 +37,9 @@ export function useWriteQueries() {
         work,
       );
       if (outcome.ok) {
-        await Promise.all(queryKeys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+        // Toda gravação aparece na Atividade, além do que ela própria muda.
+        const changed = [...queryKeys, activityKeys.all];
+        await Promise.all(changed.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
       }
       return outcome;
     } finally {
