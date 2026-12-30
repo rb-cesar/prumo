@@ -35,6 +35,7 @@ import { FixedClock } from "./fixed-clock.ts";
 const unusedGitHub: GitHubApi = new FakeGitHub();
 
 /** A automação inteira, com tudo na memória. */
+import { NO_AGENDA } from "./tasks.ts";
 export function createTestAutomation(
   google: GoogleCalendarApi | null = null,
   github = unusedGitHub,
@@ -56,6 +57,7 @@ export function createTestAutomation(
     clock,
     eventRepository,
     new TaskEventMapper(),
+    NO_AGENDA,
   );
   const calendarLinkRepository = new InMemoryCalendarLinkRepository();
   const connectionRepository = new InMemoryGoogleConnectionRepository();

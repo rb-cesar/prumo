@@ -68,7 +68,8 @@ export function createTools(services: ToolServices): Tools {
     create_task: defineTool({
       description:
         "Cria uma tarefa (issue), solta ou dentro de um milestone. money é opcional: " +
-        "direction expense para pagar, income para receber, amountInCents em centavos (R$ 120 = 12000).",
+        "direction expense para pagar, income para receber, amountInCents em centavos (R$ 120 = 12000). " +
+        "inCalendar só se a pessoa pedir na agenda; dueTime é a hora do evento.",
       input: newTaskSchema,
       run: async (input, id) => {
         await taskService.create({ ...input, id, closedDate: null }, "chat");

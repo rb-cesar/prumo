@@ -165,7 +165,8 @@ export class CalendarService implements ExternalAdapter, CalendarActions {
     };
   }
 
-  async create(event: NewCalendarEvent): Promise<CalendarOutcome> {
+  /** `isTaskEvent`: o evento acompanha a tarefa, e muda e sai junto com ela. */
+  async create(event: NewCalendarEvent, { isTaskEvent = false } = {}): Promise<CalendarOutcome> {
     const { id, calendarId, taskId, date, time, durationInMinutes } = event;
     const eventId = createHash("sha256").update(id).digest("hex").slice(0, 40);
     const used = await this.dependencies.connectionService.use(async (google, refreshToken) => {
@@ -181,6 +182,7 @@ export class CalendarService implements ExternalAdapter, CalendarActions {
         eventId,
         taskId,
         writtenVersion: created?.updated ?? null,
+        mirrorCalendarId: isTaskEvent ? calendarId : null,
       });
     });
     return used === null ? "not-connected" : "done";

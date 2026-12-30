@@ -6,7 +6,7 @@ export const activityItemSchema = z.object({
   id: z.uuid(),
   /** O instante, em ISO 8601. */
   at: z.iso.datetime(),
-  actor: z.enum(["person", "chat", "flow"]),
+  actor: z.enum(["person", "chat", "flow", "calendar"]),
   subjectKind: z.enum(["task", "milestone"]),
   /** "Você concluiu a tarefa Conta de luz". */
   text: z.string(),

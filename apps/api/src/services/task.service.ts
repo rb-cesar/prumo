@@ -21,6 +21,7 @@ import type { TaskEventMapper } from "../mappers/task-event.mapper.ts";
 import type { EnvelopeRepository } from "../repositories/envelope.repository.ts";
 import type { MilestoneRepository } from "../repositories/milestone.repository.ts";
 import type { TaskRepository } from "../repositories/task.repository.ts";
+import type { TaskAgenda } from "./task-agenda.service.ts";
 import type { TaskListService } from "./task-list.service.ts";
 
 /** As tarefas e o que se faz com elas. A tela, o chat e os fluxos chegam todos aqui. */
@@ -32,6 +33,7 @@ export class TaskService {
   private readonly clock: Clock;
   private readonly eventStore: EventStore;
   private readonly taskEventMapper: TaskEventMapper;
+  private readonly agenda: TaskAgenda;
 
   constructor(
     taskRepository: TaskRepository,
@@ -41,7 +43,9 @@ export class TaskService {
     clock: Clock,
     eventStore: EventStore,
     taskEventMapper: TaskEventMapper,
+    agenda: TaskAgenda,
   ) {
+    this.agenda = agenda;
     this.taskRepository = taskRepository;
     this.milestoneRepository = milestoneRepository;
     this.envelopeRepository = envelopeRepository;
@@ -53,7 +57,12 @@ export class TaskService {
 
   async list(): Promise<TaskListResponse> {
     const today = this.clock.today();
-    return { today, tasks: this.taskListService.of(await this.taskRepository.list(), today) };
+    const tasks = this.taskListService.of(await this.taskRepository.list(), today);
+    const inCalendar = await this.agenda.taskIds();
+    return {
+      today,
+      tasks: tasks.map((task) => ({ ...task, inCalendar: inCalendar.has(task.id) })),
+    };
   }
 
   async events(taskId: string): Promise<TaskEventListResponse> {
@@ -73,9 +82,13 @@ export class TaskService {
       this.valid({ ...request, status: request.closedDate === null ? "open" : "closed" }),
     );
     await this.requireLinksOf(tasks);
+    if (requests.some((request) => request.inCalendar)) await this.agenda.requireReady();
     await this.taskRepository.add(
       tasks.map((task) => ({ task, events: taskCreationEvents(task, origin) })),
     );
+    for (const [index, task] of tasks.entries()) {
+      if (requests[index]?.inCalendar) await this.agenda.sync(task, true);
+    }
   }
 
   /** Tirar o prazo tira também o horário. Sem mudança, nada é gravado. */
@@ -85,15 +98,22 @@ export class TaskService {
     origin: TaskOrigin = "person",
   ): Promise<void> {
     const task = await this.require(taskId);
-    const edited = { ...task, ...request };
+    const { inCalendar, ...changes } = request;
+    const edited = { ...task, ...changes };
     const changed = this.valid(
       request.dueDate === null && request.dueTime === undefined
         ? { ...edited, dueTime: null }
         : edited,
     );
-    if (JSON.stringify(changed) === JSON.stringify(task)) return;
-    await this.requireLinksOf([changed]);
-    await this.taskRepository.save(changed, taskEditEvents(task, changed, origin));
+    const hasChanged = JSON.stringify(changed) !== JSON.stringify(task);
+    if (!hasChanged && inCalendar === undefined) return;
+    if (inCalendar) await this.agenda.requireReady();
+    if (hasChanged) {
+      await this.requireLinksOf([changed]);
+      await this.taskRepository.save(changed, taskEditEvents(task, changed, origin));
+    }
+    // O que veio da própria agenda não volta para ela: seria um eco sem fim.
+    if (origin !== "calendar") await this.agenda.sync(changed, inCalendar);
   }
 
   /** Com valor, fechar é pagar ou receber hoje, e reabrir desfaz. Repetir o pedido não muda nada. */
@@ -114,6 +134,7 @@ export class TaskService {
     const task = await this.taskRepository.findById(taskId);
     if (task === null) return;
     await this.taskRepository.remove(taskId, [taskRemovalEvent(task, origin)]);
+    await this.agenda.remove(taskId);
   }
 
   private async require(taskId: string): Promise<Task> {

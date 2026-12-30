@@ -1,10 +1,13 @@
 import { View } from "react-native";
 import { Button } from "@/app/components/atoms/button";
 import { Text } from "@/app/components/atoms/text";
+import { Toggle } from "@/app/components/atoms/toggle";
 import { DateField } from "@/app/components/molecules/date-field";
 import { Field } from "@/app/components/molecules/field";
 import { OptionChips } from "@/app/components/molecules/option-chips";
+import { ProfileShortcut } from "@/app/components/molecules/profile-shortcut";
 import { RemoveButton } from "@/app/components/molecules/remove-button";
+import { TimeField } from "@/app/components/molecules/time-field";
 import { BottomSheet } from "@/app/components/organisms/bottom-sheet";
 import type { TaskFormFields } from "./task-form";
 import { type TaskFormSheetProps, useTaskFormSheet } from "./use-task-form-sheet";
@@ -39,6 +42,26 @@ export function TaskFormSheet(props: TaskFormSheetProps) {
         today={view.today}
         onChange={(dueDate) => actions.change({ dueDate })}
       />
+      {fields.dueDate === "" ? null : (
+        <>
+          <View className="min-h-11 flex-row items-center gap-3">
+            <Text className="flex-1">Criar também na agenda</Text>
+            <Toggle
+              label="Criar também na agenda"
+              value={fields.inCalendar}
+              onChange={(inCalendar) => actions.change({ inCalendar })}
+            />
+          </View>
+          {fields.inCalendar ? (
+            <TimeField
+              label="Hora"
+              empty="Dia inteiro"
+              value={fields.dueTime}
+              onChange={(dueTime) => actions.change({ dueTime })}
+            />
+          ) : null}
+        </>
+      )}
       <Text variant="muted">Valor (opcional)</Text>
       <OptionChips
         options={MONEY_OPTIONS}
@@ -55,6 +78,7 @@ export function TaskFormSheet(props: TaskFormSheetProps) {
         />
       )}
       {view.errorText === null ? null : <Text variant="danger">{view.errorText}</Text>}
+      {view.needsProfile ? <ProfileShortcut onLeave={props.onClose} /> : null}
       <View className="gap-2">
         <Button
           label={view.submitLabel}

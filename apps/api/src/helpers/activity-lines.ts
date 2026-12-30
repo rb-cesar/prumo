@@ -17,6 +17,7 @@ const ACTOR_NAMES: Record<EventActor, string> = {
   person: "Você",
   chat: "O chat",
   flow: "Um fluxo",
+  calendar: "pela agenda",
 };
 
 const BIRTH_TYPES = new Set(["task.created", "task.closed"]);

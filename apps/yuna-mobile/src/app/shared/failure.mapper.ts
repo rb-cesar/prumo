@@ -8,6 +8,8 @@ const TEXTS: Record<string, string> = {
   "invalid-date": "A data não parece certa.",
   "invalid-time": "O horário não parece certo.",
   "time-needs-due-date": "Escolha um prazo para usar o horário.",
+  "calendar-needs-due-date": "Escolha um prazo para pôr na agenda.",
+  "calendar-not-connected": "Conecte a Agenda no Perfil para criar o evento.",
   "invalid-amount": "O valor não parece certo. Use um formato como 45,90.",
   "microphone-unavailable": "Não consegui usar o microfone. Confira a permissão do app.",
   "nothing-heard": "Não ouvi nada. Tente de novo.",

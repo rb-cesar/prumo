@@ -203,10 +203,10 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
       max: 2,
       idle_timeout: 20,
     });
-    const core = composeCore(database, clock);
     const connections = composeConnections(database, clock, googleOf(this.env));
+    const { taskAgenda, ...outside } = composeServices(database, clock, connections);
+    const core = composeCore(database, clock, taskAgenda);
     const planBuilder = new PlanBuilderService({ ...core, ...connections });
-    const outside = composeServices(database, clock, connections);
     const directActions = new DirectActionService(planBuilder, {
       ...outside,
       now: () => clock.now(),

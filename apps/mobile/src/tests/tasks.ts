@@ -18,6 +18,7 @@ export function listedTask(overrides: Partial<ListedTask> = {}): ListedTask {
     closedDate: null,
     overdueDays: null,
     isForToday: false,
+    inCalendar: false,
     ...overrides,
   };
 }

@@ -79,6 +79,7 @@ import { PhraseService } from "./services/phrase.service.ts";
 import { PlanBuilderService } from "./services/plan-builder.service.ts";
 import { ProfileService } from "./services/profile.service.ts";
 import { TaskService } from "./services/task.service.ts";
+import { type TaskAgenda, TaskAgendaService } from "./services/task-agenda.service.ts";
 import { TaskListService } from "./services/task-list.service.ts";
 import { TaskPlanService } from "./services/task-plan.service.ts";
 import { TranscriptionService } from "./services/transcription.service.ts";
@@ -100,7 +101,7 @@ export type Pieces = {
 };
 
 /** As tarefas e os milestones: o que a API e a Yuna têm em comum. */
-export function composeCore(database: Database, clock: Clock) {
+export function composeCore(database: Database, clock: Clock, agenda: TaskAgenda) {
   const accessKeyRepository = new PostgresAccessKeyRepository(database, new AccessKeyMapper());
   const envelopeRepository = new PostgresEnvelopeRepository(database, new EnvelopeMapper());
   const openingBalanceRepository = new PostgresOpeningBalanceRepository(database);
@@ -123,6 +124,7 @@ export function composeCore(database: Database, clock: Clock) {
     clock,
     eventRepository,
     new TaskEventMapper(),
+    agenda,
   );
   const milestoneService = new MilestoneService(
     milestoneRepository,
@@ -195,15 +197,17 @@ export function composeServices(
     mail: connections.mailApi,
     clock,
   });
+  const calendar = new CalendarService({
+    connectionService,
+    connectionRepository,
+    linkRepository: calendarLinkRepository,
+    clock,
+  });
   return {
     calendarLinkRepository,
     email,
-    calendar: new CalendarService({
-      connectionService,
-      connectionRepository,
-      linkRepository: calendarLinkRepository,
-      clock,
-    }),
+    calendar,
+    taskAgenda: new TaskAgendaService(calendar, calendarLinkRepository, clock),
     github: new GitHubService({
       connectionService: connections.gitHubConnectionService,
       connectionRepository: connections.gitHubConnectionRepository,
@@ -230,6 +234,13 @@ export function googleOf({
 export function composeApi(pieces: Pieces) {
   const { database, clock, ai, interpreter, scripts, transcriber, google } = pieces;
   const { github } = pieces;
+  const connections = composeConnections(database, clock, google, github);
+  const { connectionService, filesService, gitHubConnectionService } = connections;
+  const { calendarLinkRepository, taskAgenda, ...outside } = composeServices(
+    database,
+    clock,
+    connections,
+  );
   const {
     accessKeyService,
     taskService,
@@ -241,7 +252,7 @@ export function composeApi(pieces: Pieces) {
     milestoneRepository,
     taskRepository,
     profileService,
-  } = composeCore(database, clock);
+  } = composeCore(database, clock, taskAgenda);
   const financeService = new FinanceService(
     envelopeRepository,
     taskRepository,
@@ -281,9 +292,6 @@ export function composeApi(pieces: Pieces) {
     new FlowRunMapper(),
     new FlowStepMapper(),
   );
-  const connections = composeConnections(database, clock, google, github);
-  const { connectionService, filesService, gitHubConnectionService } = connections;
-  const { calendarLinkRepository, ...outside } = composeServices(database, clock, connections);
   const flowTaskService = new FlowTaskService(
     taskService,
     taskRepository,

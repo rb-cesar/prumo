@@ -1,14 +1,20 @@
 import { generateId } from "@prumo/shared/helpers/ids";
-import type { Task } from "@prumo/shared/schemas/task.schema";
+import type { ListedTask } from "@prumo/shared/schemas/task.schema";
 import { useState } from "react";
 import { failureMapper } from "@/app/shared/failure.mapper";
 import { useMilestoneQueries } from "@/queries/milestone.queries";
 import { useTaskQueries } from "@/queries/task.queries";
-import { emptyFields, fieldsOf, requestOf, type TaskFormFields } from "./task-form";
+import {
+  calendarChangeOf,
+  emptyFields,
+  fieldsOf,
+  requestOf,
+  type TaskFormFields,
+} from "./task-form";
 
 export type TaskFormSheetProps = {
   /** A tarefa que se edita; sem ela, cria-se uma. */
-  task?: Task;
+  task?: ListedTask;
   /** O milestone que já vem escolhido numa tarefa nova. */
   milestoneId?: string;
   onClose: () => void;
@@ -25,7 +31,11 @@ export function useTaskFormSheet({ task, milestoneId, onClose, onRemoved }: Task
     task === undefined ? { ...emptyFields(), milestoneId: milestoneId ?? "" } : fieldsOf(task),
   );
   const [errorText, setErrorText] = useState<string | null>(null);
-  const report = (reason: string) => setErrorText(failureMapper.toText(reason));
+  const [needsProfile, setNeedsProfile] = useState(false);
+  const report = (reason: string) => {
+    setNeedsProfile(reason === "calendar-not-connected");
+    setErrorText(failureMapper.toText(reason));
+  };
 
   return {
     view: {
@@ -42,12 +52,13 @@ export function useTaskFormSheet({ task, milestoneId, onClose, onRemoved }: Task
           .map(({ id, title }) => ({ value: id, label: title })),
       ],
       errorText,
+      needsProfile,
     },
     actions: {
       change: (change: Partial<TaskFormFields>) =>
         setFields((current) => ({ ...current, ...change })),
       async submit(): Promise<void> {
-        const request = requestOf(fields);
+        const request = { ...requestOf(fields), ...calendarChangeOf(fields, task) };
         const outcome =
           task === undefined
             ? await tasks.create({ id: newTaskId, ...request })

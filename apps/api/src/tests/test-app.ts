@@ -71,6 +71,7 @@ import { FakeGitHub } from "./fake-github.ts";
 import { groceries, housing, leisure } from "./finances.ts";
 import { FixedClock, today } from "./fixed-clock.ts";
 
+import { NO_AGENDA } from "./tasks.ts";
 export async function createTestApp(
   phraseInterpreter: PhraseInterpreter | null = null,
   google: GoogleCalendarApi | null = null,
@@ -100,6 +101,7 @@ export async function createTestApp(
     clock,
     eventRepository,
     new TaskEventMapper(),
+    NO_AGENDA,
   );
   const milestoneService = new MilestoneService(
     milestoneRepository,

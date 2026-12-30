@@ -13,16 +13,19 @@ function byLatestClosing(first: Task, second: Task): number {
   return (second.closedDate ?? "").localeCompare(first.closedDate ?? "");
 }
 
+/** A tarefa com as contas do dia; a agenda quem diz é o `TaskService`. */
+type DatedTask = Omit<ListedTask, "inCalendar">;
+
 /** A ordem da lista de tarefas e o que se calcula de cada uma. */
 export class TaskListService {
   /** As abertas, e depois as fechadas. */
-  of(tasks: readonly Task[], today: string): ListedTask[] {
+  of(tasks: readonly Task[], today: string): DatedTask[] {
     const open = tasks.filter((task) => task.status === "open").sort(byDueDate);
     const closed = tasks.filter((task) => task.status === "closed").sort(byLatestClosing);
     return [...open, ...closed].map((task) => this.listed(task, today));
   }
 
-  private listed(task: Task, today: string): ListedTask {
+  private listed(task: Task, today: string): DatedTask {
     const { dueDate, status } = task;
     const isForToday = status === "open" && dueDate !== null && dueDate <= today;
     const isOverdue = isForToday && dueDate < today;

@@ -1,5 +1,6 @@
 import type { Milestone } from "@prumo/shared/schemas/milestone.schema";
 import type { Task } from "@prumo/shared/schemas/task.schema";
+import type { TaskAgenda } from "../services/task-agenda.service.ts";
 
 export const task = (changes: Partial<Task> = {}): Task => ({
   id: crypto.randomUUID(),
@@ -21,3 +22,11 @@ export const milestone = (changes: Partial<Milestone> = {}): Milestone => ({
   closedDate: null,
   ...changes,
 });
+
+/** Para os testes que não têm Google Agenda. */
+export const NO_AGENDA: TaskAgenda = {
+  requireReady: async () => {},
+  sync: async () => {},
+  remove: async () => {},
+  taskIds: async () => new Set(),
+};

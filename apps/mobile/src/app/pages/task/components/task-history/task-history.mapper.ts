@@ -15,6 +15,7 @@ const ORIGIN_TEXTS: Record<TaskOrigin, string> = {
   person: "por você",
   chat: "pelo chat",
   flow: "por um fluxo",
+  calendar: "pela agenda",
 };
 
 /** O dia e a hora do instante no fuso do aparelho. */
