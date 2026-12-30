@@ -1,9 +1,10 @@
 import { describeDay } from "@prumo/shared/helpers/day-labels";
 import { formatIsoDate, parseIsoDate } from "@prumo/shared/helpers/iso-date";
 import { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { Icon } from "@/app/components/atoms/icon";
 import { Text } from "@/app/components/atoms/text";
+import { Touchable } from "@/app/components/atoms/touchable";
 
 type Props = {
   label: string;
@@ -30,24 +31,25 @@ export function DateField({ label, value, today, onChange }: Props) {
 
   return (
     <View className="flex-row items-center rounded-[10px] border border-line px-3 py-1.5">
-      <Pressable
+      <Touchable
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={open}
-        className="flex-1"
+        className="flex-1 rounded-[8px]"
       >
         <Text variant="muted">{label}</Text>
         <Text variant="strong">{value === "" ? "Sem prazo" : describeDay(value, today)}</Text>
-      </Pressable>
+      </Touchable>
       {value === "" ? null : (
-        <Pressable
+        <Touchable
           accessibilityRole="button"
           accessibilityLabel="Tirar o prazo"
           onPress={() => onChange("")}
-          hitSlop={12}
+          hitSlop={8}
+          className="h-9 w-9 items-center justify-center rounded-full"
         >
           <Icon name="x" />
-        </Pressable>
+        </Touchable>
       )}
     </View>
   );

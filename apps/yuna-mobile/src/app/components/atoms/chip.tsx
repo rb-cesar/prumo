@@ -1,11 +1,11 @@
-import { Pressable } from "react-native";
 import { Text } from "./text";
+import { Touchable } from "./touchable";
 
 type Props = { label: string; isSelected: boolean; onPress: () => void };
 
 export function Chip({ label, isSelected, onPress }: Props) {
   return (
-    <Pressable
+    <Touchable
       accessibilityRole="button"
       accessibilityState={{ selected: isSelected }}
       onPress={onPress}
@@ -14,6 +14,6 @@ export function Chip({ label, isSelected, onPress }: Props) {
       <Text variant="strong" className={`text-[13px] ${isSelected ? "text-accent" : "text-muted"}`}>
         {label}
       </Text>
-    </Pressable>
+    </Touchable>
   );
 }

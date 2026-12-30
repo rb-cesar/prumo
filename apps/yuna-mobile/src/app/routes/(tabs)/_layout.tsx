@@ -12,10 +12,12 @@ export default function TabsLayout() {
       tabBar={(props) => <TabBar {...props} />}
       screenOptions={{
         headerShown: false,
+        // As duas telas já montadas: a primeira troca não engasga montando a outra.
+        lazy: false,
         animation: "shift",
         transitionSpec: {
           animation: "timing",
-          config: { duration: TAB_SLIDE_IN_MS, easing: Easing.inOut(Easing.cubic) },
+          config: { duration: TAB_SLIDE_IN_MS, easing: Easing.inOut(Easing.sin) },
         },
         sceneStyleInterpolator: ({ current }) => ({
           sceneStyle: {

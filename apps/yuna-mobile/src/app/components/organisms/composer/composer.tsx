@@ -1,10 +1,14 @@
 import { ActivityIndicator, View } from "react-native";
+import Animated, { FadeIn } from "react-native-reanimated";
 import { Input } from "@/app/components/atoms/input";
 import { Text } from "@/app/components/atoms/text";
 import { colors } from "@/app/styles/tokens";
 import { ComposerButton } from "./composer-button";
 import { useVoiceInput } from "./use-voice-input";
 import { VoiceWave } from "./voice-wave";
+
+const ROW = { flex: 1, flexDirection: "row", alignItems: "flex-end", gap: 6 } as const;
+const SWAP = FadeIn.duration(180);
 
 type Props = {
   placeholder: string;
@@ -27,7 +31,7 @@ export function Composer({ placeholder, value, onChange, onSend }: Props) {
       )}
       <View className="flex-row items-end gap-1.5 rounded-[26px] border border-line bg-surface py-1 pl-3.5 pr-1">
         {voice.status === "recording" ? (
-          <>
+          <Animated.View key="recording" entering={SWAP} style={ROW}>
             <ComposerButton icon="trash-2" label="Descartar o áudio" onPress={voice.discard} />
             <VoiceWave level={voice.level} />
             <ComposerButton icon="square" label="Parar de gravar" onPress={voice.finish} />
@@ -37,9 +41,9 @@ export function Composer({ placeholder, value, onChange, onSend }: Props) {
               onPress={() => void voice.finishAndSend()}
               isMain
             />
-          </>
+          </Animated.View>
         ) : (
-          <>
+          <Animated.View key="writing" entering={SWAP} style={ROW}>
             <Input
               accessibilityLabel="Pedido para a Yuna"
               className="max-h-28 flex-1"
@@ -59,7 +63,7 @@ export function Composer({ placeholder, value, onChange, onSend }: Props) {
               <ComposerButton icon="mic" label="Falar" onPress={voice.start} />
             )}
             <ComposerButton icon="arrow-right" label="Enviar" onPress={send} isMain />
-          </>
+          </Animated.View>
         )}
       </View>
     </View>

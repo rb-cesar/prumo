@@ -1,6 +1,6 @@
 import type { BottomTabBarProps } from "expo-router/js-tabs";
-import { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { View } from "react-native";
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -9,6 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/app/components/atoms/icon";
+import { Touchable } from "@/app/components/atoms/touchable";
 import { TAB_SLIDE_IN_MS } from "@/app/styles/motion";
 import { colors } from "@/app/styles/tokens";
 
@@ -18,32 +19,64 @@ const TABS: Record<string, { icon: IconName; label: string }> = {
 };
 
 const GAP = 4;
-/** Quanto o marcador estica, no meio do caminho, para o lado em que vai. */
-const STRETCH = 22;
+/** Quanto o marcador se alonga no caminho, como se uma ponta fosse arrastando a outra. */
+const STRETCH = 44;
+/** Quanto ele afina enquanto está esticado. */
+const SQUEEZE = 0.14;
 
-/** O marcador da aba escolhida: desliza até ela e estica um pouco, como se fosse arrastado. */
-function Indicator({ index, tabWidth }: { index: number; tabWidth: number }) {
-  const position = useSharedValue(index);
-  const direction = useSharedValue(1);
-  const last = useRef(index);
+/** O mesmo começo e fim suaves das telas, de 0 a 1. */
+function eased(time: number): number {
+  "worklet";
+  return 0.5 - Math.cos(Math.PI * time) / 2;
+}
 
-  useEffect(() => {
-    if (last.current === index) return;
-    direction.value = index > last.current ? 1 : -1;
-    last.current = index;
-    position.value = withTiming(index, {
-      duration: TAB_SLIDE_IN_MS,
-      easing: Easing.inOut(Easing.cubic),
-    });
-  }, [index, position, direction]);
+/** De onde o marcador sai, para onde vai e em que ponto do caminho está. */
+function useSlide(index: number) {
+  const from = useSharedValue(index);
+  const to = useSharedValue(index);
+  const time = useSharedValue(1);
+  const target = useRef(index);
+
+  const slideTo = useCallback(
+    (next: number) => {
+      if (target.current === next) return;
+      target.current = next;
+      from.value = from.value + (to.value - from.value) * eased(time.value);
+      to.value = next;
+      time.value = 0;
+      time.value = withTiming(1, { duration: TAB_SLIDE_IN_MS, easing: Easing.linear });
+    },
+    [from, to, time],
+  );
+
+  // A troca que não veio do toque no menu (um pedido escrito em Tarefas, por exemplo).
+  useEffect(() => slideTo(index), [index, slideTo]);
+
+  return { from, to, time, slideTo };
+}
+
+type IndicatorProps = { slide: ReturnType<typeof useSlide>; tabWidth: number };
+
+/**
+ * O marcador da aba escolhida. Só muda por `transform`, que o celular anima sem refazer o desenho da
+ * tela.
+ */
+function Indicator({ slide, tabWidth }: IndicatorProps) {
+  const { from, to, time } = slide;
 
   const style = useAnimatedStyle(() => {
-    const between = position.value - Math.floor(position.value);
-    const stretch = STRETCH * Math.sin(Math.PI * between);
-    const left = position.value * (tabWidth + GAP);
+    const step = tabWidth + GAP;
+    const way = to.value - from.value;
+    const position = from.value + way * eased(time.value);
+    const middle = way === 0 ? 0 : Math.sin(Math.PI * time.value);
+    // Nunca passa do destino: a ponta da frente chega e a de trás a alcança.
+    const stretch = Math.min(STRETCH * middle, Math.abs(to.value - position) * step);
     return {
-      left: direction.value > 0 ? left : left - stretch,
-      width: tabWidth + stretch,
+      transform: [
+        { translateX: position * step + (Math.sign(way) * stretch) / 2 },
+        { scaleX: (tabWidth + stretch) / tabWidth },
+        { scaleY: 1 - SQUEEZE * middle },
+      ],
     };
   });
 
@@ -54,7 +87,11 @@ function Indicator({ index, tabWidth }: { index: number; tabWidth: number }) {
           position: "absolute",
           top: 0,
           bottom: 0,
+          left: 0,
+          width: tabWidth,
           borderRadius: 999,
+          borderWidth: 1,
+          borderColor: colors.accent,
           backgroundColor: colors["accent-soft"],
         },
         style,
@@ -67,6 +104,7 @@ function Indicator({ index, tabWidth }: { index: number; tabWidth: number }) {
 export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const { bottom } = useSafeAreaInsets();
   const [width, setWidth] = useState(0);
+  const slide = useSlide(state.index);
   const routes = state.routes.filter((route) => TABS[route.name] !== undefined);
   const tabWidth = (width - GAP * (routes.length - 1)) / routes.length;
 
@@ -77,21 +115,25 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
           className="flex-row gap-1"
           onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
         >
-          {width === 0 ? null : <Indicator index={state.index} tabWidth={tabWidth} />}
-          {routes.map((route) => {
+          {width === 0 ? null : <Indicator slide={slide} tabWidth={tabWidth} />}
+          {routes.map((route, index) => {
             const tab = TABS[route.name] as (typeof TABS)[string];
             const isActive = state.routes[state.index]?.key === route.key;
             return (
-              <Pressable
+              <Touchable
                 key={route.key}
                 accessibilityRole="tab"
                 accessibilityLabel={tab.label}
                 accessibilityState={{ selected: isActive }}
-                onPress={() => navigateToTab(route.key)}
-                className="h-11 flex-1 items-center justify-center"
+                onPress={() => {
+                  // O marcador sai no toque, sem esperar a tela nova.
+                  slide.slideTo(index);
+                  navigateToTab(route.key);
+                }}
+                className="h-11 flex-1 items-center justify-center rounded-full"
               >
                 <Icon name={tab.icon} size={22} color={isActive ? "accent" : "muted"} />
-              </Pressable>
+              </Touchable>
             );
           })}
         </View>

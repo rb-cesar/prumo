@@ -1,5 +1,5 @@
-import { Pressable } from "react-native";
 import { Text } from "./text";
+import { Touchable } from "./touchable";
 
 type Props = {
   label: string;
@@ -14,10 +14,12 @@ const BOXES = {
   danger: "border-danger",
 };
 const LABELS = { primary: "text-on-accent", secondary: "text-ink", danger: "text-danger" };
+const WAVES = { primary: "on-accent", secondary: "accent", danger: "danger" } as const;
 
 export function Button({ label, onPress, variant = "primary", disabled = false }: Props) {
   return (
-    <Pressable
+    <Touchable
+      wave={WAVES[variant]}
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
@@ -26,6 +28,6 @@ export function Button({ label, onPress, variant = "primary", disabled = false }
       <Text variant="strong" className={LABELS[variant]}>
         {label}
       </Text>
-    </Pressable>
+    </Touchable>
   );
 }

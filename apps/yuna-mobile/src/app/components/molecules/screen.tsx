@@ -1,8 +1,9 @@
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/app/components/atoms/button";
 import { Icon, type IconName } from "@/app/components/atoms/icon";
 import { Text } from "@/app/components/atoms/text";
+import { Touchable } from "@/app/components/atoms/touchable";
 import type { ScreenStatus } from "@/app/shared/screen-status";
 import { colors } from "@/app/styles/tokens";
 
@@ -40,14 +41,14 @@ function Header({ title, subtitle, onBack, children }: HeaderProps) {
 
 function IconButton(props: { icon: IconName; label: string; onPress: () => void }) {
   return (
-    <Pressable
+    <Touchable
       accessibilityRole="button"
       accessibilityLabel={props.label}
       onPress={props.onPress}
       className="h-11 w-11 items-center justify-center rounded-full"
     >
       <Icon name={props.icon} color="ink" />
-    </Pressable>
+    </Touchable>
   );
 }
 

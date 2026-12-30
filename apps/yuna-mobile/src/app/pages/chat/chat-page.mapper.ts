@@ -154,7 +154,7 @@ const textOf = (message: UIMessage, text: string) =>
   message.role === "user" ? text : withoutReasoning(text);
 
 /** O que uma mensagem mostra, na ordem das partes dela. */
-function entriesOfMessage(message: UIMessage, isLive: boolean) {
+function entriesOfMessage(message: UIMessage, isLive: boolean, turn: string) {
   const entries: ChatEntry[] = [];
   const steps: UndoStep[] = [];
   const tools: ToolPart[] = [];
@@ -185,31 +185,42 @@ function entriesOfMessage(message: UIMessage, isLive: boolean) {
   const hasText = entries.some((entry) => entry.kind === "bubble");
   const progress = stepsOf(tools, hasText, isLive);
   if (progress.length > 0) {
-    entries.unshift({ kind: "steps", key: `${message.id}-steps`, steps: progress });
+    entries.unshift({ kind: "steps", key: `${turn}-steps`, steps: progress });
   }
-  if (isLive && !endsWithText) entries.push({ kind: "typing", key: `${message.id}-typing` });
+  if (isLive && !endsWithText) entries.push({ kind: "typing", key: `${turn}-typing` });
   return { entries, undo: steps };
 }
 
 /** Entre o pedido e a primeira parte da resposta. */
-const waiting = (): ChatEntry[] => [
-  { kind: "steps", key: "waiting-steps", steps: stepsOf([], false, true) },
-  { kind: "typing", key: "waiting-typing" },
+const waiting = (turn: string): ChatEntry[] => [
+  { kind: "steps", key: `${turn}-steps`, steps: stepsOf([], false, true) },
+  { kind: "typing", key: `${turn}-typing` },
 ];
+
+/**
+ * O nome das etapas e dos pontinhos é o do pedido que os gerou: assim eles continuam os mesmos na tela
+ * quando a resposta chega, sem surgir de novo.
+ */
+function turnOf(messages: readonly UIMessage[], position: number): string {
+  const asked = messages[position - 1];
+  return asked?.role === "user" ? asked.id : (messages[position]?.id ?? "");
+}
 
 /** Só a última resposta pode ser desfeita: voltar uma antiga passaria por cima do que veio depois. */
 function toEntries(messages: readonly UIMessage[], isAnswering = false): ChatEntry[] {
   const last = messages.length - 1;
   const entries = messages.flatMap((message, position) => {
     const isLast = position === last;
-    const shown = entriesOfMessage(message, isLast && isAnswering);
+    const turn = turnOf(messages, position);
+    const shown = entriesOfMessage(message, isLast && isAnswering, turn);
     if (isLast && shown.undo.length > 0 && !isAnswering) {
       shown.entries.push({ kind: "undo", key: `${message.id}-undo`, steps: shown.undo });
     }
     return shown.entries;
   });
-  const hasNoReplyYet = isAnswering && messages[last]?.role === "user";
-  return hasNoReplyYet ? [...entries, ...waiting()] : entries;
+  const asked = messages[last];
+  const hasNoReplyYet = isAnswering && asked?.role === "user";
+  return hasNoReplyYet ? [...entries, ...waiting(asked.id)] : entries;
 }
 
 export const chatPageMapper = { toEntries };
