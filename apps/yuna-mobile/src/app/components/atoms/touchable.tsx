@@ -1,7 +1,8 @@
 import { type ComponentRef, useRef, useState } from "react";
 import { Pressable, type PressableProps, StyleSheet, View } from "react-native";
 import { colors } from "@/app/styles/tokens";
-import { DROP_IN_MS, type DropAt, WaterDrop } from "./water-drop";
+import { DROP_IN_MS, WaterDrop } from "./water-drop";
+import type { Drop } from "./water-wave";
 
 type Props = Omit<PressableProps, "children"> & {
   children?: React.ReactNode;
@@ -15,7 +16,7 @@ type Props = Omit<PressableProps, "children"> & {
  */
 export function Touchable({ children, onPressIn, wave = "accent", className, ...props }: Props) {
   const box = useRef<ComponentRef<typeof View>>(null);
-  const [drops, setDrops] = useState<DropAt[]>([]);
+  const [drops, setDrops] = useState<(Drop & { id: number })[]>([]);
   const count = useRef(0);
 
   const splash = (pageX: number, pageY: number) =>

@@ -19,6 +19,8 @@ const TABS: Record<string, { icon: IconName; label: string }> = {
 };
 
 const GAP = 4;
+/** O verde da borda, bem fraco (um quarto de opacidade). */
+const BORDER = `${colors.accent}40`;
 /** Quanto o marcador se alonga no caminho, como se uma ponta fosse arrastando a outra. */
 const STRETCH = 44;
 /** Quanto ele afina enquanto está esticado. */
@@ -91,7 +93,7 @@ function Indicator({ slide, tabWidth }: IndicatorProps) {
           width: tabWidth,
           borderRadius: 999,
           borderWidth: 1,
-          borderColor: colors.accent,
+          borderColor: BORDER,
           backgroundColor: colors["accent-soft"],
         },
         style,

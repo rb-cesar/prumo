@@ -6,75 +6,92 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import {
+  type Drop,
+  REACH,
+  radiusAt,
+  type Source,
+  sourcesOf,
+  strengthAt,
+  WAVE_IN_MS,
+} from "./water-wave";
 
 /*
- * A gota na água: a onda abre em círculo a partir do toque, bate nas bordas e volta mais fraca. A volta
- * é a mesma onda vista no espelho: um círculo com o centro do outro lado de cada borda.
+ * Cada onda é um círculo do tamanho final, desenhado uma vez: o que se anima é só a escala e a
+ * transparência, que o celular faz sem refazer o desenho da tela a cada quadro. É isso que a deixa lisa.
  */
 
-export const DROP_IN_MS = 520;
-const RING = 2;
-/** O quanto a onda passa do canto mais distante, para a volta aparecer. */
-const OVERSHOOT = 1.35;
-/** A volta de cada borda, mais fraca que a ida. */
-const ECHO_STRENGTH = 0.45;
-
-export type DropAt = { id: number; x: number; y: number; width: number; height: number };
+export const DROP_IN_MS = WAVE_IN_MS;
+/* Uma crista e, por baixo, um halo largo e fraco: a borda fica macia como a de uma onda. */
+const LAYERS = [
+  { key: "halo", width: 12, strength: 0.16 },
+  { key: "crest", width: 4, strength: 0.55 },
+];
+/** A segunda ondinha, atrás da primeira. */
+const SECOND = { delay: 0.22, strength: 0.5 };
 
 type RingProps = {
   time: SharedValue<number>;
-  x: number;
-  y: number;
-  reach: number;
+  source: Source;
   color: string;
-  strength: number;
-  /** Quanto depois da primeira esta onda sai. */
   delay?: number;
+  strength?: number;
 };
 
-function Ring({ time, x, y, reach, color, strength, delay = 0 }: RingProps) {
+function Ring({ time, source, color, delay = 0, strength = 1 }: RingProps) {
   const style = useAnimatedStyle(() => {
-    const t = Math.max(0, (time.value - delay) / (1 - delay));
-    const radius = reach * (1 - (1 - t) * (1 - t));
+    const t = Math.min(1, Math.max(0, (time.value - delay) / (1 - delay)));
     return {
-      left: x - radius,
-      top: y - radius,
-      width: radius * 2,
-      height: radius * 2,
-      borderRadius: radius,
-      opacity: t === 0 ? 0 : strength * (1 - t),
+      opacity: strengthAt(t) * strength * source.strength,
+      transform: [{ scale: radiusAt(t) / REACH }],
     };
   });
 
   return (
     <Animated.View
-      style={[{ position: "absolute", borderWidth: RING, borderColor: color }, style]}
-    />
+      style={[
+        {
+          position: "absolute",
+          left: source.x - REACH,
+          top: source.y - REACH,
+          width: REACH * 2,
+          height: REACH * 2,
+        },
+        style,
+      ]}
+    >
+      {LAYERS.map((layer) => (
+        <Animated.View
+          key={layer.key}
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
+            borderRadius: REACH,
+            borderWidth: layer.width,
+            borderColor: color,
+            opacity: layer.strength,
+          }}
+        />
+      ))}
+    </Animated.View>
   );
 }
 
-export function WaterDrop({ drop, color }: { drop: DropAt; color: string }) {
-  const { x, y, width, height } = drop;
+export function WaterDrop({ drop, color }: { drop: Drop; color: string }) {
   const time = useSharedValue(0);
-  const reach = Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) * OVERSHOOT;
 
   useEffect(() => {
-    time.value = withTiming(1, { duration: DROP_IN_MS, easing: Easing.linear });
+    time.value = withTiming(1, { duration: WAVE_IN_MS, easing: Easing.linear });
   }, [time]);
 
   // O pingo, onde o dedo tocou.
   const splash = useAnimatedStyle(() => ({
-    opacity: Math.max(0, 0.35 * (1 - time.value * 2.2)),
-    transform: [{ scale: 0.4 + time.value * 2 }],
+    opacity: Math.max(0, 0.3 * (1 - time.value * 2.5)),
+    transform: [{ scale: 0.6 + time.value * 2.4 }],
   }));
-
-  const wave = { time, reach, color };
-  const echoes = [
-    { key: "left", x: -x, y },
-    { key: "right", x: 2 * width - x, y },
-    { key: "top", x, y: -y },
-    { key: "bottom", x, y: 2 * height - y },
-  ];
 
   return (
     <>
@@ -82,21 +99,25 @@ export function WaterDrop({ drop, color }: { drop: DropAt; color: string }) {
         style={[
           {
             position: "absolute",
-            left: x - 9,
-            top: y - 9,
-            width: 18,
-            height: 18,
-            borderRadius: 9,
+            left: drop.x - 10,
+            top: drop.y - 10,
+            width: 20,
+            height: 20,
+            borderRadius: 10,
             backgroundColor: color,
           },
           splash,
         ]}
       />
-      <Ring {...wave} x={x} y={y} strength={0.75} />
-      <Ring {...wave} x={x} y={y} strength={0.4} delay={0.18} />
-      {echoes.map((echo) => (
-        <Ring key={echo.key} {...wave} x={echo.x} y={echo.y} strength={ECHO_STRENGTH} />
+      {sourcesOf(drop).map((source) => (
+        <Ring key={source.key} time={time} source={source} color={color} />
       ))}
+      <Ring
+        time={time}
+        source={{ key: "second", x: drop.x, y: drop.y, strength: SECOND.strength }}
+        color={color}
+        delay={SECOND.delay}
+      />
     </>
   );
 }
