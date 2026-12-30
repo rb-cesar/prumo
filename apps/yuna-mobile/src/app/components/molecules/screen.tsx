@@ -1,0 +1,77 @@
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Button } from "@/app/components/atoms/button";
+import { Icon, type IconName } from "@/app/components/atoms/icon";
+import { Text } from "@/app/components/atoms/text";
+import type { ScreenStatus } from "@/app/shared/screen-status";
+import { colors } from "@/app/styles/tokens";
+
+/* A moldura das telas: `Screen.Header`, `Screen.Body` e o que ficar embaixo. */
+
+function ScreenRoot({ children }: { children: React.ReactNode }) {
+  return (
+    <SafeAreaView edges={["top"]} className="flex-1 bg-bg">
+      {children}
+    </SafeAreaView>
+  );
+}
+
+type HeaderProps = {
+  title: string;
+  subtitle?: string | null;
+  onBack?: () => void;
+  children?: React.ReactNode;
+};
+
+function Header({ title, subtitle, onBack, children }: HeaderProps) {
+  return (
+    <View className="flex-row items-center gap-3 px-4 pb-1.5 pt-3">
+      {onBack === undefined ? null : (
+        <IconButton icon="arrow-left" label="Voltar" onPress={onBack} />
+      )}
+      <View className="flex-1">
+        <Text variant="title">{title}</Text>
+        {subtitle ? <Text variant="muted">{subtitle}</Text> : null}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function IconButton(props: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={props.label}
+      onPress={props.onPress}
+      className="h-11 w-11 items-center justify-center rounded-full"
+    >
+      <Icon name={props.icon} color="ink" />
+    </Pressable>
+  );
+}
+
+function Body({ children }: { children: React.ReactNode }) {
+  return (
+    <ScrollView
+      className="flex-1"
+      contentContainerClassName="gap-2 px-4 py-2"
+      keyboardShouldPersistTaps="handled"
+    >
+      {children}
+    </ScrollView>
+  );
+}
+
+function Status({ status, onRetry }: { status: ScreenStatus; onRetry: () => void }) {
+  if (status === "loading") return <ActivityIndicator color={colors.accent} />;
+  if (status === "ready") return null;
+  return (
+    <View className="gap-2">
+      <Text variant="danger">Não foi possível carregar. Confira a internet.</Text>
+      <Button variant="secondary" label="Tentar de novo" onPress={onRetry} />
+    </View>
+  );
+}
+
+export const Screen = Object.assign(ScreenRoot, { Header, IconButton, Body, Status });

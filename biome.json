@@ -48,7 +48,7 @@
   },
   "overrides": [
     {
-      "includes": ["apps/mobile/src/app/styles/*.css"],
+      "includes": ["apps/mobile/src/app/styles/*.css", "apps/yuna-mobile/global.css"],
       "linter": {
         "rules": {
           "suspicious": {
@@ -195,7 +195,7 @@
       }
     },
     {
-      "includes": ["apps/mobile/src/app/**"],
+      "includes": ["apps/mobile/src/app/**", "apps/yuna-mobile/src/app/**"],
       "linter": {
         "rules": {
           "style": {
@@ -221,7 +221,10 @@
       "includes": [
         "apps/mobile/src/app/pages/**/*.ts",
         "!apps/mobile/src/app/pages/**/use-*.ts",
-        "apps/mobile/src/app/shared/**"
+        "apps/mobile/src/app/shared/**",
+        "apps/yuna-mobile/src/app/pages/**/*.ts",
+        "!apps/yuna-mobile/src/app/pages/**/use-*.ts",
+        "apps/yuna-mobile/src/app/shared/**"
       ],
       "linter": {
         "rules": {
@@ -249,7 +252,12 @@
       }
     },
     {
-      "includes": ["apps/mobile/src/queries/**", "apps/mobile/src/stores/**"],
+      "includes": [
+        "apps/mobile/src/queries/**",
+        "apps/mobile/src/stores/**",
+        "apps/yuna-mobile/src/queries/**",
+        "apps/yuna-mobile/src/stores/**"
+      ],
       "linter": {
         "rules": {
           "style": {

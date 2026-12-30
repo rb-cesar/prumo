@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Yuna",
+    "slug": "yuna",
+    "scheme": "yuna",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#101117",
+    "android": { "package": "com.rbcesar.yuna" },
+    "plugins": [["expo-router", { "root": "./src/app/routes" }], "expo-secure-store", "expo-font"]
+  }
+}
