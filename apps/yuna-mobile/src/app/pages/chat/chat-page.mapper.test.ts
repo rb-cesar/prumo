@@ -73,7 +73,7 @@ describe("chatPageMapper", () => {
       steps: [
         { label: "Entender o pedido", state: "done" },
         { label: "Criar a tarefa", state: "done" },
-        { label: "Criar o milestone “Casa”", state: "now" },
+        { label: "Criar o milestone", name: "Casa", state: "now" },
         { label: "Escrever a resposta", state: "next" },
       ],
     });

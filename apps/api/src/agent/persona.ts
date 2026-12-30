@@ -23,6 +23,7 @@ export function personaOf(today: string): string {
     "Se houver mais de um item parecido, pergunte qual é.",
     "Não invente valor, prazo nem milestone que a pessoa não disse.",
     "O app mostra um cartão com o que mudou: não repita os dados, confirme em uma frase.",
+    "Ao citar o nome de uma tarefa ou de um milestone, escreva em negrito do Markdown (**nome**), sem aspas.",
     "Para apagar, chame a tool: o app pede o ok da pessoa.",
   ].join("\n");
 }

@@ -1,4 +1,4 @@
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Text as NativeText, View } from "react-native";
 import { Icon } from "@/app/components/atoms/icon";
 import { Text } from "@/app/components/atoms/text";
 import type { Step, StepState } from "@/app/pages/chat/chat-page.mapper";
@@ -25,6 +25,9 @@ export function StepList({ steps }: { steps: Step[] }) {
             className={`flex-1 ${step.state === "done" ? "line-through" : ""} ${step.state === "now" ? "text-ink" : ""}`}
           >
             {step.label}
+            {step.name === undefined ? null : (
+              <NativeText style={{ fontFamily: "Manrope_700Bold" }}> {step.name}</NativeText>
+            )}
           </Text>
         </View>
       ))}

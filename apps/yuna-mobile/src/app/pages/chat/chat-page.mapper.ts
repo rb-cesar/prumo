@@ -15,7 +15,8 @@ export type UndoStep =
 
 export type StepState = "next" | "now" | "done" | "failed";
 
-export type Step = { id: string; label: string; state: StepState };
+/** `name` é o item citado, que aparece em negrito. */
+export type Step = { id: string; label: string; name?: string; state: StepState };
 
 export type ChatEntry =
   | { kind: "bubble"; key: string; messageId: string; mine: boolean; text: string }
@@ -120,11 +121,11 @@ function stateOfStep(part: ToolPart, isLive: boolean): StepState {
   return "now";
 }
 
-/** O nome do que está sendo criado, quando o pedido já chegou. */
-function stepLabel(part: ToolPart): string {
+/** O que a etapa faz e o nome do que está sendo criado, quando o pedido já chegou. */
+function stepText(part: ToolPart): { label: string; name?: string } {
   const label = STEP_LABELS[nameOf(part)] ?? "Executar";
   const title = nameOf(part).startsWith("create_") ? part.input?.title : undefined;
-  return typeof title === "string" ? `${label} “${title}”` : label;
+  return typeof title === "string" ? { label, name: title } : { label };
 }
 
 /**
@@ -138,7 +139,7 @@ function stepsOf(tools: readonly ToolPart[], hasText: boolean, isLive: boolean):
     { id: "understand", label: "Entender o pedido", state: understood ? "done" : "now" },
     ...tools.map((part, index) => ({
       id: `tool-${index}`,
-      label: stepLabel(part),
+      ...stepText(part),
       state: stateOfStep(part, isLive),
     })),
   ];
