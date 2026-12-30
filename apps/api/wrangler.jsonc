@@ -9,7 +9,8 @@
   // CHAT_ENGINE: "workers-ai" (modelo pronto do Cloudflare) ou "tunnel" (o prumo-chat no PC).
   "vars": { "TIME_ZONE": "America/Sao_Paulo", "CHAT_ENGINE": "workers-ai" },
   "ai": { "binding": "AI" },
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "30d995e07e0a44a49a8effbe5ac8320a" }],
+  // `yuna-db`: o banco novo da Yuna. O anterior (`prumo-db`, 30d995e07e0a44a49a8effbe5ac8320a) continua guardado.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "2c508f6f49384f268798f39214bec29c" }],
   // O túnel até o llama-server do PC (apps/ai/README.md). Desligado, o chat usa as regras.
   "vpc_services": [{ "binding": "LLAMA", "service_id": "01a2a36b-ec3e-77a3-8f9c-ed9123e9a522" }],
   "durable_objects": {
