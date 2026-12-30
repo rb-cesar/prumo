@@ -21,7 +21,10 @@ export function useYunaQueries(accessKey: string) {
   // Cada resposta de tool pode ter mudado tarefas ou milestones: as listas são lidas de novo.
   const answered = chat.messages
     .flatMap((message) => message.parts)
-    .filter((part) => "state" in part && part.state === "output-available").length;
+    .filter(
+      (part) =>
+        part.type === "data-tasks" || ("state" in part && part.state === "output-available"),
+    ).length;
   useEffect(() => {
     if (answered === 0) return;
     void queryClient.invalidateQueries({ queryKey: taskKeys.all });

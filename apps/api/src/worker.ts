@@ -1,9 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
 import variant from "@jitl/quickjs-wasmfile-release-sync";
-import { routeAgentRequest } from "agents";
+import { YUNA_CONVERSATION } from "@prumo/shared/schemas/chat-notice.schema";
+import { getAgentByName, routeAgentRequest } from "agents";
 import { newQuickJSWASMModuleFromVariant, newVariant } from "quickjs-emscripten-core";
 import wasmModule from "../node_modules/@jitl/quickjs-wasmfile-release-sync/dist/emscripten-module.wasm";
 import { hasAccess } from "./agent/access.ts";
+import type { Yuna as YunaAgent } from "./agent/yuna.agent.ts";
 import { composeApi, googleOf } from "./compose.ts";
 import type { AiSettings } from "./infra/chat-engines/create-plan-drafter.ts";
 import type { FetchLike } from "./infra/chat-engines/llama-server-engine.ts";
@@ -16,6 +18,7 @@ import { connectDatabase } from "./infra/database/database.ts";
 import { InlineScriptSandbox } from "./infra/script-sandbox/inline-script-sandbox.ts";
 import { type SpeechModel, WorkersAiTranscriber } from "./infra/speech/workers-ai-transcriber.ts";
 import { SystemClock } from "./infra/system-clock.ts";
+import type { ChatInbox } from "./services/news.service.ts";
 
 /* A API no Cloudflare. A do PC é a de `main.ts`, sem a Yuna: ela só existe como Durable Object. */
 
@@ -25,6 +28,7 @@ type Environment = {
   API: DurableObjectNamespace<PrumoApi>;
   HYPERDRIVE: { connectionString: string };
   AI: SpeechModel & TextModel;
+  Yuna: unknown;
   /** Quem entende o chat: `workers-ai` ou `tunnel` (o prumo-chat no PC). */
   CHAT_ENGINE?: string;
   TIME_ZONE: string;
@@ -56,6 +60,16 @@ function chatEngines(environment: Environment) {
   return { ai: aiThroughTunnel(environment), interpreter: null };
 }
 
+/** A conversa da Yuna, por onde os avisos chegam. */
+function chatOf({ Yuna }: Environment): ChatInbox {
+  return {
+    post: async (items) => {
+      const agent = await getAgentByName(Yuna as never, YUNA_CONVERSATION);
+      await (agent as unknown as Pick<YunaAgent, "post">).post(items);
+    },
+  };
+}
+
 /**
  * A API inteira mora num objeto só (Durable Object): a fila do motor de fluxos precisa ser uma só, e o
  * alarme dele acorda nos horários da rotina, uma ou duas vezes por dia.
@@ -78,6 +92,7 @@ export class PrumoApi extends DurableObject<Environment> {
       transcriber: new WorkersAiTranscriber(environment.AI),
       google: googleOf(environment),
       summarizer: new WorkersAiMailSummarizer(environment.AI),
+      inbox: chatOf(environment),
     });
   }
 
@@ -98,6 +113,8 @@ export class PrumoApi extends DurableObject<Environment> {
   /** A Yuna grava tarefas por fora da API: é por aqui que os fluxos ficam sabendo. */
   async reactToTasks(): Promise<void> {
     await this.api.automationService.reactToTasks();
+    // Quem chamou está no meio de uma resposta: o aviso não pode fazê-la esperar.
+    void this.api.newsService.publishAutomations().catch((error) => console.error(error));
   }
 
   private async scheduleRoutine(): Promise<void> {

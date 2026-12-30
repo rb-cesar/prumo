@@ -31,6 +31,7 @@ import { taskRoutes } from "./routes/task.routes.ts";
 import { voiceRoutes } from "./routes/voice.routes.ts";
 import type { AccessKeyService } from "./services/access-key.service.ts";
 import type { AutomationService } from "./services/automation.service.ts";
+import type { NewsService } from "./services/news.service.ts";
 
 /** Tempo que o navegador guarda a resposta do CORS. */
 const CORS_MAX_AGE_IN_SECONDS = 7200;
@@ -38,6 +39,7 @@ const CORS_MAX_AGE_IN_SECONDS = 7200;
 export type AppDependencies = {
   accessKeyService: AccessKeyService;
   automationService: AutomationService;
+  newsService?: NewsService;
   healthController: HealthController;
   accessController: AccessController;
   activityController: ActivityController;
@@ -62,8 +64,8 @@ export function createApp(dependencies: AppDependencies) {
     .route("/", healthRoutes(dependencies.healthController))
     .route("/", connectionCallbackRoutes(dependencies.connectionController))
     .use(requireAccessKey(dependencies.accessKeyService))
-    .use("/tasks/*", runFlowsAfterWriting(dependencies.automationService))
-    .use("/chat/*", runFlowsAfterWriting(dependencies.automationService))
+    .use("/tasks/*", runFlowsAfterWriting(dependencies.automationService, dependencies.newsService))
+    .use("/chat/*", runFlowsAfterWriting(dependencies.automationService, dependencies.newsService))
     .route("/", accessRoutes(dependencies.accessController))
     .route("/", activityRoutes(dependencies.activityController))
     .route("/", financeRoutes(dependencies.financeController))

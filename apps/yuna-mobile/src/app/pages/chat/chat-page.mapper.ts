@@ -5,6 +5,7 @@
 
 import { Money } from "@prumo/shared/helpers/money";
 import { withoutReasoning } from "@prumo/shared/helpers/reasoning-marks";
+import type { NoticeTasks } from "@prumo/shared/schemas/chat-notice.schema";
 import type { FlowProposal } from "@prumo/shared/schemas/flow.schema";
 import type { UIMessage } from "ai";
 import { isDeletion } from "trama-engine/editor";
@@ -224,6 +225,12 @@ function entriesOfMessage(
       const mine = message.role === "user";
       entries.push({ kind: "bubble", key, messageId: message.id, mine, text });
       endsWithText = true;
+      return;
+    }
+    // A caixa de tarefas de um aviso.
+    if (part.type === "data-tasks") {
+      const { tasks } = (part as { data: NoticeTasks }).data;
+      entries.push({ kind: "tasks", key, ids: idsOf(tasks), summary: null });
       return;
     }
     if (!part.type.startsWith("tool-")) return;

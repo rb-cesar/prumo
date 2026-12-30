@@ -22,6 +22,7 @@ const { app, routineService } = composeApi({
   transcriber: null,
   google: config.google,
   summarizer: null,
+  inbox: null,
 });
 
 const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {

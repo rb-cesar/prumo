@@ -10,6 +10,11 @@ import type {
   ChatDaysResponse,
   TurnChatDayResponse,
 } from "@prumo/shared/schemas/chat-day.schema";
+import {
+  type NoticeItem,
+  type NoticeTasks,
+  postNoticesRequestSchema,
+} from "@prumo/shared/schemas/chat-notice.schema";
 import { createAI } from "agents/models/ai-sdk";
 import {
   convertToModelMessages,
@@ -30,10 +35,12 @@ import { DirectActionService } from "../services/direct-action.service.ts";
 import { PlanBuilderService } from "../services/plan-builder.service.ts";
 import type { ProfileService } from "../services/profile.service.ts";
 import type { PrumoApi } from "../worker.ts";
+import { AnnouncedStore } from "./announced-store.ts";
 import { cleanHistory, cleanReply } from "./clean-reply.ts";
 import { dayOf, isDayOver, previewOf, type Stamps } from "./day-rule.ts";
 import { DayStore } from "./day-store.ts";
 import { dispatch } from "./dispatch.ts";
+import { noticeMessageOf } from "./notice.ts";
 import { momentOf, personaOf } from "./persona.ts";
 import { planWriterOf } from "./plan-writer.ts";
 import { createTools, type ToolServices, type Tools } from "./tools.ts";
@@ -67,10 +74,12 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
   private core: CoreServices | null = null;
 
   private readonly days: DayStore;
+  private readonly announced: AnnouncedStore;
 
   constructor(context: DurableObjectState, environment: YunaEnvironment) {
     super(context, environment);
     this.days = new DayStore(this.sql.bind(this));
+    this.announced = new AnnouncedStore(this.sql.bind(this));
     // A biblioteca responde o `get-messages` sozinha: o dia vira antes de ela ser chamada.
     const serve = this.onRequest.bind(this);
     this.onRequest = async (request) => (await this.aboutDays(request)) ?? serve(request);
@@ -96,7 +105,14 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
     await this.dropArchived();
     const clock = new SystemClock(this.env.TIME_ZONE);
     const recent = cleanHistory(this.messages.slice(-REMEMBERED_MESSAGES));
-    const messages = await convertToModelMessages(recent);
+    // A caixa de tarefas de um aviso chega à IA como os nomes delas.
+    const messages = await convertToModelMessages(recent, {
+      convertDataPart: (part) => {
+        if (part.type !== "data-tasks") return undefined;
+        const { tasks } = part.data as NoticeTasks;
+        return { type: "text", text: tasks.map(({ title }) => title).join(", ") };
+      },
+    });
     const writePlan = planWriterOf(this.model(), this.messages, momentOf(clock));
     const services = this.services(clock);
     const tools = createTools({ ...services, writePlan });
@@ -119,6 +135,17 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
     return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
   }
 
+  /** Põe na conversa o que ainda não foi avisado, sem chamar a IA. */
+  async post(items: readonly NoticeItem[]): Promise<void> {
+    await this.waitUntilStable({ timeout: 60_000 });
+    await this.closeDayIfOver();
+    const fresh = items.filter(({ key }) => !this.announced.has(key));
+    if (fresh.length === 0) return;
+    const message = noticeMessageOf(fresh, `notice:${crypto.randomUUID()}`);
+    await this.persistMessages([...this.messages, message]);
+    for (const { key } of fresh) this.announced.add(key);
+  }
+
   /**
    * Os endereços dos dias: `days` (a lista), `days/AAAA-MM-DD` (um dia) e `today` (vira o dia, se for a
    * hora). `null` para o que é da biblioteca.
@@ -133,6 +160,12 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
       await this.closeDayIfOver();
       const isChatEmpty = this.stamps() === null;
       return Response.json({ isChatEmpty } satisfies TurnChatDayResponse);
+    }
+    if (pathname.endsWith("/notices") && request.method === "POST") {
+      const body = postNoticesRequestSchema.safeParse(await request.json());
+      if (!body.success) return Response.json({ reason: "invalid-request" }, { status: 400 });
+      await this.post(body.data.items);
+      return new Response(null, { status: 204 });
     }
     if (pathname.endsWith("/days")) {
       return Response.json({ days: this.listDays() } satisfies ChatDaysResponse);

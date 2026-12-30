@@ -3,11 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useYunaQueries } from "@/queries/yuna.queries";
 import { useAccessStore } from "@/stores/access.store";
 import { type ChatEntry, chatPageMapper } from "./chat-page.mapper";
+import { useTimeNotices } from "./use-time-notices";
 
 export function useChatPage() {
   const accessKey = useAccessStore((state) => state.accessKey) ?? "";
   const yuna = useYunaQueries(accessKey);
   const [text, setText] = useState("");
+  useTimeNotices();
   // O que já estava guardado quando a tela abriu: isso não se anima de novo.
   const [stored] = useState(() => new Set(yuna.messages.map((message) => message.id)));
   const { say } = useLocalSearchParams<{ say?: string }>();

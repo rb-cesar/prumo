@@ -77,6 +77,7 @@ import { GoogleFilesService } from "./services/google-files.service.ts";
 import { LedgerService } from "./services/ledger.service.ts";
 import { MilestoneService } from "./services/milestone.service.ts";
 import { MilestoneListService } from "./services/milestone-list.service.ts";
+import { type ChatInbox, NewsService } from "./services/news.service.ts";
 import { PhraseService } from "./services/phrase.service.ts";
 import { PlanBuilderService } from "./services/plan-builder.service.ts";
 import { ProfileService } from "./services/profile.service.ts";
@@ -107,6 +108,8 @@ export type Pieces = {
   github?: GitHubApi;
   /** `null`: o resumo dos e-mails é a lista de remetente e assunto. */
   summarizer: MailSummarizer | null;
+  /** `null`: não há conversa neste lugar, e nada é avisado nela. */
+  inbox: ChatInbox | null;
 };
 
 /** As tarefas e os milestones: o que a API e a Yuna têm em comum. */
@@ -242,7 +245,7 @@ export function googleOf({
 /** Monta a API com as peças de quem a hospeda: o Node, no PC, ou o Cloudflare. */
 export function composeApi(pieces: Pieces) {
   const { database, clock, ai, interpreter, scripts, transcriber, google } = pieces;
-  const { github, summarizer } = pieces;
+  const { github, summarizer, inbox } = pieces;
   const connections = composeConnections(database, clock, google, github);
   const { connectionService, filesService, gitHubConnectionService } = connections;
   const { calendarLinkRepository, taskAgenda, ...outside } = composeServices(
@@ -336,10 +339,18 @@ export function composeApi(pieces: Pieces) {
     taskService,
     milestoneService,
   });
+  const flowHistoryService = new FlowHistoryService(flowRunRepository, clock);
+  const newsService = new NewsService({
+    inbox,
+    flowNoticeService,
+    flowHistoryService,
+    taskService,
+    clock,
+  });
   const flowController = new FlowController({
     flowService,
     flowPlanService: new FlowPlanService(planBuilder, flowService),
-    flowHistoryService: new FlowHistoryService(flowRunRepository, clock),
+    flowHistoryService,
     flowNoticeService,
     automationService,
   });
@@ -354,11 +365,13 @@ export function composeApi(pieces: Pieces) {
       new DueTasksItem(taskRepository, clock),
     ],
     clock,
+    (report) => newsService.publishRoutine(report),
   );
 
   const app = createApp({
     accessKeyService,
     automationService,
+    newsService,
     healthController: new HealthController(),
     accessController: new AccessController(),
     activityController: new ActivityController(new ActivityService(eventRepository, clock)),
@@ -378,5 +391,5 @@ export function composeApi(pieces: Pieces) {
     voiceController: new VoiceController(new TranscriptionService(transcriber)),
   });
 
-  return { app, automationService, routineService };
+  return { app, automationService, routineService, newsService };
 }

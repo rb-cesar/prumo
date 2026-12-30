@@ -29,11 +29,18 @@ export class RoutineService {
   private readonly repository: RoutineRepository;
   private readonly items: readonly RoutineItem[];
   private readonly clock: Clock;
+  private readonly announce: (report: RoutineReport) => Promise<void>;
 
-  constructor(repository: RoutineRepository, items: readonly RoutineItem[], clock: Clock) {
+  constructor(
+    repository: RoutineRepository,
+    items: readonly RoutineItem[],
+    clock: Clock,
+    announce: (report: RoutineReport) => Promise<void> = async () => {},
+  ) {
     this.repository = repository;
     this.items = items;
     this.clock = clock;
+    this.announce = announce;
   }
 
   async read(): Promise<RoutineResponse> {
@@ -90,6 +97,8 @@ export class RoutineService {
     }
     // Lidos de novo: os horários podem ter mudado durante a rodada.
     await this.repository.save({ ...(await this.repository.find()), checked, report });
+    // Sem esperar: a conversa pode estar no meio de uma resposta.
+    void this.announce(report).catch((error) => console.error(error));
     return report;
   }
 }
