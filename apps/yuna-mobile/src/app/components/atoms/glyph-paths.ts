@@ -1,0 +1,18 @@
+export const GLYPHS = {
+  back: "M15 5l-7 7 7 7",
+  plus: "M12 6v12M6 12h12",
+  close: "M6 6l12 12M18 6L6 18",
+  next: "M9 5l7 7-7 7",
+  down: "M6 9l6 6 6-6",
+  check: "M5 12l5 5 9-10",
+  warning: "M12 4l9 16H3zM12 10v4M12 17v.5",
+  play: "M7 4l13 8-13 8z",
+  edit: "M4 20h4l11-11-4-4L4 16zM13 7l4 4",
+  trash: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13",
+  fit: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
+  zoomIn: "M10 4a6 6 0 1 0 .01 0M15 15l5 5M7 10h6M10 7v6",
+  zoomOut: "M10 4a6 6 0 1 0 .01 0M15 15l5 5M7 10h6",
+  start: "M13 3L5 14h6l-1 7 8-11h-6z",
+  plug: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4",
+  diagram: "M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",
+} as const;

@@ -5,12 +5,14 @@ import { View } from "react-native";
 import type { FlowData } from "trama-engine/editor";
 import { Button } from "@/app/components/atoms/button";
 import { Chip } from "@/app/components/atoms/chip";
+import { Input } from "@/app/components/atoms/input";
 import { Text } from "@/app/components/atoms/text";
-import { Field } from "@/app/components/molecules/field";
-import { OptionChips } from "@/app/components/molecules/option-chips";
+import { Labeled } from "@/app/components/molecules/labeled";
+import { SelectBox } from "@/app/components/molecules/select-box";
 import type { FieldContext, FieldSpec } from "@/app/shared/flows/fields";
 import type { DaysSpec, RowsSpec, Settings, TextSpec } from "@/app/shared/flows/fields/field-spec";
 import { previewOf } from "@/app/shared/flows/source-text";
+import { MONO } from "@/app/styles/mono";
 
 type Shared = {
   settings: Settings;
@@ -33,21 +35,30 @@ type WrittenProps = {
 /** O texto com os dados que chegam à mão e o resultado logo embaixo. */
 function Written({ names, sample, onChange, value, label, placeholder, multiline }: WrittenProps) {
   const [isFocused, setIsFocused] = useState(false);
-  const preview = previewOf(value, sample);
+  // As datas aparecem como se escrevem aqui: dia, mês e ano.
+  const preview = previewOf(value, sample)?.replace(/(\d{4})-(\d{2})-(\d{2})/g, "$3/$2/$1") ?? null;
 
   return (
     <View className="gap-1">
-      <Field
-        label={label}
-        value={value}
-        placeholder={placeholder}
-        multiline={multiline ?? false}
-        autoCapitalize="none"
-        onChangeText={onChange}
-        onFocus={() => setIsFocused(true)}
-        onBlur={() => setIsFocused(false)}
-      />
-      {preview === null ? null : <Text variant="muted">Fica: {preview}</Text>}
+      <Labeled label={label}>
+        <Input
+          accessibilityLabel={label}
+          value={value}
+          placeholder={placeholder}
+          multiline={multiline ?? false}
+          autoCapitalize="none"
+          onChangeText={onChange}
+          onFocus={() => setIsFocused(true)}
+          onBlur={() => setIsFocused(false)}
+          className="rounded-[10px] border border-line bg-surface px-3"
+          style={MONO}
+        />
+      </Labeled>
+      {preview === null ? null : (
+        <Text variant="muted" className="pl-0.5">
+          Fica: <Text variant="strong">{preview}</Text>
+        </Text>
+      )}
       {isFocused && names.length > 0 ? (
         <View className="flex-row flex-wrap gap-1">
           {names.map((name) => (
@@ -120,7 +131,7 @@ function RowsRow({ spec, settings, context, sample, onChange }: Shared & { spec:
   );
 }
 
-const DAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const DAYS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
 function DaysRow({ spec, settings, onChange }: Shared & { spec: DaysSpec }) {
   const chosen = spec.read(settings);
@@ -128,19 +139,14 @@ function DaysRow({ spec, settings, onChange }: Shared & { spec: DaysSpec }) {
     chosen.includes(day) ? chosen.filter((other) => other !== day) : [...chosen, day].sort();
 
   return (
-    <View className="gap-1">
-      <Text variant="muted">{spec.label}</Text>
-      <View className="flex-row flex-wrap gap-1">
-        {DAYS.map((label, day) => (
-          <Chip
-            key={label}
-            label={label}
-            isSelected={chosen.includes(day)}
-            onPress={() => onChange(spec.write(settings, toggle(day)))}
-          />
-        ))}
-      </View>
-    </View>
+    <SelectBox
+      label={spec.label}
+      isMultiple
+      empty="Todo dia"
+      options={DAYS.map((label, day) => ({ value: String(day), label }))}
+      chosen={chosen.map(String)}
+      onPick={(day) => onChange(spec.write(settings, toggle(Number(day))))}
+    />
   );
 }
 
@@ -149,18 +155,19 @@ export function StepField({ spec, ...shared }: Shared & { spec: FieldSpec }) {
   if (spec.input === "rows") return <RowsRow spec={spec} {...shared} />;
   if (spec.input === "weekdays") return <DaysRow spec={spec} {...shared} />;
   const { settings, onChange } = shared;
-  return (
-    <View className="gap-1">
-      <Text variant="muted">{spec.label}</Text>
-      {spec.options.length === 0 ? (
+  if (spec.options.length === 0) {
+    return (
+      <Labeled label={spec.label}>
         <Text variant="muted">{spec.emptyHint ?? "Nada para escolher ainda."}</Text>
-      ) : (
-        <OptionChips
-          options={spec.options}
-          value={spec.read(settings)}
-          onChange={(value) => onChange(spec.write(settings, value))}
-        />
-      )}
-    </View>
+      </Labeled>
+    );
+  }
+  return (
+    <SelectBox
+      label={spec.label}
+      options={spec.options}
+      chosen={[spec.read(settings)]}
+      onPick={(value) => onChange(spec.write(settings, value))}
+    />
   );
 }

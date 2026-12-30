@@ -1,12 +1,8 @@
-/* Os dados de um teste como a tela os mostra: um item de cada vez. */
+/* Os dados de um teste como a tela os mostra: um cartão por item. */
 
 import { type FlowData, namedItem } from "./named-item";
 
-export type DataPage = {
-  rows: { name: string; value: string }[];
-  index: number;
-  count: number;
-};
+export type DataItem = { rows: { name: string; value: string }[] };
 
 function written(value: unknown): string {
   if (value === null || value === undefined || value === "") return "—";
@@ -23,14 +19,12 @@ export function itemsOf(data: FlowData, list: string | null): FlowData[] {
   return Array.isArray(items) ? items.map((item) => namedItem(item)) : [];
 }
 
-function toPage(data: FlowData, list: string | null, wanted: number): DataPage {
-  const items = itemsOf(data, list);
-  const index = Math.max(0, Math.min(wanted, items.length - 1));
-  const rows = Object.entries(items[index] ?? {}).map(([name, value]) => ({
-    name,
-    value: written(value),
-  }));
-  return { rows, index, count: items.length };
+function toItems(data: FlowData, list: string | null): DataItem[] {
+  return itemsOf(data, list)
+    .map((item) => ({
+      rows: Object.entries(item).map(([name, value]) => ({ name, value: written(value) })),
+    }))
+    .filter((item) => item.rows.length > 0);
 }
 
-export const flowStepMapper = { toPage };
+export const flowStepMapper = { toItems };

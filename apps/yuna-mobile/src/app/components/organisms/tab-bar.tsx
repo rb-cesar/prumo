@@ -8,15 +8,20 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Glyph } from "@/app/components/atoms/glyph";
+import { GLYPHS } from "@/app/components/atoms/glyph-paths";
 import { Icon, type IconName } from "@/app/components/atoms/icon";
 import { Touchable } from "@/app/components/atoms/touchable";
 import { TRANSITION_CURVE, TRANSITION_IN_MS } from "@/app/styles/motion";
 import { colors } from "@/app/styles/tokens";
 
-const TABS: Record<string, { icon: IconName; label: string }> = {
+/** `glyph` é um desenho próprio, para o que o conjunto de ícones não tem. */
+type Tab = { label: string } & ({ icon: IconName } | { glyph: string });
+
+const TABS: Record<string, Tab> = {
   index: { icon: "message-circle", label: "Yuna" },
   tasks: { icon: "check-square", label: "Tarefas" },
-  automations: { icon: "zap", label: "Automações" },
+  automations: { glyph: GLYPHS.diagram, label: "Automações" },
 };
 
 const GAP = 4;
@@ -132,7 +137,15 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
                 }}
                 className="h-11 flex-1 items-center justify-center rounded-full"
               >
-                <Icon name={tab.icon} size={22} color={isActive ? "accent" : "muted"} />
+                {"icon" in tab ? (
+                  <Icon name={tab.icon} size={22} color={isActive ? "accent" : "muted"} />
+                ) : (
+                  <Glyph
+                    path={tab.glyph}
+                    size={22}
+                    color={isActive ? colors.accent : colors.muted}
+                  />
+                )}
               </Touchable>
             );
           })}

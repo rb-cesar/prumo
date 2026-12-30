@@ -92,13 +92,5 @@ export function useStepDraft(flowId: string, nodeId: string) {
       setDraft(next);
     },
     run,
-    /** Tira o passo e liga o de antes ao de depois. */
-    async removeWith(remove: (diagram: FlowDiagram) => FlowDiagram): Promise<boolean> {
-      if (diagram === null) return false;
-      dirty.current = false;
-      const outcome = await flows.edit(flowId, { diagram: remove(diagram) });
-      setErrorText(outcome.ok ? null : failureMapper.toText(outcome.reason));
-      return outcome.ok;
-    },
   };
 }

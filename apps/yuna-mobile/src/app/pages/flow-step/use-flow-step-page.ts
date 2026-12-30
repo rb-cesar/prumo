@@ -1,18 +1,16 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert } from "react-native";
-import { type FlowDiagram, type FlowNode, removeBlock, removeStep } from "trama-engine/editor";
-import { entryOf } from "@/app/shared/flows/catalog";
+import type { FlowDiagram, FlowNode } from "trama-engine/editor";
+import { entryOf, lookOf } from "@/app/shared/flows/catalog";
 import { incomingOf, stepData } from "@/app/shared/flows/diagram-steps";
 import { type FieldContext, fieldsOf } from "@/app/shared/flows/fields";
 import { SERVICES } from "@/app/shared/flows/services";
 import { useConnectionChoices } from "@/queries/connection.queries";
 import { useMilestoneQueries } from "@/queries/milestone.queries";
 import { useTaskQueries } from "@/queries/task.queries";
+import type { StepTab } from "./components/step-tabs";
 import { flowStepMapper, itemsOf } from "./flow-step.mapper";
 import { useStepDraft } from "./use-step-draft";
-
-export type StepTab = "input" | "settings" | "output";
 
 const EMPTY: FlowDiagram = { nodes: [], edges: [] };
 
@@ -24,7 +22,6 @@ export function useFlowStepPage() {
   const tasks = useTaskQueries();
   const milestones = useMilestoneQueries();
   const [tab, setTab] = useState<StepTab>("settings");
-  const [item, setItem] = useState(0);
   const { node } = step;
   const diagram = step.diagram ?? EMPTY;
   const goBack = () =>
@@ -63,14 +60,15 @@ export function useFlowStepPage() {
             node,
             title: entry?.title ?? "Passo",
             service: entry ? SERVICES[entry.service].name : null,
+            look: entry ? lookOf(entry) : null,
             isTrigger,
             isCode: node.type === "node",
             context,
             fields: fieldsOf(node, context),
-            sample: itemsOf(arrived, data.list)[item] ?? {},
+            sample: itemsOf(arrived, data.list)[0] ?? {},
             codeNames: data.fields.map((field) => field.name),
-            input: flowStepMapper.toPage(arrived, data.list, item),
-            output: flowStepMapper.toPage(output, listOfOutput(node, data.list, output), item),
+            input: flowStepMapper.toItems(arrived, data.list),
+            output: flowStepMapper.toItems(output, listOfOutput(node, data.list, output)),
             /** "Uma vez" ou "em cada item", quando chega uma lista e a ação sabe percorrer. */
             perItem:
               listKey === null || lists.length === 0
@@ -85,7 +83,6 @@ export function useFlowStepPage() {
       goBack,
       reload: step.reload,
       showTab: setTab,
-      showItem: setItem,
     },
     actions: {
       changeSettings(settings: Record<string, unknown>): void {
@@ -101,17 +98,8 @@ export function useFlowStepPage() {
       },
       async execute(): Promise<void> {
         await step.run();
-        setTab("output");
-      },
-      remove(): void {
-        const drop = isTrigger ? removeBlock : removeStep;
-        const confirm = async () => {
-          if (await step.removeWith((current) => drop(current, nodeId))) goBack();
-        };
-        Alert.alert("Tirar este passo?", "O que foi preenchido nele se perde.", [
-          { text: "Cancelar", style: "cancel" },
-          { text: "Tirar", style: "destructive", onPress: () => void confirm() },
-        ]);
+        // No código o resultado aparece embaixo dele.
+        if (node?.type !== "node") setTab("output");
       },
     },
   };

@@ -1,100 +1,47 @@
-import { View } from "react-native";
-import { Button } from "@/app/components/atoms/button";
+import { Glyph } from "@/app/components/atoms/glyph";
 import { Text } from "@/app/components/atoms/text";
-import { Toggle } from "@/app/components/atoms/toggle";
+import { Touchable } from "@/app/components/atoms/touchable";
 import { EmptyCard } from "@/app/components/molecules/empty-card";
-import { OptionChips } from "@/app/components/molecules/option-chips";
 import { Screen } from "@/app/components/molecules/screen";
-import { CodeEditor } from "./components/code-editor";
-import { ItemView } from "./components/item-view";
-import { StepField } from "./components/step-field";
-import { type StepTab, useFlowStepPage } from "./use-flow-step-page";
+import { DataItems } from "./components/data-items";
+import { StepSettings, type ViewPage } from "./components/step-settings";
+import { StepTabs } from "./components/step-tabs";
+import { useFlowStepPage } from "./use-flow-step-page";
 
-type Page = ReturnType<typeof useFlowStepPage>;
-type Props = Page & { view: NonNullable<Page["view"]> };
+const arrivedText = (count: number) => (count === 1 ? "1 item chegou" : `${count} itens chegaram`);
+const leftText = (count: number) => (count === 1 ? "1 item" : `${count} itens`);
 
-const TABS: { value: StepTab; label: string }[] = [
-  { value: "input", label: "Entrada" },
-  { value: "settings", label: "Parâmetros" },
-  { value: "output", label: "Saída" },
-];
-
-const NOTHING_ARRIVES = "Nada chegou até aqui no teste.";
-const TEST_NOTE = "Resultado do teste: nada foi criado, mudado ou apagado.";
-
-function Settings({ view, actions }: Props) {
-  const { node, context, sample } = view;
-  return (
-    <>
-      {view.perItem === null ? null : (
-        <OptionChips options={view.perItem} value={view.list} onChange={actions.changeList} />
-      )}
-      {view.fields.map((spec) => (
-        <StepField
-          key={`${node.id}:${spec.key}:${view.list}`}
-          spec={spec}
-          settings={node.settings as Record<string, unknown>}
-          context={context}
-          sample={sample}
-          onChange={actions.changeSettings}
-        />
-      ))}
-      {view.isTrigger ? null : (
-        <View className="flex-row items-center justify-between">
-          <Text>Pedir o meu ok antes</Text>
-          <Toggle
-            value={node.asksFirst}
-            label="Pedir o meu ok antes"
-            onChange={actions.changeAsksFirst}
-          />
-        </View>
-      )}
-    </>
-  );
-}
-
-/** Um serviço ou o começo: uma aba de cada vez. */
-function ActionStep(page: Props) {
+/** Um passo por dentro: o que chegou, o que fazer e o que sai. */
+function Step(page: ViewPage) {
   const { state, view, controls } = page;
   return (
     <>
-      <OptionChips
-        options={view.isTrigger ? TABS.slice(1) : TABS}
-        value={state.tab}
-        onChange={controls.showTab}
+      <StepTabs
+        tabs={view.isTrigger ? ["settings", "output"] : ["input", "settings", "output"]}
+        chosen={state.tab}
+        onChoose={controls.showTab}
       />
-      {state.tab === "settings" ? <Settings {...page} /> : null}
+      {state.errorText === null ? null : <Text variant="danger">{state.errorText}</Text>}
+      {state.tab === "settings" ? <StepSettings {...page} /> : null}
       {state.tab === "input" ? (
-        <ItemView page={view.input} empty={NOTHING_ARRIVES} onPage={controls.showItem} />
+        <>
+          {view.input.length > 0 ? (
+            <Text variant="muted">{arrivedText(view.input.length)}</Text>
+          ) : null}
+          <DataItems items={view.input} empty="Nada chegou até aqui no teste." />
+        </>
       ) : null}
       {state.tab === "output" ? (
         <>
-          <Text variant="muted">{TEST_NOTE}</Text>
-          <ItemView page={view.output} empty="Nada saiu no teste." onPage={controls.showItem} />
+          {view.output.length > 0 ? (
+            <Text variant="muted">{leftText(view.output.length)} · teste, nada é gravado</Text>
+          ) : null}
+          <DataItems
+            items={view.output}
+            empty="Ainda não rodou. Toque em “Executar passo” para ver a saída."
+          />
         </>
       ) : null}
-    </>
-  );
-}
-
-/** O código numa tela só: o que chegou, o que fazer e como fica. */
-function CodeStep(page: Props) {
-  const { view, controls, actions } = page;
-  const { node } = view;
-  if (node.type !== "node") return null;
-  return (
-    <>
-      <Text variant="heading">1. O que chegou</Text>
-      <ItemView page={view.input} empty={NOTHING_ARRIVES} onPage={controls.showItem} />
-      <Text variant="heading">2. O que fazer com isso</Text>
-      <CodeEditor
-        key={node.id}
-        names={view.codeNames}
-        body={node.settings.body}
-        onChange={(body) => actions.changeSettings({ ...node.settings, body })}
-      />
-      <Text variant="heading">3. Como fica</Text>
-      <ItemView page={view.output} empty="Nada saiu ainda." onPage={controls.showItem} />
     </>
   );
 }
@@ -106,12 +53,24 @@ export function FlowStepPage() {
   return (
     <Screen>
       <Screen.Header
+        isCompact
         title={view?.title ?? "Passo"}
         subtitle={view?.service ?? null}
+        leading={view?.look ? <Glyph {...view.look} size={28} /> : null}
         onBack={controls.goBack}
       >
         {view === null ? null : (
-          <Screen.IconButton icon="trash-2" label="Tirar este passo" onPress={actions.remove} />
+          <Touchable
+            wave="on-accent"
+            accessibilityRole="button"
+            disabled={state.isRunning}
+            onPress={() => void actions.execute()}
+            className="min-h-10 justify-center rounded-full bg-accent px-3.5"
+          >
+            <Text variant="strong" className="text-on-accent">
+              {state.isRunning ? "Executando…" : "Executar passo"}
+            </Text>
+          </Touchable>
         )}
       </Screen.Header>
       <Screen.Body>
@@ -119,21 +78,7 @@ export function FlowStepPage() {
         {state.status === "ready" && view === null ? (
           <EmptyCard title="Este passo não existe mais" hint="Volte para o diagrama." />
         ) : null}
-        {view === null ? null : (
-          <>
-            <Button
-              label={state.isRunning ? "Executando…" : "Executar passo"}
-              disabled={state.isRunning}
-              onPress={() => void actions.execute()}
-            />
-            {state.errorText === null ? null : <Text variant="danger">{state.errorText}</Text>}
-            {view.isCode ? (
-              <CodeStep {...page} view={view} />
-            ) : (
-              <ActionStep {...page} view={view} />
-            )}
-          </>
-        )}
+        {view === null ? null : <Step {...page} view={view} />}
       </Screen.Body>
     </Screen>
   );

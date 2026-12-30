@@ -2,8 +2,9 @@
  * O que as telas pedem à API sobre fluxos: a lista, as execuções, gravar o desenho, ensaiar e rodar.
  */
 
+import { SerialQueue } from "@prumo/shared/helpers/serial-queue";
 import type { FlowRefusal, RecordedRun, StepAnswer } from "@prumo/shared/schemas/flow.schema";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import type { Flow, FlowDiagram, RehearsedDiagram } from "trama-engine/editor";
 import { handleError } from "../helpers/handle-error";
@@ -12,8 +13,12 @@ import { STALE_TIME_IN_MS, statusOf, useWriteQueries } from "./_queries.base";
 
 export const flowKeys = { all: ["flows"] as const, runs: ["flow-runs"] as const };
 
+/** O desenho vai inteiro a cada gravação: uma de cada vez, para a última ser a que vale. */
+const saving = new SerialQueue();
+
 export function useFlowQueries() {
   const { write, isWriting } = useWriteQueries();
+  const queryClient = useQueryClient();
   const list = useQuery({
     queryKey: flowKeys.all,
     queryFn: async () => (await apiClient.flows.$get()).json(),
@@ -45,8 +50,19 @@ export function useFlowQueries() {
       const outcome = await writeFlow(() => apiClient.flows.$post({ json: { id, name } }));
       return outcome.ok ? { ok: true as const, id } : outcome;
     },
-    edit: (flowId: string, change: { name?: string; diagram?: FlowDiagram }) =>
-      writeFlow(() => apiClient.flows[":flowId"].$patch({ param: { flowId }, json: change })),
+    /** A tela muda na hora; se o servidor recusar, volta ao que está gravado. */
+    async edit(flowId: string, change: { name?: string; diagram?: FlowDiagram }) {
+      queryClient.setQueryData<{ flows: Flow[] }>(flowKeys.all, (data) =>
+        data
+          ? { flows: data.flows.map((one) => (one.id === flowId ? { ...one, ...change } : one)) }
+          : data,
+      );
+      const outcome = await saving.add(() =>
+        writeFlow(() => apiClient.flows[":flowId"].$patch({ param: { flowId }, json: change })),
+      );
+      if (!outcome.ok) await queryClient.invalidateQueries({ queryKey: flowKeys.all });
+      return outcome;
+    },
     setActive: (flowId: string, isOn: boolean) =>
       writeFlow(() =>
         apiClient.flows[":flowId"].activity.$put({ param: { flowId }, json: { isOn } }),

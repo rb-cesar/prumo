@@ -12,13 +12,20 @@ Data: 2026-12-30. Situação: aceito.
 - Quando chega uma lista, o passo novo age em cada item dela, inclusive o Código.
 - Buscas rodam de verdade no teste de um passo; o que cria, muda ou apaga nunca roda no teste.
 - Um texto pode misturar o que se escreve com `{dados}`.
+- A automação é um diagrama livre, como no n8n: arrastar cards, zoom, puxar fio, "+" com busca, um
+  toque para Abrir ou Apagar e dois para abrir. Executar pinta o caminho de verde com a contagem de
+  itens. O nome e apagar a automação ficam no toque sobre o título.
+- O diagrama é um desenho só: quem sente os dedos é a área toda, e o que se move anda por
+  `transform` na thread de interface (reanimated), sem refazer a tela. Os fios são SVG
+  (`react-native-svg`).
 
 ## Onde cada coisa mora (`apps/yuna-mobile/src`)
 
 - `app/shared/flows/catalog.ts`: o que aparece no "+".
 - `app/shared/flows/fields/`: os campos de cada serviço, um arquivo por serviço. A tela só conhece o
   contrato de `field-spec.ts`.
-- `app/shared/flows/diagram-steps.ts`: pôr, ordenar e tirar passos.
+- `app/shared/flows/diagram-steps.ts`: pôr, ligar, ordenar e tirar passos.
+- `app/pages/flow/canvas/`: o diagrama. `geometry.ts` tem só contas, com teste.
 - `app/pages/{automations,flow,flow-step,integrations}`: as quatro telas.
 - `queries/flow.queries.ts` e `queries/connection.queries.ts`: o que se pede à API.
 
@@ -30,5 +37,5 @@ Data: 2026-12-30. Situação: aceito.
 
 ## Ficou de fora da Yuna
 
-Condição, filtro, mapear, esperar e aviso continuam no motor, sem entrada no "+": o Código cobre
-filtro e mapa, e a Yuna ainda não recebe avisos no celular. O gatilho de planilha também não aparece.
+Filtro, mapear, esperar e aviso continuam no motor, sem entrada no "+": o Código cobre filtro e
+mapa, e a Yuna ainda não recebe avisos no celular. O gatilho de planilha também não aparece.

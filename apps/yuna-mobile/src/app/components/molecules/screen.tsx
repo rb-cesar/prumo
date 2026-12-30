@@ -1,4 +1,4 @@
-import { ActivityIndicator, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/app/components/atoms/button";
 import { Icon, type IconName } from "@/app/components/atoms/icon";
@@ -21,19 +21,29 @@ type HeaderProps = {
   title: string;
   subtitle?: string | null;
   onBack?: () => void;
+  /** Para mudar o que o título nomeia. */
+  onTitlePress?: () => void;
+  /** O ícone antes do título. */
+  leading?: React.ReactNode;
+  /** Cabeçalho de dentro de um item, com o título menor. */
+  isCompact?: boolean;
   children?: React.ReactNode;
 };
 
-function Header({ title, subtitle, onBack, children }: HeaderProps) {
+function Header(props: HeaderProps) {
+  const { title, subtitle, onBack, onTitlePress, leading, isCompact, children } = props;
   return (
     <View className="flex-row items-center gap-3 px-4 pb-1.5 pt-3">
       {onBack === undefined ? null : (
         <IconButton icon="arrow-left" label="Voltar" onPress={onBack} />
       )}
-      <View className="flex-1">
-        <Text variant="title">{title}</Text>
+      {leading}
+      <Pressable className="flex-1" disabled={!onTitlePress} onPress={onTitlePress}>
+        <Text variant={isCompact ? "header" : "title"} numberOfLines={1}>
+          {title}
+        </Text>
         {subtitle ? <Text variant="muted">{subtitle}</Text> : null}
-      </View>
+      </Pressable>
       {children}
     </View>
   );

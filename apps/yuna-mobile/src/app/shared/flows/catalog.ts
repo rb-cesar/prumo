@@ -4,7 +4,7 @@
  */
 
 import type { FlowNode, FlowNodeType } from "trama-engine/editor";
-import type { ServiceId } from "./services";
+import { SERVICES, type ServiceId, TRIGGER_LOOKS } from "./services";
 
 type Settings = Record<string, unknown>;
 
@@ -110,6 +110,11 @@ export const ACTIONS: readonly CatalogEntry[] = [
   gitHub("close", "Fechar issue", onIssue),
   gitHub("reopen", "Reabrir issue", onIssue),
   entry("code", "node", "code", "Código", { settings: {}, asksFirst: false }),
+  entry("condition", "condition", "condition", "Se", {
+    settings: {},
+    asksFirst: false,
+    listKey: null,
+  }),
 ];
 
 const trigger = (type: FlowNodeType, title: string) =>
@@ -120,8 +125,8 @@ const trigger = (type: FlowNodeType, title: string) =>
   });
 
 export const TRIGGERS: readonly CatalogEntry[] = [
-  trigger("manual-trigger", "Quando eu mandar"),
-  trigger("schedule-trigger", "Num horário"),
+  trigger("manual-trigger", "Quando eu tocar"),
+  trigger("schedule-trigger", "Em um horário"),
   trigger("task-trigger", "Quando uma tarefa mudar"),
   trigger("milestone-trigger", "Quando um milestone andar"),
   trigger("calendar-trigger", "Quando algo acontecer na agenda"),
@@ -135,8 +140,17 @@ const operationOf = (node: FlowNode): string =>
 
 /** A entrada de um bloco já posto; `null` para um bloco que este app não monta. */
 export function entryOf(node: FlowNode): CatalogEntry | null {
-  if (node.type === "node") return ACTIONS.find((item) => item.type === "node") ?? null;
+  if (node.type === "node" || node.type === "condition") {
+    return ACTIONS.find((item) => item.type === node.type) ?? null;
+  }
   const trigger = TRIGGERS.find((item) => item.type === node.type);
   if (trigger) return trigger;
   return ACTIONS.find((item) => item.id === `${node.type}:${operationOf(node)}`) ?? null;
+}
+
+/** O desenho, a cor e a frase de uma entrada: os começos têm cada um os seus. */
+export function lookOf(entry: CatalogEntry) {
+  const service = SERVICES[entry.service];
+  if (entry.service !== "trigger") return service;
+  return { ...service, ...TRIGGER_LOOKS[entry.type] };
 }

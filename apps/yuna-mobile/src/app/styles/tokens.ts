@@ -11,6 +11,10 @@ export const colors = {
   "on-accent": "#08211e",
   expense: "#e8c677",
   danger: "#ff8f85",
+  /** O fundo do editor de código. */
+  code: "#0b0c11",
+  /** O trilho de um interruptor desligado. */
+  track: "#3f435a",
   mine: "#2a2e55",
   overlay: "rgba(0,0,0,0.6)",
 };

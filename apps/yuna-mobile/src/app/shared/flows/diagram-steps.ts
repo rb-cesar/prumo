@@ -3,14 +3,16 @@
 import {
   addBlock,
   type BlockPlace,
+  connectBlocks,
   type FlowData,
   type FlowDiagram,
+  type FlowEdge,
   type FlowField,
   type FlowNode,
   inspectDiagram,
   replaceBlock,
 } from "trama-engine/editor";
-import type { CatalogEntry } from "./catalog";
+import { type CatalogEntry, entryOf } from "./catalog";
 import { itemColumns } from "./list-columns";
 
 /** De cima para baixo, como o fluxo anda; o que está solto vai no fim. */
@@ -119,3 +121,23 @@ export function addTrigger(diagram: FlowDiagram, entry: CatalogEntry) {
 }
 
 export { replaceBlock };
+
+/** O card ligado por um fio passa a agir em cada item da lista que chega, se ainda não dizia como. */
+function adapted(diagram: FlowDiagram, nodeId: string): FlowDiagram {
+  const node = diagram.nodes.find((other) => other.id === nodeId);
+  const entry = node ? entryOf(node) : null;
+  if (!node || !entry || entry.listKey === null || node.type === "node") return diagram;
+  const settings = node.settings as Record<string, unknown>;
+  if (settings[entry.listKey] || arrivingList(incomingOf(diagram, nodeId)) === null) return diagram;
+  const filledIn = starting(diagram, node, entry) as Record<string, unknown>;
+  // O que a pessoa já preencheu fica.
+  const kept = Object.entries(settings).filter(([key, value]) => value && key !== "target");
+  const merged = { ...filledIn, ...Object.fromEntries(kept) };
+  return replaceBlock(diagram, { ...node, settings: merged } as FlowNode);
+}
+
+/** Puxa um fio de um card a outro; o motor recusa o que daria volta. */
+export function connectSteps(diagram: FlowDiagram, edge: FlowEdge) {
+  const outcome = connectBlocks(diagram, edge);
+  return outcome.ok ? { ok: true as const, diagram: adapted(outcome.diagram, edge.to) } : outcome;
+}

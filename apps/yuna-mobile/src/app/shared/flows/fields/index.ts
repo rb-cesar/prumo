@@ -2,6 +2,7 @@
 
 import type { FlowNode } from "trama-engine/editor";
 import { calendarFields } from "./calendar.fields";
+import { conditionFields } from "./condition.fields";
 import { driveFields } from "./drive.fields";
 import type { FieldContext, FieldSpec, Settings } from "./field-spec";
 import { gitHubFields } from "./github.fields";
@@ -16,6 +17,7 @@ type Build = (settings: Settings, context: FieldContext) => FieldSpec[];
 
 const BY_TYPE: Record<string, Build> = {
   "task-action": taskFields,
+  condition: conditionFields,
   "milestone-action": milestoneFields,
   "calendar-action": calendarFields,
   "sheets-action": sheetsFields,
