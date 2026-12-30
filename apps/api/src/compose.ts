@@ -165,6 +165,32 @@ export function composeConnections(
   };
 }
 
+/** Os serviços de fora como a Trama Engine os usa: agenda, GitHub e arquivos. */
+export function composeServices(
+  database: Database,
+  clock: Clock,
+  connections: ReturnType<typeof composeConnections>,
+) {
+  const { connectionService, connectionRepository, filesService } = connections;
+  const calendarLinkRepository = new PostgresCalendarLinkRepository(database);
+  return {
+    calendarLinkRepository,
+    calendar: new CalendarService({
+      connectionService,
+      connectionRepository,
+      linkRepository: calendarLinkRepository,
+      clock,
+    }),
+    github: new GitHubService({
+      connectionService: connections.gitHubConnectionService,
+      connectionRepository: connections.gitHubConnectionRepository,
+      writeRepository: new PostgresGitHubWriteRepository(database),
+      clock,
+    }),
+    files: filesService,
+  };
+}
+
 /** As credenciais do Google, quando o lugar que hospeda as tem. */
 export function googleOf({
   GOOGLE_CLIENT_ID,
@@ -231,14 +257,9 @@ export function composeApi(pieces: Pieces) {
     new FlowRunMapper(),
     new FlowStepMapper(),
   );
-  const calendarLinkRepository = new PostgresCalendarLinkRepository(database);
-  const {
-    connectionRepository,
-    connectionService,
-    filesService,
-    gitHubConnectionRepository,
-    gitHubConnectionService,
-  } = composeConnections(database, clock, google, github);
+  const connections = composeConnections(database, clock, google, github);
+  const { connectionService, filesService, gitHubConnectionService } = connections;
+  const { calendarLinkRepository, ...outside } = composeServices(database, clock, connections);
   const flowTaskService = new FlowTaskService(
     taskService,
     taskRepository,
@@ -256,19 +277,7 @@ export function composeApi(pieces: Pieces) {
     flowTaskService,
     notices: flowNoticeService,
     milestones: new FlowMilestoneService(milestoneService),
-    calendar: new CalendarService({
-      connectionService,
-      connectionRepository,
-      linkRepository: calendarLinkRepository,
-      clock,
-    }),
-    github: new GitHubService({
-      connectionService: gitHubConnectionService,
-      connectionRepository: gitHubConnectionRepository,
-      writeRepository: new PostgresGitHubWriteRepository(database),
-      clock,
-    }),
-    files: filesService,
+    ...outside,
     scripts,
     clock,
   });

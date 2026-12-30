@@ -117,4 +117,23 @@ describe("chatPageMapper", () => {
     expect(entries.map(({ kind }) => kind)).not.toContain("approval");
     expect(entries.map(({ kind }) => kind)).toContain("tasks");
   });
+
+  it("antes de apagar num serviço, diz o nome do que a busca achou", () => {
+    const found = { evento: "c1|e1", titulo: "Dentista", dia: "2027-01-04" };
+    const request = { action: "calendar-action:delete", params: { event: "c1|e1" } };
+    const entries = chatPageMapper.toEntries([
+      reply("1", done("use_service", { result: { eventos: [found] } })),
+      reply("2", {
+        type: "tool-use_service",
+        state: "approval-requested",
+        input: request,
+        approval: { id: "a" },
+      }),
+    ]);
+
+    expect(entries.find((entry) => entry.kind === "approval")).toMatchObject({
+      question: "Apagar evento?",
+      title: "Dentista (2027-01-04)",
+    });
+  });
 });

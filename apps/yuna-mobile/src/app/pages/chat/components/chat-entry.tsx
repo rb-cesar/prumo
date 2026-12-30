@@ -75,7 +75,7 @@ export function ChatEntryView({ entry, isNew, taskRow, milestoneCard, ...handler
         <Indented>
           <ApprovalCard
             question={entry.question}
-            title={handlers.titleOf(entry.targetId)}
+            title={entry.title ?? handlers.titleOf(entry.targetId)}
             onAnswer={(approved) => handlers.onApproval(entry.approvalId, approved)}
           />
         </Indented>

@@ -71,6 +71,8 @@ export type ActionDescription = {
   preset?: Readonly<Record<string, unknown>>;
   /** Se nasce pedindo o ok: o que muda ou apaga lá fora. */
   asksFirst?: boolean;
+  /** O que apaga: pedido na hora, também espera o ok. */
+  deletes?: true;
   /** O ajuste que recebe a lista para agir item por item; sem ele, a ação não é por item. */
   listKey?: "list" | "each";
   /** Ajustes que já saem preenchidos quando o dado está chegando: ajuste → nome do dado. */

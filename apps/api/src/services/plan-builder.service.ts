@@ -32,7 +32,8 @@ export class PlanBuilderService {
     return buildPlan(plan, await this.directory());
   }
 
-  private async directory(): Promise<FlowPlanDirectory> {
+  /** O que há hoje para escolher pelo nome. */
+  async directory(): Promise<FlowPlanDirectory> {
     const { connectionService, filesService, gitHubConnectionService } = this.sources;
     const { taskService, milestoneService } = this.sources;
     const titled = ({ id, title }: { id: string; title: string }) => ({ id, name: title });

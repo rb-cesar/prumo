@@ -104,6 +104,8 @@ export type OutputBlock<Type extends string, Schema extends z.ZodType> = Working
   Schema
 > & {
   family: "output";
+  /** Age num serviço de fora: dá para pedir na hora, sem automação. */
+  isOutside?: true;
   /** Se só lê: o teste do fluxo pode rodá-la de verdade, porque não muda nada. */
   reads?(settings: z.output<Schema>): boolean;
   /** Os campos que acrescenta, para quem vem depois saber o que chega. */

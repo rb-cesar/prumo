@@ -1,4 +1,6 @@
+import type { ServiceTools } from "trama-engine";
 import { describe, expect, it } from "vitest";
+import { DirectActionService } from "../services/direct-action.service.ts";
 import { createTestApp } from "../tests/test-app.ts";
 import { dispatch } from "./dispatch.ts";
 import { createTools } from "./tools.ts";
@@ -12,10 +14,27 @@ async function setUp(...plans: unknown[]) {
     return written.length > 1 ? written.shift() : written[0];
   };
   const { taskService, milestoneService, planBuilder, app, key } = await createTestApp();
-  const tools = createTools({ taskService, milestoneService, planBuilder, writePlan });
+  const removed: string[] = [];
+  const serviceTools = {
+    now: () => new Date(),
+    calendar: {
+      remove: async (event: string) => {
+        removed.push(event);
+        return "done" as const;
+      },
+    },
+  } as unknown as ServiceTools;
+  const directActions = new DirectActionService(planBuilder, serviceTools);
+  const tools = createTools({
+    taskService,
+    milestoneService,
+    planBuilder,
+    writePlan,
+    directActions,
+  });
   const call = (name: string, input: unknown, id: string = crypto.randomUUID()) =>
     dispatch(tools, { id, name, input }) as Promise<Record<string, unknown>>;
-  return { tools, call, taskService, milestoneService, app, key, refusals };
+  return { tools, call, taskService, milestoneService, app, key, refusals, removed };
 }
 
 describe("dispatch", () => {
@@ -34,6 +53,17 @@ describe("dispatch", () => {
       taskCount: 1,
       expense: { openInCents: 12000 },
     });
+  });
+
+  it("no serviço de fora, só o que apaga espera o ok", async () => {
+    const { tools, call, removed } = await setUp();
+    const needs = tools.use_service?.needsApproval as (input: object) => boolean;
+    const deletion = { action: "calendar-action:delete", params: { event: "c1|e1" } };
+
+    expect(needs(deletion)).toBe(true);
+    expect(needs({ action: "calendar-action:create", params: {} })).toBe(false);
+    expect(await call("use_service", deletion)).toMatchObject({ action: deletion.action });
+    expect(removed).toEqual(["c1|e1"]);
   });
 
   it("não cria duas vezes o mesmo pedido", async () => {
@@ -97,8 +127,13 @@ describe("dispatch", () => {
     const { tools } = await setUp();
     const asking = Object.entries(tools).filter(([, tool]) => tool.needsApproval);
 
-    expect(Object.keys(tools)).toHaveLength(11);
-    expect(asking.map(([name]) => name)).toEqual(["delete_task", "delete_milestone"]);
+    expect(Object.keys(tools)).toHaveLength(12);
+    // Em `use_service`, depende do pedido.
+    expect(asking.map(([name]) => name)).toEqual([
+      "delete_task",
+      "use_service",
+      "delete_milestone",
+    ]);
   });
 
   it("propõe uma automação sem criar, e o toque cria e liga", async () => {

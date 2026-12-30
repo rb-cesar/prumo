@@ -7,6 +7,8 @@ import { Money } from "@prumo/shared/helpers/money";
 import { withoutReasoning } from "@prumo/shared/helpers/reasoning-marks";
 import type { FlowProposal } from "@prumo/shared/schemas/flow.schema";
 import type { UIMessage } from "ai";
+import { isDeletion } from "trama-engine/editor";
+import { type ServiceInput, serviceTitle, targetName } from "./service-action.mapper";
 
 /** Como voltar atrás no que uma tool fez, pelas mesmas rotas das telas. */
 export type UndoStep =
@@ -28,7 +30,15 @@ export type ChatEntry =
   | { kind: "milestones"; key: string; ids: string[] }
   /** Uma automação proposta: nada foi criado. `isLatest` é o plano que ainda vale. */
   | ({ kind: "plan"; key: string; isLatest: boolean } & FlowProposal)
-  | { kind: "approval"; key: string; approvalId: string; question: string; targetId: string }
+  /** `title` é o nome do que vai ser apagado; `null` para o que se acha pelo `targetId`. */
+  | {
+      kind: "approval";
+      key: string;
+      approvalId: string;
+      question: string;
+      targetId: string;
+      title: string | null;
+    }
   | { kind: "note"; key: string; text: string }
   | { kind: "undo"; key: string; steps: UndoStep[] };
 
@@ -68,10 +78,27 @@ function undoOf(name: string, output: Record<string, unknown>): UndoStep | null 
   return null;
 }
 
-function entryOfTool(part: ToolPart, key: string): ChatEntry | null {
+function serviceApproval(
+  input: ServiceInput,
+  messages: readonly UIMessage[],
+  { approvalId, key }: { approvalId: string; key: string },
+): ChatEntry {
+  const question = `${serviceTitle(input)}?`;
+  const title = targetName(input, messages);
+  return { kind: "approval", key, approvalId, question, targetId: "", title };
+}
+
+function entryOfTool(
+  part: ToolPart,
+  key: string,
+  messages: readonly UIMessage[],
+): ChatEntry | null {
   const name = part.type.replace(/^tool-/, "");
   const { state, output, input, approval } = part;
   if (state === "approval-requested" && approval) {
+    if (name === "use_service") {
+      return serviceApproval(input as ServiceInput, messages, { approvalId: approval.id, key });
+    }
     const isTask = name === "delete_task";
     return {
       kind: "approval",
@@ -79,10 +106,17 @@ function entryOfTool(part: ToolPart, key: string): ChatEntry | null {
       approvalId: approval.id,
       question: isTask ? "Apagar esta tarefa?" : "Apagar este milestone?",
       targetId: String(isTask ? input?.taskId : input?.milestoneId),
+      title: null,
     };
   }
   if (state === "output-denied") return { kind: "note", key, text: "Não apaguei." };
   if (state !== "output-available" || !output || output.error) return null;
+  if (name === "use_service") {
+    // O que veio ou mudou ela diz em texto; o apagado fica anotado, como o resto.
+    const request = (input ?? {}) as ServiceInput;
+    if (output.problems || !isDeletion(request.action ?? "")) return null;
+    return { kind: "note", key, text: `Apaguei ${targetName(request, messages)}.` };
+  }
   if (name === "propose_automation") {
     // Faltando algo, ela pergunta em texto.
     if (!output.planId) return null;
@@ -133,6 +167,9 @@ function stateOfStep(part: ToolPart, isLive: boolean): StepState {
 
 /** O que a etapa faz e o nome do que está sendo criado, quando o pedido já chegou. */
 function stepText(part: ToolPart): { label: string; name?: string } {
+  if (nameOf(part) === "use_service") {
+    return { label: serviceTitle(part.input as ServiceInput | undefined) };
+  }
   const label = STEP_LABELS[nameOf(part)] ?? "Executar";
   const title = nameOf(part).startsWith("create_") ? part.input?.title : undefined;
   return typeof title === "string" ? { label, name: title } : { label };
@@ -165,7 +202,10 @@ const textOf = (message: UIMessage, text: string) =>
   message.role === "user" ? text : withoutReasoning(text);
 
 /** O que uma mensagem mostra, na ordem das partes dela. */
-function entriesOfMessage(message: UIMessage, isLive: boolean, turn: string) {
+function entriesOfMessage(
+  message: UIMessage,
+  { isLive, turn, messages }: { isLive: boolean; turn: string; messages: readonly UIMessage[] },
+) {
   const entries: ChatEntry[] = [];
   const steps: UndoStep[] = [];
   const tools: ToolPart[] = [];
@@ -184,7 +224,7 @@ function entriesOfMessage(message: UIMessage, isLive: boolean, turn: string) {
     const tool = part as unknown as ToolPart;
     tools.push(tool);
     endsWithText = false;
-    const entry = entryOfTool(tool, key);
+    const entry = entryOfTool(tool, key, messages);
     if (entry !== null) entries.push(entry);
     if (tool.state === "output-available" && tool.output && !tool.output.error) {
       const step = undoOf(nameOf(tool), tool.output);
@@ -229,7 +269,8 @@ function toEntries(messages: readonly UIMessage[], isAnswering = false): ChatEnt
   const entries = messages.flatMap((message, position) => {
     const isLast = position === last;
     const turn = turnOf(messages, position);
-    const shown = entriesOfMessage(message, isLast && isAnswering, turn);
+    const isLive = isLast && isAnswering;
+    const shown = entriesOfMessage(message, { isLive, turn, messages });
     if (isLast && shown.undo.length > 0 && !isAnswering) {
       shown.entries.push({ kind: "undo", key: `${message.id}-undo`, steps: shown.undo });
     }

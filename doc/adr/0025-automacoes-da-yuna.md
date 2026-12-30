@@ -51,3 +51,13 @@ Data: 2026-12-30. Situação: aceito.
 
 Filtro, mapear, esperar e aviso continuam no motor sem `actions`, e por isso fora do "+": o Código
 cobre filtro e mapa, e a Yuna ainda não recebe avisos no celular. O gatilho de planilha também.
+
+## Pedidos diretos aos serviços
+
+- A tool `use_service` roda uma ação do motor na hora, sem salvar automação: agenda, Drive, planilhas e
+  GitHub (blocos com `isOutside`). Tarefas e milestones continuam nas tools deles.
+- O pedido é conferido como o passo de um plano (`editor/written-params.ts`) e o bloco roda uma vez
+  (`editor/direct-action.ts`).
+- Buscar, criar e mudar fazem direto; faltando algo, ela pergunta. Só o que apaga (`deletes` na ação)
+  espera o ok, com o nome do item no cartão.
+- O guia é curto e vai em toda mensagem (cerca de 800 tokens), para a ação sair em uma chamada só.

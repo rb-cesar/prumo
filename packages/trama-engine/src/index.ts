@@ -1,5 +1,17 @@
 /* A porta de quem roda os fluxos: o motor, as portas dele e os formatos. Para montar, `editor.ts`. */
 
+export type {
+  ActionOutcome,
+  DirectAction,
+  ServiceTools,
+} from "./editor/direct-action.ts";
+export {
+  buildAction,
+  directActionSchema,
+  directGuide,
+  isDeletion,
+  runAction,
+} from "./editor/direct-action.ts";
 export type { BuiltPlan, FlowPlan, PlanLine } from "./editor/flow-plan.ts";
 export { buildPlan, flowPlanSchema, planGuide } from "./editor/flow-plan.ts";
 export type { Directory as FlowPlanDirectory } from "./editor/params.ts";

@@ -276,6 +276,7 @@ const ACTIONS: ActionDescription[] = [
   {
     ...ON_EVENT,
     operation: "delete",
+    deletes: true,
     title: "Apagar evento",
     purpose: "Apaga um evento.",
     asksFirst: true,
@@ -286,6 +287,7 @@ const ACTIONS: ActionDescription[] = [
 /** Action: busca, cria, muda e apaga eventos. */ export const calendarAction = defineOutput({
   type: "calendar-action",
   family: "output",
+  isOutside: true,
   settings: settingsSchema,
   initialSettings: {
     operation: null,

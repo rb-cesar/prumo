@@ -31,6 +31,7 @@ export type {
   InspectedDiagram,
 } from "./editor/diagram-inspection.ts";
 export { inspectDiagram } from "./editor/diagram-inspection.ts";
+export { isDeletion } from "./editor/direct-action.ts";
 export type { BuiltPlan, FlowPlan, PlanLine } from "./editor/flow-plan.ts";
 export { buildPlan, flowPlanSchema, planGuide } from "./editor/flow-plan.ts";
 export type { Spot } from "./editor/layout.ts";

@@ -293,12 +293,14 @@ const ACTIONS: ActionDescription[] = [
   {
     ...ON_ROW,
     operation: "delete-row",
+    deletes: true,
     title: "Apagar linha",
     purpose: "Apaga uma linha.",
     params: [SHEET, ROW],
   },
   {
     operation: "delete",
+    deletes: true,
     title: "Apagar planilha",
     purpose: "Apaga a planilha inteira.",
     asksFirst: true,
@@ -310,6 +312,7 @@ const ACTIONS: ActionDescription[] = [
 export const sheetsAction = defineOutput({
   type: "sheets-action",
   family: "output",
+  isOutside: true,
   settings: settingsSchema,
   initialSettings: {
     operation: null,

@@ -9,8 +9,10 @@ import {
   newTaskSchema,
   taskSchema,
 } from "@prumo/shared/schemas/task.schema";
+import { directActionSchema, directGuide, isDeletion } from "trama-engine";
 import { z } from "zod";
 import { findByPhrase, type Searchable } from "../helpers/find-by-phrase.ts";
+import type { DirectActionService } from "../services/direct-action.service.ts";
 import type { MilestoneService } from "../services/milestone.service.ts";
 import type { PlanBuilderService } from "../services/plan-builder.service.ts";
 import type { TaskService } from "../services/task.service.ts";
@@ -22,13 +24,14 @@ export type ToolServices = {
   milestoneService: MilestoneService;
   planBuilder: PlanBuilderService;
   writePlan: WritePlan;
+  directActions: DirectActionService;
 };
 
 export type Tool<Input extends z.ZodType = z.ZodType> = {
   description: string;
   input: Input;
-  /** Só roda depois do ok da pessoa. */
-  needsApproval?: true;
+  /** Só roda depois do ok da pessoa; a função diz para quais pedidos. */
+  needsApproval?: true | ((input: z.output<Input>) => boolean);
   /** `id` é sempre o mesmo para o mesmo pedido: serve de id para o que a tool criar. */
   run(input: z.output<Input>, id: string): Promise<object>;
 };
@@ -55,7 +58,7 @@ const listInput = z.object({
 });
 
 export function createTools(services: ToolServices): Tools {
-  const { taskService, milestoneService, planBuilder, writePlan } = services;
+  const { taskService, milestoneService, planBuilder, writePlan, directActions } = services;
   const findTask = async (id: string) =>
     (await taskService.list()).tasks.find((task) => task.id === id) ?? null;
   const findMilestone = async (id: string) =>
@@ -165,6 +168,17 @@ export function createTools(services: ToolServices): Tools {
         const { plan, built } = proposed;
         return { planId: id, name: plan.name, lines: built.lines, plan };
       },
+    }),
+
+    use_service: defineTool({
+      description: [
+        "Faz agora, uma vez, uma coisa na agenda, no Drive, nas planilhas ou no GitHub.",
+        "Se voltar `problems`, pergunte o que falta, curto.",
+        directGuide(),
+      ].join("\n"),
+      input: directActionSchema,
+      needsApproval: ({ action }) => isDeletion(action),
+      run: (input, id) => directActions.run(input, id),
     }),
 
     create_milestone: defineTool({

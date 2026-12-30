@@ -23,9 +23,10 @@ import {
   toUIMessageStream,
   type UIMessage,
 } from "ai";
-import { composeConnections, composeCore, googleOf } from "../compose.ts";
+import { composeConnections, composeCore, composeServices, googleOf } from "../compose.ts";
 import { connectDatabase } from "../infra/database/database.ts";
 import { SystemClock } from "../infra/system-clock.ts";
+import { DirectActionService } from "../services/direct-action.service.ts";
 import { PlanBuilderService } from "../services/plan-builder.service.ts";
 import { cleanHistory, cleanReply } from "./clean-reply.ts";
 import { dayOf, isDayOver, previewOf, type Stamps } from "./day-rule.ts";
@@ -49,6 +50,12 @@ const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const MOST_STEPS = 8;
 /** O que o modelo relê: conversa antiga custa e não ajuda. */
 const REMEMBERED_MESSAGES = 20;
+
+/** Sempre, ou só quando o pedido é dos que esperam o ok. */
+const approvalOf = (needs: Tools[string]["needsApproval"]) =>
+  typeof needs === "function"
+    ? (input: unknown) => (needs(input as never) ? "user-approval" : "not-applicable")
+    : ("user-approval" as const);
 
 export class Yuna extends AIChatAgent<YunaEnvironment> {
   private core: Omit<ToolServices, "writePlan"> | null = null;
@@ -96,7 +103,7 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
       toolApproval: Object.fromEntries(
         Object.entries(tools)
           .filter(([, { needsApproval }]) => needsApproval)
-          .map(([name]) => [name, "user-approval" as const]),
+          .map(([name, { needsApproval }]) => [name, approvalOf(needsApproval)]),
       ),
       stopWhen: isStepCount(MOST_STEPS),
       experimental_transform: cleanReply(),
@@ -194,7 +201,14 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
     });
     const core = composeCore(database, clock);
     const connections = composeConnections(database, clock, googleOf(this.env));
-    this.core = { ...core, planBuilder: new PlanBuilderService({ ...core, ...connections }) };
+    const planBuilder = new PlanBuilderService({ ...core, ...connections });
+    const outside = composeServices(database, clock, connections);
+    const directActions = new DirectActionService(planBuilder, {
+      ...outside,
+      now: () => clock.now(),
+      timeZone: clock.timeZone,
+    });
+    this.core = { ...core, planBuilder, directActions };
     return this.core;
   }
 

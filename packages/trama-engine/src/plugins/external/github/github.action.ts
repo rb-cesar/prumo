@@ -288,6 +288,7 @@ const ACTIONS: ActionDescription[] = [
 export const gitHubAction = defineOutput({
   type: "github-action",
   family: "output",
+  isOutside: true,
   settings: settingsSchema,
   initialSettings: {
     operation: null,

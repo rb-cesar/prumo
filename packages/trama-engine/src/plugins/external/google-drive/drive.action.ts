@@ -151,6 +151,7 @@ const ACTIONS: ActionDescription[] = [
   {
     ...ON_FILE,
     operation: "delete",
+    deletes: true,
     title: "Apagar arquivo",
     purpose: "Apaga o arquivo.",
     asksFirst: true,
@@ -162,6 +163,7 @@ const ACTIONS: ActionDescription[] = [
 export const driveAction = defineOutput({
   type: "drive-action",
   family: "output",
+  isOutside: true,
   settings: settingsSchema,
   initialSettings: { name: null, lines: [null] },
   needsTask: false,
