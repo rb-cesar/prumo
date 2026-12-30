@@ -86,4 +86,20 @@ describe("chatPageMapper", () => {
 
     expect(bubble).toMatchObject({ kind: "bubble", text: "Pronto." });
   });
+
+  it("num dia que passou não oferece desfazer nem pede ok", () => {
+    const entries = chatPageMapper.toPastEntries([
+      reply("1", {
+        type: "tool-delete_task",
+        state: "approval-requested",
+        input: { taskId: "t" },
+        approval: { id: "a" },
+      }),
+      reply("2", done("create_task", { id: "t" })),
+    ]);
+
+    expect(entries.map(({ kind }) => kind)).not.toContain("undo");
+    expect(entries.map(({ kind }) => kind)).not.toContain("approval");
+    expect(entries.map(({ kind }) => kind)).toContain("tasks");
+  });
 });

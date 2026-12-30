@@ -42,6 +42,7 @@ export default function RootLayout() {
               <Stack.Screen name="milestones" />
               <Stack.Screen name="task/[taskId]" />
               <Stack.Screen name="milestone/[milestoneId]" />
+              <Stack.Screen name="day/[day]" />
             </Stack.Protected>
             <Stack.Protected guard={accessKey === null}>
               <Stack.Screen name="access" />

@@ -1,9 +1,15 @@
 /*
  * A conversa com a Yuna e a memória dela. É um Durable Object próprio: guarda as mensagens, entrega o
- * pedido ao modelo e roda, pelo dispatch, as tools que ele escolher.
+ * pedido ao modelo e roda, pelo dispatch, as tools que ele escolher. O chat guarda só o dia atual; os
+ * anteriores ficam no `DayStore`.
  */
 
 import { AIChatAgent } from "@cloudflare/ai-chat";
+import type {
+  ChatDayResponse,
+  ChatDaysResponse,
+  TurnChatDayResponse,
+} from "@prumo/shared/schemas/chat-day.schema";
 import { createAI } from "agents/models/ai-sdk";
 import {
   convertToModelMessages,
@@ -15,11 +21,14 @@ import {
   type ToolSet,
   tool,
   toUIMessageStream,
+  type UIMessage,
 } from "ai";
 import { composeCore } from "../compose.ts";
 import { connectDatabase } from "../infra/database/database.ts";
 import { SystemClock } from "../infra/system-clock.ts";
 import { cleanHistory, cleanReply } from "./clean-reply.ts";
+import { dayOf, isDayOver, previewOf, type Stamps } from "./day-rule.ts";
+import { DayStore } from "./day-store.ts";
 import { dispatch } from "./dispatch.ts";
 import { personaOf } from "./persona.ts";
 import { createTools, type Tools } from "./tools.ts";
@@ -38,14 +47,36 @@ const MOST_STEPS = 8;
 const REMEMBERED_MESSAGES = 20;
 
 export class Yuna extends AIChatAgent<YunaEnvironment> {
-  override maxPersistedMessages = 100;
-
   private core: ReturnType<typeof composeCore> | null = null;
+
+  private readonly days: DayStore;
+
+  constructor(context: DurableObjectState, environment: YunaEnvironment) {
+    super(context, environment);
+    this.days = new DayStore(this.sql.bind(this));
+    // A biblioteca responde o `get-messages` sozinha: o dia vira antes de ela ser chamada.
+    const serve = this.onRequest.bind(this);
+    this.onRequest = async (request) => (await this.aboutDays(request)) ?? serve(request);
+  }
+
+  /**
+   * Quando um aparelho manda a lista inteira de volta, o que já é de um dia guardado fica de fora. No
+   * pedido de resposta a biblioteca grava por outro caminho: quem limpa lá é o `dropArchived`.
+   */
+  override persistMessages(
+    ...[messages, ...rest]: Parameters<AIChatAgent<YunaEnvironment>["persistMessages"]>
+  ) {
+    return super.persistMessages(
+      messages.filter((message) => !this.days.has(message.id)),
+      ...rest,
+    );
+  }
 
   override async onChatMessage(
     _onFinish?: unknown,
     options?: { abortSignal?: AbortSignal },
   ): Promise<Response> {
+    await this.dropArchived();
     const clock = new SystemClock(this.env.TIME_ZONE);
     const recent = cleanHistory(this.messages.slice(-REMEMBERED_MESSAGES));
     const messages = await convertToModelMessages(recent);
@@ -67,6 +98,80 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
       ...(options?.abortSignal && { abortSignal: options.abortSignal }),
     });
     return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
+  }
+
+  /**
+   * Os endereços dos dias: `days` (a lista), `days/AAAA-MM-DD` (um dia) e `today` (vira o dia, se for a
+   * hora). `null` para o que é da biblioteca.
+   */
+  private async aboutDays(request: Request): Promise<Response | null> {
+    const { pathname } = new URL(request.url);
+    if (pathname.endsWith("/get-messages")) {
+      await this.closeDayIfOver();
+      return null;
+    }
+    if (pathname.endsWith("/today") && request.method === "POST") {
+      await this.closeDayIfOver();
+      const isChatEmpty = this.stamps() === null;
+      return Response.json({ isChatEmpty } satisfies TurnChatDayResponse);
+    }
+    if (pathname.endsWith("/days")) {
+      return Response.json({ days: this.listDays() } satisfies ChatDaysResponse);
+    }
+    const day = /\/days\/(\d{4}-\d{2}-\d{2})$/.exec(pathname)?.[1];
+    if (day === undefined) return null;
+    const current = this.currentDay() === day ? this.messages : [];
+    const messages = [...this.days.messagesOf(day), ...current];
+    return Response.json({ messages } satisfies ChatDayResponse);
+  }
+
+  /** O dia atual primeiro, depois os guardados. */
+  private listDays() {
+    const today = this.currentDay();
+    const past = this.days.list().map((day) => ({ ...day, isCurrent: false }));
+    if (today === null) return past;
+    const current = { day: today, preview: previewOf(this.messages), isCurrent: true };
+    return [current, ...past.filter(({ day }) => day !== today)];
+  }
+
+  private currentDay(): string | null {
+    const stamps = this.stamps();
+    return stamps === null ? null : dayOf(stamps.startedAt, this.env.TIME_ZONE);
+  }
+
+  /** Lido da tabela de mensagens da biblioteca, que já anota a hora de cada uma. */
+  private stamps(): Stamps | null {
+    const [row] = this.sql<{ startedAt: number | null; lastAt: number | null }>`
+      SELECT MIN(created_at) AS startedAt, MAX(created_at) AS lastAt FROM cf_agents_session_messages`;
+    if (!row?.startedAt || !row.lastAt) return null;
+    return { startedAt: row.startedAt, lastAt: row.lastAt };
+  }
+
+  /** Guarda a conversa do dia que acabou e deixa o chat vazio, avisando os aparelhos ligados. */
+  private async closeDayIfOver(): Promise<boolean> {
+    const stamps = this.stamps();
+    const timeZone = this.env.TIME_ZONE;
+    if (stamps === null || !isDayOver(stamps, Date.now(), timeZone)) return false;
+    const messages: UIMessage[] = [...this.messages];
+    this.days.save(dayOf(stamps.startedAt, timeZone), messages);
+    this.resetTurnState();
+    await this.sessions.session().clearMessages();
+    this.messages = [];
+    this.broadcast(JSON.stringify({ type: "cf_agent_chat_clear" }));
+    return true;
+  }
+
+  /**
+   * Um aparelho que ficou desligado na virada do dia manda o pedido com a conversa antiga junto. Ela já
+   * está guardada: sai do chat de novo.
+   */
+  private async dropArchived(): Promise<void> {
+    const archived = this.messages.filter((message) => this.days.has(message.id));
+    if (archived.length === 0) return;
+    await this.sessions.session().deleteMessages(archived.map((message) => message.id));
+    const messages = this.messages.filter((message) => !archived.includes(message));
+    this.messages = messages;
+    this.broadcast(JSON.stringify({ type: "cf_agent_chat_messages", messages }));
   }
 
   /** Separado para um teste poder trocar o modelo. */

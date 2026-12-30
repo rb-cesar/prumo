@@ -28,7 +28,7 @@ async function errorOf(response: Response): Promise<Error> {
 }
 
 /** Todo pedido passa por aqui: leva a chave de acesso e só devolve a resposta que deu certo. */
-async function fetchFromApi(
+export async function fetchFromApi(
   input: string | URL | Request,
   init: RequestInit = {},
 ): Promise<Response> {

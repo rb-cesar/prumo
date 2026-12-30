@@ -1,9 +1,5 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
-import { milestoneCardMapper } from "@/app/pages/milestones/milestone-card.mapper";
-import { taskRowMapper } from "@/app/shared/task-row.mapper";
-import { useMilestoneQueries } from "@/queries/milestone.queries";
-import { useTaskQueries } from "@/queries/task.queries";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useYunaQueries } from "@/queries/yuna.queries";
 import { useAccessStore } from "@/stores/access.store";
 import { type ChatEntry, chatPageMapper } from "./chat-page.mapper";
@@ -11,12 +7,17 @@ import { type ChatEntry, chatPageMapper } from "./chat-page.mapper";
 export function useChatPage() {
   const accessKey = useAccessStore((state) => state.accessKey) ?? "";
   const yuna = useYunaQueries(accessKey);
-  const tasks = useTaskQueries();
-  const milestones = useMilestoneQueries();
   const [text, setText] = useState("");
   // O que já estava guardado quando a tela abriu: isso não se anima de novo.
   const [stored] = useState(() => new Set(yuna.messages.map((message) => message.id)));
   const { say } = useLocalSearchParams<{ say?: string }>();
+
+  // Voltar para a conversa depois de uma pausa pode cair num dia novo.
+  useFocusEffect(
+    useCallback(() => {
+      void yuna.turnDayIfDue();
+    }, [yuna.turnDayIfDue]),
+  );
 
   // O pedido escrito na tela de tarefas chega pelo endereço e é enviado uma vez.
   const sent = useRef<string | null>(null);
@@ -28,38 +29,42 @@ export function useChatPage() {
     if (sent.current === say) return;
     sent.current = say;
     router.setParams({ say: "" });
-    yuna.send(say);
+    if (!yuna.send(say)) setText(say);
   }, [say, yuna.send]);
+
+  // A mesma lista e as mesmas funções de um desenho para o outro: é o que deixa a conversa quieta.
+  const entries = useMemo(
+    () => chatPageMapper.toEntries(yuna.messages, yuna.isAnswering),
+    [yuna.messages, yuna.isAnswering],
+  );
+  const isNew = useCallback(
+    (entry: ChatEntry) => entry.kind === "bubble" && !stored.has(entry.messageId),
+    [stored],
+  );
+  const approval = useRef(yuna.answerApproval);
+  approval.current = yuna.answerApproval;
+  const answerApproval = useCallback(
+    (approvalId: string, approved: boolean) => approval.current(approvalId, approved),
+    [],
+  );
 
   const send = (request: string) => {
     if (request.trim() === "" || yuna.isAnswering) return;
-    setText("");
-    yuna.send(request.trim());
+    // Recusado, o texto continua na caixa.
+    if (yuna.send(request.trim())) setText("");
   };
 
   return {
     state: { isAnswering: yuna.isAnswering, hasFailed: yuna.hasFailed },
     view: {
       text,
-      entries: chatPageMapper.toEntries(yuna.messages, yuna.isAnswering),
-      isNew: (entry: ChatEntry) => entry.kind === "bubble" && !stored.has(entry.messageId),
-      /** `null` se a tarefa já não existe. */
-      taskRow: (id: string) => {
-        const task = tasks.detailOf(id);
-        return task === null ? null : taskRowMapper.toView(task, tasks.today);
-      },
-      milestoneCard: (id: string) => {
-        const milestone = milestones.detailOf(id);
-        return milestone === null ? null : milestoneCardMapper.toView(milestone, milestones.today);
-      },
-      /** O nome do que vai ser apagado. */
-      titleOf: (id: string) =>
-        tasks.detailOf(id)?.title ?? milestones.detailOf(id)?.title ?? "Item",
+      entries,
+      isNew,
     },
     controls: { change: setText },
     actions: {
       send,
-      answerApproval: yuna.answerApproval,
+      answerApproval,
     },
   };
 }

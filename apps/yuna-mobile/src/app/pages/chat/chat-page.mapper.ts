@@ -224,4 +224,9 @@ function toEntries(messages: readonly UIMessage[], isAnswering = false): ChatEnt
   return hasNoReplyYet ? [...entries, ...waiting(asked.id)] : entries;
 }
 
-export const chatPageMapper = { toEntries };
+/** Um dia que já passou: não há o que desfazer nem o que aprovar. */
+function toPastEntries(messages: readonly UIMessage[]): ChatEntry[] {
+  return toEntries(messages).filter((entry) => entry.kind !== "undo" && entry.kind !== "approval");
+}
+
+export const chatPageMapper = { toEntries, toPastEntries };

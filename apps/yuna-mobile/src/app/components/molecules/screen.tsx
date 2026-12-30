@@ -39,7 +39,14 @@ function Header({ title, subtitle, onBack, children }: HeaderProps) {
   );
 }
 
-function IconButton(props: { icon: IconName; label: string; onPress: () => void }) {
+type IconButtonProps = {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  color?: "ink" | "muted";
+};
+
+function IconButton(props: IconButtonProps) {
   return (
     <Touchable
       accessibilityRole="button"
@@ -47,7 +54,7 @@ function IconButton(props: { icon: IconName; label: string; onPress: () => void 
       onPress={props.onPress}
       className="h-11 w-11 items-center justify-center rounded-full"
     >
-      <Icon name={props.icon} color="ink" />
+      <Icon name={props.icon} color={props.color ?? "ink"} />
     </Touchable>
   );
 }

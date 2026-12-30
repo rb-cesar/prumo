@@ -21,6 +21,9 @@ Data: 2026-12-30. Situação: aceito.
 - A transição entre telas mora só em `app/shared/transitions.ts`, e os tempos e a curva em
   `app/styles/motion.ts`. As telas não sabem delas. A pilha é a em JavaScript (`expo-router/js-stack`),
   porque a do Android não deixa escolher a aceleração e o freio.
+- A conversa é dividida por dia, sem a pessoa escolher: o dia vira quando a data mudou (no fuso
+  dela) e houve 30 minutos sem conversa. O chat guarda e relê só o dia atual; os anteriores ficam no
+  Durable Object, numa tabela própria, são pedidos só quando abertos e servem apenas para ler.
 - A Yuna não chama o TramaFlow. O que ela grava entra no log de eventos como `chat`.
 
 ## Consequências

@@ -1,11 +1,11 @@
-import { type ComponentRef, Suspense, useRef } from "react";
+import { type ComponentRef, Suspense, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, ScrollView } from "react-native";
-import { Appear } from "@/app/components/atoms/appear";
 import { Text } from "@/app/components/atoms/text";
 import { Screen } from "@/app/components/molecules/screen";
 import { Composer } from "@/app/components/organisms/composer";
 import { colors } from "@/app/styles/tokens";
-import { ChatEntryView } from "./components/chat-entry";
+import { ChatEntries } from "./components/chat-entries";
+import { DaysSheet } from "./components/days-sheet";
 import { Opening } from "./components/opening";
 import { useChatPage } from "./use-chat-page";
 
@@ -23,18 +23,11 @@ function Conversation() {
         onContentSizeChange={() => list.current?.scrollToEnd()}
       >
         {view.entries.length === 0 ? <Opening onPick={controls.change} /> : null}
-        {view.entries.map((entry) => (
-          <Appear key={entry.key}>
-            <ChatEntryView
-              entry={entry}
-              isNew={view.isNew(entry)}
-              taskRow={view.taskRow}
-              milestoneCard={view.milestoneCard}
-              titleOf={view.titleOf}
-              onApproval={actions.answerApproval}
-            />
-          </Appear>
-        ))}
+        <ChatEntries
+          entries={view.entries}
+          isNew={view.isNew}
+          onApproval={actions.answerApproval}
+        />
         {state.hasFailed ? (
           <Text variant="danger">Não consegui responder. Confira a internet e peça de novo.</Text>
         ) : null}
@@ -50,13 +43,23 @@ function Conversation() {
 }
 
 export function ChatPage() {
+  const [isShowingDays, setIsShowingDays] = useState(false);
+
   return (
     <Screen>
-      <Screen.Header title="Yuna" />
+      <Screen.Header title="Yuna">
+        <Screen.IconButton
+          icon="clock"
+          color="muted"
+          label="Dias anteriores"
+          onPress={() => setIsShowingDays(true)}
+        />
+      </Screen.Header>
       {/* A conversa guardada chega antes de a tela aparecer. */}
       <Suspense fallback={<ActivityIndicator color={colors.accent} />}>
         <Conversation />
       </Suspense>
+      {isShowingDays ? <DaysSheet onClose={() => setIsShowingDays(false)} /> : null}
     </Screen>
   );
 }
