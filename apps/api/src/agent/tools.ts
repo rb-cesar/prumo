@@ -9,12 +9,18 @@ import {
   newTaskSchema,
   taskSchema,
 } from "@prumo/shared/schemas/task.schema";
+import { flowPlanSchema, planGuide } from "trama-engine";
 import { z } from "zod";
 import { findByPhrase, type Searchable } from "../helpers/find-by-phrase.ts";
 import type { MilestoneService } from "../services/milestone.service.ts";
+import type { PlanBuilderService } from "../services/plan-builder.service.ts";
 import type { TaskService } from "../services/task.service.ts";
 
-export type ToolServices = { taskService: TaskService; milestoneService: MilestoneService };
+export type ToolServices = {
+  taskService: TaskService;
+  milestoneService: MilestoneService;
+  planBuilder: PlanBuilderService;
+};
 
 export type Tool<Input extends z.ZodType = z.ZodType> = {
   description: string;
@@ -46,7 +52,7 @@ const listInput = z.object({
   status: z.enum(["open", "closed", "all"]).default("open"),
 });
 
-export function createTools({ taskService, milestoneService }: ToolServices): Tools {
+export function createTools({ taskService, milestoneService, planBuilder }: ToolServices): Tools {
   const findTask = async (id: string) =>
     (await taskService.list()).tasks.find((task) => task.id === id) ?? null;
   const findMilestone = async (id: string) =>
@@ -142,6 +148,20 @@ export function createTools({ taskService, milestoneService }: ToolServices): To
         const task = await findTask(id);
         await taskService.remove(id, "chat");
         return { id, title: task?.title ?? null };
+      },
+    }),
+
+    propose_automation: defineTool({
+      description: [
+        "Monta uma automação e mostra o plano para a pessoa decidir; não cria nada.",
+        "Se voltar `problems`, pergunte o que falta, curto, e chame de novo com o plano inteiro.",
+        planGuide(),
+      ].join("\n"),
+      input: flowPlanSchema,
+      run: async (plan, id) => {
+        const built = await planBuilder.build(plan);
+        if (!built.ok) return { problems: built.problems };
+        return { planId: id, name: plan.name, lines: built.lines };
       },
     }),
 

@@ -4,11 +4,11 @@ import { dispatch } from "./dispatch.ts";
 import { createTools } from "./tools.ts";
 
 async function setUp() {
-  const { taskService, milestoneService } = await createTestApp();
-  const tools = createTools({ taskService, milestoneService });
+  const { taskService, milestoneService, planBuilder, app, key } = await createTestApp();
+  const tools = createTools({ taskService, milestoneService, planBuilder });
   const call = (name: string, input: unknown, id: string = crypto.randomUUID()) =>
     dispatch(tools, { id, name, input }) as Promise<Record<string, unknown>>;
-  return { tools, call, taskService, milestoneService };
+  return { tools, call, taskService, milestoneService, app, key };
 }
 
 describe("dispatch", () => {
@@ -90,7 +90,43 @@ describe("dispatch", () => {
     const { tools } = await setUp();
     const asking = Object.entries(tools).filter(([, tool]) => tool.needsApproval);
 
-    expect(Object.keys(tools)).toHaveLength(10);
+    expect(Object.keys(tools)).toHaveLength(11);
     expect(asking.map(([name]) => name)).toEqual(["delete_task", "delete_milestone"]);
+  });
+
+  it("propõe uma automação sem criar, e o toque cria e liga", async () => {
+    const { call, app, key } = await setUp();
+    const headers = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+    const plan = {
+      name: "Revisão semanal",
+      trigger: { action: "schedule-trigger:start", params: { time: "18:00", weekdays: ["sexta"] } },
+      steps: [{ action: "task-action:create", params: { title: "Revisar a semana" } }],
+    };
+    const flows = async () =>
+      ((await (await app.request("/flows", { headers })).json()) as { flows: unknown[] }).flows;
+
+    const proposal = await call("propose_automation", plan);
+    expect(await flows()).toEqual([]);
+
+    const body = JSON.stringify({ id: proposal.planId, plan, isOn: true });
+    const answer = await app.request("/flow-plans", { method: "POST", headers, body });
+
+    expect(answer.status).toBe(201);
+    expect(await flows()).toMatchObject([{ id: proposal.planId, name: "Revisão semanal" }]);
+    expect((await flows()) as { activeSince: string | null }[]).not.toMatchObject([
+      { activeSince: null },
+    ]);
+  });
+
+  it("devolve o que falta em vez de propor pela metade", async () => {
+    const { call } = await setUp();
+
+    const answer = await call("propose_automation", {
+      name: "x",
+      trigger: { action: "schedule-trigger:start" },
+      steps: [{ action: "task-action:create" }],
+    });
+
+    expect(answer.problems).toContain("Criar tarefa: falta nome.");
   });
 });

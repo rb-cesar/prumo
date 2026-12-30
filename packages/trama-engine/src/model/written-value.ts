@@ -31,6 +31,7 @@ function fixedValue(written: string, kind: FlowFieldKind): string | number {
     const amount = Number(trimmed.replace(/\./g, "").replace(",", "."));
     return Number.isFinite(amount) && trimmed !== "" ? amount : written;
   }
+  if (kind === "time" && /^\d:\d{2}$/.test(trimmed)) return `0${trimmed}`;
   const date = kind === "date" ? BRAZILIAN_DATE.exec(trimmed) : null;
   if (!date) return trimmed;
   const [, day = "", month = "", year = ""] = date;

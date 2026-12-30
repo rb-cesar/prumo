@@ -1,6 +1,7 @@
 import {
   answerStepsRequestSchema,
   createFlowRequestSchema,
+  createPlannedFlowRequestSchema,
   deliveredNoticesRequestSchema,
   editFlowRequestSchema,
   flowActivityRequestSchema,
@@ -14,11 +15,13 @@ import type { AutomationService } from "../services/automation.service.ts";
 import type { FlowService } from "../services/flow.service.ts";
 import type { FlowHistoryService } from "../services/flow-history.service.ts";
 import type { FlowNoticeService } from "../services/flow-notice.service.ts";
+import type { FlowPlanService } from "../services/flow-plan.service.ts";
 
 const factory = createFactory();
 
 type FlowServices = {
   flowService: FlowService;
+  flowPlanService: FlowPlanService;
   flowHistoryService: FlowHistoryService;
   flowNoticeService: FlowNoticeService;
   automationService: AutomationService;
@@ -39,6 +42,14 @@ export class FlowController {
     validateRequest("json", createFlowRequestSchema),
     async (context) => {
       await this.services.flowService.create(context.req.valid("json"));
+      return context.body(null, 201);
+    },
+  );
+
+  readonly createFromPlan = factory.createHandlers(
+    validateRequest("json", createPlannedFlowRequestSchema),
+    async (context) => {
+      await this.services.flowPlanService.create(context.req.valid("json"));
       return context.body(null, 201);
     },
   );

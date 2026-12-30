@@ -5,6 +5,7 @@ export const flowRoutes = (flowController: FlowController) =>
   new Hono()
     .get("/flows", ...flowController.list)
     .post("/flows", ...flowController.create)
+    .post("/flow-plans", ...flowController.createFromPlan)
     .patch("/flows/:flowId", ...flowController.edit)
     .put("/flows/:flowId/activity", ...flowController.changeActivity)
     .post("/flows/:flowId/runs", ...flowController.run)

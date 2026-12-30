@@ -62,6 +62,7 @@ import { FlowService } from "./services/flow.service.ts";
 import { FlowHistoryService } from "./services/flow-history.service.ts";
 import { FlowMilestoneService } from "./services/flow-milestone.service.ts";
 import { FlowNoticeService } from "./services/flow-notice.service.ts";
+import { FlowPlanService } from "./services/flow-plan.service.ts";
 import { FlowTaskService } from "./services/flow-task.service.ts";
 import { GitHubService } from "./services/github.service.ts";
 import { GitHubConnectionService } from "./services/github-connection.service.ts";
@@ -70,6 +71,7 @@ import { LedgerService } from "./services/ledger.service.ts";
 import { MilestoneService } from "./services/milestone.service.ts";
 import { MilestoneListService } from "./services/milestone-list.service.ts";
 import { PhraseService } from "./services/phrase.service.ts";
+import { PlanBuilderService } from "./services/plan-builder.service.ts";
 import { TaskService } from "./services/task.service.ts";
 import { TaskListService } from "./services/task-list.service.ts";
 import { TaskPlanService } from "./services/task-plan.service.ts";
@@ -135,10 +137,50 @@ export function composeCore(database: Database, clock: Clock) {
   };
 }
 
+/** As contas ligadas: Google (agenda e arquivos) e GitHub. */
+export function composeConnections(
+  database: Database,
+  clock: Clock,
+  google: GoogleSettings | null,
+  github: GitHubApi = new HttpGitHubApi(),
+) {
+  const connectionRepository = new PostgresGoogleConnectionRepository(database);
+  const connectionService = new CalendarConnectionService(
+    connectionRepository,
+    google === null ? null : new HttpGoogleCalendarApi(google),
+    clock,
+  );
+  const filesService = new GoogleFilesService(
+    connectionService,
+    google === null ? null : new HttpGoogleDriveApi(google),
+  );
+  const gitHubConnectionRepository = new PostgresGitHubConnectionRepository(database);
+  const gitHubConnectionService = new GitHubConnectionService(gitHubConnectionRepository, github);
+  return {
+    connectionRepository,
+    connectionService,
+    filesService,
+    gitHubConnectionRepository,
+    gitHubConnectionService,
+  };
+}
+
+/** As credenciais do Google, quando o lugar que hospeda as tem. */
+export function googleOf({
+  GOOGLE_CLIENT_ID,
+  GOOGLE_CLIENT_SECRET,
+}: {
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
+}): GoogleSettings | null {
+  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) return null;
+  return { clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET };
+}
+
 /** Monta a API com as peças de quem a hospeda: o Node, no PC, ou o Cloudflare. */
 export function composeApi(pieces: Pieces) {
   const { database, clock, ai, interpreter, scripts, transcriber, google } = pieces;
-  const { github = new HttpGitHubApi() } = pieces;
+  const { github } = pieces;
   const {
     accessKeyService,
     taskService,
@@ -190,18 +232,13 @@ export function composeApi(pieces: Pieces) {
     new FlowStepMapper(),
   );
   const calendarLinkRepository = new PostgresCalendarLinkRepository(database);
-  const connectionRepository = new PostgresGoogleConnectionRepository(database);
-  const connectionService = new CalendarConnectionService(
+  const {
     connectionRepository,
-    google === null ? null : new HttpGoogleCalendarApi(google),
-    clock,
-  );
-  const filesService = new GoogleFilesService(
     connectionService,
-    google === null ? null : new HttpGoogleDriveApi(google),
-  );
-  const gitHubConnectionRepository = new PostgresGitHubConnectionRepository(database);
-  const gitHubConnectionService = new GitHubConnectionService(gitHubConnectionRepository, github);
+    filesService,
+    gitHubConnectionRepository,
+    gitHubConnectionService,
+  } = composeConnections(database, clock, google, github);
   const flowTaskService = new FlowTaskService(
     taskService,
     taskRepository,
@@ -235,14 +272,23 @@ export function composeApi(pieces: Pieces) {
     scripts,
     clock,
   });
+  const flowService = new FlowService(
+    flowRepository,
+    automationService,
+    scripts,
+    clock,
+    automationService.tools,
+  );
+  const planBuilder = new PlanBuilderService({
+    connectionService,
+    filesService,
+    gitHubConnectionService,
+    taskService,
+    milestoneService,
+  });
   const flowController = new FlowController({
-    flowService: new FlowService(
-      flowRepository,
-      automationService,
-      scripts,
-      clock,
-      automationService.tools,
-    ),
+    flowService,
+    flowPlanService: new FlowPlanService(planBuilder, flowService),
     flowHistoryService: new FlowHistoryService(flowRunRepository, clock),
     flowNoticeService,
     automationService,

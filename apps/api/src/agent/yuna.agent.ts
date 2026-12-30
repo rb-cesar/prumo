@@ -23,20 +23,23 @@ import {
   toUIMessageStream,
   type UIMessage,
 } from "ai";
-import { composeCore } from "../compose.ts";
+import { composeConnections, composeCore, googleOf } from "../compose.ts";
 import { connectDatabase } from "../infra/database/database.ts";
 import { SystemClock } from "../infra/system-clock.ts";
+import { PlanBuilderService } from "../services/plan-builder.service.ts";
 import { cleanHistory, cleanReply } from "./clean-reply.ts";
 import { dayOf, isDayOver, previewOf, type Stamps } from "./day-rule.ts";
 import { DayStore } from "./day-store.ts";
 import { dispatch } from "./dispatch.ts";
 import { personaOf } from "./persona.ts";
-import { createTools, type Tools } from "./tools.ts";
+import { createTools, type ToolServices, type Tools } from "./tools.ts";
 
 export type YunaEnvironment = {
   HYPERDRIVE: { connectionString: string };
   AI: unknown;
   TIME_ZONE: string;
+  GOOGLE_CLIENT_ID?: string;
+  GOOGLE_CLIENT_SECRET?: string;
 };
 
 /** O mesmo modelo do chat antigo (ADR 0015). */
@@ -47,7 +50,7 @@ const MOST_STEPS = 8;
 const REMEMBERED_MESSAGES = 20;
 
 export class Yuna extends AIChatAgent<YunaEnvironment> {
-  private core: ReturnType<typeof composeCore> | null = null;
+  private core: ToolServices | null = null;
 
   private readonly days: DayStore;
 
@@ -181,11 +184,15 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
     return ai(MODEL, { chatTemplateKwargs: { enable_thinking: false } });
   }
 
-  private services(clock: SystemClock) {
-    this.core ??= composeCore(
-      connectDatabase(this.env.HYPERDRIVE.connectionString, { max: 2, idle_timeout: 20 }),
-      clock,
-    );
+  private services(clock: SystemClock): ToolServices {
+    if (this.core !== null) return this.core;
+    const database = connectDatabase(this.env.HYPERDRIVE.connectionString, {
+      max: 2,
+      idle_timeout: 20,
+    });
+    const core = composeCore(database, clock);
+    const connections = composeConnections(database, clock, googleOf(this.env));
+    this.core = { ...core, planBuilder: new PlanBuilderService({ ...core, ...connections }) };
     return this.core;
   }
 

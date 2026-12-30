@@ -5,9 +5,11 @@ import {
   type FlowNode,
   type FlowProblemReason,
   flowDiagramSchema,
+  flowPlanSchema,
   flowRunSchema,
   flowSchema,
   flowStepSchema,
+  type PlanLine,
   type RehearsedDiagram,
   type RunNowRefusal,
   type StepRefusal,
@@ -26,6 +28,8 @@ export type FlowRefusal =
   | "invalid-amount"
   | "invalid-field-name"
   | "flow-not-found"
+  /** O plano aceito já não serve: algo nele sumiu. */
+  | "plan-outdated"
   /** Um Node que este lado não conhece: app e API de versões diferentes. */
   | "unknown-block"
   /** Dito pelo aparelho, antes de o pedido sair. */
@@ -35,6 +39,16 @@ export type FlowRefusal =
 export const createFlowRequestSchema = flowSchema
   .pick({ name: true })
   .extend({ id: z.uuid("invalid-id") });
+
+/** O plano aceito no chat. `id` é o do plano: tocar duas vezes não cria dois. */
+export const createPlannedFlowRequestSchema = z.object({
+  id: z.uuid("invalid-id"),
+  plan: flowPlanSchema,
+  isOn: z.boolean(),
+});
+
+/** O que a assistente devolve ao propor uma automação: nada foi criado ainda. */
+export type FlowProposal = { planId: string; name: string; lines: PlanLine[] };
 
 /** O que não vier fica como está. */
 export const editFlowRequestSchema = flowSchema.pick({ name: true, diagram: true }).partial();
@@ -61,6 +75,7 @@ export const answerStepsRequestSchema = z.object({
 
 export type RunFlowRequest = z.infer<typeof runFlowRequestSchema>;
 export type CreateFlowRequest = z.infer<typeof createFlowRequestSchema>;
+export type CreatePlannedFlowRequest = z.infer<typeof createPlannedFlowRequestSchema>;
 export type EditFlowRequest = z.infer<typeof editFlowRequestSchema>;
 export type StepAnswer = z.infer<typeof answerStepsRequestSchema>["answer"];
 

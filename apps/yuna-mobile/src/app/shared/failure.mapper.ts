@@ -14,6 +14,7 @@ const TEXTS: Record<string, string> = {
   "voice-unavailable": "A transcrição não está disponível agora.",
   "audio-too-long": "O áudio ficou longo demais. Grave um trecho menor.",
   "flow-not-found": "Esse fluxo não existe mais.",
+  "plan-outdated": "Algo do plano mudou. Peça de novo para a Yuna.",
   "name-required": "Escreva um nome.",
   "no-input": "Falta escolher quando o fluxo começa.",
   "no-output": "Falta um passo que faça alguma coisa.",

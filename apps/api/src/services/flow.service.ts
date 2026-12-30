@@ -47,14 +47,12 @@ export class FlowService {
     return { flows: await this.flowRepository.list() };
   }
 
-  /** Nasce vazio e desligado. Repetir o pedido não cria outro. */
-  create({ id, name }: CreateFlowRequest): Promise<void> {
-    return this.flowRepository.add({
-      id,
-      name,
-      diagram: { nodes: [], edges: [] },
-      activeSince: null,
-    });
+  /** Nasce desligado, vazio ou com o diagrama já montado. Repetir o pedido não cria outro. */
+  create(
+    { id, name }: CreateFlowRequest,
+    diagram: FlowDiagram = { nodes: [], edges: [] },
+  ): Promise<void> {
+    return this.flowRepository.add({ id, name, diagram, activeSince: null });
   }
 
   /**

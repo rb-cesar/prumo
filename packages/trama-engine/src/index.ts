@@ -1,5 +1,8 @@
 /* A porta de quem roda os fluxos: o motor, as portas dele e os formatos. Para montar, `editor.ts`. */
 
+export type { BuiltPlan, FlowPlan, PlanLine } from "./editor/flow-plan.ts";
+export { buildPlan, flowPlanSchema, planGuide } from "./editor/flow-plan.ts";
+export type { Directory as FlowPlanDirectory } from "./editor/params.ts";
 export type { RehearsalStep, RehearsedDiagram } from "./editor/rehearsal.ts";
 export { rehearse } from "./editor/rehearsal.ts";
 export type { ExternalSignal, FlowSignal } from "./events/signal.ts";

@@ -4,7 +4,7 @@ import { routeAgentRequest } from "agents";
 import { newQuickJSWASMModuleFromVariant, newVariant } from "quickjs-emscripten-core";
 import wasmModule from "../node_modules/@jitl/quickjs-wasmfile-release-sync/dist/emscripten-module.wasm";
 import { hasAccess } from "./agent/access.ts";
-import { composeApi } from "./compose.ts";
+import { composeApi, googleOf } from "./compose.ts";
 import type { AiSettings } from "./infra/chat-engines/create-plan-drafter.ts";
 import type { FetchLike } from "./infra/chat-engines/llama-server-engine.ts";
 import {
@@ -56,11 +56,6 @@ function chatEngines(environment: Environment) {
     return { ai: null, interpreter: new WorkersAiInterpreter(environment.AI) };
   }
   return { ai: aiThroughTunnel(environment), interpreter: null };
-}
-
-function googleOf({ GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET }: Environment) {
-  if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) return null;
-  return { clientId: GOOGLE_CLIENT_ID, clientSecret: GOOGLE_CLIENT_SECRET };
 }
 
 /**

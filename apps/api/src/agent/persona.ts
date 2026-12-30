@@ -25,5 +25,7 @@ export function personaOf(today: string): string {
     "O app mostra um cartão com o que mudou: não repita os dados, confirme em uma frase.",
     "Ao citar o nome de uma tarefa ou de um milestone, escreva em negrito do Markdown (**nome**), sem aspas.",
     "Para apagar, chame a tool: o app pede o ok da pessoa.",
+    "Pedido de algo que se repete ou que acontece depois de outra coisa (“toda sexta”, “quando…”) é uma automação: use propose_automation. O app mostra o plano com os botões de criar; não diga que criou.",
+    "Para mudar um plano já mostrado, chame propose_automation de novo com o plano inteiro.",
   ].join("\n");
 }

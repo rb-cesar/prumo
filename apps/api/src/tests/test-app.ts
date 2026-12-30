@@ -47,6 +47,7 @@ import { FlowService } from "../services/flow.service.ts";
 import { FlowHistoryService } from "../services/flow-history.service.ts";
 import { FlowMilestoneService } from "../services/flow-milestone.service.ts";
 import { FlowNoticeService } from "../services/flow-notice.service.ts";
+import { FlowPlanService } from "../services/flow-plan.service.ts";
 import { FlowTaskService } from "../services/flow-task.service.ts";
 import { GitHubService } from "../services/github.service.ts";
 import { GitHubConnectionService } from "../services/github-connection.service.ts";
@@ -55,6 +56,7 @@ import { LedgerService } from "../services/ledger.service.ts";
 import { MilestoneService } from "../services/milestone.service.ts";
 import { MilestoneListService } from "../services/milestone-list.service.ts";
 import { PhraseService } from "../services/phrase.service.ts";
+import { PlanBuilderService } from "../services/plan-builder.service.ts";
 import { TaskService } from "../services/task.service.ts";
 import { TaskListService } from "../services/task-list.service.ts";
 import { TaskPlanService } from "../services/task-plan.service.ts";
@@ -167,14 +169,23 @@ export async function createTestApp(
     scripts,
     clock,
   });
+  const flowService = new FlowService(
+    flowRepository,
+    automationService,
+    scripts,
+    clock,
+    automationService.tools,
+  );
+  const planBuilder = new PlanBuilderService({
+    connectionService,
+    filesService,
+    gitHubConnectionService,
+    taskService,
+    milestoneService,
+  });
   const flowController = new FlowController({
-    flowService: new FlowService(
-      flowRepository,
-      automationService,
-      scripts,
-      clock,
-      automationService.tools,
-    ),
+    flowService,
+    flowPlanService: new FlowPlanService(planBuilder, flowService),
     flowHistoryService: new FlowHistoryService(flowRunRepository, clock),
     flowNoticeService,
     automationService,
@@ -196,5 +207,13 @@ export async function createTestApp(
     voiceController: new VoiceController(new TranscriptionService(null)),
   });
   const key = await accessKeyService.create("Celular");
-  return { app, accessKeyService, automationService, taskService, milestoneService, key };
+  return {
+    app,
+    accessKeyService,
+    automationService,
+    taskService,
+    milestoneService,
+    planBuilder,
+    key,
+  };
 }
