@@ -19,6 +19,7 @@ import {
 import { composeCore } from "../compose.ts";
 import { connectDatabase } from "../infra/database/database.ts";
 import { SystemClock } from "../infra/system-clock.ts";
+import { cleanHistory, cleanReply } from "./clean-reply.ts";
 import { dispatch } from "./dispatch.ts";
 import { personaOf } from "./persona.ts";
 import { createTools, type Tools } from "./tools.ts";
@@ -46,7 +47,8 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
     options?: { abortSignal?: AbortSignal },
   ): Promise<Response> {
     const clock = new SystemClock(this.env.TIME_ZONE);
-    const messages = await convertToModelMessages(this.messages.slice(-REMEMBERED_MESSAGES));
+    const recent = cleanHistory(this.messages.slice(-REMEMBERED_MESSAGES));
+    const messages = await convertToModelMessages(recent);
     const tools = createTools(this.services(clock));
     const turn = this.messages.findLast((message) => message.role === "user")?.id ?? "";
 
@@ -61,6 +63,7 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
           .map(([name]) => [name, "user-approval" as const]),
       ),
       stopWhen: isStepCount(MOST_STEPS),
+      experimental_transform: cleanReply(),
       ...(options?.abortSignal && { abortSignal: options.abortSignal }),
     });
     return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
