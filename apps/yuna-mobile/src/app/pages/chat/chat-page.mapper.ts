@@ -7,7 +7,6 @@ import { Money } from "@prumo/shared/helpers/money";
 import { withoutReasoning } from "@prumo/shared/helpers/reasoning-marks";
 import type { FlowProposal } from "@prumo/shared/schemas/flow.schema";
 import type { UIMessage } from "ai";
-import type { FlowPlan } from "trama-engine/editor";
 
 /** Como voltar atrás no que uma tool fez, pelas mesmas rotas das telas. */
 export type UndoStep =
@@ -28,7 +27,7 @@ export type ChatEntry =
   | { kind: "tasks"; key: string; ids: string[]; summary: string | null }
   | { kind: "milestones"; key: string; ids: string[] }
   /** Uma automação proposta: nada foi criado. `isLatest` é o plano que ainda vale. */
-  | ({ kind: "plan"; key: string; plan: FlowPlan; isLatest: boolean } & FlowProposal)
+  | ({ kind: "plan"; key: string; isLatest: boolean } & FlowProposal)
   | { kind: "approval"; key: string; approvalId: string; question: string; targetId: string }
   | { kind: "note"; key: string; text: string }
   | { kind: "undo"; key: string; steps: UndoStep[] };
@@ -88,7 +87,7 @@ function entryOfTool(part: ToolPart, key: string): ChatEntry | null {
     // Faltando algo, ela pergunta em texto.
     if (!output.planId) return null;
     const proposal = output as unknown as FlowProposal;
-    return { kind: "plan", key, plan: input as FlowPlan, isLatest: false, ...proposal };
+    return { kind: "plan", key, isLatest: false, ...proposal };
   }
   if (name === "list_tasks") {
     return { kind: "tasks", key, ids: idsOf(output.tasks), summary: listSummary(output) };

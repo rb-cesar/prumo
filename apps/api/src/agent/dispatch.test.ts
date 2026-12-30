@@ -3,12 +3,19 @@ import { createTestApp } from "../tests/test-app.ts";
 import { dispatch } from "./dispatch.ts";
 import { createTools } from "./tools.ts";
 
-async function setUp() {
+async function setUp(...plans: unknown[]) {
+  /** O que o modelo escreveria, uma resposta por chamada, e o que ele recebeu de volta. */
+  const written = [...plans];
+  const refusals: unknown[] = [];
+  const writePlan = async (refused?: unknown) => {
+    if (refused) refusals.push(refused);
+    return written.length > 1 ? written.shift() : written[0];
+  };
   const { taskService, milestoneService, planBuilder, app, key } = await createTestApp();
-  const tools = createTools({ taskService, milestoneService, planBuilder });
+  const tools = createTools({ taskService, milestoneService, planBuilder, writePlan });
   const call = (name: string, input: unknown, id: string = crypto.randomUUID()) =>
     dispatch(tools, { id, name, input }) as Promise<Record<string, unknown>>;
-  return { tools, call, taskService, milestoneService, app, key };
+  return { tools, call, taskService, milestoneService, app, key, refusals };
 }
 
 describe("dispatch", () => {
@@ -95,17 +102,17 @@ describe("dispatch", () => {
   });
 
   it("propõe uma automação sem criar, e o toque cria e liga", async () => {
-    const { call, app, key } = await setUp();
-    const headers = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
     const plan = {
       name: "Revisão semanal",
       trigger: { action: "schedule-trigger:start", params: { time: "18:00", weekdays: ["sexta"] } },
       steps: [{ action: "task-action:create", params: { title: "Revisar a semana" } }],
     };
+    const { call, app, key } = await setUp(plan);
+    const headers = { Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
     const flows = async () =>
       ((await (await app.request("/flows", { headers })).json()) as { flows: unknown[] }).flows;
 
-    const proposal = await call("propose_automation", plan);
+    const proposal = await call("propose_automation", {});
     expect(await flows()).toEqual([]);
 
     const body = JSON.stringify({ id: proposal.planId, plan, isOn: true });
@@ -118,15 +125,17 @@ describe("dispatch", () => {
     ]);
   });
 
-  it("devolve o que falta em vez de propor pela metade", async () => {
-    const { call } = await setUp();
-
-    const answer = await call("propose_automation", {
+  it("tenta corrigir uma vez e, se ainda falta, devolve o que falta", async () => {
+    const plan = {
       name: "x",
       trigger: { action: "schedule-trigger:start" },
       steps: [{ action: "task-action:create" }],
-    });
+    };
+    const { call, refusals } = await setUp(plan);
 
+    const answer = await call("propose_automation", {});
+
+    expect(refusals).toHaveLength(1);
     expect(answer.problems).toContain("Criar tarefa: falta nome.");
   });
 });

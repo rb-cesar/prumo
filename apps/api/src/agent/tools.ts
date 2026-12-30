@@ -9,17 +9,19 @@ import {
   newTaskSchema,
   taskSchema,
 } from "@prumo/shared/schemas/task.schema";
-import { flowPlanSchema, planGuide } from "trama-engine";
 import { z } from "zod";
 import { findByPhrase, type Searchable } from "../helpers/find-by-phrase.ts";
 import type { MilestoneService } from "../services/milestone.service.ts";
 import type { PlanBuilderService } from "../services/plan-builder.service.ts";
 import type { TaskService } from "../services/task.service.ts";
+import type { WritePlan } from "./plan-writer.ts";
+import { proposeAutomation } from "./propose-automation.ts";
 
 export type ToolServices = {
   taskService: TaskService;
   milestoneService: MilestoneService;
   planBuilder: PlanBuilderService;
+  writePlan: WritePlan;
 };
 
 export type Tool<Input extends z.ZodType = z.ZodType> = {
@@ -52,7 +54,8 @@ const listInput = z.object({
   status: z.enum(["open", "closed", "all"]).default("open"),
 });
 
-export function createTools({ taskService, milestoneService, planBuilder }: ToolServices): Tools {
+export function createTools(services: ToolServices): Tools {
+  const { taskService, milestoneService, planBuilder, writePlan } = services;
   const findTask = async (id: string) =>
     (await taskService.list()).tasks.find((task) => task.id === id) ?? null;
   const findMilestone = async (id: string) =>
@@ -152,16 +155,15 @@ export function createTools({ taskService, milestoneService, planBuilder }: Tool
     }),
 
     propose_automation: defineTool({
-      description: [
-        "Monta uma automação e mostra o plano para a pessoa decidir; não cria nada.",
-        "Se voltar `problems`, pergunte o que falta, curto, e chame de novo com o plano inteiro.",
-        planGuide(),
-      ].join("\n"),
-      input: flowPlanSchema,
-      run: async (plan, id) => {
-        const built = await planBuilder.build(plan);
-        if (!built.ok) return { problems: built.problems };
-        return { planId: id, name: plan.name, lines: built.lines };
+      description:
+        "Monta uma automação a partir da conversa e mostra o plano para a pessoa decidir; não cria nada. " +
+        "Não recebe nada. Se voltar `problems`, pergunte o que falta, curto, e chame de novo.",
+      input: z.object({}),
+      run: async (_input, id) => {
+        const proposed = await proposeAutomation(writePlan, planBuilder);
+        if (!("built" in proposed)) return proposed;
+        const { plan, built } = proposed;
+        return { planId: id, name: plan.name, lines: built.lines, plan };
       },
     }),
 

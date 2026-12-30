@@ -39,7 +39,7 @@ export const calendarTrigger = defineInput({
     {
       operation: "start",
       title: "Quando algo acontecer na agenda",
-      purpose: "Um evento é criado, muda ou está para começar.",
+      purpose: "Um evento é criado, muda ou está para começar; o nome dele é {titulo}.",
       params: [
         { name: "calendar", label: "Agenda", kind: "calendar", required: true },
         {

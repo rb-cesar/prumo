@@ -32,6 +32,7 @@ import { dayOf, isDayOver, previewOf, type Stamps } from "./day-rule.ts";
 import { DayStore } from "./day-store.ts";
 import { dispatch } from "./dispatch.ts";
 import { personaOf } from "./persona.ts";
+import { planWriterOf } from "./plan-writer.ts";
 import { createTools, type ToolServices, type Tools } from "./tools.ts";
 
 export type YunaEnvironment = {
@@ -50,7 +51,7 @@ const MOST_STEPS = 8;
 const REMEMBERED_MESSAGES = 20;
 
 export class Yuna extends AIChatAgent<YunaEnvironment> {
-  private core: ToolServices | null = null;
+  private core: Omit<ToolServices, "writePlan"> | null = null;
 
   private readonly days: DayStore;
 
@@ -83,7 +84,8 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
     const clock = new SystemClock(this.env.TIME_ZONE);
     const recent = cleanHistory(this.messages.slice(-REMEMBERED_MESSAGES));
     const messages = await convertToModelMessages(recent);
-    const tools = createTools(this.services(clock));
+    const writePlan = planWriterOf(this.model(), this.messages, clock.today());
+    const tools = createTools({ ...this.services(clock), writePlan });
     const turn = this.messages.findLast((message) => message.role === "user")?.id ?? "";
 
     const result = streamText({
@@ -184,7 +186,7 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
     return ai(MODEL, { chatTemplateKwargs: { enable_thinking: false } });
   }
 
-  private services(clock: SystemClock): ToolServices {
+  private services(clock: SystemClock): Omit<ToolServices, "writePlan"> {
     if (this.core !== null) return this.core;
     const database = connectDatabase(this.env.HYPERDRIVE.connectionString, {
       max: 2,

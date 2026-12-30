@@ -32,7 +32,8 @@ Data: 2026-12-30. Situação: aceito.
 
 ## Automação pela conversa
 
-- A Yuna tem a tool `propose_automation`: a IA escreve o plano inteiro de uma vez (começo e passos) e
+- A Yuna tem a tool `propose_automation`, curta. Ela faz uma chamada à parte (`plan-writer.ts`), a única
+  que leva o guia das ações: a IA escreve o plano inteiro de uma vez (começo e passos) e
   o motor confere. Faltando algo, volta o que falta e ela pergunta. Nada é criado nesse momento.
 - O plano aparece no chat como lista, com "Criar e ligar" e "Só criar". O toque chama
   `POST /flow-plans`, que confere de novo e grava o fluxo inteiro. Depois, o plano vira o cartão da

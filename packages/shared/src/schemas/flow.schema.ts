@@ -48,7 +48,13 @@ export const createPlannedFlowRequestSchema = z.object({
 });
 
 /** O que a assistente devolve ao propor uma automação: nada foi criado ainda. */
-export type FlowProposal = { planId: string; name: string; lines: PlanLine[] };
+export type FlowProposal = {
+  planId: string;
+  name: string;
+  lines: PlanLine[];
+  /** O que o app manda de volta no toque em criar. */
+  plan: z.input<typeof flowPlanSchema>;
+};
 
 /** O que não vier fica como está. */
 export const editFlowRequestSchema = flowSchema.pick({ name: true, diagram: true }).partial();
