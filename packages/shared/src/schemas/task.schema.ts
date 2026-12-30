@@ -93,6 +93,21 @@ export const createTaskRequestSchema = fieldsSchema
   })
   .superRefine(checkDueAndMoney);
 
+/** A tarefa que a Yuna pede para criar: o id quem dá é o servidor, e ela nasce aberta. */
+export const newTaskSchema = fieldsSchema
+  .pick({ title: true })
+  .extend({
+    priority: taskPrioritySchema.default("medium"),
+    dueDate: fieldsSchema.shape.dueDate.default(null),
+    dueTime: fieldsSchema.shape.dueTime.default(null),
+    milestoneId: fieldsSchema.shape.milestoneId.default(null),
+    money: taskMoneySchema
+      .extend({ envelopeId: taskMoneySchema.shape.envelopeId.default(null) })
+      .nullable()
+      .default(null),
+  })
+  .superRefine(checkDueAndMoney);
+
 /** O que não vier fica como está. */
 export const editTaskRequestSchema = fieldsSchema.omit({ id: true, status: true }).partial();
 

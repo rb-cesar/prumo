@@ -188,5 +188,5 @@ export async function createTestApp(
     voiceController: new VoiceController(new TranscriptionService(null)),
   });
   const key = await accessKeyService.create("Celular");
-  return { app, accessKeyService, automationService, key };
+  return { app, accessKeyService, automationService, taskService, milestoneService, key };
 }

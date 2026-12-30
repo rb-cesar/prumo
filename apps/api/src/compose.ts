@@ -90,10 +90,8 @@ export type Pieces = {
   github?: GitHubApi;
 };
 
-/** Monta a API com as peças de quem a hospeda: o Node, no PC, ou o Cloudflare. */
-export function composeApi(pieces: Pieces) {
-  const { database, clock, ai, interpreter, scripts, transcriber, google } = pieces;
-  const { github = new HttpGitHubApi() } = pieces;
+/** As tarefas e os milestones: o que a API e a Yuna têm em comum. */
+export function composeCore(database: Database, clock: Clock) {
   const accessKeyRepository = new PostgresAccessKeyRepository(database, new AccessKeyMapper());
   const envelopeRepository = new PostgresEnvelopeRepository(database, new EnvelopeMapper());
   const openingBalanceRepository = new PostgresOpeningBalanceRepository(database);
@@ -107,13 +105,6 @@ export function composeApi(pieces: Pieces) {
 
   const accessKeyService = new AccessKeyService(accessKeyRepository, clock);
   const ledgerService = new LedgerService();
-  const financeService = new FinanceService(
-    envelopeRepository,
-    taskRepository,
-    openingBalanceRepository,
-    new FinanceBoardService(ledgerService, new EverydayBudgetService(ledgerService)),
-    clock,
-  );
   const taskService = new TaskService(
     taskRepository,
     milestoneRepository,
@@ -127,6 +118,42 @@ export function composeApi(pieces: Pieces) {
     milestoneRepository,
     taskRepository,
     new MilestoneListService(),
+    clock,
+  );
+
+  return {
+    accessKeyService,
+    taskService,
+    milestoneService,
+    ledgerService,
+    envelopeRepository,
+    openingBalanceRepository,
+    eventRepository,
+    milestoneRepository,
+    taskRepository,
+  };
+}
+
+/** Monta a API com as peças de quem a hospeda: o Node, no PC, ou o Cloudflare. */
+export function composeApi(pieces: Pieces) {
+  const { database, clock, ai, interpreter, scripts, transcriber, google } = pieces;
+  const { github = new HttpGitHubApi() } = pieces;
+  const {
+    accessKeyService,
+    taskService,
+    milestoneService,
+    ledgerService,
+    envelopeRepository,
+    openingBalanceRepository,
+    eventRepository,
+    milestoneRepository,
+    taskRepository,
+  } = composeCore(database, clock);
+  const financeService = new FinanceService(
+    envelopeRepository,
+    taskRepository,
+    openingBalanceRepository,
+    new FinanceBoardService(ledgerService, new EverydayBudgetService(ledgerService)),
     clock,
   );
 

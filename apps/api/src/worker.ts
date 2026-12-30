@@ -1,7 +1,9 @@
 import { DurableObject } from "cloudflare:workers";
 import variant from "@jitl/quickjs-wasmfile-release-sync";
+import { routeAgentRequest } from "agents";
 import { newQuickJSWASMModuleFromVariant, newVariant } from "quickjs-emscripten-core";
 import wasmModule from "../node_modules/@jitl/quickjs-wasmfile-release-sync/dist/emscripten-module.wasm";
+import { hasAccess } from "./agent/access.ts";
 import { composeApi } from "./compose.ts";
 import type { AiSettings } from "./infra/chat-engines/create-plan-drafter.ts";
 import type { FetchLike } from "./infra/chat-engines/llama-server-engine.ts";
@@ -14,7 +16,9 @@ import { InlineScriptSandbox } from "./infra/script-sandbox/inline-script-sandbo
 import { type SpeechModel, WorkersAiTranscriber } from "./infra/speech/workers-ai-transcriber.ts";
 import { SystemClock } from "./infra/system-clock.ts";
 
-/* A API no Cloudflare. A do PC é a de `main.ts`. */
+/* A API no Cloudflare. A do PC é a de `main.ts`, sem a Yuna: ela só existe como Durable Object. */
+
+export { Yuna } from "./agent/yuna.agent.ts";
 
 /** De quanto em quanto tempo os fluxos olham o relógio. */
 const FLOW_TICK_IN_MS = 60_000;
@@ -99,8 +103,31 @@ export class PrumoApi extends DurableObject<Environment> {
   }
 }
 
+/** O começo do endereço da conversa. Só ele chega à Yuna; o resto é da API. */
+const YUNA_PATH = "/agents/yuna/";
+
+function apiOf(environment: Environment) {
+  return environment.API.get(environment.API.idFromName("prumo"));
+}
+
+/** Quem confere a chave é a API: o pedido vai para ela, como se fosse o `GET /access`. */
+async function talkToYuna(request: Request, environment: Environment): Promise<Response> {
+  const allowed = await hasAccess(request, async (key) => {
+    const check = new Request(new URL("/access", request.url), {
+      headers: { Authorization: `Bearer ${key}` },
+    });
+    return (await apiOf(environment).fetch(check)).ok;
+  });
+  if (!allowed) return Response.json({ reason: "invalid-access-key" }, { status: 401 });
+  const answer = await routeAgentRequest(request, environment);
+  return answer ?? Response.json({ reason: "route-not-found" }, { status: 404 });
+}
+
 export default {
   fetch(request: Request, environment: Environment): Promise<Response> {
-    return environment.API.get(environment.API.idFromName("prumo")).fetch(request);
+    if (new URL(request.url).pathname.startsWith(YUNA_PATH)) {
+      return talkToYuna(request, environment);
+    }
+    return apiOf(environment).fetch(request);
   },
 };

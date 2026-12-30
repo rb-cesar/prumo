@@ -1,3 +1,4 @@
+import type { EventActor } from "@prumo/event-log";
 import type {
   CreateMilestoneRequest,
   EditMilestoneRequest,
@@ -50,38 +51,41 @@ export class MilestoneService {
   }
 
   /** Repetir o pedido não cria outro. */
-  create(request: CreateMilestoneRequest): Promise<void> {
+  create(request: CreateMilestoneRequest, origin: EventActor = "person"): Promise<void> {
     const milestone = { ...request, closedDate: null };
-    return this.milestoneRepository.add(milestone, [milestoneCreationEvent(milestone, "person")]);
+    return this.milestoneRepository.add(milestone, [milestoneCreationEvent(milestone, origin)]);
   }
 
-  async edit(milestoneId: string, request: EditMilestoneRequest): Promise<void> {
+  async edit(
+    milestoneId: string,
+    request: EditMilestoneRequest,
+    origin: EventActor = "person",
+  ): Promise<void> {
     const milestone = await this.require(milestoneId);
     const changed = milestoneSchema.parse({ ...milestone, ...request });
-    await this.milestoneRepository.save(changed, milestoneEditEvents(milestone, changed, "person"));
+    await this.milestoneRepository.save(changed, milestoneEditEvents(milestone, changed, origin));
   }
 
   /** Fechar o milestone não mexe nas tarefas dele. */
-  async changeStatus(milestoneId: string, status: MilestoneStatus): Promise<void> {
+  async changeStatus(
+    milestoneId: string,
+    status: MilestoneStatus,
+    origin: EventActor = "person",
+  ): Promise<void> {
     const milestone = await this.require(milestoneId);
     const closedDate = status === "closed" ? (milestone.closedDate ?? this.clock.today()) : null;
     const changed = { ...milestone, closedDate };
-    await this.milestoneRepository.save(
-      changed,
-      milestoneStatusEvents(milestone, changed, "person"),
-    );
+    await this.milestoneRepository.save(changed, milestoneStatusEvents(milestone, changed, origin));
   }
 
   /** As tarefas ficam, soltas. Vêm antes: se algo falhar no meio, nenhuma aponta para um excluído. */
-  async remove(milestoneId: string): Promise<void> {
+  async remove(milestoneId: string, origin: EventActor = "person"): Promise<void> {
     const milestone = await this.milestoneRepository.findById(milestoneId);
     if (milestone === null) return;
     await this.taskRepository.releaseFromMilestone(milestoneId, (task) =>
-      taskReleaseEvent(task, "person"),
+      taskReleaseEvent(task, origin),
     );
-    await this.milestoneRepository.remove(milestoneId, [
-      milestoneRemovalEvent(milestone, "person"),
-    ]);
+    await this.milestoneRepository.remove(milestoneId, [milestoneRemovalEvent(milestone, origin)]);
   }
 
   private async require(milestoneId: string) {

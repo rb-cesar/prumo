@@ -3,6 +3,7 @@
 declare module "cloudflare:workers" {
   export class DurableObject<Environment = unknown> {
     protected ctx: DurableObjectState;
+    protected env: Environment;
     constructor(context: DurableObjectState, environment: Environment);
     fetch?(request: Request): Promise<Response>;
     alarm?(): Promise<void>;

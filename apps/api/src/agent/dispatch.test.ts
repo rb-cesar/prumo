@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { createTestApp } from "../tests/test-app.ts";
+import { dispatch } from "./dispatch.ts";
+import { createTools } from "./tools.ts";
+
+async function setUp() {
+  const { taskService, milestoneService } = await createTestApp();
+  const tools = createTools({ taskService, milestoneService });
+  const call = (name: string, input: unknown, id: string = crypto.randomUUID()) =>
+    dispatch(tools, { id, name, input }) as Promise<Record<string, unknown>>;
+  return { tools, call, taskService, milestoneService };
+}
+
+describe("dispatch", () => {
+  it("cria o milestone e a tarefa dentro dele, com o valor", async () => {
+    const { call, milestoneService } = await setUp();
+    const { id: milestoneId } = await call("create_milestone", { title: "App novo" });
+
+    await call("create_task", {
+      title: "Revisar o login",
+      milestoneId,
+      money: { amountInCents: 12000, direction: "expense" },
+    });
+
+    expect((await milestoneService.list()).milestones[0]).toMatchObject({
+      title: "App novo",
+      taskCount: 1,
+      expense: { openInCents: 12000 },
+    });
+  });
+
+  it("não cria duas vezes o mesmo pedido", async () => {
+    const { call, taskService } = await setUp();
+    await call("create_task", { title: "Pagar internet" }, "pedido-1");
+    await call("create_task", { title: "Pagar internet" }, "pedido-1");
+
+    expect((await taskService.list()).tasks).toHaveLength(1);
+  });
+
+  it("acha pelo nome e soma o que falta pagar", async () => {
+    const { call } = await setUp();
+    const money = { amountInCents: 22000, direction: "expense" };
+    await call("create_task", { title: "Pagar energia", money });
+    await call("create_task", { title: "Trocar o filtro" });
+
+    expect(await call("list_tasks", { search: "energia" })).toMatchObject({
+      count: 1,
+      openExpenseInCents: 22000,
+      tasks: [{ title: "Pagar energia" }],
+    });
+  });
+
+  it("muda, conclui e apaga, e devolve o que havia antes", async () => {
+    const { call, taskService } = await setUp();
+    const { id: taskId } = await call("create_task", { title: "Pagar internet" });
+
+    expect(await call("edit_task", { taskId, dueDate: "2026-11-20" })).toMatchObject({
+      before: { title: "Pagar internet", dueDate: null },
+    });
+    expect(await call("close_task", { taskId })).toMatchObject({ changed: true });
+    expect(await call("delete_task", { taskId })).toMatchObject({ title: "Pagar internet" });
+    expect((await taskService.list()).tasks).toEqual([]);
+  });
+
+  it("muda, conclui e apaga um milestone; as tarefas dele ficam soltas", async () => {
+    const { call, milestoneService } = await setUp();
+    const { id: milestoneId } = await call("create_milestone", { title: "Casa" });
+    await call("create_task", { title: "Pintar", milestoneId });
+
+    await call("edit_milestone", { milestoneId, title: "Casa nova" });
+    await call("close_milestone", { milestoneId });
+    expect(await call("list_milestones", {})).toMatchObject({
+      milestones: [{ title: "Casa nova" }],
+    });
+    await call("delete_milestone", { milestoneId });
+
+    expect(await milestoneService.list()).toMatchObject({ milestones: [], looseOpenCount: 1 });
+  });
+
+  it("devolve o motivo em vez de falhar", async () => {
+    const { call } = await setUp();
+    expect(await call("voar", {})).toEqual({ error: "tool-not-found" });
+    expect(await call("create_task", { title: " " })).toEqual({ error: "title-required" });
+    expect(await call("close_task", { taskId: crypto.randomUUID() })).toEqual({
+      error: "task-not-found",
+    });
+  });
+
+  it("só apagar pede ok", async () => {
+    const { tools } = await setUp();
+    const asking = Object.entries(tools).filter(([, tool]) => tool.needsApproval);
+
+    expect(Object.keys(tools)).toHaveLength(10);
+    expect(asking.map(([name]) => name)).toEqual(["delete_task", "delete_milestone"]);
+  });
+});

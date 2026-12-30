@@ -25,6 +25,9 @@ export const createMilestoneRequestSchema = milestoneSchema
   .omit({ closedDate: true })
   .extend({ dueDate: milestoneSchema.shape.dueDate.default(null) });
 
+/** O milestone que a Yuna pede para criar: o id quem dá é o servidor. */
+export const newMilestoneSchema = createMilestoneRequestSchema.omit({ id: true });
+
 /** O que não vier fica como está. */
 export const editMilestoneRequestSchema = milestoneSchema
   .pick({ title: true, dueDate: true })
