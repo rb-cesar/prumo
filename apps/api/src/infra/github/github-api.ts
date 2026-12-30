@@ -7,6 +7,8 @@ export type GitHubIssue = {
   user: { login: string } | null;
   created_at: string;
   closed_at: string | null;
+  body?: string | null;
+  state?: "open" | "closed";
   /** Só vem nos pull requests. */
   pull_request?: { merged_at: string | null };
 };
@@ -38,6 +40,15 @@ export type GitHubApi = {
   ): Promise<{ html_url: string } | null>;
   /** `null` se a issue não existe. */
   close(token: string, repository: string, number: number): Promise<GitHubIssue | null>;
+  /** `null` se a issue não existe. */
+  find(token: string, repository: string, number: number): Promise<GitHubIssue | null>;
+  /** `null` se a issue não existe. */
+  update(
+    token: string,
+    repository: string,
+    number: number,
+    changes: { title?: string; body?: string; state?: "open" },
+  ): Promise<GitHubIssue | null>;
 };
 
 export type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
@@ -113,6 +124,22 @@ export class HttpGitHubApi implements GitHubApi {
     const path = `${pathOf(repository)}/issues/${number}`;
     const request = { method: "PATCH", body: { state: "closed" } };
     return this.bodyOrNull<GitHubIssue>(await this.send(token, path, request));
+  }
+
+  async find(token: string, repository: string, number: number): Promise<GitHubIssue | null> {
+    const response = await this.send(token, `${pathOf(repository)}/issues/${number}`);
+    return this.bodyOrNull<GitHubIssue>(response);
+  }
+
+  async update(
+    token: string,
+    repository: string,
+    number: number,
+    changes: { title?: string; body?: string; state?: "open" },
+  ): Promise<GitHubIssue | null> {
+    const path = `${pathOf(repository)}/issues/${number}`;
+    const response = await this.send(token, path, { method: "PATCH", body: changes });
+    return this.bodyOrNull<GitHubIssue>(response);
   }
 
   private async listAll<Item>(token: string, path: string): Promise<Item[]> {

@@ -57,6 +57,10 @@ function setUp(...flows: Flow[]) {
     tools: {
       now: () => world.now,
       tasks: {
+        list: async () => [],
+        rename: async () => true,
+        reopen: async () => true,
+        remove: async () => {},
         createMany: async (tasks) => {
           world.createdTasks.push(...tasks);
         },
@@ -76,7 +80,20 @@ function setUp(...flows: Flow[]) {
           return world.changeAmount;
         },
       },
-      calendar: { create: async () => "done", change: async () => "done" },
+      calendar: {
+        create: async () => "done",
+        change: async () => "done",
+        list: async () => [],
+        find: async () => "event-not-found",
+        remove: async () => "done",
+      },
+      milestones: {
+        list: async () => [],
+        create: async () => {},
+        change: async () => true,
+        setClosed: async () => true,
+        remove: async () => {},
+      },
       files: {
         createSpreadsheet: async () => "not-connected",
         addRow: async () => "not-connected",
@@ -86,12 +103,21 @@ function setUp(...flows: Flow[]) {
         },
         readRows: async () => "not-connected",
         createTextFile: async () => "not-connected",
+        listFiles: async () => "not-connected",
+        readFile: async () => "not-connected",
+        changeFile: async () => "not-connected",
+        removeFile: async () => "not-connected",
+        changeRow: async () => "not-connected",
+        removeRow: async () => "not-connected",
       },
       github: {
         list: async () => world.openPulls,
         create: async () => ({ number: 1, link: "" }),
         comment: async () => "done",
         close: async () => "done",
+        find: async () => "issue-not-found",
+        change: async () => "done",
+        reopen: async () => "done",
       },
       notices: {
         send: async ({ text, at }) => {

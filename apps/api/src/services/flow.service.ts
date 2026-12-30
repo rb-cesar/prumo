@@ -5,7 +5,14 @@ import type {
   FlowRefusal,
   RehearseFlowResponse,
 } from "@prumo/shared/schemas/flow.schema";
-import { type Flow, type FlowDiagram, problemOf, rehearse, type ScriptSandbox } from "trama-engine";
+import {
+  type Flow,
+  type FlowDiagram,
+  type FlowTools,
+  problemOf,
+  rehearse,
+  type ScriptSandbox,
+} from "trama-engine";
 import { NotFoundError, ValidationError } from "../helpers/application-error.ts";
 import type { Clock } from "../infra/clock.ts";
 import type { FlowRepository } from "../repositories/flow.repository.ts";
@@ -19,17 +26,21 @@ export class FlowService {
   private readonly canceller: FlowRunCanceller;
   private readonly scripts: ScriptSandbox;
   private readonly clock: Clock;
+  /** `null`: o teste não lê nada de verdade. */
+  private readonly tools: FlowTools | null;
 
   constructor(
     flowRepository: FlowRepository,
     canceller: FlowRunCanceller,
     scripts: ScriptSandbox,
     clock: Clock,
+    tools: FlowTools | null = null,
   ) {
     this.flowRepository = flowRepository;
     this.canceller = canceller;
     this.scripts = scripts;
     this.clock = clock;
+    this.tools = tools;
   }
 
   async list(): Promise<FlowListResponse> {
@@ -59,9 +70,9 @@ export class FlowService {
     await this.flowRepository.save({ ...flow, name, diagram, activeSince });
   }
 
-  /** Roda o código dos Nodes com os dados de exemplo. Não grava nada nem faz o que as Actions fariam. */
+  /** Testa o fluxo: roda o código e as leituras. Nada do que mudaria alguma coisa é feito. */
   rehearse(diagram: FlowDiagram): Promise<RehearseFlowResponse> {
-    return rehearse(diagram, this.scripts);
+    return rehearse(diagram, this.scripts, this.tools);
   }
 
   async turnOn(flowId: string): Promise<void> {

@@ -33,6 +33,9 @@ const ACTION_PHRASES = {
   create: "Criar uma issue no repositório ",
   comment: "Comentar na issue que chegou, no repositório ",
   close: "Fechar a issue que chegou, no repositório ",
+  get: "Buscar uma issue no repositório ",
+  change: "Mudar a issue que chegou, no repositório ",
+  reopen: "Reabrir a issue que chegou, no repositório ",
 } as const;
 
 export function gitHubActionPhrase({

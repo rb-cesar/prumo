@@ -53,22 +53,38 @@ export class FakeGitHub implements GitHubApi {
 
   async comment(_token: string, repository: string, number: number, body: string) {
     this.checkWrite(repository);
-    const issue = this.find(repository, number);
+    const issue = this.lookup(repository, number);
     if (issue === undefined) return null;
     this.comments.push({ repository, number, body });
     return { html_url: `${issue.html_url}#comentario` };
   }
 
+  async find(_token: string, repository: string, number: number) {
+    return this.lookup(repository, number) ?? null;
+  }
+
+  async update(
+    _token: string,
+    repository: string,
+    number: number,
+    changes: { title?: string; body?: string; state?: "open" },
+  ) {
+    const issue = this.lookup(repository, number);
+    if (issue === undefined) return null;
+    Object.assign(issue, changes);
+    return issue;
+  }
+
   async close(_token: string, repository: string, number: number) {
     this.checkWrite(repository);
-    const issue = this.find(repository, number);
+    const issue = this.lookup(repository, number);
     if (issue === undefined) return null;
     issue.updated_at = this.tick();
     issue.closed_at = new Date(issue.updated_at).toISOString();
     return issue;
   }
 
-  private find(repository: string, number: number) {
+  private lookup(repository: string, number: number) {
     return this.issues.find((issue) => issue.repository === repository && issue.number === number);
   }
 

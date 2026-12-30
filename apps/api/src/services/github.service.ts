@@ -8,6 +8,7 @@ import {
   GITHUB_SERVICE,
   type GitHubActions,
   type GitHubFailure,
+  type GitHubIssueDetail,
   type GitHubListedItem,
   type GitHubListKind,
   gitHubEventFactory,
@@ -125,6 +126,51 @@ export class GitHubService implements ExternalAdapter, GitHubActions {
         link: issue.html_url,
         criado: dayOf(new Date(issue.created_at), this.dependencies.clock.timeZone),
       }));
+    } catch (error) {
+      if (error instanceof GitHubForbiddenError) return "not-allowed";
+      throw error;
+    }
+  }
+
+  async find(repository: string, number: number): Promise<GitHubIssueDetail | GitHubFailure> {
+    return this.onIssue(
+      (github, token) => github.find(token, repository, number),
+      (issue) => ({
+        numero: issue.number,
+        titulo: issue.title,
+        autor: issue.user?.login ?? "",
+        link: issue.html_url,
+        criado: dayOf(new Date(issue.created_at), this.dependencies.clock.timeZone),
+        texto: issue.body ?? "",
+        situacao: issue.state === "closed" ? "concluída" : "aberta",
+      }),
+    );
+  }
+
+  /* Mudar e reabrir não são guardados: repetir o pedido dá no mesmo. */
+  change({ repository, number, title, body }: Parameters<GitHubActions["change"]>[0]) {
+    const changes = { ...(title === null ? {} : { title }), ...(body === null ? {} : { body }) };
+    return this.onIssue(
+      (github, token) => github.update(token, repository, number, changes),
+      () => "done" as const,
+    );
+  }
+
+  reopen({ repository, number }: Parameters<GitHubActions["reopen"]>[0]) {
+    return this.onIssue(
+      (github, token) => github.update(token, repository, number, { state: "open" }),
+      () => "done" as const,
+    );
+  }
+
+  private async onIssue<Result>(
+    work: (github: GitHubApi, token: string) => Promise<GitHubIssue | null>,
+    read: (issue: GitHubIssue) => Result,
+  ): Promise<Result | GitHubFailure> {
+    try {
+      const used = await this.dependencies.connectionService.use(work);
+      if (used === null) return "not-connected";
+      return used.result === null ? "issue-not-found" : read(used.result);
     } catch (error) {
       if (error instanceof GitHubForbiddenError) return "not-allowed";
       throw error;

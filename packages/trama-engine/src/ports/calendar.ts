@@ -39,7 +39,24 @@ export type CalendarChange = {
 
 export type CalendarOutcome = "done" | "event-not-found" | "not-connected";
 
+/** Um evento como linha de uma lista. `evento` é o que as outras ações usam para achá-lo. */
+export type ListedCalendarEvent = {
+  evento: string;
+  titulo: string;
+  dia: string;
+  inicio: string | null;
+  fim: string | null;
+  local: string;
+  descricao: string;
+};
+
 export type CalendarActions = {
+  /** Os próximos, do mais cedo para o mais tarde. Só lê. */
+  list(calendarId: string, days: number): Promise<ListedCalendarEvent[] | "not-connected">;
+  /** Só lê. */
+  find(event: string): Promise<ListedCalendarEvent | "event-not-found" | "not-connected">;
+  /** Apagar o que já não existe não é erro. */
+  remove(event: string): Promise<CalendarOutcome>;
   create(event: NewCalendarEvent): Promise<CalendarOutcome>;
   change(change: CalendarChange): Promise<CalendarOutcome>;
 };

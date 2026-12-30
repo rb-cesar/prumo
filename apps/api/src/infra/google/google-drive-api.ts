@@ -45,6 +45,21 @@ export type GoogleDriveApi = {
     marks: Record<string, string>,
   ): Promise<DriveFile>;
   mark(refreshToken: string, fileId: string, marks: Record<string, string>): Promise<void>;
+  /** Os arquivos de texto que o Prumo criou, o mexido por último primeiro. */
+  listTextFiles(refreshToken: string): Promise<DriveFile[]>;
+  content(refreshToken: string, fileId: string): Promise<string>;
+  rename(refreshToken: string, fileId: string, name: string): Promise<DriveFile>;
+  write(refreshToken: string, fileId: string, content: string): Promise<DriveFile>;
+  /** Vai para a lixeira, de onde dá para tirar. */
+  trash(refreshToken: string, fileId: string): Promise<void>;
+  /** Na primeira aba, a partir da coluna A; célula `null` fica como está. */
+  updateRow(
+    refreshToken: string,
+    spreadsheetId: string,
+    row: number,
+    cells: ReadonlyArray<SheetCell | null>,
+  ): Promise<void>;
+  deleteRow(refreshToken: string, spreadsheetId: string, row: number): Promise<void>;
   /** Os títulos: a primeira linha da primeira aba; vazia se não há. */
   header(refreshToken: string, spreadsheetId: string): Promise<string[]>;
   /** Tudo o que há na primeira aba; número e sim/não vêm como são, data vem como se lê. */
@@ -156,6 +171,58 @@ export class HttpGoogleDriveApi implements GoogleDriveApi {
     const url = `${SHEETS_URL}/${encodeURIComponent(spreadsheetId)}/values/A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
     const request = { method: "POST", body: JSON.stringify({ values: rows }) };
     await this.bodyOf(await this.send(refreshToken, url, request));
+  }
+
+  listTextFiles(refreshToken: string): Promise<DriveFile[]> {
+    return this.search(refreshToken, "mimeType = 'text/plain'");
+  }
+
+  async content(refreshToken: string, fileId: string): Promise<string> {
+    const url = `${FILES_URL}/${encodeURIComponent(fileId)}?alt=media`;
+    const response = await this.send(refreshToken, url);
+    if (!response.ok) await this.bodyOf(response);
+    return response.text();
+  }
+
+  async rename(refreshToken: string, fileId: string, name: string): Promise<DriveFile> {
+    const url = `${FILES_URL}/${encodeURIComponent(fileId)}?fields=${FIELDS}`;
+    const request = { method: "PATCH", body: JSON.stringify({ name }) };
+    return this.bodyOf<DriveFile>(await this.send(refreshToken, url, request));
+  }
+
+  async write(refreshToken: string, fileId: string, content: string): Promise<DriveFile> {
+    const url = `${UPLOAD_URL}/${encodeURIComponent(fileId)}?uploadType=media&fields=${FIELDS}`;
+    const request = { method: "PATCH", type: "text/plain; charset=UTF-8", body: content };
+    return this.bodyOf<DriveFile>(await this.send(refreshToken, url, request));
+  }
+
+  async trash(refreshToken: string, fileId: string): Promise<void> {
+    const url = `${FILES_URL}/${encodeURIComponent(fileId)}`;
+    const request = { method: "PATCH", body: JSON.stringify({ trashed: true }) };
+    await this.bodyOf(await this.send(refreshToken, url, request));
+  }
+
+  async updateRow(
+    refreshToken: string,
+    spreadsheetId: string,
+    row: number,
+    cells: ReadonlyArray<SheetCell | null>,
+  ): Promise<void> {
+    const url = `${SHEETS_URL}/${encodeURIComponent(spreadsheetId)}/values/A${row}?valueInputOption=RAW`;
+    const request = { method: "PUT", body: JSON.stringify({ values: [cells] }) };
+    await this.bodyOf(await this.send(refreshToken, url, request));
+  }
+
+  async deleteRow(refreshToken: string, spreadsheetId: string, row: number): Promise<void> {
+    const base = `${SHEETS_URL}/${encodeURIComponent(spreadsheetId)}`;
+    const { sheets } = await this.bodyOf<{ sheets?: { properties: { sheetId: number } }[] }>(
+      await this.send(refreshToken, `${base}?fields=sheets.properties.sheetId`),
+    );
+    const sheetId = sheets?.[0]?.properties.sheetId ?? 0;
+    const range = { sheetId, dimension: "ROWS", startIndex: row - 1, endIndex: row };
+    const body = JSON.stringify({ requests: [{ deleteDimension: { range } }] });
+    const request = { method: "POST", body };
+    await this.bodyOf(await this.send(refreshToken, `${base}:batchUpdate`, request));
   }
 
   private async search(refreshToken: string, query: string): Promise<DriveFile[]> {

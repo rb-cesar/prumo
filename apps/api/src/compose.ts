@@ -60,6 +60,7 @@ import { FinanceService } from "./services/finance.service.ts";
 import { FinanceBoardService } from "./services/finance-board.service.ts";
 import { FlowService } from "./services/flow.service.ts";
 import { FlowHistoryService } from "./services/flow-history.service.ts";
+import { FlowMilestoneService } from "./services/flow-milestone.service.ts";
 import { FlowNoticeService } from "./services/flow-notice.service.ts";
 import { FlowTaskService } from "./services/flow-task.service.ts";
 import { GitHubService } from "./services/github.service.ts";
@@ -217,6 +218,7 @@ export function composeApi(pieces: Pieces) {
     eventStore: eventRepository,
     flowTaskService,
     notices: flowNoticeService,
+    milestones: new FlowMilestoneService(milestoneService),
     calendar: new CalendarService({
       connectionService,
       connectionRepository,
@@ -234,7 +236,13 @@ export function composeApi(pieces: Pieces) {
     clock,
   });
   const flowController = new FlowController({
-    flowService: new FlowService(flowRepository, automationService, scripts, clock),
+    flowService: new FlowService(
+      flowRepository,
+      automationService,
+      scripts,
+      clock,
+      automationService.tools,
+    ),
     flowHistoryService: new FlowHistoryService(flowRunRepository, clock),
     flowNoticeService,
     automationService,

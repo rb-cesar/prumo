@@ -62,6 +62,15 @@ export function removeBlock(diagram: FlowDiagram, nodeId: string): FlowDiagram {
   };
 }
 
+/** Tira um passo do meio e liga o de antes ao de depois. */
+export function removeStep(diagram: FlowDiagram, nodeId: string): FlowDiagram {
+  const before = diagram.edges.filter((edge) => edge.to === nodeId);
+  const after = diagram.edges.filter((edge) => edge.from === nodeId);
+  const bridges = before.flatMap(({ from, port }) => after.map(({ to }) => ({ from, port, to })));
+  const removed = removeBlock(diagram, nodeId);
+  return { ...removed, edges: [...removed.edges, ...bridges] };
+}
+
 export function removeEdge(diagram: FlowDiagram, edge: FlowEdge): FlowDiagram {
   return { ...diagram, edges: diagram.edges.filter((other) => !isSameEdge(other, edge)) };
 }

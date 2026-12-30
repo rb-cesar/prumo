@@ -5,8 +5,10 @@ import type {
   ChangeAmountOutcome,
   FlowData,
   FlowSignal,
+  ListedFlowTask,
   NewFlowTask,
   TaskActions,
+  TaskFilter,
 } from "trama-engine";
 import { NotFoundError } from "../helpers/application-error.ts";
 import { parseEventReference } from "../helpers/calendar-reference.ts";
@@ -142,6 +144,34 @@ export class FlowTaskService implements TaskActions {
       this.taskService.edit(taskId, { money }, "flow"),
     );
     return wasChanged ? "done" : "task-not-found";
+  }
+
+  async list({ situation, money, milestoneId }: TaskFilter): Promise<ListedFlowTask[]> {
+    const tasks = await this.taskRepository.list();
+    const milestones = await this.milestoneRepository.list();
+    const titles = new Map(milestones.map(({ id, title }) => [id, title]));
+    return tasks
+      .filter((task) => situation === "all" || task.status === situation)
+      .filter((task) => money === "any" || task.money?.direction === money)
+      .filter((task) => milestoneId === null || task.milestoneId === milestoneId)
+      .toSorted((first, second) => (first.dueDate ?? "9").localeCompare(second.dueDate ?? "9"))
+      .map((task) => {
+        const title = task.milestoneId === null ? null : (titles.get(task.milestoneId) ?? null);
+        const { titulo, prazo, valor, tipo, situacao } = taskFlowData(task, title);
+        return { id: task.id, titulo, prazo, valor, tipo, situacao, milestone: title };
+      }) as ListedFlowTask[];
+  }
+
+  rename(taskId: string, title: string): Promise<boolean> {
+    return this.unlessMissing(() => this.taskService.edit(taskId, { title }, "flow"));
+  }
+
+  reopen(taskId: string): Promise<boolean> {
+    return this.unlessMissing(() => this.taskService.changeStatus(taskId, "open", "flow"));
+  }
+
+  remove(taskId: string): Promise<void> {
+    return this.taskService.remove(taskId, "flow");
   }
 
   /** `false` se a tarefa sumiu no meio do caminho. */

@@ -17,11 +17,14 @@ import { InMemoryTaskRepository } from "../repositories/task.repository.ts";
 import { AutomationService } from "../services/automation.service.ts";
 import { CalendarService } from "../services/calendar.service.ts";
 import { CalendarConnectionService } from "../services/calendar-connection.service.ts";
+import { FlowMilestoneService } from "../services/flow-milestone.service.ts";
 import { FlowNoticeService } from "../services/flow-notice.service.ts";
 import { FlowTaskService } from "../services/flow-task.service.ts";
 import { GitHubService } from "../services/github.service.ts";
 import { GitHubConnectionService } from "../services/github-connection.service.ts";
 import { GoogleFilesService } from "../services/google-files.service.ts";
+import { MilestoneService } from "../services/milestone.service.ts";
+import { MilestoneListService } from "../services/milestone-list.service.ts";
 import { TaskService } from "../services/task.service.ts";
 import { TaskListService } from "../services/task-list.service.ts";
 import { FakeGitHub } from "./fake-github.ts";
@@ -57,6 +60,12 @@ export function createTestAutomation(
   const filesService = new GoogleFilesService(connectionService, drive);
   const gitHubConnectionRepository = new InMemoryGitHubConnectionRepository();
   const gitHubConnectionService = new GitHubConnectionService(gitHubConnectionRepository, github);
+  const milestoneService = new MilestoneService(
+    milestoneRepository,
+    taskRepository,
+    new MilestoneListService(),
+    clock,
+  );
   const automation = new AutomationService({
     flowRepository,
     flowRunRepository,
@@ -81,6 +90,7 @@ export function createTestAutomation(
       clock,
     }),
     notices: new FlowNoticeService(flowNoticeRepository),
+    milestones: new FlowMilestoneService(milestoneService),
     files: filesService,
     scripts: new WorkerScriptSandbox(),
     clock,

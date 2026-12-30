@@ -23,7 +23,17 @@ type IssueWrite = {
   repository: string;
 };
 
+/** Uma issue só, com o texto. */
+export type GitHubIssueDetail = GitHubListedItem & { texto: string; situacao: string };
+
 export type GitHubActions = {
+  /** Só lê. */
+  find(repository: string, number: number): Promise<GitHubIssueDetail | GitHubFailure>;
+  /** `null` mantém o que a issue já tem. */
+  change(
+    issue: IssueWrite & { number: number; title: string | null; body: string | null },
+  ): Promise<"done" | GitHubFailure>;
+  reopen(issue: IssueWrite & { number: number }): Promise<"done" | GitHubFailure>;
   /** As abertas, das mais novas para as mais antigas. Só lê. */
   list(repository: string, kind: GitHubListKind): Promise<GitHubListedItem[] | GitHubFailure>;
   create(

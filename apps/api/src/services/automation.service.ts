@@ -5,9 +5,11 @@ import {
   type CalendarActions,
   deliverExternalSignals,
   type ExternalAdapter,
+  type FlowTools,
   type GitHubActions,
   type GoogleFileActions,
   listenedChannels,
+  type MilestoneActions,
   type Notices,
   type ScriptSandbox,
   type StepOutcome,
@@ -27,6 +29,7 @@ type AutomationDependencies = {
   eventStore: EventStore;
   flowTaskService: FlowTaskService;
   notices: Notices;
+  milestones: MilestoneActions;
   calendar: ExternalAdapter & CalendarActions;
   github: ExternalAdapter & GitHubActions;
   files: GoogleFileActions;
@@ -41,6 +44,8 @@ type AutomationDependencies = {
 export class AutomationService implements FlowRunCanceller {
   private readonly queue = new SerialQueue();
   private readonly engine: TramaEngine;
+  /** As ferramentas dos blocos; o teste do fluxo usa só as leituras. */
+  readonly tools: FlowTools;
   private readonly eventStore: EventStore;
   private readonly flowTaskService: FlowTaskService;
   private readonly flowRepository: FlowRepository;
@@ -55,19 +60,21 @@ export class AutomationService implements FlowRunCanceller {
     this.clock = dependencies.clock;
     this.flowRepository = flowRepository;
     this.adapters = [dependencies.calendar, dependencies.github];
+    this.tools = {
+      now: () => this.clock.now(),
+      timeZone: this.clock.timeZone,
+      tasks: this.flowTaskService,
+      milestones: dependencies.milestones,
+      notices,
+      calendar: dependencies.calendar,
+      github: dependencies.github,
+      files: dependencies.files,
+      scripts,
+    };
     this.engine = new TramaEngine({
       flows: flowRepository,
       runs: flowRunRepository,
-      tools: {
-        now: () => this.clock.now(),
-        timeZone: this.clock.timeZone,
-        tasks: this.flowTaskService,
-        notices,
-        calendar: dependencies.calendar,
-        github: dependencies.github,
-        files: dependencies.files,
-        scripts,
-      },
+      tools: this.tools,
     });
   }
 

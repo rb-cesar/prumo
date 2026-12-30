@@ -6,6 +6,7 @@ import type {
 import type {
   GoogleFileActions,
   GoogleFileFailure,
+  ListedFile,
   SheetCell,
   SheetRow,
   WrittenFile,
@@ -160,6 +161,62 @@ export class GoogleFilesService implements GoogleFileActions {
         (await drive.findMarked(token, CREATED_BY, mark)) ??
         (await drive.createTextFile(token, name, content, { [CREATED_BY]: mark })),
     );
+  }
+
+  async listFiles(): Promise<ListedFile[] | GoogleFileFailure> {
+    const used = await this.use((drive, token) => drive.listTextFiles(token));
+    if (used === "not-allowed") return used;
+    if (used === "disconnected") return "not-connected";
+    return used.result.map(({ id, name, webViewLink }) => ({
+      arquivo_id: id,
+      arquivo: name,
+      link: webViewLink,
+    }));
+  }
+
+  async readFile(fileId: string) {
+    let content = "";
+    const read = await this.write(async (drive, token) => {
+      const file = await drive.find(token, fileId);
+      if (file !== null) content = await drive.content(token, file.id);
+      return file;
+    });
+    return typeof read === "string" ? read : { ...read, conteudo: content };
+  }
+
+  changeFile(fileId: string, { name, content }: { name: string | null; content: string | null }) {
+    return this.write(async (drive, token) => {
+      let file = await drive.find(token, fileId);
+      if (file === null) return null;
+      if (content !== null) file = await drive.write(token, file.id, content);
+      if (name !== null) file = await drive.rename(token, file.id, name);
+      return file;
+    });
+  }
+
+  async removeFile(fileId: string): Promise<"done" | GoogleFileFailure> {
+    const used = await this.use(async (drive, token) => {
+      const file = await drive.find(token, fileId);
+      if (file !== null) await drive.trash(token, file.id);
+    });
+    if (used === "not-allowed") return used;
+    return used === "disconnected" ? "not-connected" : "done";
+  }
+
+  changeRow(spreadsheetId: string, row: number, cells: (SheetCell | null)[]) {
+    return this.write(async (drive, token) => {
+      const file = await drive.find(token, spreadsheetId);
+      if (file !== null) await drive.updateRow(token, file.id, row, cells);
+      return file;
+    });
+  }
+
+  removeRow(spreadsheetId: string, row: number) {
+    return this.write(async (drive, token) => {
+      const file = await drive.find(token, spreadsheetId);
+      if (file !== null) await drive.deleteRow(token, file.id, row);
+      return file;
+    });
   }
 
   private async appendOnce(

@@ -8,6 +8,7 @@ import {
 } from "../../../kernel/block.ts";
 import type { FlowData, FlowField } from "../../../model/data.ts";
 import { actOnEach, eachModeSchema, itemsOf } from "../../../model/each.ts";
+import { perItem } from "../../../model/per-item.ts";
 import {
   fieldNeededBy,
   fieldsNeededByText,
@@ -27,6 +28,9 @@ const operationSchema = z.enum([
   "create-each",
   "comment",
   "close",
+  "get",
+  "change",
+  "reopen",
 ]);
 export type GitHubOperation = z.output<typeof operationSchema>;
 
@@ -68,7 +72,7 @@ const isListing = (operation: GitHubOperation | null): operation is keyof typeof
 const EMPTY_ITEM = { numero: null, titulo: null, autor: null, link: null, criado: null };
 
 /** O que cada operação acrescenta ao que passa. */
-function delivers({ operation, mode }: GitHubActionSettings): DeliveredField[] {
+function delivers({ operation, mode, list }: GitHubActionSettings): DeliveredField[] {
   const number: DeliveredField = { name: "numero", kind: "number", example: null };
   const link: DeliveredField = { name: "link", kind: "text", example: null };
   if (isListing(operation)) {
@@ -77,6 +81,12 @@ function delivers({ operation, mode }: GitHubActionSettings): DeliveredField[] {
       { name: field, kind: "list", example: [EMPTY_ITEM] },
       { name: "total", kind: "number", example: null },
     ];
+  }
+  // Por item, a lista passa como chegou.
+  if (list !== null && operation !== "create-each") return [];
+  if (operation === "get") {
+    const text = (name: string): DeliveredField => ({ name, kind: "text", example: null });
+    return [text("titulo"), text("texto"), text("situacao"), number, link];
   }
   if (operation === "create") {
     return [{ name: "titulo", kind: "text", example: null }, number, link];
@@ -98,6 +108,9 @@ function isMissing(settings: GitHubActionSettings): boolean {
     return list === null || isEmptyText(title) || (mode === "once" && isEmptyText(text));
   }
   if (operation === "create") return isEmptyText(title);
+  if (operation === "change") {
+    return isEmptyText(issue) || (isEmptyText(title) && isEmptyText(text));
+  }
   return isEmptyText(issue) || (operation === "comment" && isEmptyText(text));
 }
 
@@ -109,11 +122,14 @@ function neededFields(settings: GitHubActionSettings): FlowField[] {
     const needed = list === null ? [] : [{ name: list, kind: "list" as const }];
     return [...needed, ...(mode === "once" ? fieldsNeededByText(title) : [])];
   }
+  if (list !== null) return [{ name: list, kind: "list" }];
   // O texto da issue nova é opcional: um campo só, que chegue vazio, não segura o fluxo.
   const isOptionalText = operation === "create" && text?.from !== "template";
+  const writesTitle = operation === "create" || operation === "change";
+  const writesText = operation === "comment" || operation === "change" || operation === "create";
   return [
-    ...fieldsNeededByText(operation === "create" ? title : null),
-    ...fieldsNeededByText(operation === "close" || isOptionalText ? null : text),
+    ...fieldsNeededByText(writesTitle ? title : null),
+    ...fieldsNeededByText(writesText && !isOptionalText ? text : null),
     ...fieldNeededBy(operation === "create" ? null : issue, "number"),
   ];
 }
@@ -169,7 +185,40 @@ async function issueWithItems({ settings, repository, input, stepId, github }: E
   return finished({ ...input, issues_criadas: 1, titulo: title, numero: number, link });
 }
 
-/** Action: lista, cria, comenta ou fecha issues de um repositório. */
+/** Uma ação numa issue: criar uma, ou mexer na que o número aponta. */
+async function actOnIssue({ settings, repository, input, stepId, github }: EachRun) {
+  const { operation } = settings;
+  const where = { id: stepId, repository };
+  const text = resolveText(settings.text, input);
+  const title = resolveText(settings.title, input);
+  if (operation === "create") {
+    if (title === null) return failed("missing-title");
+    const outcome = await github.create({ ...where, title, body: text });
+    if (typeof outcome === "string") return failedBy(outcome);
+    return finished({ ...input, titulo: title, numero: outcome.number, link: outcome.link });
+  }
+  const number = resolveValue(settings.issue, input);
+  if (typeof number !== "number" || !Number.isSafeInteger(number) || number <= 0) {
+    return failed("issue-not-found");
+  }
+  if (operation === "get") {
+    const found = await github.find(repository, number);
+    return typeof found === "string" ? failedBy(found) : finished({ ...input, ...found });
+  }
+  if (operation === "comment" && text === null) return failed("invalid-data", "Faltou o texto.");
+  const issue = { ...where, number };
+  const outcome =
+    operation === "comment"
+      ? await github.comment({ ...issue, body: text ?? "" })
+      : operation === "change"
+        ? await github.change({ ...issue, title, body: text })
+        : operation === "reopen"
+          ? await github.reopen(issue)
+          : await github.close(issue);
+  return outcome === "done" ? finished({ ...input, numero: number }) : failedBy(outcome);
+}
+
+/** Action: busca, cria, muda, comenta, fecha e reabre issues de um repositório. */
 export const gitHubAction = defineOutput({
   type: "github-action",
   family: "output",
@@ -186,11 +235,13 @@ export const gitHubAction = defineOutput({
   // Escreve fora do Prumo: nasce pedindo o ok.
   initialAsksFirst: true,
   needsTask: false,
+  reads: ({ operation }) => isListing(operation) || operation === "get",
   touchesMoney: () => false,
   isMissingText: isMissing,
   needs: neededFields,
   delivers,
-  async run({ settings, input, stepId, tools }): Promise<BlockResult> {
+  async run(context): Promise<BlockResult> {
+    const { settings, input, stepId, tools } = context;
     const { operation, repository } = settings;
     if (operation === null || repository === null) return failed("invalid-data");
     if (operation === "create-each") {
@@ -203,24 +254,14 @@ export const gitHubAction = defineOutput({
       if (typeof items === "string") return failedBy(items);
       return finished({ ...input, [field]: items, total: items.length });
     }
-    const where = { id: stepId, repository };
-    const text = resolveText(settings.text, input);
-    if (operation === "create") {
-      const title = resolveText(settings.title, input);
-      if (title === null) return failed("missing-title");
-      const outcome = await tools.github.create({ ...where, title, body: text });
-      if (typeof outcome === "string") return failedBy(outcome);
-      return finished({ ...input, titulo: title, numero: outcome.number, link: outcome.link });
-    }
-    const number = resolveValue(settings.issue, input);
-    if (typeof number !== "number" || !Number.isSafeInteger(number) || number <= 0) {
-      return failed("issue-not-found");
-    }
-    if (operation === "comment" && text === null) return failed("invalid-data", "Faltou o texto.");
-    const outcome =
-      operation === "comment"
-        ? await tools.github.comment({ ...where, number, body: text ?? "" })
-        : await tools.github.close({ ...where, number });
-    return outcome === "done" ? finished({ ...input, numero: number }) : failedBy(outcome);
+    return perItem(context, settings.list, (item) =>
+      actOnIssue({
+        settings,
+        repository,
+        input: item.input,
+        stepId: item.stepId,
+        github: tools.github,
+      }),
+    );
   },
 });

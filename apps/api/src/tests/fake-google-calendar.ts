@@ -21,6 +21,10 @@ export class FakeGoogleCalendar implements GoogleCalendarApi {
   /** Depois do "agora" dos testes, para as mudanças contarem como novas. */
   private readonly baseTime = Date.parse("2027-01-01T00:00:00Z");
 
+  async remove(_refreshToken: string, _calendarId: string, eventId: string): Promise<void> {
+    this.events.delete(eventId);
+  }
+
   personAdds(id: string, summary: string, dateTime: string, calendarId = "pessoal"): void {
     this.write({
       id,

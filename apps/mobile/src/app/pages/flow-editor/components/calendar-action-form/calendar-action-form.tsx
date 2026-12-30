@@ -6,6 +6,7 @@ import type {
 } from "trama-engine/editor";
 import { Switch } from "@/app/components/atoms/switch";
 import { Field } from "@/app/components/molecules/field";
+import { asValueSource } from "@/app/shared/as-value-source";
 import { CalendarSelect } from "../calendar-select";
 import { OperationChoice } from "../operation-choice";
 import { ValueField } from "../value-field";
@@ -76,7 +77,7 @@ export function CalendarActionForm({ node, incoming, onChange }: CalendarActionF
         label="Título"
         fixedLabel="Texto do título"
         kind="text"
-        value={title}
+        value={asValueSource(title)}
         incoming={incoming}
         emptyText={emptyText}
         onChange={(value) => change({ title: value })}

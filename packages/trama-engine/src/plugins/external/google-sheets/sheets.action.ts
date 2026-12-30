@@ -1,24 +1,37 @@
 import { z } from "zod";
 import {
   type BlockResult,
+  type BlockRun,
   type DeliveredField,
   defineOutput,
   failed,
   finished,
 } from "../../../kernel/block.ts";
 import { type FlowData, type FlowField, fits } from "../../../model/data.ts";
-import { listOf } from "../../../model/list.ts";
+import { listOf, namedItem } from "../../../model/list.ts";
+import { perItem } from "../../../model/per-item.ts";
 import {
+  fieldNeededBy,
   fieldsNeededByText,
   isEmptyText,
   resolveCell,
   resolveText,
+  resolveValue,
   textSourceSchema,
+  valueSourceSchema,
 } from "../../../model/value-source.ts";
 import type { FlowTools } from "../../../ports/flow-tools.ts";
 import type { GoogleFileFailure, SheetCell, SheetRow } from "../../../ports/google-files.ts";
 
-const operationSchema = z.enum(["create", "add-row", "add-rows"]);
+const operationSchema = z.enum([
+  "create",
+  "add-row",
+  "add-rows",
+  "read-rows",
+  "change-row",
+  "delete-row",
+  "delete",
+]);
 export type SheetsOperation = z.output<typeof operationSchema>;
 
 const settingsSchema = z.object({
@@ -32,6 +45,10 @@ const settingsSchema = z.object({
   columns: z.array(textSourceSchema.nullable()),
   /** Só ao pôr várias linhas: o campo que traz a lista. */
   list: z.string().nullable().default(null),
+  /** Só ao mudar e apagar linha: o número dela. */
+  row: valueSourceSchema.nullable().optional(),
+  /** Para mudar ou apagar a cada item de uma lista. */
+  each: z.string().nullable().optional(),
 });
 export type SheetsActionSettings = z.output<typeof settingsSchema>;
 
@@ -96,66 +113,141 @@ async function addList({ settings, input, stepId, tools }: ListRows): Promise<Bl
 
 const failedBy = (failure: GoogleFileFailure) => failed(FAILURES[failure]);
 
+const isOnRow = (operation: SheetsOperation | null) =>
+  operation === "change-row" || operation === "delete-row";
+
 function isMissing(settings: SheetsActionSettings): boolean {
-  const { operation, name, spreadsheet, columns, list } = settings;
+  const { operation, name, spreadsheet, columns, list, row = null } = settings;
   if (operation === null) return true;
-  if (operation === "add-rows") return spreadsheet === null || list === null;
   if (operation === "create") return isEmptyText(name);
-  return spreadsheet === null || columns.every(isEmptyText);
+  if (spreadsheet === null) return true;
+  if (operation === "add-rows") return list === null;
+  if (isOnRow(operation) && isEmptyText(row)) return true;
+  if (operation === "add-row" || operation === "change-row") return columns.every(isEmptyText);
+  return false;
 }
 
 /** Os campos que vêm do Node anterior, com o tipo que cada um precisa ter. */
-function neededFields({ operation, name, columns, list }: SheetsActionSettings): FlowField[] {
+function neededFields(settings: SheetsActionSettings): FlowField[] {
+  const { operation, name, columns, list, row = null, each = null } = settings;
   if (operation === "add-rows") return list === null ? [] : [{ name: list, kind: "list" }];
+  if (operation === "read-rows" || operation === "delete") return [];
+  if (each !== null) return [{ name: each, kind: "list" }];
   // Uma coluna com um dado só, que chegue vazio, fica em branco sem segurar o fluxo.
   const mixed = columns.filter((column) => column?.from === "template");
   return [
     ...fieldsNeededByText(operation === "create" ? name : null),
-    ...mixed.flatMap(fieldsNeededByText),
+    ...(isOnRow(operation) ? fieldNeededBy(row, "number") : []),
+    ...(operation === "delete-row" ? [] : mixed.flatMap(fieldsNeededByText)),
   ];
 }
 
 /** O que cada operação acrescenta ao que passa. */
-function delivers({ operation }: SheetsActionSettings): DeliveredField[] {
-  if (operation === null) return [];
+function delivers({ operation, each = null }: SheetsActionSettings): DeliveredField[] {
+  if (operation === null || operation === "delete" || each !== null) return [];
+  const count = (name: string): DeliveredField => ({ name, kind: "number", example: null });
+  if (operation === "read-rows") {
+    return [{ name: "linhas", kind: "list", example: [] }, count("total")];
+  }
   const written: DeliveredField[] = [
     { name: "planilha", kind: "text", example: null },
     { name: "link", kind: "text", example: null },
   ];
-  const count: DeliveredField = { name: "linhas_adicionadas", kind: "number", example: null };
-  return operation === "add-rows" ? [count, ...written] : written;
+  return operation === "add-rows" ? [count("linhas_adicionadas"), ...written] : written;
 }
 
-/** Action: cria uma planilha, ou põe uma linha numa que o Prumo criou. */
+type Run = BlockRun<SheetsActionSettings>;
+
+async function readSheet({ settings, input, tools }: Run): Promise<BlockResult> {
+  if (settings.spreadsheet === null) return failed("invalid-data");
+  const read = await tools.files.readRows(settings.spreadsheet.id);
+  if (typeof read === "string") return failedBy(read);
+  if ("tooMany" in read) {
+    return failed(
+      "invalid-data",
+      `A planilha tem ${read.tooMany} linhas; o limite é ${read.limit}.`,
+    );
+  }
+  // O número da linha é o da planilha: a primeira é a dos títulos.
+  const linhas = read.rows.map((row, index) => ({ linha: index + 2, ...row }));
+  return finished({ ...input, linhas, total: linhas.length });
+}
+
+async function write({ settings, input, stepId, tools }: Run): Promise<BlockResult> {
+  const { operation, spreadsheet } = settings;
+  const cells = settings.columns.map((column) => resolveCell(column, input));
+  if (operation === "create") {
+    const name = resolveText(settings.name, input);
+    if (name === null) return failed("missing-title");
+    const header = cells.every((cell) => cell === "") ? [] : cells;
+    const outcome = await tools.files.createSpreadsheet({ id: stepId, name, header });
+    if (typeof outcome === "string") return failedBy(outcome);
+    return finished({ ...input, planilha: outcome.name, link: outcome.link });
+  }
+  if (operation === null || spreadsheet === null) return failed("invalid-data");
+  if (operation === "delete") {
+    const outcome = await tools.files.removeFile(spreadsheet.id);
+    return outcome === "done" ? finished(input) : failedBy(outcome);
+  }
+  if (operation !== "add-row") return writeRow({ settings, input, stepId, tools } as Run, cells);
+  if (cells.every((cell) => cell === "")) {
+    return failed("invalid-data", "Não chegou nada para pôr na linha.");
+  }
+  const row = { id: stepId, spreadsheetId: spreadsheet.id, cells };
+  const outcome = await tools.files.addRow(row);
+  if (typeof outcome === "string") return failedBy(outcome);
+  return finished({ ...input, planilha: outcome.name, link: outcome.link });
+}
+
+/** Mudar ou apagar uma linha. Coluna não escrita fica como está. */
+async function writeRow({ settings, input, tools }: Run, cells: SheetCell[]): Promise<BlockResult> {
+  const { operation, spreadsheet, columns } = settings;
+  const row = Number(resolveValue(settings.row ?? null, input));
+  if (spreadsheet === null || !Number.isSafeInteger(row) || row < 2) {
+    return failed("invalid-data", "Faltou o número da linha.");
+  }
+  const changed = cells.map((cell, index) => (isEmptyText(columns[index] ?? null) ? null : cell));
+  const outcome =
+    operation === "delete-row"
+      ? await tools.files.removeRow(spreadsheet.id, row)
+      : await tools.files.changeRow(spreadsheet.id, row, changed);
+  if (typeof outcome === "string") return failedBy(outcome);
+  return finished({ ...input, planilha: outcome.name, link: outcome.link });
+}
+
+/** Action: cria e apaga planilhas; busca, põe, muda e apaga linhas. */
 export const sheetsAction = defineOutput({
   type: "sheets-action",
   family: "output",
   settings: settingsSchema,
-  initialSettings: { operation: null, name: null, spreadsheet: null, columns: [null], list: null },
+  initialSettings: {
+    operation: null,
+    name: null,
+    spreadsheet: null,
+    columns: [null],
+    list: null,
+  },
   needsTask: false,
+  reads: ({ operation }) => operation === "read-rows",
   touchesMoney: () => false,
   isMissingText: isMissing,
   needs: neededFields,
   delivers,
-  async run({ settings, input, stepId, tools }): Promise<BlockResult> {
-    const { operation, spreadsheet } = settings;
-    if (operation === "add-rows") return addList({ settings, input, stepId, tools });
-    const cells = settings.columns.map((column) => resolveCell(column, input));
-    if (operation === "create") {
-      const name = resolveText(settings.name, input);
-      if (name === null) return failed("missing-title");
-      const header = cells.every((cell) => cell === "") ? [] : cells;
-      const outcome = await tools.files.createSpreadsheet({ id: stepId, name, header });
-      if (typeof outcome === "string") return failedBy(outcome);
-      return finished({ ...input, planilha: outcome.name, link: outcome.link });
-    }
-    if (operation === null || spreadsheet === null) return failed("invalid-data");
-    if (cells.every((cell) => cell === "")) {
-      return failed("invalid-data", "Não chegou nada para pôr na linha.");
-    }
-    const row = { id: stepId, spreadsheetId: spreadsheet.id, cells };
-    const outcome = await tools.files.addRow(row);
-    if (typeof outcome === "string") return failedBy(outcome);
-    return finished({ ...input, planilha: outcome.name, link: outcome.link });
+  async run(context): Promise<BlockResult> {
+    const { settings, input, stepId, tools } = context;
+    if (settings.operation === "add-rows") return addList({ settings, input, stepId, tools });
+    if (settings.operation === "read-rows") return readSheet(context);
+    // De baixo para cima: apagar uma linha não muda o número das que faltam.
+    const ordered = settings.operation === "delete-row" ? lastRowsFirst(context) : context;
+    return perItem(ordered, settings.each ?? null, write);
   },
 });
+
+function lastRowsFirst(run: Run): Run {
+  const { each = null, row } = run.settings;
+  const items = each === null ? null : listOf(run.input, each);
+  if (each === null || items === null || row?.from !== "field") return run;
+  const numberOf = (item: unknown) => Number(namedItem(item as FlowData[string])?.[row.name]);
+  const sorted = items.toSorted((first, second) => numberOf(second) - numberOf(first));
+  return { ...run, input: { ...run.input, [each]: sorted } };
+}

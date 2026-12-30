@@ -22,7 +22,9 @@ type ExistingTaskFieldsProps = {
 /** Concluir ou mudar: em qual tarefa e, se for o caso, o valor novo. */
 export function ExistingTaskFields(props: ExistingTaskFieldsProps) {
   const { settings, operation, tasks, onChange } = props;
-  const { target, value } = settings;
+  const { value } = settings;
+  // O alvo tirado de um campo só existe no app novo.
+  const target = settings.target.from === "field" ? { from: "flow" as const } : settings.target;
   const chosen =
     target.from === "flow" ? "que chegou" : tasks.find((task) => task.id === target.taskId)?.title;
   const taskName =

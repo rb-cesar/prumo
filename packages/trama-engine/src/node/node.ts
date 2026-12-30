@@ -13,6 +13,8 @@ import {
   flowDataSchema,
   flowFieldKindSchema,
 } from "../model/data.ts";
+import { itemsOf } from "../model/each.ts";
+import type { ScriptSandbox } from "../ports/script-sandbox.ts";
 
 const nameSchema = z.string().regex(FIELD_NAME, "invalid-field-name");
 
@@ -74,6 +76,9 @@ export function shapeOutput(outputs: readonly NodeOutputField[], returned: FlowD
   return { ok: true, data };
 }
 
+/** O teto de itens que o código trata de uma vez. */
+const MAX_LIST_ITEMS = 200;
+
 export const commonNode = defineTreatment({
   type: "node",
   family: "treatment",
@@ -85,31 +90,97 @@ export const commonNode = defineTreatment({
     outputs: z.array(outputFieldSchema),
     /** O que saiu com os exemplos; `null` se o código ainda não funciona. */
     sampleOutput: flowDataSchema.nullable(),
+    /**
+     * A lista que o código trata item por item: os campos que entram e saem são as colunas dela.
+     * `null` roda uma vez, com o que chegou.
+     */
+    list: z.string().nullable().optional(),
   }),
-  initialSettings: { name: "Node", inputs: [], body: "", outputs: [], sampleOutput: null },
+  initialSettings: {
+    name: "Node",
+    inputs: [],
+    body: "",
+    outputs: [],
+    sampleOutput: null,
+  },
   ports: ["out"],
   isIncomplete: ({ inputs, outputs }) => hasBadNames(inputs) || hasBadNames(outputs),
-  needs: ({ inputs }) => inputs.map(({ name, kind }) => ({ name, kind })),
-  sampleOutput: ({ outputs, sampleOutput }) =>
-    sampleOutput === null ? null : examplesOf(outputs, sampleOutput),
+  needs: ({ inputs, list = null }) =>
+    list === null
+      ? inputs.map(({ name, kind }) => ({ name, kind }))
+      : [{ name: list, kind: "list" }],
+  sampleOutput: ({ outputs, sampleOutput, list = null }) => {
+    if (sampleOutput === null) return null;
+    if (list === null) return examplesOf(outputs, sampleOutput);
+    const items = sampleOutput[list];
+    return { [list]: Array.isArray(items) ? items : [] };
+  },
   async run({ settings, input, tools }) {
-    const argumentNames = settings.inputs.map((field) => field.name);
-    const received: FlowData = {};
-    for (const { name, kind } of settings.inputs) {
-      const value = input[name] ?? null;
-      if (value !== null && !fits(value, kind)) return failed("invalid-data", name);
-      received[name] = value;
-    }
-    const outcome = await tools.scripts.run({
-      argumentNames,
-      body: settings.body,
-      input: received,
-    });
+    const outcome = await runNodeCode(settings, input, tools.scripts);
     if (!outcome.ok) return failed(outcome.reason, outcome.detail);
-    if (outcome.output === null) return { kind: "continue", port: "out", output: null };
-    const shaped = shapeOutput(settings.outputs, outcome.output);
-    return shaped.ok
-      ? { kind: "continue", port: "out", output: shaped.data }
-      : failed("output-mismatch", shaped.detail);
+    return { kind: "continue", port: "out", output: outcome.output };
   },
 });
+
+export type NodeSettings = z.output<typeof commonNode.settings>;
+
+export type NodeRun =
+  | { ok: true; output: FlowData | null; returned: FlowData | null }
+  | {
+      ok: false;
+      reason: "invalid-data" | "script-error" | "script-timeout" | "output-mismatch";
+      detail: string;
+      returned: FlowData | null;
+    };
+
+async function runOnce(
+  { inputs, outputs, body }: NodeSettings,
+  input: FlowData,
+  sandbox: ScriptSandbox,
+): Promise<NodeRun> {
+  const argumentNames = inputs.map((field) => field.name);
+  const received: FlowData = {};
+  for (const { name, kind } of inputs) {
+    const value = input[name] ?? null;
+    if (value !== null && !fits(value, kind)) {
+      return { ok: false, reason: "invalid-data", detail: name, returned: null };
+    }
+    received[name] = value;
+  }
+  const outcome = await sandbox.run({ argumentNames, body, input: received });
+  if (!outcome.ok) {
+    return { ok: false, reason: outcome.reason, detail: outcome.detail, returned: null };
+  }
+  const returned = outcome.output;
+  if (returned === null) return { ok: true, output: null, returned };
+  const shaped = shapeOutput(outputs, returned);
+  return shaped.ok
+    ? { ok: true, output: shaped.data, returned }
+    : { ok: false, reason: "output-mismatch", detail: shaped.detail, returned };
+}
+
+/**
+ * O código do Node sobre o que chegou: uma vez, ou uma por item da lista. Um item que devolve `null`
+ * fica de fora. É o mesmo no fluxo de verdade e no teste.
+ */
+export async function runNodeCode(
+  settings: NodeSettings,
+  input: FlowData,
+  sandbox: ScriptSandbox,
+): Promise<NodeRun> {
+  const { list = null } = settings;
+  if (list === null) return runOnce(settings, input, sandbox);
+  const items = itemsOf(input, list, MAX_LIST_ITEMS);
+  if (typeof items === "string") {
+    return { ok: false, reason: "invalid-data", detail: items, returned: null };
+  }
+  const results: FlowData[] = [];
+  let returned: FlowData | null = null;
+  for (const [index, item] of items.entries()) {
+    const outcome = await runOnce(settings, item, sandbox);
+    if (!outcome.ok) return { ...outcome, detail: `Item ${index + 1}: ${outcome.detail}` };
+    returned ??= outcome.returned;
+    if (outcome.output !== null) results.push(outcome.output);
+  }
+  return { ok: true, output: { [list]: results as FlowData[string] }, returned };
+}

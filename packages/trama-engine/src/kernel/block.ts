@@ -101,6 +101,8 @@ export type OutputBlock<Type extends string, Schema extends z.ZodType> = Working
   Schema
 > & {
   family: "output";
+  /** Se só lê: o teste do fluxo pode rodá-la de verdade, porque não muda nada. */
+  reads?(settings: z.output<Schema>): boolean;
   /** Os campos que acrescenta, para quem vem depois saber o que chega. */
   delivers?(settings: z.output<Schema>): readonly DeliveredField[];
   /** Se só funciona quando uma tarefa começou o fluxo. */

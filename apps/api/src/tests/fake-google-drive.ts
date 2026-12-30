@@ -71,6 +71,45 @@ export class FakeGoogleDrive implements GoogleDriveApi {
     this.require(spreadsheetId).rows.push(...rows);
   }
 
+  async listTextFiles(): Promise<DriveFile[]> {
+    this.requireAccess();
+    return [...this.files.values()].filter((file) => file.content !== null && !file.trashed);
+  }
+
+  async content(_refreshToken: string, fileId: string): Promise<string> {
+    return this.require(fileId).content ?? "";
+  }
+
+  async rename(_refreshToken: string, fileId: string, name: string): Promise<DriveFile> {
+    return Object.assign(this.require(fileId), { name });
+  }
+
+  async write(_refreshToken: string, fileId: string, content: string): Promise<DriveFile> {
+    return Object.assign(this.require(fileId), { content });
+  }
+
+  async trash(_refreshToken: string, fileId: string): Promise<void> {
+    this.require(fileId).trashed = true;
+  }
+
+  async updateRow(
+    _refreshToken: string,
+    spreadsheetId: string,
+    row: number,
+    cells: ReadonlyArray<string | number | boolean | null>,
+  ): Promise<void> {
+    const before = this.require(spreadsheetId).rows[row - 1] ?? [];
+    const length = Math.max(before.length, cells.length);
+    this.require(spreadsheetId).rows[row - 1] = Array.from(
+      { length },
+      (_, index) => cells[index] ?? before[index] ?? "",
+    );
+  }
+
+  async deleteRow(_refreshToken: string, spreadsheetId: string, row: number): Promise<void> {
+    this.require(spreadsheetId).rows.splice(row - 1, 1);
+  }
+
   private add(name: string, marks: Record<string, string>, content: string | null): Stored {
     this.requireAccess();
     const id = `arquivo-${this.files.size + 1}`;

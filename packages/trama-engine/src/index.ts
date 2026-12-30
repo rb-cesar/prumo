@@ -43,23 +43,34 @@ export type {
   CalendarChange,
   CalendarEventFields,
   CalendarOutcome,
+  ListedCalendarEvent,
   NewCalendarEvent,
 } from "./ports/calendar.ts";
+export type { FlowTools } from "./ports/flow-tools.ts";
 export type {
   CreatedIssue,
   GitHubActions,
   GitHubFailure,
+  GitHubIssueDetail,
   GitHubListedItem,
   GitHubListKind,
 } from "./ports/github.ts";
 export type {
   GoogleFileActions,
   GoogleFileFailure,
+  ListedFile,
   SheetCell,
   SheetRow,
   WrittenFile,
 } from "./ports/google-files.ts";
+export type { ListedFlowMilestone, MilestoneActions } from "./ports/milestone-actions.ts";
 export type { Notices } from "./ports/notices.ts";
 export type { RunStore } from "./ports/run-store.ts";
 export type { ScriptOutcome, ScriptRequest, ScriptSandbox } from "./ports/script-sandbox.ts";
-export type { ChangeAmountOutcome, NewFlowTask, TaskActions } from "./ports/task-actions.ts";
+export type {
+  ChangeAmountOutcome,
+  ListedFlowTask,
+  NewFlowTask,
+  TaskActions,
+  TaskFilter,
+} from "./ports/task-actions.ts";

@@ -1,3 +1,4 @@
+import { asValueSource } from "./as-value-source";
 /* O que uma saída fez e o que ela quer fazer, em palavras. */
 
 import { describeDay } from "@prumo/shared/helpers/day-labels";
@@ -134,7 +135,8 @@ function taskRequestText(settings: TaskActionSettings, data: FlowData, today: st
 }
 
 function calendarRequestText({ operation, title }: CalendarActionSettings, data: FlowData): string {
-  const written = title?.from === "field" ? data[title.name] : title?.value;
+  const source = asValueSource(title);
+  const written = source?.from === "field" ? data[source.name] : source?.value;
   if (operation === "create") return `Criar o evento ${quoted(written)}`;
   return `Mudar o evento ${quoted(written ?? data.titulo)}`;
 }

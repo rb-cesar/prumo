@@ -13,7 +13,27 @@ export type SheetCell = string | number | boolean;
 /** Uma linha: em ordem, ou pelo título das colunas da planilha. */
 export type SheetRow = SheetCell[] | Record<string, SheetCell>;
 
+export type ListedFile = { arquivo_id: string; arquivo: string; link: string };
+
 export type GoogleFileActions = {
+  /** Os arquivos de texto que o Prumo criou. Só lê. */
+  listFiles(): Promise<ListedFile[] | GoogleFileFailure>;
+  /** Só lê. */
+  readFile(fileId: string): Promise<(WrittenFile & { conteudo: string }) | GoogleFileFailure>;
+  /** `null` mantém o que há. */
+  changeFile(
+    fileId: string,
+    change: { name: string | null; content: string | null },
+  ): Promise<WrittenFile | GoogleFileFailure>;
+  /** Vai para a lixeira do Drive. Vale para texto e planilha; apagar o que sumiu não é erro. */
+  removeFile(fileId: string): Promise<"done" | GoogleFileFailure>;
+  /** `row` é o número da linha na planilha; a 1 é a dos títulos. Célula `null` fica como está. */
+  changeRow(
+    spreadsheetId: string,
+    row: number,
+    cells: (SheetCell | null)[],
+  ): Promise<WrittenFile | GoogleFileFailure>;
+  removeRow(spreadsheetId: string, row: number): Promise<WrittenFile | GoogleFileFailure>;
   createSpreadsheet(
     spreadsheet: FileWrite & { name: string; header: SheetCell[] },
   ): Promise<WrittenFile | GoogleFileFailure>;

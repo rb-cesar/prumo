@@ -69,6 +69,8 @@ export type GoogleCalendarApi = {
     to: Date,
   ): Promise<GoogleEvent[]>;
   find(refreshToken: string, calendarId: string, eventId: string): Promise<GoogleEvent | null>;
+  /** Apagar o que já não existe não é erro. */
+  remove(refreshToken: string, calendarId: string, eventId: string): Promise<void>;
   /** `null` se já existe um evento com este id. */
   insert(
     refreshToken: string,
@@ -165,6 +167,13 @@ export class HttpGoogleCalendarApi implements GoogleCalendarApi {
   ): Promise<GoogleEvent | null> {
     const path = `${eventsPath(calendarId)}/${encodeURIComponent(eventId)}`;
     return this.eventOrNull(await this.send(refreshToken, path));
+  }
+
+  async remove(refreshToken: string, calendarId: string, eventId: string): Promise<void> {
+    const path = `${eventsPath(calendarId)}/${encodeURIComponent(eventId)}`;
+    const response = await this.send(refreshToken, path, { method: "DELETE" });
+    if (response.ok || response.status === 404 || response.status === 410) return;
+    await this.bodyOf(response);
   }
 
   async insert(

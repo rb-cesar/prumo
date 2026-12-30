@@ -9,6 +9,7 @@ import {
   type ExternalAdapter,
   type ExternalReading,
   type ExternalSignal,
+  type ListedCalendarEvent,
   type NewCalendarEvent,
 } from "trama-engine";
 import { changedEventTimes, eventTimes } from "../helpers/calendar-event-times.ts";
@@ -27,6 +28,7 @@ import type { CalendarConnectionService } from "./calendar-connection.service.ts
 
 /** A maior antecedência que o Trigger "estiver para começar" oferece. */
 const UPCOMING_WINDOW_IN_MS = 60 * 60_000;
+const DAY_IN_MS = 24 * 60 * 60_000;
 /** Folga para o relógio do Google não estar igual ao daqui. */
 const CLOCK_SKEW_IN_MS = 5000;
 
@@ -108,6 +110,59 @@ export class CalendarService implements ExternalAdapter, CalendarActions {
     const connection = await connectionRepository.find();
     if (connection.syncToken === null) return;
     await connectionRepository.save({ ...connection, syncToken: null, syncedAt: null });
+  }
+
+  async list(calendarId: string, days: number): Promise<ListedCalendarEvent[] | "not-connected"> {
+    const { connectionService, clock } = this.dependencies;
+    const now = clock.now();
+    const until = new Date(now.getTime() + days * DAY_IN_MS);
+    const used = await connectionService.use((google, refreshToken) =>
+      google.listBetween(refreshToken, calendarId, now, until),
+    );
+    if (used === null) return "not-connected";
+    return used.result.map((event) => this.listed(calendarId, event));
+  }
+
+  async find(reference: string) {
+    const target = parseEventReference(reference);
+    if (target === null) return "event-not-found" as const;
+    const { calendarId, eventId } = target;
+    const used = await this.dependencies.connectionService.use((google, refreshToken) =>
+      google.find(refreshToken, calendarId, eventId),
+    );
+    if (used === null) return "not-connected" as const;
+    const event = used.result;
+    if (event === null || event.status === "cancelled") return "event-not-found" as const;
+    return this.listed(calendarId, event);
+  }
+
+  async remove(reference: string): Promise<CalendarOutcome> {
+    const target = parseEventReference(reference);
+    if (target === null) return "event-not-found";
+    const { calendarId, eventId } = target;
+    const used = await this.dependencies.connectionService.use((google, refreshToken) =>
+      google.remove(refreshToken, calendarId, eventId),
+    );
+    return used === null ? "not-connected" : "done";
+  }
+
+  private listed(calendarId: string, event: GoogleEvent): ListedCalendarEvent {
+    const item = calendarItemOf(event, {
+      calendarId,
+      timeZone: this.dependencies.clock.timeZone,
+      taskId: null,
+      isCancelled: false,
+      fallbackChangedAt: this.dependencies.clock.now(),
+    });
+    return {
+      evento: item.reference,
+      titulo: item.title,
+      dia: item.date ?? "",
+      inicio: item.startTime,
+      fim: item.endTime,
+      local: item.location ?? "",
+      descricao: item.description ?? "",
+    };
   }
 
   async create(event: NewCalendarEvent): Promise<CalendarOutcome> {

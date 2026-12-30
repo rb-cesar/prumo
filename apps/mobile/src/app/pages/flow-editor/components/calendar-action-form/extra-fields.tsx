@@ -1,5 +1,6 @@
 import type { CalendarActionSettings, FlowField } from "trama-engine/editor";
 import { Field } from "@/app/components/molecules/field";
+import { asValueSource } from "@/app/shared/as-value-source";
 import { ValueField } from "../value-field";
 
 const REMINDERS = [
@@ -26,7 +27,7 @@ export function ExtraFields({ settings, incoming, emptyText, onChange }: ExtraFi
         label="Descrição"
         fixedLabel="Texto da descrição"
         kind="text"
-        value={description}
+        value={asValueSource(description)}
         incoming={incoming}
         emptyText={emptyText}
         onChange={(value) => onChange({ description: value })}
@@ -35,7 +36,7 @@ export function ExtraFields({ settings, incoming, emptyText, onChange }: ExtraFi
         label="Local"
         fixedLabel="Texto do local"
         kind="text"
-        value={location}
+        value={asValueSource(location)}
         incoming={incoming}
         emptyText={emptyText}
         onChange={(value) => onChange({ location: value })}
