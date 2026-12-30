@@ -5,8 +5,6 @@
 
 /** Até onde a onda chega antes de sumir. */
 export const REACH = 96;
-/** Em quanto tempo ela chega lá. */
-export const WAVE_IN_MS = 640;
 /** O tamanho com que ela nasce, para o toque responder no primeiro quadro. */
 const BORN_WITH = 14;
 /** Componente maior que isto engole a onda: nada volta. */

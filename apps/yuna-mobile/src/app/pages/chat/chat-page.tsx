@@ -1,6 +1,6 @@
 import { type ComponentRef, Suspense, useRef } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, ScrollView } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import { Appear } from "@/app/components/atoms/appear";
 import { Text } from "@/app/components/atoms/text";
 import { Screen } from "@/app/components/molecules/screen";
 import { Composer } from "@/app/components/organisms/composer";
@@ -24,7 +24,7 @@ function Conversation() {
       >
         {view.entries.length === 0 ? <Opening onPick={controls.change} /> : null}
         {view.entries.map((entry) => (
-          <Animated.View key={entry.key} entering={FadeIn.duration(200)}>
+          <Appear key={entry.key}>
             <ChatEntryView
               entry={entry}
               isNew={view.isNew(entry)}
@@ -33,7 +33,7 @@ function Conversation() {
               titleOf={view.titleOf}
               onApproval={actions.answerApproval}
             />
-          </Animated.View>
+          </Appear>
         ))}
         {state.hasFailed ? (
           <Text variant="danger">Não consegui responder. Confira a internet e peça de novo.</Text>

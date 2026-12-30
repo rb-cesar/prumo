@@ -8,6 +8,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from "react-native-reanimated";
+import { DOT_HOP_IN_MS } from "@/app/styles/motion";
 import { colors } from "@/app/styles/tokens";
 
 /*
@@ -19,7 +20,6 @@ const DOTS = [0, 1, 2];
 const SIZE = 7;
 const SLOT = 13;
 const JUMP = 10;
-const HOP_IN_MS = 460;
 
 function Dot({ index, turn }: { index: number; turn: SharedValue<number> }) {
   const style = useAnimatedStyle(() => {
@@ -60,7 +60,7 @@ export function TypingDots() {
 
   useEffect(() => {
     turn.value = withRepeat(
-      withTiming(DOTS.length, { duration: HOP_IN_MS * DOTS.length, easing: Easing.linear }),
+      withTiming(DOTS.length, { duration: DOT_HOP_IN_MS * DOTS.length, easing: Easing.linear }),
       -1,
     );
   }, [turn]);

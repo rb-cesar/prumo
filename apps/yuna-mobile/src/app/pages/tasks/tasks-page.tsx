@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import Animated, { FadeIn } from "react-native-reanimated";
+import { Appear } from "@/app/components/atoms/appear";
 import { Text } from "@/app/components/atoms/text";
 import { EmptyCard } from "@/app/components/molecules/empty-card";
 import { MoneySummary } from "@/app/components/molecules/money-summary";
@@ -31,7 +31,7 @@ export function TasksPage() {
             <MoneySummary toPay={view.toPay} toReceive={view.toReceive} />
             <MilestonesButton detail={view.openMilestones} onPress={controls.openMilestones} />
             {/* Trocar de filtro faz a lista nova surgir, sem piscar. */}
-            <Animated.View key={state.filter} entering={FadeIn.duration(180)} style={{ gap: 8 }}>
+            <Appear key={state.filter} style={{ gap: 8 }}>
               {view.groups.length === 0 ? (
                 <EmptyCard
                   title="Nada por aqui"
@@ -47,7 +47,7 @@ export function TasksPage() {
                   <TaskList rows={group.rows} />
                 </View>
               ))}
-            </Animated.View>
+            </Appear>
           </>
         )}
       </Screen.Body>

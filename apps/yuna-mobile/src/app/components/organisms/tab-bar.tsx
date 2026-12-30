@@ -10,7 +10,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, type IconName } from "@/app/components/atoms/icon";
 import { Touchable } from "@/app/components/atoms/touchable";
-import { TAB_SLIDE_IN_MS } from "@/app/styles/motion";
+import { TRANSITION_CURVE, TRANSITION_IN_MS } from "@/app/styles/motion";
 import { colors } from "@/app/styles/tokens";
 
 const TABS: Record<string, { icon: IconName; label: string }> = {
@@ -26,11 +26,8 @@ const STRETCH = 44;
 /** Quanto ele afina enquanto está esticado. */
 const SQUEEZE = 0.14;
 
-/** O mesmo começo e fim suaves das telas, de 0 a 1. */
-function eased(time: number): number {
-  "worklet";
-  return 0.5 - Math.cos(Math.PI * time) / 2;
-}
+/** A mesma aceleração e o mesmo freio das telas, de 0 a 1. */
+const eased = Easing.bezierFn(...TRANSITION_CURVE);
 
 /** De onde o marcador sai, para onde vai e em que ponto do caminho está. */
 function useSlide(index: number) {
@@ -46,7 +43,7 @@ function useSlide(index: number) {
       from.value = from.value + (to.value - from.value) * eased(time.value);
       to.value = next;
       time.value = 0;
-      time.value = withTiming(1, { duration: TAB_SLIDE_IN_MS, easing: Easing.linear });
+      time.value = withTiming(1, { duration: TRANSITION_IN_MS, easing: Easing.linear });
     },
     [from, to, time],
   );

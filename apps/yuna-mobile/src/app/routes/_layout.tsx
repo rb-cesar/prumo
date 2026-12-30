@@ -1,9 +1,11 @@
 import "../../../global.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Stack } from "expo-router/js-stack";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { STACK_TRANSITION } from "@/app/shared/transitions";
 import { useAppFonts } from "@/app/styles/fonts";
 import { colors } from "@/app/styles/tokens";
 import { useAccessStore } from "@/stores/access.store";
@@ -24,27 +26,29 @@ export default function RootLayout() {
   if (!hasFonts || !isLoaded) return null;
 
   return (
-    <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <StatusBar style="light" />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: colors.bg },
-            animation: "slide_from_right",
-          }}
-        >
-          <Stack.Protected guard={accessKey !== null}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="milestones" />
-            <Stack.Screen name="task/[taskId]" />
-            <Stack.Screen name="milestone/[milestoneId]" />
-          </Stack.Protected>
-          <Stack.Protected guard={accessKey === null}>
-            <Stack.Screen name="access" />
-          </Stack.Protected>
-        </Stack>
-      </QueryClientProvider>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <StatusBar style="light" />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              cardStyle: { backgroundColor: colors.bg },
+              ...STACK_TRANSITION,
+            }}
+          >
+            <Stack.Protected guard={accessKey !== null}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="milestones" />
+              <Stack.Screen name="task/[taskId]" />
+              <Stack.Screen name="milestone/[milestoneId]" />
+            </Stack.Protected>
+            <Stack.Protected guard={accessKey === null}>
+              <Stack.Screen name="access" />
+            </Stack.Protected>
+          </Stack>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

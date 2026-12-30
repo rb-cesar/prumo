@@ -3,8 +3,8 @@
  * a conta; quem marca o tempo é o `use-typed-text.ts`.
  */
 
-/** Quanto dura o surgir de cada letra. */
-export const FADE_IN_MS = 320;
+import { LETTER_FADE_IN_MS } from "@/app/styles/motion";
+
 /** Em quantos passos o que falta é escrito: rápido no começo, suave no fim. */
 const STEPS_LEFT = 40;
 
@@ -22,7 +22,7 @@ export function isTyping(typed: TypedText, text: string): boolean {
 
 /** Um passo: mais letras, e as que terminaram de surgir viram texto comum. */
 export function advance(typed: TypedText, text: string, now: number): TypedText {
-  const waves = typed.waves.filter((wave) => now - wave.bornAt < FADE_IN_MS);
+  const waves = typed.waves.filter((wave) => now - wave.bornAt < LETTER_FADE_IN_MS);
   if (typed.length >= text.length) return { length: typed.length, waves, now };
   const step = Math.max(1, Math.ceil((text.length - typed.length) / STEPS_LEFT));
   const length = Math.min(text.length, typed.length + step);
@@ -36,7 +36,7 @@ export function partsOf(typed: TypedText, text: string): { solid: string; fading
     fading: typed.waves.map((wave) => ({
       key: wave.start,
       text: text.slice(wave.start, wave.end),
-      opacity: Math.min(1, (typed.now - wave.bornAt) / FADE_IN_MS),
+      opacity: Math.min(1, (typed.now - wave.bornAt) / LETTER_FADE_IN_MS),
     })),
   };
 }

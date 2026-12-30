@@ -1,7 +1,8 @@
 import { type ComponentRef, useRef, useState } from "react";
 import { Pressable, type PressableProps, StyleSheet, View } from "react-native";
+import { TOUCH_WAVE_IN_MS } from "@/app/styles/motion";
 import { colors } from "@/app/styles/tokens";
-import { DROP_IN_MS, WaterDrop } from "./water-drop";
+import { WaterDrop } from "./water-drop";
 import type { Drop } from "./water-wave";
 
 type Props = Omit<PressableProps, "children"> & {
@@ -26,7 +27,7 @@ export function Touchable({ children, onPressIn, wave = "accent", className, ...
       const id = count.current;
       const drop = { id, x: within(pageX - left, width), y: within(pageY - top, height) };
       setDrops((past) => [...past, { ...drop, width, height }]);
-      setTimeout(() => setDrops((past) => past.filter((one) => one.id !== id)), DROP_IN_MS);
+      setTimeout(() => setDrops((past) => past.filter((one) => one.id !== id)), TOUCH_WAVE_IN_MS);
     });
 
   return (

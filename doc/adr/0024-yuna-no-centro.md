@@ -18,6 +18,9 @@ Data: 2026-12-30. Situação: aceito.
 - A fala é gravada no celular e transcrita por `/voice/transcriptions`. O texto vai para a caixa; só é
   enviado quando a pessoa manda.
 - O menu tem a conversa e as tarefas; os milestones abrem por um cartão na tela de tarefas.
+- A transição entre telas mora só em `app/shared/transitions.ts`, e os tempos e a curva em
+  `app/styles/motion.ts`. As telas não sabem delas. A pilha é a em JavaScript (`expo-router/js-stack`),
+  porque a do Android não deixa escolher a aceleração e o freio.
 - A Yuna não chama o TramaFlow. O que ela grava entra no log de eventos como `chat`.
 
 ## Consequências

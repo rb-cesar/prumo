@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { advance, FADE_IN_MS, isTyping, partsOf, startTyping } from "./typed-text";
+import { LETTER_FADE_IN_MS } from "@/app/styles/motion";
+import { advance, isTyping, partsOf, startTyping } from "./typed-text";
 
 describe("typed text", () => {
   it("cada letra nova entra transparente e vai firmando", () => {
     const first = advance(startTyping(0), "Oi", 1000);
-    const second = advance(first, "Oi", 1000 + FADE_IN_MS / 2);
+    const second = advance(first, "Oi", 1000 + LETTER_FADE_IN_MS / 2);
 
     expect(partsOf(first, "Oi")).toEqual({
       solid: "",

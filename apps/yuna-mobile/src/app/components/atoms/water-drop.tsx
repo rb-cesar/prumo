@@ -6,22 +6,14 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import {
-  type Drop,
-  REACH,
-  radiusAt,
-  type Source,
-  sourcesOf,
-  strengthAt,
-  WAVE_IN_MS,
-} from "./water-wave";
+import { TOUCH_WAVE_IN_MS } from "@/app/styles/motion";
+import { type Drop, REACH, radiusAt, type Source, sourcesOf, strengthAt } from "./water-wave";
 
 /*
  * Cada onda é um círculo do tamanho final, desenhado uma vez: o que se anima é só a escala e a
  * transparência, que o celular faz sem refazer o desenho da tela a cada quadro. É isso que a deixa lisa.
  */
 
-export const DROP_IN_MS = WAVE_IN_MS;
 /* Uma crista e, por baixo, um halo largo e fraco: a borda fica macia como a de uma onda. */
 const LAYERS = [
   { key: "halo", width: 12, strength: 0.16 },
@@ -84,7 +76,7 @@ export function WaterDrop({ drop, color }: { drop: Drop; color: string }) {
   const time = useSharedValue(0);
 
   useEffect(() => {
-    time.value = withTiming(1, { duration: WAVE_IN_MS, easing: Easing.linear });
+    time.value = withTiming(1, { duration: TOUCH_WAVE_IN_MS, easing: Easing.linear });
   }, [time]);
 
   // O pingo, onde o dedo tocou.
