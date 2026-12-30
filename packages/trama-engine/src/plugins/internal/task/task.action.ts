@@ -304,6 +304,7 @@ const ACTIONS: ActionDescription[] = [
         label: "Se tiver valor, é",
         kind: "choice",
         options: { expense: "A pagar", income: "A receber" },
+        when: ({ amount }) => Boolean(amount),
       },
       MILESTONE,
     ],

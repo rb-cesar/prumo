@@ -21,7 +21,8 @@ export const scheduleTrigger = defineInput({
       purpose: "Todo dia ou em dias da semana.",
       summarize: ({ time, weekdays }) => {
         const days = ((weekdays as number[] | undefined) ?? []).map((day) => WEEKDAYS[day]);
-        return `${days.length === 0 ? "Todo dia" : `Toda ${days.join(", ")}`}, ${time}`;
+        const isDaily = days.length === 0 || days.length === WEEKDAYS.length;
+        return `${isDaily ? "Todo dia" : `Toda ${days.join(", ")}`}, ${time}`;
       },
       params: [
         { name: "time", label: "Hora", kind: "clock", required: true, example: "18:00" },

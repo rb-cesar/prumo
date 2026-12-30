@@ -6,6 +6,7 @@
 
 import { z } from "zod";
 import type { ParamDescription } from "../kernel/description.ts";
+import { registeredBlocks } from "../kernel/registry.ts";
 import { arrivingFields, type FlowProblemReason, problemOf } from "../model/diagram.ts";
 import type { FlowDiagram, FlowNode, FlowPort } from "../model/flow.ts";
 import { addStep, stepData } from "./action-steps.ts";
@@ -28,8 +29,10 @@ const plannable = () => listActions().filter((action) => action.type !== "node")
 const idsOf = (actions: readonly FlowAction[]) =>
   actions.map((action) => action.id) as [string, ...string[]];
 
+const valueSchema = z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]);
+/** Aceita também o objeto aninhado (`filter: { money }`), que a IA às vezes escreve. */
 const paramsSchema = z
-  .record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string())]))
+  .record(z.string(), z.union([valueSchema, z.record(z.string(), valueSchema)]))
   .default({});
 
 export const flowPlanSchema = z.object({
@@ -63,22 +66,40 @@ export type BuiltPlan =
   | { ok: true; diagram: FlowDiagram; lines: PlanLine[] }
   | { ok: false; problems: string[] };
 
+/** O que só cada tipo de campo precisa dizer a quem escreve. */
+const HINTS: Partial<Record<ParamDescription["kind"], string>> = {
+  comparison: ": equals|differs|contains|greater|less|empty",
+  weekdays: ": lista com domingo|segunda|terça|quarta|quinta|sexta|sábado",
+  flag: ": sim|não",
+};
+
+/** Os dados que um começo entrega, para os passos usarem pelo nome. */
+function deliveredBy({ type }: FlowAction): string {
+  const block = registeredBlocks.find((other) => other.type === type);
+  const sample = block?.family === "input" ? block.sample : {};
+  return ` Entrega ${Object.keys(sample ?? {})
+    .map((name) => `{${name}}`)
+    .join(" ")}.`;
+}
+
 /** O que a assistente lê para escrever um plano: sai das descrições das ações. */
 export function planGuide(): string {
   const paramText = ({ name, label, required, options, kind }: ParamDescription) => {
     const values = options ? `: ${Object.keys(options).filter(Boolean).join("|")}` : "";
-    const comparisons = kind === "comparison" ? ": equals|differs|contains|greater|less|empty" : "";
-    return `${name}${required ? "*" : ""} (${label}${values}${comparisons})`;
+    return `${name}${required ? "*" : ""} (${label}${values}${HINTS[kind] ?? ""})`;
   };
-  const lines = plannable().map(({ id, title, purpose, params }) => {
+  const lines = plannable().map((action) => {
+    const { id, title, purpose, params, family } = action;
     const fields = params.length === 0 ? "" : ` Campos: ${params.map(paramText).join("; ")}.`;
-    return `- ${id}: ${title}. ${purpose}${fields}`;
+    const delivered = family === "input" ? deliveredBy(action) : "";
+    return `- ${id}: ${title}. ${purpose}${fields}${delivered}`;
   });
   return [
     "Ações (* é obrigatório):",
     ...lines,
-    "Preencha só o que a pessoa disse. Agenda, planilha, repositório, tarefa e milestone vão pelo nome.",
-    "Data DD/MM/AAAA, hora HH:MM. {nome} usa um dado que chega de um passo anterior, ex.: {titulo}.",
+    "Agenda, planilha, repositório, tarefa e milestone vão pelo nome que a pessoa disse; não precisa procurar antes.",
+    "Não escolha agenda, planilha, hora ou outro campo que a pessoa não disse: deixe sem, e o que faltar é perguntado.",
+    "Data DD/MM/AAAA, hora HH:MM. {nome} usa um dado de um passo anterior, com o nome exato listado (ex.: {titulo}, {prazo}).",
     "Depois de uma busca, o passo seguinte age em cada item da lista.",
   ].join("\n");
 }
@@ -112,9 +133,11 @@ const ONLY_DATA = /^\{.+\}$/;
 type Raw = string | number | boolean | string[];
 type Filled = { settings: Settings } | { problem: string };
 
+const BOOLEANS: Record<string, string> = { true: "yes", false: "no" };
+
 function writtenFrom(raw: Raw, param: ParamDescription): string | string[] {
   if (Array.isArray(raw)) return raw;
-  if (typeof raw === "boolean") return raw ? "yes" : "no";
+  if (param.kind === "flag") return BOOLEANS[String(raw)] ?? String(raw);
   if (param.kind === "rows" || param.kind === "weekdays") return String(raw).split(/\s*[\n;]\s*/);
   if (param.kind === "number" && typeof raw === "number") return String(raw).replace(".", ",");
   return String(raw);
@@ -128,6 +151,15 @@ function fill(
   context: ParamContext,
 ): Filled {
   const written = writtenFrom(raw, param);
+  const unknown = [written]
+    .flat()
+    .flatMap((text) => Array.from(text.matchAll(/\{([^{}]+)\}/g), ([, name = ""]) => name))
+    .find((name) => !(name in context.kinds));
+  if (unknown !== undefined) {
+    const arriving = Object.keys(context.kinds).map((name) => `{${name}}`);
+    const there = arriving.length === 0 ? "Ali não chega dado." : `Chegam: ${arriving.join(", ")}.`;
+    return { problem: `${param.label}: não chega o dado {${unknown}}. ${there}` };
+  }
   const choices = choicesOf(param, settings, context);
   const refused = (value: string): Filled => {
     const options = (choices ?? []).map(({ label }) => label).slice(0, 12);
@@ -168,6 +200,17 @@ function contextOf(
 
 type PlannedStep = FlowPlan["trigger"] & { each?: boolean | undefined };
 
+/** `{ filter: { money } }` é o mesmo que `filter.money`. */
+function flat(params: FlowPlan["trigger"]["params"] = {}): Record<string, Raw> {
+  return Object.fromEntries(
+    Object.entries(params).flatMap(([name, value]) =>
+      typeof value === "object" && !Array.isArray(value)
+        ? Object.entries(value).map(([inner, raw]) => [`${name}.${inner}`, raw] as const)
+        : [[name, value] as const],
+    ),
+  );
+}
+
 /** Os campos do plano no bloco recém-posto; o que ficou faltando vira pergunta. */
 function configure(
   diagram: FlowDiagram,
@@ -176,7 +219,7 @@ function configure(
   step: PlannedStep,
   directory: Directory,
 ): { node: FlowNode; problems: string[] } {
-  const given: Record<string, Raw> = step.params ?? {};
+  const given = flat(step.params);
   let settings = node.settings as Settings;
   if (step.each === false && action.listKey !== null) {
     settings = { ...settings, [action.listKey]: null };

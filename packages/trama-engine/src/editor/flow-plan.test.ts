@@ -17,10 +17,16 @@ const friday: FlowPlan = {
   name: "Contas na agenda",
   trigger: { action: "schedule-trigger:start", params: { time: "18:00", weekdays: ["sexta"] } },
   steps: [
-    { action: "task-action:list", params: { "filter.money": "A pagar" } },
+    { action: "task-action:list", params: { filter: { money: "expense" } } },
     {
       action: "calendar-action:create",
-      params: { calendar: "trabalho", title: "Pagar {titulo}", day: "{prazo}", time: "9:00" },
+      params: {
+        calendar: "trabalho",
+        title: "Pagar {titulo}",
+        day: "{prazo}",
+        time: "9:00",
+        isAllDay: "false",
+      },
     },
   ],
 };
@@ -71,7 +77,7 @@ describe("um fluxo pedido por texto", () => {
       steps: [{ action: "task-action:create", params: { title: "{assunto}" } }],
     };
 
-    expect(problemsOf(plan).join(" ")).toContain("dado que não chega");
+    expect(problemsOf(plan).join(" ")).toContain("não chega o dado {assunto}");
   });
 
   it("separa os passos do Se em dois caminhos", () => {
