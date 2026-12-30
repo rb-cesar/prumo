@@ -19,23 +19,34 @@ Data: 2026-12-30. Situação: aceito.
   `transform` na thread de interface (reanimated), sem refazer a tela. Os fios são SVG
   (`react-native-svg`).
 
-## Onde cada coisa mora (`apps/yuna-mobile/src`)
+## Onde cada coisa mora
 
-- `app/shared/flows/catalog.ts`: o que aparece no "+".
-- `app/shared/flows/fields/`: os campos de cada serviço, um arquivo por serviço. A tela só conhece o
-  contrato de `field-spec.ts`.
-- `app/shared/flows/diagram-steps.ts`: pôr, ligar, ordenar e tirar passos.
-- `app/pages/flow/canvas/`: o diagrama. `geometry.ts` tem só contas, com teste.
-- `app/pages/{automations,flow,flow-step,integrations}`: as quatro telas.
-- `queries/flow.queries.ts` e `queries/connection.queries.ts`: o que se pede à API.
+- `packages/trama-engine/src/plugins`: cada bloco descreve as suas ações (nome, para que serve, campos,
+  o que é obrigatório, se pede ok). É a única lista: o "+", o formulário do passo e a Yuna saem dela.
+- `packages/trama-engine/src/editor`: pôr, ligar e ordenar passos (`action-steps.ts`), ler e gravar um
+  campo (`params.ts`) e montar um fluxo a partir de um plano (`flow-plan.ts`).
+- `apps/yuna-mobile/src/app/shared/flows/services.ts`: só o desenho e a cor de cada serviço.
+- `apps/yuna-mobile/src/app/pages/flow/canvas/`: o diagrama. `geometry.ts` tem só contas, com teste.
+- `apps/api/src/services/plan-builder.service.ts` e `flow-plan.service.ts`: conferir o plano contra as
+  contas ligadas e criar o fluxo.
+
+## Automação pela conversa
+
+- A Yuna tem a tool `propose_automation`: a IA escreve o plano inteiro de uma vez (começo e passos) e
+  o motor confere. Faltando algo, volta o que falta e ela pergunta. Nada é criado nesse momento.
+- O plano aparece no chat como lista, com "Criar e ligar" e "Só criar". O toque chama
+  `POST /flow-plans`, que confere de novo e grava o fluxo inteiro. Depois, o plano vira o cartão da
+  automação.
+- Fora do plano por texto: o Código e um Se dentro de outro. Mudar, ligar ou apagar uma automação
+  pela conversa ainda não existe.
 
 ## Um serviço ou uma ação nova
 
-1. O bloco ou a operação no motor (`packages/trama-engine/src/plugins`), com a porta em `ports/`.
+1. O bloco ou a operação no motor, com a porta em `ports/` e a descrição em `actions`.
 2. A implementação da porta na API.
-3. Uma linha em `catalog.ts` e os campos em `fields/`.
+3. Só para um serviço novo: o desenho e a cor em `services.ts`.
 
 ## Ficou de fora da Yuna
 
-Filtro, mapear, esperar e aviso continuam no motor, sem entrada no "+": o Código cobre filtro e
-mapa, e a Yuna ainda não recebe avisos no celular. O gatilho de planilha também não aparece.
+Filtro, mapear, esperar e aviso continuam no motor sem `actions`, e por isso fora do "+": o Código
+cobre filtro e mapa, e a Yuna ainda não recebe avisos no celular. O gatilho de planilha também.
