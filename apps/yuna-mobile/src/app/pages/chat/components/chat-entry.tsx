@@ -7,6 +7,7 @@ import type { MilestoneCardView } from "@/app/pages/milestones/milestone-card.ma
 import type { TaskRowView } from "@/app/shared/task-row.mapper";
 import { ApprovalCard } from "./approval-card";
 import { ChatBubble } from "./chat-bubble";
+import { PlanCard } from "./plan-card";
 import { ReplyText } from "./reply-text";
 import { StepList } from "./step-list";
 import { TypingDots } from "./typing-dots";
@@ -61,6 +62,12 @@ export function ChatEntryView({ entry, isNew, taskRow, milestoneCard, ...handler
             const card = milestoneCard(id);
             return card === null ? [] : [<MilestoneCard key={id} card={card} />];
           })}
+        </Indented>
+      );
+    case "plan":
+      return (
+        <Indented>
+          <PlanCard entry={entry} />
         </Indented>
       );
     case "approval":

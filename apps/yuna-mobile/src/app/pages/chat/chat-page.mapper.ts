@@ -5,7 +5,9 @@
 
 import { Money } from "@prumo/shared/helpers/money";
 import { withoutReasoning } from "@prumo/shared/helpers/reasoning-marks";
+import type { FlowProposal } from "@prumo/shared/schemas/flow.schema";
 import type { UIMessage } from "ai";
+import type { FlowPlan } from "trama-engine/editor";
 
 /** Como voltar atrás no que uma tool fez, pelas mesmas rotas das telas. */
 export type UndoStep =
@@ -25,6 +27,8 @@ export type ChatEntry =
   | { kind: "typing"; key: string }
   | { kind: "tasks"; key: string; ids: string[]; summary: string | null }
   | { kind: "milestones"; key: string; ids: string[] }
+  /** Uma automação proposta: nada foi criado. `isLatest` é o plano que ainda vale. */
+  | ({ kind: "plan"; key: string; plan: FlowPlan; isLatest: boolean } & FlowProposal)
   | { kind: "approval"; key: string; approvalId: string; question: string; targetId: string }
   | { kind: "note"; key: string; text: string }
   | { kind: "undo"; key: string; steps: UndoStep[] };
@@ -80,6 +84,12 @@ function entryOfTool(part: ToolPart, key: string): ChatEntry | null {
   }
   if (state === "output-denied") return { kind: "note", key, text: "Não apaguei." };
   if (state !== "output-available" || !output || output.error) return null;
+  if (name === "propose_automation") {
+    // Faltando algo, ela pergunta em texto.
+    if (!output.planId) return null;
+    const proposal = output as unknown as FlowProposal;
+    return { kind: "plan", key, plan: input as FlowPlan, isLatest: false, ...proposal };
+  }
   if (name === "list_tasks") {
     return { kind: "tasks", key, ids: idsOf(output.tasks), summary: listSummary(output) };
   }
@@ -106,6 +116,7 @@ const STEP_LABELS: Record<string, string> = {
   edit_milestone: "Mudar o milestone",
   close_milestone: "Concluir o milestone",
   delete_milestone: "Apagar o milestone",
+  propose_automation: "Montar a automação",
 };
 
 const nameOf = (part: ToolPart) => part.type.replace(/^tool-/, "");
@@ -207,6 +218,12 @@ function turnOf(messages: readonly UIMessage[], position: number): string {
   return asked?.role === "user" ? asked.id : (messages[position]?.id ?? "");
 }
 
+/** Um plano corrigido substitui o anterior: só o último tem os botões. */
+function withLatestPlan(entries: ChatEntry[]): ChatEntry[] {
+  const latest = entries.findLast((entry) => entry.kind === "plan");
+  return entries.map((entry) => (entry === latest ? { ...entry, isLatest: true } : entry));
+}
+
 /** Só a última resposta pode ser desfeita: voltar uma antiga passaria por cima do que veio depois. */
 function toEntries(messages: readonly UIMessage[], isAnswering = false): ChatEntry[] {
   const last = messages.length - 1;
@@ -221,12 +238,15 @@ function toEntries(messages: readonly UIMessage[], isAnswering = false): ChatEnt
   });
   const asked = messages[last];
   const hasNoReplyYet = isAnswering && asked?.role === "user";
-  return hasNoReplyYet ? [...entries, ...waiting(asked.id)] : entries;
+  const shown = withLatestPlan(entries);
+  return hasNoReplyYet ? [...shown, ...waiting(asked.id)] : shown;
 }
 
 /** Um dia que já passou: não há o que desfazer nem o que aprovar. */
 function toPastEntries(messages: readonly UIMessage[]): ChatEntry[] {
-  return toEntries(messages).filter((entry) => entry.kind !== "undo" && entry.kind !== "approval");
+  return toEntries(messages)
+    .filter((entry) => entry.kind !== "undo" && entry.kind !== "approval")
+    .map((entry) => (entry.kind === "plan" ? { ...entry, isLatest: false } : entry));
 }
 
 export const chatPageMapper = { toEntries, toPastEntries };

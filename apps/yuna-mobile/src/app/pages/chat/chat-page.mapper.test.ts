@@ -49,6 +49,21 @@ describe("chatPageMapper", () => {
     expect(entries.map(({ kind }) => kind)).toEqual(["steps", "tasks"]);
   });
 
+  it("só o último plano de automação tem os botões; o que falta não vira cartão", () => {
+    const plan = (planId: string) => done("propose_automation", { planId, name: "n", lines: [] });
+
+    const entries = chatPageMapper.toEntries([
+      reply("1", plan("a")),
+      reply("2", done("propose_automation", { problems: ["falta agenda"] })),
+      reply("3", plan("b")),
+    ]);
+
+    expect(entries.filter((entry) => entry.kind === "plan")).toMatchObject([
+      { planId: "a", isLatest: false },
+      { planId: "b", isLatest: true },
+    ]);
+  });
+
   it("mostra as etapas e os três pontinhos enquanto a resposta não vem", () => {
     const asked = { id: "1", role: "user", parts: [{ type: "text", text: "oi" }] } as UIMessage;
 

@@ -6,7 +6,7 @@ import { SerialQueue } from "@prumo/shared/helpers/serial-queue";
 import type { FlowRefusal, RecordedRun, StepAnswer } from "@prumo/shared/schemas/flow.schema";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
-import type { Flow, FlowDiagram, RehearsedDiagram } from "trama-engine/editor";
+import type { Flow, FlowDiagram, FlowPlan, RehearsedDiagram } from "trama-engine/editor";
 import { handleError } from "../helpers/handle-error";
 import { apiClient } from "../infra/api-client";
 import { STALE_TIME_IN_MS, statusOf, useWriteQueries } from "./_queries.base";
@@ -50,6 +50,9 @@ export function useFlowQueries() {
       const outcome = await writeFlow(() => apiClient.flows.$post({ json: { id, name } }));
       return outcome.ok ? { ok: true as const, id } : outcome;
     },
+    /** O plano aceito no chat: o servidor monta o fluxo inteiro e, se pedido, liga. */
+    createFromPlan: (id: string, plan: FlowPlan, isOn: boolean) =>
+      writeFlow(() => apiClient["flow-plans"].$post({ json: { id, plan, isOn } })),
     /** A tela muda na hora; se o servidor recusar, volta ao que está gravado. */
     async edit(flowId: string, change: { name?: string; diagram?: FlowDiagram }) {
       queryClient.setQueryData<{ flows: Flow[] }>(flowKeys.all, (data) =>
