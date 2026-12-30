@@ -32,7 +32,7 @@ import { cleanHistory, cleanReply } from "./clean-reply.ts";
 import { dayOf, isDayOver, previewOf, type Stamps } from "./day-rule.ts";
 import { DayStore } from "./day-store.ts";
 import { dispatch } from "./dispatch.ts";
-import { personaOf } from "./persona.ts";
+import { momentOf, personaOf } from "./persona.ts";
 import { planWriterOf } from "./plan-writer.ts";
 import { createTools, type ToolServices, type Tools } from "./tools.ts";
 
@@ -91,13 +91,13 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
     const clock = new SystemClock(this.env.TIME_ZONE);
     const recent = cleanHistory(this.messages.slice(-REMEMBERED_MESSAGES));
     const messages = await convertToModelMessages(recent);
-    const writePlan = planWriterOf(this.model(), this.messages, clock.today());
+    const writePlan = planWriterOf(this.model(), this.messages, momentOf(clock));
     const tools = createTools({ ...this.services(clock), writePlan });
     const turn = this.messages.findLast((message) => message.role === "user")?.id ?? "";
 
     const result = streamText({
       model: this.model(),
-      instructions: personaOf(clock.today()),
+      instructions: personaOf(clock),
       messages: pruneMessages({ messages, reasoning: "all", emptyMessages: "remove" }),
       tools: this.toolSetOf(tools, turn),
       toolApproval: Object.fromEntries(

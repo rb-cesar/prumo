@@ -74,6 +74,7 @@ export function planGuide(): string {
     "Agenda, planilha, repositório, tarefa e milestone vão pelo nome que a pessoa disse; não precisa procurar antes.",
     "Não escolha agenda, planilha, hora ou outro campo que a pessoa não disse: deixe sem, e o que faltar é perguntado.",
     "Data DD/MM/AAAA, hora HH:MM. {nome} usa um dado de um passo anterior, com o nome exato listado (ex.: {titulo}, {prazo}).",
+    "Lembrete (“me lembra de…”) é calendar-action:create, um evento na agenda: nunca uma tarefa nem um aviso.",
     "Depois de uma busca, o passo seguinte age em cada item da lista.",
     "O começo já entrega os dados dele: não busque de novo o que começou o fluxo.",
     // Sem o exemplo, a IA esquece o "se" e cria o fluxo sem a condição.

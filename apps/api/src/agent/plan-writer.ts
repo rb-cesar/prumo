@@ -35,10 +35,10 @@ function previousPlanOf(messages: readonly UIMessage[]): unknown {
 export function planWriterOf(
   model: LanguageModel,
   messages: readonly UIMessage[],
-  today: string,
+  moment: string,
 ): WritePlan {
   const instructions = [
-    `Você escreve o plano de uma automação chamando write_plan. Hoje é ${today}.`,
+    `Você escreve o plano de uma automação chamando write_plan. ${moment}`,
     "Monte o pedido mais recente da pessoa. Se ele muda ou completa o plano anterior, devolva o plano inteiro já mudado; se for outra automação, ignore o anterior.",
     planGuide(),
   ].join("\n");
