@@ -7,7 +7,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { TOUCH_WAVE_IN_MS } from "@/app/styles/motion";
-import { type Drop, REACH, radiusAt, type Source, sourcesOf, strengthAt } from "./water-wave";
+import { type Drop, REACH, radiusAt, strengthAt } from "./water-wave";
 
 /*
  * Cada onda é um círculo do tamanho final, desenhado uma vez: o que se anima é só a escala e a
@@ -24,17 +24,18 @@ const SECOND = { delay: 0.22, strength: 0.5 };
 
 type RingProps = {
   time: SharedValue<number>;
-  source: Source;
+  /** Onde o dedo tocou. */
+  center: Drop;
   color: string;
   delay?: number;
   strength?: number;
 };
 
-function Ring({ time, source, color, delay = 0, strength = 1 }: RingProps) {
+function Ring({ time, center, color, delay = 0, strength = 1 }: RingProps) {
   const style = useAnimatedStyle(() => {
     const t = Math.min(1, Math.max(0, (time.value - delay) / (1 - delay)));
     return {
-      opacity: strengthAt(t) * strength * source.strength,
+      opacity: strengthAt(t) * strength,
       transform: [{ scale: radiusAt(t) / REACH }],
     };
   });
@@ -44,8 +45,8 @@ function Ring({ time, source, color, delay = 0, strength = 1 }: RingProps) {
       style={[
         {
           position: "absolute",
-          left: source.x - REACH,
-          top: source.y - REACH,
+          left: center.x - REACH,
+          top: center.y - REACH,
           width: REACH * 2,
           height: REACH * 2,
         },
@@ -101,14 +102,13 @@ export function WaterDrop({ drop, color }: { drop: Drop; color: string }) {
           splash,
         ]}
       />
-      {sourcesOf(drop).map((source) => (
-        <Ring key={source.key} time={time} source={source} color={color} />
-      ))}
+      <Ring time={time} center={drop} color={color} />
       <Ring
         time={time}
-        source={{ key: "second", x: drop.x, y: drop.y, strength: SECOND.strength }}
+        center={drop}
         color={color}
         delay={SECOND.delay}
+        strength={SECOND.strength}
       />
     </>
   );

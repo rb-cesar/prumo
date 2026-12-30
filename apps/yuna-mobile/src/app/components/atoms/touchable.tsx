@@ -26,7 +26,7 @@ export function Touchable({ children, onPressIn, wave = "accent", className, ...
       count.current += 1;
       const id = count.current;
       const drop = { id, x: within(pageX - left, width), y: within(pageY - top, height) };
-      setDrops((past) => [...past, { ...drop, width, height }]);
+      setDrops((past) => [...past, drop]);
       setTimeout(() => setDrops((past) => past.filter((one) => one.id !== id)), TOUCH_WAVE_IN_MS);
     });
 
