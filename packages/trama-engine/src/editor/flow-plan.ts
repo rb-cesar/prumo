@@ -281,7 +281,8 @@ export function buildPlan(plan: FlowPlan, directory: Directory): BuiltPlan {
     ends[branch ?? "tronco"] = { from: added.nodeId, port: "out" };
     if (action.type === "condition") condition = added.nodeId;
     const title = action.family === "input" ? whenText(configured.node) : action.title;
-    const detail = detailOf(configured.node, action, directory);
+    // Quando o título já diz tudo, não se repete embaixo.
+    const detail = action.summarize ? [] : detailOf(configured.node, action, directory);
     lines.push({ title, detail, branch });
   };
 
