@@ -5,7 +5,7 @@ import { INTERPRETER_INSTRUCTIONS } from "./interpreter-instructions.ts";
 import type { PhraseInterpreter, PhraseToInterpret } from "./phrase-interpreter.ts";
 
 /** Cabe no plano grátis. A conta por frase sai no registro do Worker. */
-const MODEL = "@cf/google/gemma-4-26b-a4b-it";
+export const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
 const LONGEST_ANSWER_TOKENS = 600;
 

@@ -1,4 +1,5 @@
 import {
+  type EventCursor,
   type EventPage,
   GoogleAccessRevokedError,
   type GoogleCalendar,
@@ -65,12 +66,12 @@ export class FakeGoogleCalendar implements GoogleCalendarApi {
   async listChanges(
     _refreshToken: string,
     calendarId: string,
-    cursor: { syncToken: string } | { from: Date },
+    cursor: EventCursor,
   ): Promise<EventPage> {
     this.requireAccess();
     this.listCount += 1;
     const isHere = (id: string) => this.require(id).calendarId === calendarId;
-    const ids = "syncToken" in cursor ? this.changedIds.filter(isHere) : [];
+    const ids = !("from" in cursor) ? this.changedIds.filter(isHere) : [];
     this.changedIds = this.changedIds.filter((id) => !isHere(id));
     return { events: ids.map((id) => this.require(id)), syncToken: "token" };
   }

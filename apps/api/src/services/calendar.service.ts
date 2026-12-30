@@ -29,6 +29,8 @@ import type { CalendarConnectionService } from "./calendar-connection.service.ts
 /** A maior antecedência que o Trigger "estiver para começar" oferece. */
 const UPCOMING_WINDOW_IN_MS = 60 * 60_000;
 const DAY_IN_MS = 24 * 60 * 60_000;
+/** Mais antigo que isso o Google recusa, e já não interessa. */
+const LONGEST_LOOK_BACK_IN_MS = 7 * DAY_IN_MS;
 /** Folga para o relógio do Google não estar igual ao daqui. */
 const CLOCK_SKEW_IN_MS = 5000;
 
@@ -163,6 +165,17 @@ export class CalendarService implements ExternalAdapter, CalendarActions {
       local: item.location ?? "",
       descricao: item.description ?? "",
     };
+  }
+
+  /** O que mudou desde um momento na agenda onde os eventos das tarefas moram. Um pedido só. */
+  async taskEventChanges(since: Date | null): Promise<GoogleEvent[]> {
+    const { connectionService, clock } = this.dependencies;
+    const now = clock.now().getTime();
+    const from = Math.max(since?.getTime() ?? now - DAY_IN_MS, now - LONGEST_LOOK_BACK_IN_MS);
+    const used = await connectionService.use((google, refreshToken) =>
+      google.listChanges(refreshToken, "primary", { updatedSince: new Date(from) }),
+    );
+    return used?.result?.events ?? [];
   }
 
   /** `isTaskEvent`: o evento acompanha a tarefa, e muda e sai junto com ela. */

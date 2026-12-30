@@ -10,6 +10,7 @@ import { GitHubConnectionController } from "./controllers/github-connection.cont
 import { HealthController } from "./controllers/health.controller.ts";
 import { MilestoneController } from "./controllers/milestone.controller.ts";
 import { ProfileController } from "./controllers/profile.controller.ts";
+import { RoutineController } from "./controllers/routine.controller.ts";
 import { TaskController } from "./controllers/task.controller.ts";
 import { VoiceController } from "./controllers/voice.controller.ts";
 import type { AiSettings } from "./infra/chat-engines/create-plan-drafter.ts";
@@ -47,6 +48,7 @@ import { PostgresGoogleConnectionRepository } from "./repositories/google-connec
 import { PostgresMilestoneRepository } from "./repositories/milestone.repository.ts";
 import { PostgresOpeningBalanceRepository } from "./repositories/opening-balance.repository.ts";
 import { PostgresProfileRepository } from "./repositories/profile.repository.ts";
+import { PostgresRoutineRepository } from "./repositories/routine.repository.ts";
 import { PostgresTaskRepository } from "./repositories/task.repository.ts";
 import { AccessKeyService } from "./services/access-key.service.ts";
 import { ActivityService } from "./services/activity.service.ts";
@@ -78,6 +80,11 @@ import { MilestoneListService } from "./services/milestone-list.service.ts";
 import { PhraseService } from "./services/phrase.service.ts";
 import { PlanBuilderService } from "./services/plan-builder.service.ts";
 import { ProfileService } from "./services/profile.service.ts";
+import { AgendaChangesItem } from "./services/routine/agenda-changes.item.ts";
+import { AutomationsItem } from "./services/routine/automations.item.ts";
+import { DueTasksItem } from "./services/routine/due-tasks.item.ts";
+import { type MailSummarizer, NewEmailsItem } from "./services/routine/new-emails.item.ts";
+import { RoutineService } from "./services/routine.service.ts";
 import { TaskService } from "./services/task.service.ts";
 import { type TaskAgenda, TaskAgendaService } from "./services/task-agenda.service.ts";
 import { TaskListService } from "./services/task-list.service.ts";
@@ -98,6 +105,8 @@ export type Pieces = {
   google: GoogleSettings | null;
   /** Só os testes trocam: a chave do GitHub é a pessoa que cola no app. */
   github?: GitHubApi;
+  /** `null`: o resumo dos e-mails é a lista de remetente e assunto. */
+  summarizer: MailSummarizer | null;
 };
 
 /** As tarefas e os milestones: o que a API e a Yuna têm em comum. */
@@ -233,7 +242,7 @@ export function googleOf({
 /** Monta a API com as peças de quem a hospeda: o Node, no PC, ou o Cloudflare. */
 export function composeApi(pieces: Pieces) {
   const { database, clock, ai, interpreter, scripts, transcriber, google } = pieces;
-  const { github } = pieces;
+  const { github, summarizer } = pieces;
   const connections = composeConnections(database, clock, google, github);
   const { connectionService, filesService, gitHubConnectionService } = connections;
   const { calendarLinkRepository, taskAgenda, ...outside } = composeServices(
@@ -335,6 +344,18 @@ export function composeApi(pieces: Pieces) {
     automationService,
   });
 
+  // A ordem importa: o que veio da agenda chega às tarefas antes de os fluxos olharem.
+  const routineService = new RoutineService(
+    new PostgresRoutineRepository(database),
+    [
+      new AgendaChangesItem(outside.calendar, calendarLinkRepository, taskService, clock.timeZone),
+      new AutomationsItem(automationService),
+      new NewEmailsItem(outside.email, summarizer),
+      new DueTasksItem(taskRepository, clock),
+    ],
+    clock,
+  );
+
   const app = createApp({
     accessKeyService,
     automationService,
@@ -347,6 +368,7 @@ export function composeApi(pieces: Pieces) {
     milestoneController: new MilestoneController(milestoneService),
     chatController: new ChatController(chatService),
     flowController,
+    routineController: new RoutineController(routineService),
     connectionController: new ConnectionController(
       connectionService,
       filesService,
@@ -356,5 +378,5 @@ export function composeApi(pieces: Pieces) {
     voiceController: new VoiceController(new TranscriptionService(transcriber)),
   });
 
-  return { app, automationService };
+  return { app, automationService, routineService };
 }

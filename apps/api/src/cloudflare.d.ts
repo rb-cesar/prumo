@@ -22,7 +22,7 @@ interface DurableObjectState {
   };
 }
 
-interface DurableObjectNamespace<_Object = unknown> {
+interface DurableObjectNamespace<Methods = unknown> {
   idFromName(name: string): unknown;
-  get(id: unknown): { fetch(request: Request): Promise<Response> };
+  get(id: unknown): { fetch(request: Request): Promise<Response> } & Methods;
 }

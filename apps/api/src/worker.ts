@@ -11,6 +11,7 @@ import {
   type TextModel,
   WorkersAiInterpreter,
 } from "./infra/chat-engines/workers-ai-interpreter.ts";
+import { WorkersAiMailSummarizer } from "./infra/chat-engines/workers-ai-mail-summarizer.ts";
 import { connectDatabase } from "./infra/database/database.ts";
 import { InlineScriptSandbox } from "./infra/script-sandbox/inline-script-sandbox.ts";
 import { type SpeechModel, WorkersAiTranscriber } from "./infra/speech/workers-ai-transcriber.ts";
@@ -19,9 +20,6 @@ import { SystemClock } from "./infra/system-clock.ts";
 /* A API no Cloudflare. A do PC é a de `main.ts`, sem a Yuna: ela só existe como Durable Object. */
 
 export { Yuna } from "./agent/yuna.agent.ts";
-
-/** De quanto em quanto tempo os fluxos olham o relógio. */
-const FLOW_TICK_IN_MS = 60_000;
 
 type Environment = {
   API: DurableObjectNamespace<PrumoApi>;
@@ -60,7 +58,7 @@ function chatEngines(environment: Environment) {
 
 /**
  * A API inteira mora num objeto só (Durable Object): a fila do motor de fluxos precisa ser uma só, e o
- * alarme dele faz o papel do relógio que no PC é o `setTimeout`.
+ * alarme dele acorda nos horários da rotina, uma ou duas vezes por dia.
  */
 export class PrumoApi extends DurableObject<Environment> {
   private readonly api: ReturnType<typeof composeApi>;
@@ -79,22 +77,32 @@ export class PrumoApi extends DurableObject<Environment> {
       ),
       transcriber: new WorkersAiTranscriber(environment.AI),
       google: googleOf(environment),
+      summarizer: new WorkersAiMailSummarizer(environment.AI),
     });
   }
 
   override async fetch(request: Request): Promise<Response> {
-    if ((await this.ctx.storage.getAlarm()) === null) await this.scheduleTick();
-    return this.api.app.fetch(request);
+    const response = await this.api.app.fetch(request);
+    const changedTimes =
+      request.method === "PUT" && new URL(request.url).pathname === "/routine" && response.ok;
+    if (changedTimes || (await this.ctx.storage.getAlarm()) === null) await this.scheduleRoutine();
+    return response;
   }
 
   /** Marca o próximo antes de trabalhar: uma falha não para o relógio. */
   override async alarm(): Promise<void> {
-    await this.scheduleTick();
-    await this.api.automationService.catchUp().catch((error) => console.error(error));
+    await this.scheduleRoutine();
+    await this.api.routineService.runIfDue().catch((error) => console.error(error));
   }
 
-  private scheduleTick(): Promise<void> {
-    return this.ctx.storage.setAlarm(Date.now() + FLOW_TICK_IN_MS);
+  /** A Yuna grava tarefas por fora da API: é por aqui que os fluxos ficam sabendo. */
+  async reactToTasks(): Promise<void> {
+    await this.api.automationService.reactToTasks();
+  }
+
+  private async scheduleRoutine(): Promise<void> {
+    const next = await this.api.routineService.nextRunAt();
+    if (next !== undefined) await this.ctx.storage.setAlarm(next.getTime());
   }
 }
 

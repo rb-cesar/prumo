@@ -3,6 +3,7 @@ import { Field } from "@/app/components/molecules/field";
 import { Screen } from "@/app/components/molecules/screen";
 import { GitHubCard } from "./components/github-card";
 import { GoogleCard } from "./components/google-card";
+import { RoutineCard } from "./components/routine-card";
 import { useProfilePage } from "./use-profile-page";
 
 export function ProfilePage() {
@@ -21,6 +22,14 @@ export function ProfilePage() {
             onChangeText={controls.changeName}
             onBlur={() => void actions.saveName()}
             returnKeyType="done"
+          />
+        )}
+        {view.routine === null ? null : (
+          <RoutineCard
+            routine={view.routine}
+            isRunning={state.isRunning}
+            onChangeTimes={(times) => void actions.saveTimes(times)}
+            onRunNow={() => void actions.runNow()}
           />
         )}
         <Text variant="muted">Conexões</Text>

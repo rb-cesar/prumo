@@ -9,6 +9,7 @@ import { GitHubConnectionController } from "../controllers/github-connection.con
 import { HealthController } from "../controllers/health.controller.ts";
 import { MilestoneController } from "../controllers/milestone.controller.ts";
 import { ProfileController } from "../controllers/profile.controller.ts";
+import { RoutineController } from "../controllers/routine.controller.ts";
 import { TaskController } from "../controllers/task.controller.ts";
 import { VoiceController } from "../controllers/voice.controller.ts";
 import { createPlanDrafter } from "../infra/chat-engines/create-plan-drafter.ts";
@@ -32,6 +33,7 @@ import { InMemoryGoogleConnectionRepository } from "../repositories/google-conne
 import { InMemoryMilestoneRepository } from "../repositories/milestone.repository.ts";
 import { InMemoryOpeningBalanceRepository } from "../repositories/opening-balance.repository.ts";
 import { InMemoryProfileRepository } from "../repositories/profile.repository.ts";
+import { InMemoryRoutineRepository } from "../repositories/routine.repository.ts";
 import { InMemoryTaskRepository } from "../repositories/task.repository.ts";
 import { AccessKeyService } from "../services/access-key.service.ts";
 import { ActivityService } from "../services/activity.service.ts";
@@ -63,6 +65,9 @@ import { MilestoneListService } from "../services/milestone-list.service.ts";
 import { PhraseService } from "../services/phrase.service.ts";
 import { PlanBuilderService } from "../services/plan-builder.service.ts";
 import { ProfileService } from "../services/profile.service.ts";
+import { AutomationsItem } from "../services/routine/automations.item.ts";
+import { DueTasksItem } from "../services/routine/due-tasks.item.ts";
+import { RoutineService } from "../services/routine.service.ts";
 import { TaskService } from "../services/task.service.ts";
 import { TaskListService } from "../services/task-list.service.ts";
 import { TaskPlanService } from "../services/task-plan.service.ts";
@@ -202,6 +207,12 @@ export async function createTestApp(
     automationService,
   });
 
+  const routineService = new RoutineService(
+    new InMemoryRoutineRepository(),
+    [new AutomationsItem(automationService), new DueTasksItem(taskRepository, clock)],
+    clock,
+  );
+
   const app = createApp({
     accessKeyService,
     automationService,
@@ -214,6 +225,7 @@ export async function createTestApp(
     milestoneController: new MilestoneController(milestoneService),
     chatController: new ChatController(chatService),
     flowController,
+    routineController: new RoutineController(routineService),
     connectionController: new ConnectionController(
       connectionService,
       filesService,

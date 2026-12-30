@@ -33,7 +33,6 @@ describe("Trigger das Planilhas", () => {
 
     expect(started).toBe(1);
     expect(step?.output).toEqual({ data: "2026-12-22", hora: "08:00", linhas: [{ Nome: "Luz" }] });
-    expect((await runAt(7, () => ({ rows: [] }))).started).toBe(0);
   });
 
   it("falha no passo quando a planilha não dá para ler", async () => {

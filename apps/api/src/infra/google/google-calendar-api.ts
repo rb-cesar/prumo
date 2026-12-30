@@ -62,7 +62,7 @@ export type GoogleCalendarApi = {
   listChanges(
     refreshToken: string,
     calendarId: string,
-    cursor: { syncToken: string } | { from: Date },
+    cursor: EventCursor,
   ): Promise<EventPage | null>;
   /** As ocorrências que começam entre os dois momentos. */
   listBetween(
@@ -87,6 +87,15 @@ export type GoogleCalendarApi = {
     changes: GoogleEventChanges,
   ): Promise<GoogleEvent | null>;
 };
+
+/** Desde o token da última leitura, só o futuro, ou o que foi mexido (e apagado) desde um momento. */
+export type EventCursor = { syncToken: string } | { from: Date } | { updatedSince: Date };
+
+function parametersOf(cursor: EventCursor): Record<string, string> {
+  if ("syncToken" in cursor) return { syncToken: cursor.syncToken };
+  if ("from" in cursor) return { timeMin: cursor.from.toISOString() };
+  return { updatedMin: cursor.updatedSince.toISOString(), showDeleted: "true" };
+}
 
 const API_URL = "https://www.googleapis.com/calendar/v3";
 
@@ -130,12 +139,9 @@ export class HttpGoogleCalendarApi implements GoogleCalendarApi {
   async listChanges(
     refreshToken: string,
     calendarId: string,
-    cursor: { syncToken: string } | { from: Date },
+    cursor: EventCursor,
   ): Promise<EventPage | null> {
-    const parameters: Record<string, string> =
-      "syncToken" in cursor
-        ? { syncToken: cursor.syncToken }
-        : { timeMin: cursor.from.toISOString() };
+    const parameters = parametersOf(cursor);
     const events: GoogleEvent[] = [];
     let pageToken: string | undefined;
     for (;;) {

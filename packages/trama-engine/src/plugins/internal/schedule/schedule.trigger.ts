@@ -38,8 +38,9 @@ export const scheduleTrigger = defineInput({
   }),
   start(signal, { time, weekdays = [] }, activeSince) {
     if (signal.kind !== "tick") return null;
-    const isToday = weekdays.includes(weekdayOf(signal.now, signal.timeZone));
-    if (weekdays.length > 0 && !isToday) return null;
-    return dailyStart(signal.now, time, activeSince, signal.timeZone);
+    const start = dailyStart(signal.now, time, activeSince, signal.timeZone);
+    if (start === null || weekdays.length === 0) return start;
+    // O dia da semana é o do horário que chegou, que pode ter sido ontem.
+    return weekdays.includes(weekdayOf(new Date(`${start.key}T12:00:00Z`), "UTC")) ? start : null;
   },
 });

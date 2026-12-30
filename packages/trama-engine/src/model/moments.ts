@@ -81,13 +81,15 @@ export function weekdayOf(moment: Date, timeZone?: string): number {
 }
 
 /**
- * O começo de um Trigger de horário: vale uma vez por dia, e só para o horário que chegou depois de o
- * fluxo ser ligado. `null` se ainda não é a hora.
+ * O começo de um Trigger de horário: a última vez que o horário chegou, hoje ou ontem, desde que depois de
+ * o fluxo ser ligado. A rotina olha poucas vezes por dia: o das 21h é atendido na manhã seguinte. A chave
+ * é o dia, então cada um vale uma vez. `null` se ainda não chegou.
  */
 export function dailyStart(now: Date, time: string, activeSince: Date, timeZone?: string) {
   const [hour = 0, minute = 0] = time.split(":").map(Number);
-  const moment = momentAt(now, 0, hour, minute, timeZone);
-  if (now < moment || moment <= activeSince) return null;
+  const today = momentAt(now, 0, hour, minute, timeZone);
+  const moment = today <= now ? today : momentAt(now, -1, hour, minute, timeZone);
+  if (moment <= activeSince) return null;
   const day = dayOf(moment, timeZone);
   return { key: day, taskId: null, data: { data: day, hora: time } };
 }

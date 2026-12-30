@@ -87,16 +87,26 @@ export class GmailService implements ExternalAdapter, EmailActions {
     await connectionRepository.save({ ...connection, mailCheckedAt: null });
   }
 
-  async search(search: EmailSearch): Promise<ListedEmail[] | EmailFailure> {
+  search(search: EmailSearch): Promise<ListedEmail[] | EmailFailure> {
+    return this.matching(queryOf(search));
+  }
+
+  private async matching(query: string): Promise<ListedEmail[] | EmailFailure> {
     const { clock } = this.dependencies;
     const used = await this.use(async (mail, token) => {
-      const ids = await mail.search(token, queryOf(search), MOST_READ);
+      const ids = await mail.search(token, query, MOST_READ);
       return Promise.all(ids.map((id) => mail.find(token, id, false)));
     });
     if (typeof used === "string") return used;
     return used.result.flatMap((message) =>
       message === null ? [] : [emailOf(message, clock.timeZone)],
     );
+  }
+
+  /** Os da caixa de entrada desde um momento, sem promoções nem redes sociais. Não mexe nas marcas. */
+  async arrivedSince(since: Date): Promise<ListedEmail[] | EmailFailure> {
+    const after = Math.floor(since.getTime() / 1000);
+    return this.matching(`in:inbox after:${after} -category:promotions -category:social`);
   }
 
   async read(email: string) {

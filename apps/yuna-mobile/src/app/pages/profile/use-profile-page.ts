@@ -6,10 +6,12 @@ import { joinedStatus } from "@/app/shared/screen-status";
 import { useReloadQueries } from "@/queries/_queries.base";
 import { useConnectionQueries } from "@/queries/connection.queries";
 import { useProfileQueries } from "@/queries/profile.queries";
+import { useRoutineQueries } from "@/queries/routine.queries";
 
 export function useProfilePage() {
   const profile = useProfileQueries();
   const connections = useConnectionQueries();
+  const routine = useRoutineQueries();
   const reload = useReloadQueries();
   /** `null` enquanto a pessoa não mexeu no campo. */
   const [name, setName] = useState<string | null>(null);
@@ -32,15 +34,16 @@ export function useProfilePage() {
   return {
     state: {
       status: joinedStatus(
-        profile.status,
+        joinedStatus(profile.status, routine.status),
         joinedStatus(connections.googleStatus, connections.gitHubStatus),
       ),
       errorText,
       name: name ?? profile.profile?.name ?? "",
       token,
       tried,
+      isRunning: routine.isRunning,
     },
-    view: { google: connections.google, gitHub: connections.gitHub },
+    view: { google: connections.google, gitHub: connections.gitHub, routine: routine.routine },
     controls: { changeName: setName, changeToken: setToken, reload: () => void reload() },
     actions: {
       /** Ao sair do campo: não há botão de salvar. */
@@ -48,6 +51,8 @@ export function useProfilePage() {
         if (name === null || name.trim() === (profile.profile?.name ?? "")) return;
         report(await profile.save({ name: name.trim() }));
       },
+      saveTimes: async (times: string[]) => report(await routine.saveTimes({ times })),
+      runNow: async () => report(await routine.runNow()),
       async connectGoogle(service: GoogleService): Promise<void> {
         setTried(service);
         const outcome = await connections.startGoogle(service);

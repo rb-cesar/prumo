@@ -8,12 +8,12 @@ import { SystemClock } from "./infra/system-clock.ts";
 
 /* A API no PC. A publicada é a de `worker.ts`. */
 
-/** De quanto em quanto tempo os fluxos olham o relógio. */
-const FLOW_TICK_IN_MS = 30_000;
+/** De quanto em quanto tempo se confere se chegou a hora da rotina. */
+const ROUTINE_CHECK_IN_MS = 60_000;
 
 const config = readConfig(process.env);
 const database = connectDatabase(config.databaseUrl);
-const { app, automationService } = composeApi({
+const { app, routineService } = composeApi({
   database,
   clock: new SystemClock(config.timeZone),
   ai: config.ai,
@@ -21,18 +21,19 @@ const { app, automationService } = composeApi({
   scripts: new WorkerScriptSandbox(),
   transcriber: null,
   google: config.google,
+  summarizer: null,
 });
 
 const server = serve({ fetch: app.fetch, port: config.port }, ({ port }) => {
   console.log(`API no ar em http://localhost:${port}`);
 });
 
-/** Ao subir, os fluxos recuperam o que perderam com a API parada. */
-const stopFlows = repeatEvery(FLOW_TICK_IN_MS, () => automationService.catchUp());
+/** Ao subir, a rotina atende o horário que passou com a API parada. */
+const stopRoutine = repeatEvery(ROUTINE_CHECK_IN_MS, () => routineService.runIfDue());
 
 /** Termina os pedidos em andamento antes de fechar o banco. */
 function shutDown() {
-  stopFlows();
+  stopRoutine();
   server.close(() => void database.end());
 }
 process.once("SIGINT", shutDown);

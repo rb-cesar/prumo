@@ -10,6 +10,7 @@ import type { GitHubConnectionController } from "./controllers/github-connection
 import type { HealthController } from "./controllers/health.controller.ts";
 import type { MilestoneController } from "./controllers/milestone.controller.ts";
 import type { ProfileController } from "./controllers/profile.controller.ts";
+import type { RoutineController } from "./controllers/routine.controller.ts";
 import type { TaskController } from "./controllers/task.controller.ts";
 import type { VoiceController } from "./controllers/voice.controller.ts";
 import { requireAccessKey } from "./middlewares/access-key.middleware.ts";
@@ -25,6 +26,7 @@ import { gitHubConnectionRoutes } from "./routes/github-connection.routes.ts";
 import { healthRoutes } from "./routes/health.routes.ts";
 import { milestoneRoutes } from "./routes/milestone.routes.ts";
 import { profileRoutes } from "./routes/profile.routes.ts";
+import { routineRoutes } from "./routes/routine.routes.ts";
 import { taskRoutes } from "./routes/task.routes.ts";
 import { voiceRoutes } from "./routes/voice.routes.ts";
 import type { AccessKeyService } from "./services/access-key.service.ts";
@@ -42,6 +44,7 @@ export type AppDependencies = {
   financeController: FinanceController;
   taskController: TaskController;
   profileController: ProfileController;
+  routineController: RoutineController;
   milestoneController: MilestoneController;
   chatController: ChatController;
   flowController: FlowController;
@@ -66,6 +69,7 @@ export function createApp(dependencies: AppDependencies) {
     .route("/", financeRoutes(dependencies.financeController))
     .route("/", taskRoutes(dependencies.taskController))
     .route("/", profileRoutes(dependencies.profileController))
+    .route("/", routineRoutes(dependencies.routineController))
     .route("/", milestoneRoutes(dependencies.milestoneController))
     .route("/", chatRoutes(dependencies.chatController))
     .route("/", flowRoutes(dependencies.flowController))

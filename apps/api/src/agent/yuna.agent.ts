@@ -29,6 +29,7 @@ import { SystemClock } from "../infra/system-clock.ts";
 import { DirectActionService } from "../services/direct-action.service.ts";
 import { PlanBuilderService } from "../services/plan-builder.service.ts";
 import type { ProfileService } from "../services/profile.service.ts";
+import type { PrumoApi } from "../worker.ts";
 import { cleanHistory, cleanReply } from "./clean-reply.ts";
 import { dayOf, isDayOver, previewOf, type Stamps } from "./day-rule.ts";
 import { DayStore } from "./day-store.ts";
@@ -43,6 +44,8 @@ export type YunaEnvironment = {
   TIME_ZONE: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  /** O objeto da API, onde mora o motor de fluxos; os testes rodam sem. */
+  API?: DurableObjectNamespace<Pick<PrumoApi, "reactToTasks">>;
 };
 
 type CoreServices = Omit<ToolServices, "writePlan"> & { profileService: ProfileService };
@@ -197,6 +200,16 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
     return ai(MODEL, { chatTemplateKwargs: { enable_thinking: false } });
   }
 
+  /** O que uma tool gravou vale na hora para os fluxos. Uma falha não estraga a resposta. */
+  private async tellFlows(): Promise<void> {
+    const api = this.env.API;
+    if (api === undefined) return;
+    await api
+      .get(api.idFromName("prumo"))
+      .reactToTasks()
+      .catch((error) => console.error(error));
+  }
+
   private services(clock: SystemClock): CoreServices {
     if (this.core !== null) return this.core;
     const database = connectDatabase(this.env.HYPERDRIVE.connectionString, {
@@ -223,8 +236,12 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
         tool({
           description,
           inputSchema: input,
-          execute: (values: unknown, { toolCallId }) =>
-            dispatch(tools, { id: `${turn}:${toolCallId}`, name, input: values }),
+          execute: async (values: unknown, { toolCallId }) => {
+            const id = `${turn}:${toolCallId}`;
+            const result = await dispatch(tools, { id, name, input: values });
+            await this.tellFlows();
+            return result;
+          },
         }),
       ]),
     );

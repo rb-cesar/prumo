@@ -81,14 +81,19 @@ export class AutomationService implements FlowRunCanceller {
     });
   }
 
-  /**
-   * Põe o motor em dia com o que aconteceu e com o relógio. Os serviços de fora ficam de fora depois de
-   * uma gravação: perguntar a eles atrasaria a resposta ao app.
-   */
-  catchUp({ readsExternal = true } = {}): Promise<void> {
+  /** O que aconteceu aqui dentro, como uma tarefa criada ou concluída, vale na hora. */
+  reactToTasks(): Promise<void> {
     return this.queue.add(async () => {
       await this.receivePrumoEvents();
-      if (readsExternal) await this.receiveExternalChanges();
+      await this.engine.advance();
+    });
+  }
+
+  /** O que se repete (horários, prazos, serviços de fora) só anda quando a rotina chama. */
+  catchUp(): Promise<void> {
+    return this.queue.add(async () => {
+      await this.receivePrumoEvents();
+      await this.receiveExternalChanges();
       const { timeZone } = this.clock;
       await this.engine.receive({ kind: "tick", now: this.clock.now(), timeZone });
       for (const signal of await this.flowTaskService.dueSignals()) {
