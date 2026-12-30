@@ -20,6 +20,7 @@ import { Chip } from "@/app/components/atoms/chip";
 import { Input } from "@/app/components/atoms/input";
 import { Text } from "@/app/components/atoms/text";
 import { Labeled } from "@/app/components/molecules/labeled";
+import { ProfileShortcut } from "@/app/components/molecules/profile-shortcut";
 import { SelectBox } from "@/app/components/molecules/select-box";
 import { MONO } from "@/app/styles/mono";
 
@@ -34,9 +35,9 @@ type Shared = {
 
 /** O que dizer quando não há o que escolher. */
 const EMPTY_HINTS: Partial<Record<ParamKind, string>> = {
-  calendar: "Conecte o Google em Integrações.",
+  calendar: "Conecte a Agenda no Perfil.",
   spreadsheet: "Só aparecem as planilhas criadas por aqui. Comece com “Criar planilha”.",
-  repository: "Conecte o GitHub em Integrações.",
+  repository: "Conecte o GitHub no Perfil.",
   "task-id": "Ainda não há tarefas.",
   "milestone-target": "Ainda não há milestones.",
   "milestone-id": "Ainda não há milestones.",
@@ -179,6 +180,7 @@ function ChoiceRow({ options, ...props }: Shared & { options: Choice[] }) {
     return (
       <Labeled label={param.label}>
         <Text variant="muted">{EMPTY_HINTS[param.kind] ?? "Nada para escolher ainda."}</Text>
+        {param.kind === "calendar" || param.kind === "repository" ? <ProfileShortcut /> : null}
       </Labeled>
     );
   }

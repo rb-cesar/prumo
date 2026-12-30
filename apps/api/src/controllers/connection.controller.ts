@@ -1,9 +1,12 @@
-import { newSpreadsheetSchema } from "@prumo/shared/schemas/connection.schema";
+import {
+  googleAuthorizationSchema,
+  newSpreadsheetSchema,
+} from "@prumo/shared/schemas/connection.schema";
 import { createFactory } from "hono/factory";
 import { z } from "zod";
 import { validateRequest } from "../middlewares/validation.middleware.ts";
 import type { CalendarConnectionService } from "../services/calendar-connection.service.ts";
-import type { GmailService } from "../services/gmail.service.ts";
+import type { GoogleAccessService } from "../services/google-access.service.ts";
 import type { GoogleFilesService } from "../services/google-files.service.ts";
 
 const factory = createFactory();
@@ -27,31 +30,21 @@ export class ConnectionController {
 
   private readonly filesService: GoogleFilesService;
 
-  private readonly mailService: GmailService;
+  private readonly accessService: GoogleAccessService;
 
   constructor(
     connectionService: CalendarConnectionService,
     filesService: GoogleFilesService,
-    mailService: GmailService,
+    accessService: GoogleAccessService,
   ) {
-    this.mailService = mailService;
     this.connectionService = connectionService;
     this.filesService = filesService;
+    this.accessService = accessService;
   }
 
-  readonly show = factory.createHandlers(async (context) => {
-    // Primeiro os arquivos: se o Google recusar o acesso aqui, a situação já sai certa.
-    const allowsFiles = await this.filesService.allowsFiles().catch((error) => {
-      console.error(error);
-      return false;
-    });
-    const allowsMail = await this.mailService.allowsMail().catch((error) => {
-      console.error(error);
-      return false;
-    });
-    const status = await this.connectionService.status();
-    return context.json({ status, allowsFiles, allowsMail }, 200);
-  });
+  readonly show = factory.createHandlers(async (context) =>
+    context.json(await this.accessService.read(), 200),
+  );
 
   readonly spreadsheets = factory.createHandlers(async (context) =>
     context.json(await this.filesService.listSpreadsheets(), 200),
@@ -73,10 +66,15 @@ export class ConnectionController {
     context.json({ calendars: await this.connectionService.listCalendars() }, 200),
   );
 
-  readonly authorize = factory.createHandlers(async (context) => {
-    const url = await this.connectionService.startAuthorization(redirectUriOf(context.req.url));
-    return context.json({ url }, 201);
-  });
+  readonly authorize = factory.createHandlers(
+    validateRequest("json", googleAuthorizationSchema),
+    async (context) => {
+      const { service } = context.req.valid("json");
+      const redirectUri = redirectUriOf(context.req.url);
+      const url = await this.connectionService.startAuthorization(redirectUri, service);
+      return context.json({ url }, 201);
+    },
+  );
 
   readonly remove = factory.createHandlers(async (context) => {
     await this.connectionService.disconnect();

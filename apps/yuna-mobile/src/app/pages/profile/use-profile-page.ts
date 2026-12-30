@@ -1,16 +1,22 @@
-import { router } from "expo-router";
+import type { GoogleService } from "@prumo/shared/schemas/connection.schema";
 import { useEffect, useState } from "react";
 import { AppState, Linking } from "react-native";
 import { failureMapper } from "@/app/shared/failure.mapper";
 import { joinedStatus } from "@/app/shared/screen-status";
 import { useReloadQueries } from "@/queries/_queries.base";
 import { useConnectionQueries } from "@/queries/connection.queries";
+import { useProfileQueries } from "@/queries/profile.queries";
 
-export function useIntegrationsPage() {
+export function useProfilePage() {
+  const profile = useProfileQueries();
   const connections = useConnectionQueries();
   const reload = useReloadQueries();
+  /** `null` enquanto a pessoa não mexeu no campo. */
+  const [name, setName] = useState<string | null>(null);
   const [token, setToken] = useState("");
   const [errorText, setErrorText] = useState<string | null>(null);
+  /** O último serviço que se tentou conectar: se continuar faltando, a linha dele avisa. */
+  const [tried, setTried] = useState<GoogleService | null>(null);
 
   // A pessoa libera o Google no navegador; ao voltar, pergunta de novo.
   useEffect(() => {
@@ -25,19 +31,26 @@ export function useIntegrationsPage() {
 
   return {
     state: {
-      status: joinedStatus(connections.googleStatus, connections.gitHubStatus),
+      status: joinedStatus(
+        profile.status,
+        joinedStatus(connections.googleStatus, connections.gitHubStatus),
+      ),
       errorText,
+      name: name ?? profile.profile?.name ?? "",
       token,
+      tried,
     },
     view: { google: connections.google, gitHub: connections.gitHub },
-    controls: {
-      changeToken: setToken,
-      reload: connections.reload,
-      goBack: () => (router.canGoBack() ? router.back() : router.replace("/automations")),
-    },
+    controls: { changeName: setName, changeToken: setToken, reload: () => void reload() },
     actions: {
-      async connectGoogle(): Promise<void> {
-        const outcome = await connections.startGoogle();
+      /** Ao sair do campo: não há botão de salvar. */
+      async saveName(): Promise<void> {
+        if (name === null || name.trim() === (profile.profile?.name ?? "")) return;
+        report(await profile.save({ name: name.trim() }));
+      },
+      async connectGoogle(service: GoogleService): Promise<void> {
+        setTried(service);
+        const outcome = await connections.startGoogle(service);
         report(outcome);
         if (outcome.ok && outcome.url) await Linking.openURL(outcome.url);
       },

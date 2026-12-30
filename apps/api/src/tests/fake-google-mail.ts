@@ -6,10 +6,6 @@ export class FakeGoogleMail implements GoogleMailApi {
   readonly queries: string[] = [];
   isAllowed = true;
 
-  async allowsMail(): Promise<boolean> {
-    return this.isAllowed;
-  }
-
   async search(_refreshToken: string, query: string): Promise<string[]> {
     this.queries.push(query);
     return this.messages.map(({ id }) => id);

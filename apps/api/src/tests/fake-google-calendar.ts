@@ -40,6 +40,12 @@ export class FakeGoogleCalendar implements GoogleCalendarApi {
     this.write({ ...this.require(id), start: { dateTime }, end: { dateTime } });
   }
 
+  granted: string[] = [];
+
+  async scopes(): Promise<string[]> {
+    return this.granted;
+  }
+
   authorizationUrl(redirectUri: string, state: string): string {
     return `https://google.test/auth?redirect_uri=${redirectUri}&state=${state}`;
   }

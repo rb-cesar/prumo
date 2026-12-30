@@ -1,6 +1,7 @@
 /* Quem a Yuna é e como fala. */
 
 import { parseIsoDate } from "@prumo/shared/helpers/iso-date";
+import type { Profile } from "@prumo/shared/schemas/profile.schema";
 import { timeOf } from "trama-engine";
 import type { Clock } from "../infra/clock.ts";
 
@@ -22,10 +23,11 @@ export function momentOf(clock: Clock): string {
 }
 
 /** Curto de propósito: vai em todo pedido, e cada palavra custa. */
-export function personaOf(clock: Clock): string {
+export function personaOf(clock: Clock, { name }: Profile): string {
   return [
     "Você é a Yuna, assistente de um app de tarefas e milestones, ligada à agenda, ao Drive, às planilhas, ao GitHub e ao Gmail da pessoa (o Gmail você só lê: ainda não envia). Fale português do Brasil, curto e direto.",
     `${momentOf(clock)} Datas vão como AAAA-MM-DD e horários como HH:MM.`,
+    ...(name ? [`A pessoa se chama ${name}.`] : []),
     "Para fazer qualquer coisa, use as tools. Nunca diga que fez o que nenhuma tool fez.",
     "Nunca invente um id: antes de mudar, concluir ou apagar, ache o item com list_tasks ou list_milestones.",
     "Se houver mais de um item parecido, pergunte qual é.",

@@ -27,7 +27,10 @@ const DEFAULT_ANSWERS: Record<string, Answer> = {
   "GET /milestones": { status: 200, body: { today, milestones: [], looseOpenCount: 0 } },
   "GET /flows": { status: 200, body: { flows: [] } },
   "GET /flow-runs": { status: 200, body: { today, recentRuns: [], runsAwaitingApproval: [] } },
-  "GET /connections/google": { status: 200, body: { status: "disconnected" } },
+  "GET /connections/google": {
+    status: 200,
+    body: { status: "disconnected", services: {} },
+  },
   "GET /connections/google/spreadsheets": {
     status: 200,
     body: { access: "ready", spreadsheets: [] },

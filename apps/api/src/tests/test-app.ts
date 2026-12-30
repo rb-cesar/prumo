@@ -8,6 +8,7 @@ import { FlowController } from "../controllers/flow.controller.ts";
 import { GitHubConnectionController } from "../controllers/github-connection.controller.ts";
 import { HealthController } from "../controllers/health.controller.ts";
 import { MilestoneController } from "../controllers/milestone.controller.ts";
+import { ProfileController } from "../controllers/profile.controller.ts";
 import { TaskController } from "../controllers/task.controller.ts";
 import { VoiceController } from "../controllers/voice.controller.ts";
 import { createPlanDrafter } from "../infra/chat-engines/create-plan-drafter.ts";
@@ -30,6 +31,7 @@ import { InMemoryGitHubWriteRepository } from "../repositories/github-write.repo
 import { InMemoryGoogleConnectionRepository } from "../repositories/google-connection.repository.ts";
 import { InMemoryMilestoneRepository } from "../repositories/milestone.repository.ts";
 import { InMemoryOpeningBalanceRepository } from "../repositories/opening-balance.repository.ts";
+import { InMemoryProfileRepository } from "../repositories/profile.repository.ts";
 import { InMemoryTaskRepository } from "../repositories/task.repository.ts";
 import { AccessKeyService } from "../services/access-key.service.ts";
 import { ActivityService } from "../services/activity.service.ts";
@@ -53,12 +55,14 @@ import { FlowTaskService } from "../services/flow-task.service.ts";
 import { GitHubService } from "../services/github.service.ts";
 import { GitHubConnectionService } from "../services/github-connection.service.ts";
 import { GmailService } from "../services/gmail.service.ts";
+import { GoogleAccessService } from "../services/google-access.service.ts";
 import { GoogleFilesService } from "../services/google-files.service.ts";
 import { LedgerService } from "../services/ledger.service.ts";
 import { MilestoneService } from "../services/milestone.service.ts";
 import { MilestoneListService } from "../services/milestone-list.service.ts";
 import { PhraseService } from "../services/phrase.service.ts";
 import { PlanBuilderService } from "../services/plan-builder.service.ts";
+import { ProfileService } from "../services/profile.service.ts";
 import { TaskService } from "../services/task.service.ts";
 import { TaskListService } from "../services/task-list.service.ts";
 import { TaskPlanService } from "../services/task-plan.service.ts";
@@ -204,10 +208,15 @@ export async function createTestApp(
     activityController: new ActivityController(new ActivityService(eventRepository, clock)),
     financeController: new FinanceController(financeService),
     taskController: new TaskController(taskService),
+    profileController: new ProfileController(new ProfileService(new InMemoryProfileRepository())),
     milestoneController: new MilestoneController(milestoneService),
     chatController: new ChatController(chatService),
     flowController,
-    connectionController: new ConnectionController(connectionService, filesService, mailService),
+    connectionController: new ConnectionController(
+      connectionService,
+      filesService,
+      new GoogleAccessService(connectionService, null),
+    ),
     gitHubConnectionController: new GitHubConnectionController(gitHubConnectionService),
     voiceController: new VoiceController(new TranscriptionService(null)),
   });

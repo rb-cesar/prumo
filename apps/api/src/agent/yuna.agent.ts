@@ -28,6 +28,7 @@ import { connectDatabase } from "../infra/database/database.ts";
 import { SystemClock } from "../infra/system-clock.ts";
 import { DirectActionService } from "../services/direct-action.service.ts";
 import { PlanBuilderService } from "../services/plan-builder.service.ts";
+import type { ProfileService } from "../services/profile.service.ts";
 import { cleanHistory, cleanReply } from "./clean-reply.ts";
 import { dayOf, isDayOver, previewOf, type Stamps } from "./day-rule.ts";
 import { DayStore } from "./day-store.ts";
@@ -44,6 +45,8 @@ export type YunaEnvironment = {
   GOOGLE_CLIENT_SECRET?: string;
 };
 
+type CoreServices = Omit<ToolServices, "writePlan"> & { profileService: ProfileService };
+
 /** O mesmo modelo do chat antigo (ADR 0015). */
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 /** Um pedido pode criar um milestone e as tarefas dele, um passo de cada vez. */
@@ -58,7 +61,7 @@ const approvalOf = (needs: Tools[string]["needsApproval"]) =>
     : ("user-approval" as const);
 
 export class Yuna extends AIChatAgent<YunaEnvironment> {
-  private core: Omit<ToolServices, "writePlan"> | null = null;
+  private core: CoreServices | null = null;
 
   private readonly days: DayStore;
 
@@ -92,12 +95,13 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
     const recent = cleanHistory(this.messages.slice(-REMEMBERED_MESSAGES));
     const messages = await convertToModelMessages(recent);
     const writePlan = planWriterOf(this.model(), this.messages, momentOf(clock));
-    const tools = createTools({ ...this.services(clock), writePlan });
+    const services = this.services(clock);
+    const tools = createTools({ ...services, writePlan });
     const turn = this.messages.findLast((message) => message.role === "user")?.id ?? "";
 
     const result = streamText({
       model: this.model(),
-      instructions: personaOf(clock),
+      instructions: personaOf(clock, await services.profileService.read()),
       messages: pruneMessages({ messages, reasoning: "all", emptyMessages: "remove" }),
       tools: this.toolSetOf(tools, turn),
       toolApproval: Object.fromEntries(
@@ -193,7 +197,7 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
     return ai(MODEL, { chatTemplateKwargs: { enable_thinking: false } });
   }
 
-  private services(clock: SystemClock): Omit<ToolServices, "writePlan"> {
+  private services(clock: SystemClock): CoreServices {
     if (this.core !== null) return this.core;
     const database = connectDatabase(this.env.HYPERDRIVE.connectionString, {
       max: 2,

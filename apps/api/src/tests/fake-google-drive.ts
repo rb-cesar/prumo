@@ -11,10 +11,6 @@ export class FakeGoogleDrive implements GoogleDriveApi {
   readonly files = new Map<string, Stored>();
   isAllowed = true;
 
-  async allowsFiles(): Promise<boolean> {
-    return this.isAllowed;
-  }
-
   async listSpreadsheets(): Promise<DriveFile[]> {
     this.requireAccess();
     return [...this.files.values()].filter((file) => file.content === null);

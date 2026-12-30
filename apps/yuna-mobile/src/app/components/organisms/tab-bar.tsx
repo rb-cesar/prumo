@@ -22,6 +22,7 @@ const TABS: Record<string, Tab> = {
   index: { icon: "message-circle", label: "Yuna" },
   tasks: { icon: "check-square", label: "Tarefas" },
   automations: { glyph: GLYPHS.diagram, label: "Automações" },
+  profile: { icon: "user", label: "Perfil" },
 };
 
 const GAP = 4;

@@ -3,6 +3,7 @@
  * agendas dela.
  */
 
+import type { GoogleService } from "@prumo/shared/schemas/connection.schema";
 import {
   type FetchFn,
   GoogleAccessRevokedError,
@@ -50,7 +51,9 @@ export type GoogleCalendar = { id: string; name: string };
 export type EventPage = { events: GoogleEvent[]; syncToken: string | null };
 
 export type GoogleCalendarApi = {
-  authorizationUrl(redirectUri: string, state: string): string;
+  authorizationUrl(redirectUri: string, state: string, service?: GoogleService): string;
+  /** As permissões que a pessoa já deu. */
+  scopes(refreshToken: string): Promise<string[]>;
   /** Troca o código da autorização pelo acesso duradouro. */
   redeem(code: string, redirectUri: string): Promise<string>;
   /** As agendas em que a pessoa pode escrever, a principal primeiro. */
@@ -104,8 +107,12 @@ export class HttpGoogleCalendarApi implements GoogleCalendarApi {
     this.fetchFn = fetchFn;
   }
 
-  authorizationUrl(redirectUri: string, state: string): string {
-    return this.auth.authorizationUrl(redirectUri, state);
+  authorizationUrl(redirectUri: string, state: string, service?: GoogleService): string {
+    return this.auth.authorizationUrl(redirectUri, state, service);
+  }
+
+  scopes(refreshToken: string): Promise<string[]> {
+    return this.auth.scopes(refreshToken);
   }
 
   redeem(code: string, redirectUri: string): Promise<string> {

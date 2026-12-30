@@ -6,7 +6,6 @@ import {
   GoogleAuth,
   GoogleForbiddenError,
   type GoogleSettings,
-  MAIL_SCOPE,
   TIMEOUT_IN_MS,
 } from "./google-auth.ts";
 
@@ -27,7 +26,6 @@ export type MailMessage = {
 };
 
 export type GoogleMailApi = {
-  allowsMail(refreshToken: string): Promise<boolean>;
   /** Os ids do que a busca do Gmail achou, do mais novo para o mais antigo. */
   search(refreshToken: string, query: string, most: number): Promise<string[]>;
   /** `full` traz o texto; sem ele, só quem mandou, o assunto e o começo. `null` se não existe. */
@@ -43,10 +41,6 @@ export class HttpGoogleMailApi implements GoogleMailApi {
   constructor(settings: GoogleSettings, fetchFn: FetchFn = (url, init) => fetch(url, init)) {
     this.auth = new GoogleAuth(settings, fetchFn);
     this.fetchFn = fetchFn;
-  }
-
-  async allowsMail(refreshToken: string): Promise<boolean> {
-    return (await this.auth.scopes(refreshToken)).includes(MAIL_SCOPE);
   }
 
   async search(refreshToken: string, query: string, most: number): Promise<string[]> {

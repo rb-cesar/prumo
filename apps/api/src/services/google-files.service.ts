@@ -66,12 +66,6 @@ export class GoogleFilesService implements GoogleFileActions {
     this.drive = drive;
   }
 
-  /** Se a conta conectada liberou os arquivos. */
-  async allowsFiles(): Promise<boolean> {
-    const used = await this.use((drive, token) => drive.allowsFiles(token));
-    return typeof used === "string" ? false : used.result;
-  }
-
   async listSpreadsheets(): Promise<SpreadsheetsResponse> {
     const used = await this.use((drive, token) => drive.listSpreadsheets(token));
     if (typeof used === "string") return { access: used, spreadsheets: [] };

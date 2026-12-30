@@ -9,8 +9,8 @@ import {
 /** O que a IA precisa saber para não inventar o motivo de uma falha. */
 const EXPLANATIONS: Partial<Record<string, string>> = {
   "email-not-allowed":
-    "O Google recusou o acesso ao Gmail: a Gmail API não está ativada no projeto do Google Cloud, ou a permissão de ler e-mails não foi marcada ao conectar em Integrações.",
-  "email-not-connected": "O Google não está conectado: conecte em Integrações.",
+    "O Google recusou o acesso ao Gmail: a Gmail API não está ativada no projeto do Google Cloud, ou a permissão de ler e-mails não foi marcada ao conectar no Perfil.",
+  "email-not-connected": "O Google não está conectado: conecte no Perfil.",
 };
 
 type DirectorySource = { directory(): Promise<FlowPlanDirectory> };

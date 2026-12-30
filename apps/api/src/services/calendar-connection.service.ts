@@ -1,4 +1,8 @@
-import type { CalendarStatus, ConnectionRefusal } from "@prumo/shared/schemas/connection.schema";
+import type {
+  CalendarStatus,
+  ConnectionRefusal,
+  GoogleService,
+} from "@prumo/shared/schemas/connection.schema";
 import { ValidationError } from "../helpers/application-error.ts";
 import type { Clock } from "../infra/clock.ts";
 import {
@@ -39,7 +43,7 @@ export class CalendarConnectionService {
   }
 
   /** O endereço da tela do Google onde a pessoa autoriza. */
-  async startAuthorization(redirectUri: string): Promise<string> {
+  async startAuthorization(redirectUri: string, service?: GoogleService): Promise<string> {
     const google = this.requireGoogle();
     const state = crypto.randomUUID();
     await this.repository.save({
@@ -47,7 +51,7 @@ export class CalendarConnectionService {
       pendingState: state,
       stateExpiresAt: new Date(this.clock.now().getTime() + STATE_LIFETIME_IN_MS),
     });
-    return google.authorizationUrl(redirectUri, state);
+    return google.authorizationUrl(redirectUri, state, service);
   }
 
   /** A volta do Google. `false` se o pedido não é o que o Prumo fez, ou demorou demais. */

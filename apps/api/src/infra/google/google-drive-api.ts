@@ -5,7 +5,6 @@
 
 import {
   type FetchFn,
-  FILES_SCOPE,
   GoogleAccessRevokedError,
   GoogleAuth,
   GoogleForbiddenError,
@@ -25,7 +24,6 @@ export type DriveFile = {
 };
 
 export type GoogleDriveApi = {
-  allowsFiles(refreshToken: string): Promise<boolean>;
   /** As planilhas que o Prumo criou, a mexida por último primeiro. */
   listSpreadsheets(refreshToken: string): Promise<DriveFile[]>;
   /** `null` se não existe mais. */
@@ -88,10 +86,6 @@ export class HttpGoogleDriveApi implements GoogleDriveApi {
   constructor(settings: GoogleSettings, fetchFn: FetchFn = (url, init) => fetch(url, init)) {
     this.auth = new GoogleAuth(settings, fetchFn);
     this.fetchFn = fetchFn;
-  }
-
-  async allowsFiles(refreshToken: string): Promise<boolean> {
-    return (await this.auth.scopes(refreshToken)).includes(FILES_SCOPE);
   }
 
   listSpreadsheets(refreshToken: string): Promise<DriveFile[]> {

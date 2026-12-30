@@ -1,9 +1,7 @@
-import { View } from "react-native";
 import { Glyph } from "@/app/components/atoms/glyph";
 import { GLYPHS } from "@/app/components/atoms/glyph-paths";
 import { Text } from "@/app/components/atoms/text";
 import { Touchable } from "@/app/components/atoms/touchable";
-import { Card } from "@/app/components/molecules/card";
 import { EmptyCard } from "@/app/components/molecules/empty-card";
 import { Screen } from "@/app/components/molecules/screen";
 import { Approvals } from "@/app/components/organisms/approvals/approvals";
@@ -43,18 +41,6 @@ export function AutomationsPage() {
         {state.errorText === null ? null : <Text variant="danger">{state.errorText}</Text>}
         {state.status !== "ready" ? null : (
           <>
-            <Card onPress={controls.openIntegrations} label="Integrações">
-              <View className="min-h-8 flex-row items-center gap-3">
-                <Glyph path={GLYPHS.plug} color={colors.accent} size={20} />
-                <Text variant="strong" className="flex-1">
-                  Integrações
-                </Text>
-                <Text variant="muted">
-                  {view.connected === 1 ? "1 ativa" : `${view.connected} ativas`}
-                </Text>
-                <Glyph path={GLYPHS.next} color={colors.accent} size={16} />
-              </View>
-            </Card>
             <Approvals />
             {view.count === 0 ? (
               <EmptyCard title="Nenhuma automação" hint="Toque no + para montar a primeira." />

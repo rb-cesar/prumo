@@ -9,6 +9,7 @@ import { FlowController } from "./controllers/flow.controller.ts";
 import { GitHubConnectionController } from "./controllers/github-connection.controller.ts";
 import { HealthController } from "./controllers/health.controller.ts";
 import { MilestoneController } from "./controllers/milestone.controller.ts";
+import { ProfileController } from "./controllers/profile.controller.ts";
 import { TaskController } from "./controllers/task.controller.ts";
 import { VoiceController } from "./controllers/voice.controller.ts";
 import type { AiSettings } from "./infra/chat-engines/create-plan-drafter.ts";
@@ -45,6 +46,7 @@ import { PostgresGitHubWriteRepository } from "./repositories/github-write.repos
 import { PostgresGoogleConnectionRepository } from "./repositories/google-connection.repository.ts";
 import { PostgresMilestoneRepository } from "./repositories/milestone.repository.ts";
 import { PostgresOpeningBalanceRepository } from "./repositories/opening-balance.repository.ts";
+import { PostgresProfileRepository } from "./repositories/profile.repository.ts";
 import { PostgresTaskRepository } from "./repositories/task.repository.ts";
 import { AccessKeyService } from "./services/access-key.service.ts";
 import { ActivityService } from "./services/activity.service.ts";
@@ -68,12 +70,14 @@ import { FlowTaskService } from "./services/flow-task.service.ts";
 import { GitHubService } from "./services/github.service.ts";
 import { GitHubConnectionService } from "./services/github-connection.service.ts";
 import { GmailService } from "./services/gmail.service.ts";
+import { GoogleAccessService } from "./services/google-access.service.ts";
 import { GoogleFilesService } from "./services/google-files.service.ts";
 import { LedgerService } from "./services/ledger.service.ts";
 import { MilestoneService } from "./services/milestone.service.ts";
 import { MilestoneListService } from "./services/milestone-list.service.ts";
 import { PhraseService } from "./services/phrase.service.ts";
 import { PlanBuilderService } from "./services/plan-builder.service.ts";
+import { ProfileService } from "./services/profile.service.ts";
 import { TaskService } from "./services/task.service.ts";
 import { TaskListService } from "./services/task-list.service.ts";
 import { TaskPlanService } from "./services/task-plan.service.ts";
@@ -108,6 +112,7 @@ export function composeCore(database: Database, clock: Clock) {
   );
   const taskRepository = new PostgresTaskRepository(database, new TaskMapper(), eventRepository);
 
+  const profileService = new ProfileService(new PostgresProfileRepository(database));
   const accessKeyService = new AccessKeyService(accessKeyRepository, clock);
   const ledgerService = new LedgerService();
   const taskService = new TaskService(
@@ -127,6 +132,7 @@ export function composeCore(database: Database, clock: Clock) {
   );
 
   return {
+    profileService,
     accessKeyService,
     taskService,
     milestoneService,
@@ -147,16 +153,21 @@ export function composeConnections(
   github: GitHubApi = new HttpGitHubApi(),
 ) {
   const connectionRepository = new PostgresGoogleConnectionRepository(database);
-  const connectionService = new CalendarConnectionService(
-    connectionRepository,
-    google === null ? null : new HttpGoogleCalendarApi(google),
-    clock,
-  );
-  const filesService = new GoogleFilesService(
-    connectionService,
-    google === null ? null : new HttpGoogleDriveApi(google),
-  );
+  const calendarApi = google === null ? null : new HttpGoogleCalendarApi(google);
+  const connectionService = new CalendarConnectionService(connectionRepository, calendarApi, clock);
+  const driveApi = google === null ? null : new HttpGoogleDriveApi(google);
+  const filesService = new GoogleFilesService(connectionService, driveApi);
   const mailApi = google === null ? null : new HttpGoogleMailApi(google);
+  const accessService = new GoogleAccessService(
+    connectionService,
+    calendarApi === null || driveApi === null || mailApi === null
+      ? null
+      : {
+          calendar: (token) => calendarApi.listCalendars(token),
+          files: (token) => driveApi.listSpreadsheets(token),
+          mail: (token) => mailApi.search(token, "in:inbox", 1),
+        },
+  );
   const gitHubConnectionRepository = new PostgresGitHubConnectionRepository(database);
   const gitHubConnectionService = new GitHubConnectionService(gitHubConnectionRepository, github);
   return {
@@ -164,6 +175,7 @@ export function composeConnections(
     connectionService,
     filesService,
     mailApi,
+    accessService,
     gitHubConnectionRepository,
     gitHubConnectionService,
   };
@@ -228,6 +240,7 @@ export function composeApi(pieces: Pieces) {
     eventRepository,
     milestoneRepository,
     taskRepository,
+    profileService,
   } = composeCore(database, clock);
   const financeService = new FinanceService(
     envelopeRepository,
@@ -322,10 +335,15 @@ export function composeApi(pieces: Pieces) {
     activityController: new ActivityController(new ActivityService(eventRepository, clock)),
     financeController: new FinanceController(financeService),
     taskController: new TaskController(taskService),
+    profileController: new ProfileController(profileService),
     milestoneController: new MilestoneController(milestoneService),
     chatController: new ChatController(chatService),
     flowController,
-    connectionController: new ConnectionController(connectionService, filesService, outside.email),
+    connectionController: new ConnectionController(
+      connectionService,
+      filesService,
+      connections.accessService,
+    ),
     gitHubConnectionController: new GitHubConnectionController(gitHubConnectionService),
     voiceController: new VoiceController(new TranscriptionService(transcriber)),
   });

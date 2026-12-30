@@ -40,6 +40,8 @@ export type ChatEntry =
       title: string | null;
     }
   | { kind: "note"; key: string; text: string }
+  /** O pedido parou num serviço que falta conectar. */
+  | { kind: "profile-shortcut"; key: string }
   | { kind: "undo"; key: string; steps: UndoStep[] };
 
 /** Cartão demais enche a conversa: o resto se vê na aba. */
@@ -88,6 +90,9 @@ function serviceApproval(
   return { kind: "approval", key, approvalId, question, targetId: "", title };
 }
 
+/** `email-not-allowed`, `calendar-not-connected` e parecidos. */
+const needsConnection = (error: unknown) => /-not-(allowed|connected)$/.test(String(error ?? ""));
+
 function entryOfTool(
   part: ToolPart,
   key: string,
@@ -110,6 +115,7 @@ function entryOfTool(
     };
   }
   if (state === "output-denied") return { kind: "note", key, text: "Não apaguei." };
+  if (needsConnection(output?.error)) return { kind: "profile-shortcut", key };
   if (state !== "output-available" || !output || output.error) return null;
   if (name === "use_service") {
     // O que veio ou mudou ela diz em texto; o apagado fica anotado, como o resto.

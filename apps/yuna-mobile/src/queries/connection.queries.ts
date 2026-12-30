@@ -1,5 +1,6 @@
 /* As contas de fora (Google e GitHub) e o que se escolhe nelas. */
 
+import type { GoogleService } from "@prumo/shared/schemas/connection.schema";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "../infra/api-client";
 import { STALE_TIME_IN_MS, statusOf, useWriteQueries } from "./_queries.base";
@@ -32,11 +33,13 @@ export function useConnectionQueries() {
       void google.refetch();
       void gitHub.refetch();
     },
-    /** O endereço do Google onde a pessoa libera o acesso. */
-    async startGoogle() {
+    /** O endereço do Google onde a pessoa libera o acesso de um serviço. */
+    async startGoogle(service: GoogleService) {
       let url: string | null = null;
       const outcome = await writeConnection(async () => {
-        const response = await apiClient.connections.google.authorization.$post();
+        const response = await apiClient.connections.google.authorization.$post({
+          json: { service },
+        });
         url = (await response.json()).url;
       });
       return outcome.ok ? { ok: true as const, url: url as string | null } : outcome;

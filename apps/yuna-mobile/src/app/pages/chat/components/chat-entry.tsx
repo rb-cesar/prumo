@@ -1,5 +1,6 @@
 import { View } from "react-native";
 import { Text } from "@/app/components/atoms/text";
+import { ProfileShortcut } from "@/app/components/molecules/profile-shortcut";
 import { TaskList } from "@/app/components/organisms/task-list";
 import type { ChatEntry } from "@/app/pages/chat/chat-page.mapper";
 import { MilestoneCard } from "@/app/pages/milestones/milestone-card";
@@ -84,6 +85,12 @@ export function ChatEntryView({ entry, isNew, taskRow, milestoneCard, ...handler
       return (
         <Indented>
           <Text variant="muted">{entry.text}</Text>
+        </Indented>
+      );
+    case "profile-shortcut":
+      return (
+        <Indented>
+          <ProfileShortcut />
         </Indented>
       );
     case "undo":

@@ -1,5 +1,7 @@
 /* O acesso à conta do Google: a tela de autorização e a troca de chaves, em HTTP puro. */
 
+import type { GoogleService } from "@prumo/shared/schemas/connection.schema";
+
 export type GoogleSettings = { clientId: string; clientSecret: string };
 
 export type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
@@ -13,17 +15,15 @@ export class GoogleAccessRevokedError extends Error {}
 const AUTHORIZATION_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 
-/** Só os arquivos que o próprio Prumo criou: o resto do Drive ele não vê. */
-export const FILES_SCOPE = "https://www.googleapis.com/auth/drive.file";
-/** Só ler os e-mails: nada é enviado, mudado nem apagado. */
-export const MAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
-/** Os eventos, a lista das agendas, os arquivos do Prumo e a leitura dos e-mails. */
-const SCOPE = [
-  "https://www.googleapis.com/auth/calendar.events",
-  "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
-  FILES_SCOPE,
-  MAIL_SCOPE,
-].join(" ");
+/** A permissão de cada serviço. Do Drive, só os arquivos que o app criou; do Gmail, só ler. */
+export const SERVICE_SCOPES: Record<GoogleService, readonly string[]> = {
+  calendar: [
+    "https://www.googleapis.com/auth/calendar.events",
+    "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+  ],
+  files: ["https://www.googleapis.com/auth/drive.file"],
+  mail: ["https://www.googleapis.com/auth/gmail.readonly"],
+};
 
 export const TIMEOUT_IN_MS = 10_000;
 /** Pede outro acesso um pouco antes de o atual vencer. */
@@ -49,12 +49,13 @@ export class GoogleAuth {
     this.fetchFn = fetchFn;
   }
 
-  authorizationUrl(redirectUri: string, state: string): string {
+  authorizationUrl(redirectUri: string, state: string, service?: GoogleService): string {
+    const wanted = service ? SERVICE_SCOPES[service] : Object.values(SERVICE_SCOPES).flat();
     const parameters = new URLSearchParams({
       client_id: this.settings.clientId,
       redirect_uri: redirectUri,
       response_type: "code",
-      scope: SCOPE,
+      scope: wanted.join(" "),
       // Para o acesso continuar valendo com o app fechado.
       access_type: "offline",
       prompt: "consent",

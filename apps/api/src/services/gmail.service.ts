@@ -56,12 +56,6 @@ export class GmailService implements ExternalAdapter, EmailActions {
     return this.dependencies.connectionService.status();
   }
 
-  /** Se a conta conectada liberou os e-mails. */
-  async allowsMail(): Promise<boolean> {
-    const used = await this.use((mail, token) => mail.allowsMail(token));
-    return typeof used === "string" ? false : used.result;
-  }
-
   async listen(): Promise<ExternalReading> {
     const { connectionRepository, clock } = this.dependencies;
     const now = clock.now();

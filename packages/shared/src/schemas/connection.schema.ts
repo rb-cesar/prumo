@@ -7,7 +7,19 @@ import { z } from "zod";
 export const calendarStatusSchema = z.enum(["unavailable", "disconnected", "connected", "expired"]);
 export type CalendarStatus = z.output<typeof calendarStatusSchema>;
 
-export type CalendarConnectionResponse = { status: CalendarStatus };
+/** Os serviços do Google, cada um com a sua permissão. */
+export const googleServiceSchema = z.enum(["calendar", "files", "mail"]);
+export type GoogleService = z.output<typeof googleServiceSchema>;
+
+/** `missing`: falta a permissão. `refused`: foi dada, mas o Google recusa o pedido. */
+export type GoogleServiceState = "ready" | "missing" | "refused";
+
+export type GoogleConnectionResponse = {
+  status: CalendarStatus;
+  services: Record<GoogleService, GoogleServiceState>;
+};
+/** Sem `service`, pede todas de uma vez. */
+export const googleAuthorizationSchema = z.object({ service: googleServiceSchema.optional() });
 export type CalendarsResponse = { calendars: { id: string; name: string }[] };
 export type CalendarAuthorizationResponse = { url: string };
 export type ConnectionRefusal = "calendar-unavailable";

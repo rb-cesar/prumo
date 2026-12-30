@@ -34,11 +34,11 @@ export function useConnectionQueries() {
 
   return {
     calendarStatus,
-    allowsFiles: query.data?.allowsFiles ?? false,
+    allowsFiles: query.data?.services.files === "ready",
     isWriting,
     connectCalendar: () =>
       handleError<void, ConnectionRefusal | "api-unavailable" | "invalid-access-key">(async () => {
-        const response = await apiClient.connections.google.authorization.$post();
+        const response = await apiClient.connections.google.authorization.$post({ json: {} });
         openOutside((await response.json()).url);
       }),
     disconnectCalendar: () =>
