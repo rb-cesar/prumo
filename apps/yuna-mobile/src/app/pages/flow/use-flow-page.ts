@@ -2,19 +2,23 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { Alert } from "react-native";
 import {
+  actionOf,
+  addStep,
+  addTrigger,
   type BlockPlace,
   canStartNow,
+  connectSteps,
+  type FlowAction,
   type FlowDiagram,
   type FlowEdge,
   type FlowPort,
+  placeAfter,
   removeEdge,
   removeStep,
 } from "trama-engine/editor";
 import { failureMapper } from "@/app/shared/failure.mapper";
-import { type CatalogEntry, entryOf } from "@/app/shared/flows/catalog";
-import { addStep, addTrigger, connectSteps } from "@/app/shared/flows/diagram-steps";
 import { useFlowQueries } from "@/queries/flow.queries";
-import { type Hit, onScreen, type Point, placeAfter } from "./canvas/geometry";
+import { type Hit, onScreen, type Point } from "./canvas/geometry";
 import { useCanvas } from "./canvas/use-canvas";
 import type { CanvasEvents } from "./canvas/use-canvas-gestures";
 import { flowViewMapper } from "./flow-view.mapper";
@@ -42,7 +46,7 @@ export function useFlowPage() {
   const [isEditingName, setIsEditingName] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const lastTap = useRef({ id: "", at: 0 });
-  const trigger = diagram.nodes.find((node) => entryOf(node)?.service === "trigger") ?? null;
+  const trigger = diagram.nodes.find((node) => actionOf(node)?.family === "input") ?? null;
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/automations"));
   const openStep = (nodeId: string) => {
@@ -154,11 +158,11 @@ export function useFlowPage() {
       closeName: () => setIsEditingName(false),
     },
     actions: {
-      choose(entry: CatalogEntry): void {
+      choose(action: FlowAction): void {
         if (picking === null) return;
         const { place, position } = placeOf(picking);
         const added =
-          entry.service === "trigger" ? addTrigger(diagram, entry) : addStep(diagram, entry, place);
+          action.family === "input" ? addTrigger(diagram, action) : addStep(diagram, action, place);
         const nodes = added.diagram.nodes.map((node) =>
           node.id === added.nodeId ? { ...node, position } : node,
         );

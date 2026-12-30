@@ -6,6 +6,7 @@ import {
   failed,
   finished,
 } from "../../../kernel/block.ts";
+import type { ActionDescription } from "../../../kernel/description.ts";
 import { FIELDS, type FlowData, fits, textOf } from "../../../model/data.ts";
 import { actOnEach, eachModeSchema, itemsOf } from "../../../model/each.ts";
 import { moneyOf } from "../../../model/money.ts";
@@ -254,6 +255,85 @@ function delivers({ operation, list }: TaskActionSettings): DeliveredField[] {
   return [{ ...field, example: null }];
 }
 
+const WHICH = { name: "target", label: "Qual tarefa", kind: "task-target" } as const;
+const ON_TASK = { asksFirst: true, listKey: "list", fills: { target: "id" } } as const;
+const MILESTONE = { name: "milestoneId", label: "Milestone", kind: "milestone-id" } as const;
+
+const onTask = (operation: TaskOperation, title: string, purpose: string) => ({
+  ...ON_TASK,
+  operation,
+  title,
+  purpose,
+  params: [WHICH],
+});
+
+const ACTIONS: ActionDescription[] = [
+  {
+    operation: "list",
+    title: "Buscar tarefas",
+    purpose: "Traz a lista `tarefas` (titulo, prazo, valor, situacao).",
+    preset: { filter: { situation: "open", money: "any", milestoneId: null } },
+    params: [
+      {
+        name: "filter.situation",
+        label: "Quais",
+        kind: "choice",
+        options: { open: "Abertas", closed: "Concluídas", all: "Todas" },
+      },
+      {
+        name: "filter.money",
+        label: "Valor",
+        kind: "choice",
+        options: { any: "Tanto faz", expense: "A pagar", income: "A receber" },
+      },
+      { ...MILESTONE, name: "filter.milestoneId", noneLabel: "Qualquer" },
+    ],
+  },
+  {
+    operation: "create",
+    title: "Criar tarefa",
+    purpose: "Cria uma tarefa; com valor, é despesa ou receita.",
+    asksFirst: true,
+    listKey: "list",
+    params: [
+      { name: "title", label: "Nome", kind: "text", required: true, example: "Pagar {titulo}" },
+      { name: "dueDate", label: "Prazo", kind: "date", example: "25/01/2027 ou {prazo}" },
+      { name: "amount", label: "Valor", kind: "number", example: "45,90 ou {valor}" },
+      {
+        name: "direction",
+        label: "Se tiver valor, é",
+        kind: "choice",
+        options: { expense: "A pagar", income: "A receber" },
+      },
+      MILESTONE,
+    ],
+  },
+  onTask("complete", "Concluir tarefa", "Conclui; com valor, marca como paga ou recebida."),
+  onTask("reopen", "Reabrir tarefa", "Volta uma tarefa concluída para aberta."),
+  {
+    ...onTask("change-title", "Mudar o nome da tarefa", "Troca o nome."),
+    params: [
+      WHICH,
+      { name: "newTitle", label: "Nome novo", kind: "text", required: true, example: "{titulo}!" },
+    ],
+  },
+  {
+    ...onTask("change-due-date", "Mudar o prazo da tarefa", "Troca o prazo."),
+    params: [
+      WHICH,
+      { name: "value", label: "Prazo novo", kind: "date", required: true, example: "25/01/2027" },
+    ],
+  },
+  {
+    ...onTask("change-amount", "Mudar o valor da tarefa", "Troca o valor em reais."),
+    params: [
+      WHICH,
+      { name: "value", label: "Valor novo", kind: "number", required: true, example: "45,90" },
+    ],
+  },
+  onTask("delete", "Apagar tarefa", "Apaga a tarefa de vez."),
+];
+
 /** Action: cria uma tarefa, ou conclui, muda o prazo ou o valor de uma. */
 export const taskAction = defineOutput({
   type: "task-action",
@@ -272,6 +352,7 @@ export const taskAction = defineOutput({
     mode: "once",
   },
   initialAsksFirst: true,
+  actions: ACTIONS,
   reads: ({ operation }) => operation === "list",
   delivers,
   needsTask: ({ operation, target }) =>

@@ -1,15 +1,15 @@
 /* O diagrama e a última execução como o canvas os desenha. */
 
 import {
+  actionOf,
   type FlowData,
   type FlowDiagram,
   type FlowNode,
   type FlowPort,
   inspectDiagram,
+  whenText,
 } from "trama-engine/editor";
-import { entryOf, lookOf } from "@/app/shared/flows/catalog";
-import { SERVICES } from "@/app/shared/flows/services";
-import { whenText } from "@/app/shared/flows/when-text";
+import { lookOf, SERVICES, serviceOf } from "@/app/shared/flows/services";
 import type { CanvasLink, Tile } from "./canvas/types";
 
 export type ExecutedStep = {
@@ -35,16 +35,16 @@ function subtitleOf(node: FlowNode, isTrigger: boolean, service: string): string
 function toTiles(diagram: FlowDiagram, executed: ExecutedStep[]): Tile[] {
   const { blocks, problem } = inspectDiagram(diagram);
   return blocks.map(({ node, ports }) => {
-    const entry = entryOf(node);
-    const look = entry ? lookOf(entry) : UNKNOWN;
-    const isTrigger = entry?.service === "trigger";
+    const action = actionOf(node);
+    const look = action ? lookOf(action) : UNKNOWN;
+    const isTrigger = action?.family === "input";
     const list = (node.settings as { list?: string | null }).list;
-    const service = entry ? SERVICES[entry.service].name : "Outra versão";
+    const service = action ? SERVICES[serviceOf(action)].name : "Outra versão";
     return {
       id: node.id,
       position: node.position,
       ports,
-      title: isTrigger ? whenText(node) : (entry?.title ?? "Card"),
+      title: isTrigger ? whenText(node) : (action?.title ?? "Card"),
       subtitle: subtitleOf(node, isTrigger, list ? "cada item" : service),
       color: look.color,
       path: look.path,

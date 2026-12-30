@@ -2,6 +2,8 @@ import { z } from "zod";
 import { defineInput } from "../../../kernel/block.ts";
 import { dailyStart, dayOf, timeOf, weekdayOf } from "../../../model/moments.ts";
 
+const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
 /** Trigger: todo dia, num horário. */
 export const scheduleTrigger = defineInput({
   type: "schedule-trigger",
@@ -12,6 +14,21 @@ export const scheduleTrigger = defineInput({
     weekdays: z.array(z.number().int().min(0).max(6)).optional(),
   }),
   initialSettings: { time: "08:00" },
+  actions: [
+    {
+      operation: "start",
+      title: "Em um horário",
+      purpose: "Todo dia ou em dias da semana.",
+      summarize: ({ time, weekdays }) => {
+        const days = ((weekdays as number[] | undefined) ?? []).map((day) => WEEKDAYS[day]);
+        return `${days.length === 0 ? "Todo dia" : `Toda ${days.join(", ")}`}, ${time}`;
+      },
+      params: [
+        { name: "time", label: "Hora", kind: "clock", required: true, example: "18:00" },
+        { name: "weekdays", label: "Em quais dias (nenhum é todo dia)", kind: "weekdays" },
+      ],
+    },
+  ],
   sample: { data: "2026-12-22", hora: "08:00" },
   bringsTask: false,
   startsNow: (_settings, now, timeZone) => ({

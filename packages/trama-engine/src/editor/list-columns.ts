@@ -1,6 +1,8 @@
 /* As colunas dos itens de cada lista, para os campos de um passo que age item por item. */
 
-import { columnsOf, type FlowData, type FlowDiagram, type FlowField } from "trama-engine/editor";
+import type { FlowData, FlowField } from "../model/data.ts";
+import type { FlowDiagram } from "../model/flow.ts";
+import { columnsOf } from "../model/list.ts";
 
 const columns = (text: string[], rest: Record<string, FlowField["kind"]> = {}): FlowField[] => [
   ...text.map((name) => ({ name, kind: "text" as const })),

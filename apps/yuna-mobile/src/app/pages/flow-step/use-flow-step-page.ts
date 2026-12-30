@@ -1,10 +1,15 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import type { FlowDiagram, FlowNode } from "trama-engine/editor";
-import { entryOf, lookOf } from "@/app/shared/flows/catalog";
-import { incomingOf, stepData } from "@/app/shared/flows/diagram-steps";
-import { type FieldContext, fieldsOf } from "@/app/shared/flows/fields";
-import { SERVICES } from "@/app/shared/flows/services";
+import {
+  actionOf,
+  type FlowDiagram,
+  type FlowNode,
+  incomingOf,
+  type ParamContext,
+  stepData,
+  visibleParams,
+} from "trama-engine/editor";
+import { lookOf, SERVICES, serviceOf } from "@/app/shared/flows/services";
 import { useConnectionChoices } from "@/queries/connection.queries";
 import { useMilestoneQueries } from "@/queries/milestone.queries";
 import { useTaskQueries } from "@/queries/task.queries";
@@ -29,12 +34,12 @@ export function useFlowStepPage() {
       ? router.back()
       : router.replace({ pathname: "/flow/[flowId]", params: { flowId } });
 
-  const entry = node ? entryOf(node) : null;
+  const action = node ? actionOf(node) : null;
   const tested = step.result?.steps.find((candidate) => candidate.nodeId === nodeId) ?? null;
   const arrived = tested?.input ?? {};
-  const data = node ? stepData(diagram, node, entry, arrived) : { list: null, fields: [] };
+  const data = node ? stepData(diagram, node, action, arrived) : { list: null, fields: [] };
   const lists = node ? incomingOf(diagram, nodeId).filter((field) => field.kind === "list") : [];
-  const context: FieldContext = {
+  const context: ParamContext = {
     kinds: Object.fromEntries(data.fields.map(({ name, kind }) => [name, kind])),
     calendars: choices.calendars,
     spreadsheets: choices.spreadsheets,
@@ -42,8 +47,8 @@ export function useFlowStepPage() {
     tasks: tasks.all.map(({ id, title }) => ({ id, name: title })),
     milestones: milestones.milestones.map(({ id, title }) => ({ id, name: title })),
   };
-  const isTrigger = entry?.service === "trigger";
-  const listKey = entry?.listKey ?? null;
+  const isTrigger = action?.family === "input";
+  const listKey = action?.listKey ?? null;
   const output = tested?.output ?? {};
 
   return {
@@ -58,13 +63,13 @@ export function useFlowStepPage() {
         ? null
         : {
             node,
-            title: entry?.title ?? "Passo",
-            service: entry ? SERVICES[entry.service].name : null,
-            look: entry ? lookOf(entry) : null,
+            title: action?.title ?? "Passo",
+            service: action ? SERVICES[serviceOf(action)].name : null,
+            look: action ? lookOf(action) : null,
             isTrigger,
             isCode: node.type === "node",
             context,
-            fields: fieldsOf(node, context),
+            params: visibleParams(action?.params ?? [], node.settings as Record<string, unknown>),
             sample: itemsOf(arrived, data.list)[0] ?? {},
             codeNames: data.fields.map((field) => field.name),
             input: flowStepMapper.toItems(arrived, data.list),

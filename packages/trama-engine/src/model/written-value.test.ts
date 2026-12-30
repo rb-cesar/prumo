@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseText, parseValue, previewOf, writtenOf } from "./source-text";
+import { parseText, parseValue, previewOf, writtenOf } from "./written-value.ts";
 
 describe("o que se escreve num campo", () => {
   it("um campo sozinho é o dado que chega; misturado, um texto montado", () => {

@@ -157,19 +157,3 @@ export function hitTest(
   }
   return { kind: "background" };
 }
-
-/** Onde pôr o card que vem depois de outro: um degrau abaixo e à direita, sem cair em cima. */
-export function placeAfter(taken: readonly Point[], from: Point | null, port: Port): Point {
-  if (from === null) {
-    let y = 0;
-    while (taken.some((other) => Math.abs(other.x) < 100 && Math.abs(other.y - y) < 130)) y += 150;
-    return { x: 0, y };
-  }
-  const isUp = port === "yes";
-  let x = from.x + (isUp ? 140 : 116);
-  const y = from.y + (isUp ? -20 : 138);
-  while (taken.some((other) => Math.abs(other.x - x) < 100 && Math.abs(other.y - y) < 130)) {
-    x += 130;
-  }
-  return { x, y };
-}

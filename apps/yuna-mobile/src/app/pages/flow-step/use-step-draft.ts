@@ -4,9 +4,13 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import type { FlowDiagram, FlowNode, RehearsedDiagram } from "trama-engine/editor";
+import {
+  type FlowDiagram,
+  type FlowNode,
+  type RehearsedDiagram,
+  replaceBlock,
+} from "trama-engine/editor";
 import { failureMapper } from "@/app/shared/failure.mapper";
-import { replaceBlock } from "@/app/shared/flows/diagram-steps";
 import { useFlowQueries } from "@/queries/flow.queries";
 import { rehearseStep } from "./rehearse-step";
 

@@ -1,11 +1,10 @@
-// biome-ignore lint/style/noRestrictedImports: este teste confere que o motor aceita o que a tela monta.
-import { rehearse, type ScriptSandbox } from "trama-engine";
-import { inspectDiagram } from "trama-engine/editor";
 import { describe, expect, it } from "vitest";
-import { ACTIONS, entryOf, TRIGGERS } from "./catalog";
-import { addStep, orderedSteps, placeAtEnd, stepData } from "./diagram-steps";
+import { rehearse, type ScriptSandbox } from "../index.ts";
+import { addStep, orderedSteps, placeAtEnd, stepData } from "./action-steps.ts";
+import { actionById, actionOf, type FlowAction } from "./actions.ts";
+import { inspectDiagram } from "./diagram-inspection.ts";
 
-const action = (id: string) => ACTIONS.find((entry) => entry.id === id) as (typeof ACTIONS)[number];
+const action = (id: string) => actionById(id) as FlowAction;
 const empty = { nodes: [], edges: [] };
 /** Roda o código sem isolamento: só o que este teste escreve. */
 const sandbox: ScriptSandbox = {
@@ -16,7 +15,7 @@ const sandbox: ScriptSandbox = {
 };
 
 describe("o fluxo na tela", () => {
-  const manual = addStep(empty, TRIGGERS[0] as (typeof TRIGGERS)[number], placeAtEnd(empty));
+  const manual = addStep(empty, action("manual-trigger:start"), placeAtEnd(empty));
   const search = addStep(manual.diagram, action("task-action:list"), placeAtEnd(manual.diagram));
 
   it("põe os passos em ordem", () => {
@@ -35,7 +34,7 @@ describe("o fluxo na tela", () => {
 
     expect(node.settings).toMatchObject({ list: "tarefas", target: { from: "field", name: "id" } });
     expect(node.asksFirst).toBe(true);
-    const data = stepData(done.diagram, node, entryOf(node));
+    const data = stepData(done.diagram, node, actionOf(node));
     expect(data.fields.map((field) => field.name)).toContain("titulo");
   });
 

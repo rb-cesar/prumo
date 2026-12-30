@@ -1,5 +1,6 @@
+import { placeAfter } from "trama-engine/editor";
 import { describe, expect, it } from "vitest";
-import { fitView, hitTest, inWorld, onScreen, placeAfter, zoomAround } from "./geometry";
+import { fitView, hitTest, inWorld, onScreen, zoomAround } from "./geometry";
 
 const shapes = [
   { id: "a", ports: ["out"] as const },

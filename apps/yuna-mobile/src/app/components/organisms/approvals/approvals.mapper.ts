@@ -1,7 +1,7 @@
 /* O que espera o ok, como o cartão escreve. */
 
 import type { RecordedRun } from "@prumo/shared/schemas/flow.schema";
-import { entryOf } from "@/app/shared/flows/catalog";
+import { actionOf } from "trama-engine/editor";
 
 export type Approval = { key: string; flowName: string; actions: string; stepIds: string[] };
 
@@ -10,7 +10,7 @@ function toApproval({ run, steps }: RecordedRun): Approval {
   return {
     key: run.id,
     flowName: run.flowName,
-    actions: waiting.map(({ node }) => entryOf(node)?.title ?? "Um passo").join(", "),
+    actions: waiting.map(({ node }) => actionOf(node)?.title ?? "Um passo").join(", "),
     stepIds: waiting.map(({ step }) => step.id),
   };
 }

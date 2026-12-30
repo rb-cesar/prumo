@@ -35,6 +35,31 @@ export const calendarTrigger = defineInput({
   family: "input",
   settings: settingsSchema,
   initialSettings: { event: null, calendar: null, minutesBefore: 30 },
+  actions: [
+    {
+      operation: "start",
+      title: "Quando algo acontecer na agenda",
+      purpose: "Um evento é criado, muda ou está para começar.",
+      params: [
+        { name: "calendar", label: "Agenda", kind: "calendar", required: true },
+        {
+          name: "event",
+          label: "Quando um evento",
+          kind: "choice",
+          required: true,
+          options: { created: "For criado", changed: "Mudar", starting: "Estiver para começar" },
+        },
+        {
+          name: "minutesBefore",
+          label: "Quanto antes",
+          kind: "choice",
+          options: { "10": "10 min", "30": "30 min", "60": "1 h" },
+          isNumeric: true,
+          when: ({ event }) => event === "starting",
+        },
+      ],
+    },
+  ],
   sample: SAMPLE_EVENT,
   bringsTask: false,
   isIncomplete: ({ event, calendar }) => event === null || calendar === null,

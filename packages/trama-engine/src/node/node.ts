@@ -82,6 +82,15 @@ const MAX_LIST_ITEMS = 200;
 export const commonNode = defineTreatment({
   type: "node",
   family: "treatment",
+  actions: [
+    {
+      operation: "code",
+      title: "Código",
+      purpose: "Trata o dado com JavaScript.",
+      listKey: "list",
+      params: [],
+    },
+  ],
   settings: z.object({
     name: z.string(),
     inputs: z.array(inputFieldSchema),

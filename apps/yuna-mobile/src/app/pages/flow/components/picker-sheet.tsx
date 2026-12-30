@@ -1,16 +1,22 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, TextInput, View } from "react-native";
+import { type FlowAction, listActions } from "trama-engine/editor";
 import { Glyph } from "@/app/components/atoms/glyph";
 import { GLYPHS } from "@/app/components/atoms/glyph-paths";
 import { Text } from "@/app/components/atoms/text";
 import { Touchable } from "@/app/components/atoms/touchable";
-import { ACTIONS, type CatalogEntry, lookOf, TRIGGERS } from "@/app/shared/flows/catalog";
-import { SERVICES, type ServiceId } from "@/app/shared/flows/services";
+import {
+  inPickerOrder,
+  lookOf,
+  SERVICES,
+  type ServiceId,
+  serviceOf,
+} from "@/app/shared/flows/services";
 import { colors } from "@/app/styles/tokens";
 
 type Props = {
   kind: "trigger" | "action";
-  onPick: (entry: CatalogEntry) => void;
+  onPick: (action: FlowAction) => void;
   onClose: () => void;
 };
 
@@ -41,25 +47,25 @@ function PickerRow({ title, hint, color, path, hasMore, onPress }: RowProps) {
   );
 }
 
-const rowOf = (entry: CatalogEntry): Row => {
-  const look = lookOf(entry);
-  const hint = entry.service === "trigger" ? look.hint : look.name;
-  return { key: entry.id, title: entry.title, hint, color: look.color, path: look.path };
+const rowOf = (action: FlowAction): Row => {
+  const look = lookOf(action);
+  const hint = action.family === "input" ? look.hint : look.name;
+  return { key: action.id, title: action.title, hint, color: look.color, path: look.path };
 };
 
 /** Os serviços e, dentro deles, o que dá para fazer. A busca vale para tudo. */
 function useRows({ kind, onPick }: Props, service: ServiceId | null, search: string) {
-  const entries = kind === "trigger" ? TRIGGERS : ACTIONS;
+  const actions = inPickerOrder(listActions(), kind);
   const matches = (row: Row) => plain(`${row.title} ${row.hint}`).includes(plain(search.trim()));
-  const toRow = (entry: CatalogEntry) => ({ ...rowOf(entry), onPress: () => onPick(entry) });
+  const toRow = (action: FlowAction) => ({ ...rowOf(action), onPress: () => onPick(action) });
   if (kind === "trigger" || service !== null || search.trim() !== "") {
-    return entries
-      .filter((entry) => service === null || entry.service === service)
-      .map((entry) => ({ ...toRow(entry), hasMore: false, opens: null }))
+    return actions
+      .filter((action) => service === null || serviceOf(action) === service)
+      .map((action) => ({ ...toRow(action), hasMore: false, opens: null }))
       .filter(matches);
   }
-  return [...new Set(entries.map((entry) => entry.service))].map((id) => {
-    const only = entries.filter((entry) => entry.service === id);
+  return [...new Set(actions.map(serviceOf))].map((id) => {
+    const only = actions.filter((action) => serviceOf(action) === id);
     const single = only.length === 1 ? only[0] : undefined;
     const { name, hint, color, path } = SERVICES[id];
     return {

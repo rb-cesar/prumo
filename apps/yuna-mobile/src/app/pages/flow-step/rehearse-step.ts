@@ -4,14 +4,15 @@
  */
 
 import {
+  actionOf,
   adoptSamples,
   type FlowDiagram,
   type FlowNode,
   outputsOfReturn,
   type RehearsedDiagram,
+  replaceBlock,
+  stepData,
 } from "trama-engine/editor";
-import { entryOf } from "@/app/shared/flows/catalog";
-import { replaceBlock, stepData } from "@/app/shared/flows/diagram-steps";
 import type { Outcome } from "@/helpers/handle-error";
 import { itemsOf } from "./flow-step.mapper";
 
@@ -29,7 +30,7 @@ function withInputs(diagram: FlowDiagram, nodeId: string, result: RehearsedDiagr
   const node = nodeOf(diagram, nodeId);
   if (node.type !== "node") return diagram;
   const arrived = result.steps.find((step) => step.nodeId === nodeId)?.input ?? {};
-  const { list, fields } = stepData(diagram, node, entryOf(node), arrived);
+  const { list, fields } = stepData(diagram, node, actionOf(node), arrived);
   const sample = itemsOf(arrived, list)[0] ?? {};
   const inputs = fields.map(({ name, kind }) => ({
     name,

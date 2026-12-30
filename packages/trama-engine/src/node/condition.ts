@@ -7,6 +7,7 @@ import { z } from "zod";
 import { type BlockResult, defineTreatment, failed } from "../kernel/block.ts";
 import {
   COMPARISONS_BY_KIND,
+  type Comparison,
   compare,
   comparisonSchema,
   needsOperand,
@@ -51,6 +52,25 @@ export const conditionNode = defineTreatment({
   family: "treatment",
   settings: settingsSchema,
   initialSettings: { field: null, kind: "text", comparison: null, operand: null },
+  actions: [
+    {
+      operation: "condition",
+      title: "Se",
+      purpose: "Separa em dois caminhos, sim e não.",
+      params: [
+        { name: "field", label: "Se o campo", kind: "arriving-field", required: true },
+        { name: "comparison", label: "Quando ele", kind: "comparison", required: true },
+        {
+          name: "operand",
+          label: "Este valor",
+          kind: "operand",
+          required: true,
+          when: ({ comparison }) =>
+            typeof comparison === "string" && needsOperand(comparison as Comparison),
+        },
+      ],
+    },
+  ],
   ports: ["yes", "no"],
   isIncomplete,
   needs: neededFields,

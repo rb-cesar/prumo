@@ -7,6 +7,7 @@ import {
   failed,
   finished,
 } from "../../../kernel/block.ts";
+import type { ActionDescription } from "../../../kernel/description.ts";
 import { type FlowData, type FlowField, fits } from "../../../model/data.ts";
 import { listOf, namedItem } from "../../../model/list.ts";
 import { perItem } from "../../../model/per-item.ts";
@@ -215,6 +216,96 @@ async function writeRow({ settings, input, tools }: Run, cells: SheetCell[]): Pr
   return finished({ ...input, planilha: outcome.name, link: outcome.link });
 }
 
+const SHEET = {
+  name: "spreadsheet",
+  label: "Planilha",
+  kind: "spreadsheet",
+  required: true,
+} as const;
+const ROW = {
+  name: "row",
+  label: "Número da linha",
+  kind: "number",
+  required: true,
+  example: "2 ou {linha}",
+} as const;
+const ON_ROW = { asksFirst: true, listKey: "each", fills: { row: "linha" } } as const;
+
+const ACTIONS: ActionDescription[] = [
+  {
+    operation: "read-rows",
+    title: "Buscar linhas",
+    purpose: "Traz a lista `linhas`, com as colunas da planilha.",
+    params: [SHEET],
+  },
+  {
+    operation: "create",
+    title: "Criar planilha",
+    purpose: "Cria uma planilha nova.",
+    asksFirst: true,
+    params: [
+      {
+        name: "name",
+        label: "Nome da planilha",
+        kind: "text",
+        required: true,
+        example: "Contas {data}",
+      },
+      { name: "columns", label: "Títulos das colunas", kind: "rows", itemLabel: "Coluna" },
+    ],
+  },
+  {
+    operation: "add-row",
+    title: "Adicionar linha",
+    purpose: "Põe uma linha no fim.",
+    asksFirst: true,
+    listKey: "each",
+    params: [
+      SHEET,
+      { name: "columns", label: "Valores", kind: "rows", itemLabel: "Coluna", required: true },
+    ],
+  },
+  {
+    operation: "add-rows",
+    title: "Adicionar várias linhas",
+    purpose: "Põe uma lista inteira, uma linha por item.",
+    asksFirst: true,
+    listKey: "list",
+    params: [SHEET],
+  },
+  {
+    ...ON_ROW,
+    operation: "change-row",
+    title: "Mudar linha",
+    purpose: "Troca valores de uma linha.",
+    params: [
+      SHEET,
+      ROW,
+      {
+        name: "columns",
+        label: "Valores novos (vazio não muda)",
+        kind: "rows",
+        itemLabel: "Coluna",
+        required: true,
+      },
+    ],
+  },
+  {
+    ...ON_ROW,
+    operation: "delete-row",
+    title: "Apagar linha",
+    purpose: "Apaga uma linha.",
+    params: [SHEET, ROW],
+  },
+  {
+    operation: "delete",
+    title: "Apagar planilha",
+    purpose: "Apaga a planilha inteira.",
+    asksFirst: true,
+    params: [SHEET],
+  },
+];
+
 /** Action: cria e apaga planilhas; busca, põe, muda e apaga linhas. */
 export const sheetsAction = defineOutput({
   type: "sheets-action",
@@ -228,6 +319,7 @@ export const sheetsAction = defineOutput({
     list: null,
   },
   needsTask: false,
+  actions: ACTIONS,
   reads: ({ operation }) => operation === "read-rows",
   touchesMoney: () => false,
   isMissingText: isMissing,

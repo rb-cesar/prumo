@@ -1,5 +1,6 @@
 /* Os serviços que aparecem no "+", com o desenho e a cor de cada um. */
 
+import type { FlowAction, FlowNodeType } from "trama-engine/editor";
 import { colors } from "@/app/styles/tokens";
 
 export type ServiceId =
@@ -93,3 +94,35 @@ export const TRIGGER_LOOKS: Record<string, { hint: string; color: string; path: 
   },
   "github-trigger": { hint: "Issues e PRs", color: "#C9B8FF", path: SERVICES.github.path },
 };
+
+const SERVICE_OF: Partial<Record<FlowNodeType, ServiceId>> = {
+  "calendar-action": "calendar",
+  "sheets-action": "sheets",
+  "drive-action": "drive",
+  "github-action": "github",
+  "task-action": "task",
+  "milestone-action": "milestone",
+  node: "code",
+  condition: "condition",
+};
+
+export const serviceOf = ({ family, type }: FlowAction): ServiceId =>
+  family === "input" ? "trigger" : (SERVICE_OF[type] ?? "code");
+
+/** O desenho, a cor e a frase de uma ação: os começos têm cada um os seus. */
+export function lookOf(action: FlowAction) {
+  const id = serviceOf(action);
+  if (id !== "trigger") return SERVICES[id];
+  return { ...SERVICES.trigger, ...TRIGGER_LOOKS[action.type] };
+}
+
+/** As ações de um grupo, na ordem em que o "+" as mostra. */
+export function inPickerOrder(actions: readonly FlowAction[], kind: "trigger" | "action") {
+  const triggers = Object.keys(TRIGGER_LOOKS);
+  const services = Object.keys(SERVICES);
+  const rank = (action: FlowAction) =>
+    kind === "trigger" ? triggers.indexOf(action.type) : services.indexOf(serviceOf(action));
+  return actions
+    .filter((action) => (action.family === "input") === (kind === "trigger"))
+    .sort((one, other) => rank(one) - rank(other));
+}

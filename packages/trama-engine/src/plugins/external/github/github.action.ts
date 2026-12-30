@@ -6,6 +6,7 @@ import {
   failed,
   finished,
 } from "../../../kernel/block.ts";
+import type { ActionDescription } from "../../../kernel/description.ts";
 import type { FlowData, FlowField } from "../../../model/data.ts";
 import { actOnEach, eachModeSchema, itemsOf } from "../../../model/each.ts";
 import { perItem } from "../../../model/per-item.ts";
@@ -218,6 +219,71 @@ async function actOnIssue({ settings, repository, input, stepId, github }: EachR
   return outcome === "done" ? finished({ ...input, numero: number }) : failedBy(outcome);
 }
 
+const REPOSITORY = {
+  name: "repository",
+  label: "Repositório",
+  kind: "repository",
+  required: true,
+} as const;
+const ISSUE = {
+  name: "issue",
+  label: "Número da issue",
+  kind: "number",
+  required: true,
+  example: "12 ou {numero}",
+} as const;
+const TITLE = {
+  name: "title",
+  label: "Título",
+  kind: "text",
+  example: "Revisar {titulo}",
+} as const;
+const TEXT = { name: "text", label: "Texto", kind: "text", multiline: true } as const;
+const ON_ISSUE = { listKey: "list", fills: { issue: "numero" } } as const;
+
+const onIssue = (operation: GitHubOperation, title: string, purpose: string) => ({
+  ...ON_ISSUE,
+  operation,
+  title,
+  purpose,
+  asksFirst: true,
+  params: [REPOSITORY, ISSUE],
+});
+
+const ACTIONS: ActionDescription[] = [
+  {
+    operation: "list-issues",
+    title: "Buscar issues",
+    purpose: "Traz a lista `issues` (numero, titulo, autor, link).",
+    params: [REPOSITORY],
+  },
+  {
+    operation: "list-pulls",
+    title: "Buscar pull requests",
+    purpose: "Traz a lista `pull_requests` (numero, titulo, autor, link).",
+    params: [REPOSITORY],
+  },
+  { ...onIssue("get", "Ver uma issue", "Lê uma issue."), asksFirst: false },
+  {
+    operation: "create",
+    title: "Criar issue",
+    purpose: "Abre uma issue.",
+    asksFirst: true,
+    listKey: "list",
+    params: [REPOSITORY, { ...TITLE, required: true }, TEXT],
+  },
+  {
+    ...onIssue("comment", "Comentar na issue", "Comenta numa issue."),
+    params: [REPOSITORY, ISSUE, { ...TEXT, label: "Comentário", required: true }],
+  },
+  {
+    ...onIssue("change", "Mudar issue", "Troca o título ou o texto."),
+    params: [REPOSITORY, ISSUE, TITLE, { ...TEXT, label: "Texto novo" }],
+  },
+  onIssue("close", "Fechar issue", "Fecha uma issue."),
+  onIssue("reopen", "Reabrir issue", "Reabre uma issue."),
+];
+
 /** Action: busca, cria, muda, comenta, fecha e reabre issues de um repositório. */
 export const gitHubAction = defineOutput({
   type: "github-action",
@@ -235,6 +301,7 @@ export const gitHubAction = defineOutput({
   // Escreve fora do Prumo: nasce pedindo o ok.
   initialAsksFirst: true,
   needsTask: false,
+  actions: ACTIONS,
   reads: ({ operation }) => isListing(operation) || operation === "get",
   touchesMoney: () => false,
   isMissingText: isMissing,

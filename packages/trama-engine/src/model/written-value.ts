@@ -3,14 +3,8 @@
  * misturado com texto vira um texto montado; o resto é fixo.
  */
 
-import type {
-  FlowData,
-  FlowFieldKind,
-  TextPart,
-  TextSource,
-  ValueSource,
-} from "trama-engine/editor";
-import { resolveText } from "trama-engine/editor";
+import type { FlowData, FlowFieldKind } from "./data.ts";
+import { resolveText, type TextPart, type TextSource, type ValueSource } from "./value-source.ts";
 
 export type FieldKinds = Readonly<Record<string, FlowFieldKind>>;
 

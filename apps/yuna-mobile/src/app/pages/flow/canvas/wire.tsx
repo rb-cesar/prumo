@@ -74,18 +74,11 @@ export function DraftWire({ canvas }: { canvas: Canvas }) {
 export function WireCount({ link, canvas }: { link: CanvasLink; canvas: Canvas }) {
   const { view, positions } = canvas;
   const style = useAnimatedStyle(() => {
-    const from = positions.value[link.from];
     const to = positions.value[link.to];
-    if (!from || !to) return { opacity: 0 };
-    const start = onScreen(outOf(from, link.port), view.value);
+    if (!to) return { opacity: 0 };
     const end = onScreen(intoOf(to), view.value);
-    return {
-      opacity: 1,
-      transform: [
-        { translateX: (start.x + end.x) / 2 - 16 },
-        { translateY: (start.y + end.y) / 2 - 10 },
-      ],
-    };
+    // Junto da entrada do card de destino, acima do fio: no meio do caminho ele cobria os nomes.
+    return { opacity: 1, transform: [{ translateX: end.x - 50 }, { translateY: end.y - 24 }] };
   });
   if (link.count === null) return null;
 

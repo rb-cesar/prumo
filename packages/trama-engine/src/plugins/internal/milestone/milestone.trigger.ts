@@ -17,6 +17,23 @@ export const milestoneTrigger = defineInput({
     example: flowDataSchema.nullable().optional(),
   }),
   initialSettings: { milestoneId: null, event: null },
+  actions: [
+    {
+      operation: "start",
+      title: "Quando um milestone andar",
+      purpose: "Uma tarefa do milestone é criada ou concluída.",
+      params: [
+        { name: "milestoneId", label: "Milestone", kind: "milestone-id", required: true },
+        {
+          name: "event",
+          label: "Quando",
+          kind: "choice",
+          required: true,
+          options: { created: "Ganhar uma tarefa", closed: "Uma tarefa for concluída" },
+        },
+      ],
+    },
+  ],
   sample: SAMPLE_TASK,
   sampleFrom: ({ example }) => example,
   bringsTask: true,

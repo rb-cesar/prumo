@@ -1,10 +1,7 @@
 /* O cartão de um fluxo: quando começa e como foi a última vez. */
 
 import type { RecordedRun } from "@prumo/shared/schemas/flow.schema";
-import type { Flow } from "trama-engine/editor";
-import { entryOf } from "@/app/shared/flows/catalog";
-import { orderedSteps } from "@/app/shared/flows/diagram-steps";
-import { whenText } from "@/app/shared/flows/when-text";
+import { actionOf, type Flow, orderedSteps, whenText } from "trama-engine/editor";
 
 const RESULTS: Record<string, string> = {
   running: "em andamento",
@@ -45,7 +42,7 @@ export const automationsPageMapper = {
   toViews: (flows: Flow[], runs: RecordedRun[]): FlowCardView[] =>
     flows.map((flow) => {
       const last = runs.find(({ run }) => run.flowId === flow.id);
-      const start = orderedSteps(flow.diagram).find((node) => entryOf(node)?.service === "trigger");
+      const start = orderedSteps(flow.diagram).find((node) => actionOf(node)?.family === "input");
       return {
         id: flow.id,
         name: flow.name,

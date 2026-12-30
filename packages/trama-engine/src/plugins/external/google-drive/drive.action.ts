@@ -7,6 +7,7 @@ import {
   failed,
   finished,
 } from "../../../kernel/block.ts";
+import type { ActionDescription } from "../../../kernel/description.ts";
 import type { FlowField } from "../../../model/data.ts";
 import { perItem } from "../../../model/per-item.ts";
 import {
@@ -109,6 +110,54 @@ async function act({ settings, input, stepId, tools }: BlockRun<DriveActionSetti
   return finished({ ...input, ...rest, arquivo, link });
 }
 
+const FILE = {
+  name: "file",
+  label: "Qual arquivo",
+  kind: "text",
+  required: true,
+  example: "{arquivo_id}",
+} as const;
+const NAME = { name: "name", label: "Nome", kind: "text", example: "Resumo {data}" } as const;
+const LINES = { name: "lines", label: "Conteúdo", kind: "rows", itemLabel: "Linha" } as const;
+const ON_FILE = { listKey: "list", fills: { file: "arquivo_id" } } as const;
+
+const ACTIONS: ActionDescription[] = [
+  {
+    operation: "list",
+    title: "Buscar arquivos",
+    purpose: "Traz a lista `arquivos` (arquivo_id, arquivo, link).",
+    params: [],
+  },
+  { ...ON_FILE, operation: "read", title: "Ler arquivo", purpose: "Lê o texto.", params: [FILE] },
+  {
+    operation: "create",
+    title: "Criar arquivo",
+    purpose: "Cria um arquivo de texto.",
+    asksFirst: true,
+    listKey: "list",
+    params: [
+      { ...NAME, required: true },
+      { ...LINES, required: true },
+    ],
+  },
+  {
+    ...ON_FILE,
+    operation: "change",
+    title: "Mudar arquivo",
+    purpose: "Troca o nome ou o texto.",
+    asksFirst: true,
+    params: [FILE, NAME, LINES],
+  },
+  {
+    ...ON_FILE,
+    operation: "delete",
+    title: "Apagar arquivo",
+    purpose: "Apaga o arquivo.",
+    asksFirst: true,
+    params: [FILE],
+  },
+];
+
 /** Action: cria, busca, lê, muda e apaga arquivos de texto no Drive. */
 export const driveAction = defineOutput({
   type: "drive-action",
@@ -116,6 +165,7 @@ export const driveAction = defineOutput({
   settings: settingsSchema,
   initialSettings: { name: null, lines: [null] },
   needsTask: false,
+  actions: ACTIONS,
   reads: ({ operation }) => operation === "list" || operation === "read",
   touchesMoney: () => false,
   isMissingText: isMissing,

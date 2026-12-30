@@ -42,6 +42,37 @@ export const taskTrigger = defineInput({
     example: flowDataSchema.nullable().optional(),
   }),
   initialSettings: { taskId: null, event: null, daysBefore: 1 },
+  actions: [
+    {
+      operation: "start",
+      title: "Quando uma tarefa mudar",
+      purpose: "Uma tarefa escolhida é concluída, muda ou está para vencer.",
+      params: [
+        { name: "taskId", label: "Tarefa", kind: "task-id", required: true },
+        {
+          name: "event",
+          label: "Quando",
+          kind: "choice",
+          required: true,
+          options: {
+            completed: "For concluída",
+            reopened: "For reaberta",
+            "due-changed": "Mudar o prazo",
+            "amount-changed": "Mudar o valor",
+            "due-soon": "O prazo estiver chegando",
+          },
+        },
+        {
+          name: "daysBefore",
+          label: "Quantos dias antes",
+          kind: "choice",
+          options: { "0": "No dia", "1": "1 dia", "3": "3 dias", "7": "7 dias" },
+          isNumeric: true,
+          when: ({ event }) => event === "due-soon",
+        },
+      ],
+    },
+  ],
   sample: SAMPLE_TASK,
   sampleFrom: ({ example }) => example,
   bringsTask: true,

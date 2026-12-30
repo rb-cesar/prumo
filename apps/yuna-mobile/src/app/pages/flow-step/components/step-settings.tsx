@@ -41,10 +41,10 @@ function ServiceSettings({ view, actions }: ViewPage) {
           onPick={actions.changeList}
         />
       )}
-      {view.fields.map((spec) => (
+      {view.params.map((param) => (
         <StepField
-          key={`${node.id}:${spec.key}:${view.list}`}
-          spec={spec}
+          key={`${node.id}:${param.name}:${view.list}`}
+          param={param}
           settings={node.settings as Record<string, unknown>}
           context={context}
           sample={sample}

@@ -9,6 +9,7 @@ import type { FlowData, FlowField } from "../model/data.ts";
 import type { FlowPort } from "../model/flow.ts";
 import type { FlowStepFailure } from "../model/run.ts";
 import type { FlowTools } from "../ports/flow-tools.ts";
+import type { ActionDescription } from "./description.ts";
 
 /** O começo de uma execução, dito por um bloco de entrada. */
 export type FlowStart = { key: string; taskId: string | null; data: FlowData };
@@ -42,6 +43,8 @@ type BlockBase<Type extends string, Schema extends z.ZodType> = {
   initialSettings: z.output<Schema>;
   /** Se nasce pedindo o ok da pessoa; ela pode desligar. */
   initialAsksFirst?: boolean;
+  /** O que o editor oferece deste bloco; sem isto, ele não aparece para escolher. */
+  actions?: readonly ActionDescription[];
 };
 
 /** Começa o fluxo. */

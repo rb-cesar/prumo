@@ -25,6 +25,28 @@ export const gitHubTrigger = defineInput({
   family: "input",
   settings: settingsSchema,
   initialSettings: { event: null, repository: null },
+  actions: [
+    {
+      operation: "start",
+      title: "Quando algo acontecer no GitHub",
+      purpose: "Uma issue ou um pull request muda num repositório.",
+      params: [
+        { name: "repository", label: "Repositório", kind: "repository", required: true },
+        {
+          name: "event",
+          label: "Quando",
+          kind: "choice",
+          required: true,
+          options: {
+            "issue-opened": "Uma issue abrir",
+            "issue-closed": "Uma issue fechar",
+            "pr-opened": "Um pull request abrir",
+            "pr-merged": "Um pull request entrar",
+          },
+        },
+      ],
+    },
+  ],
   sample: SAMPLE_ITEM,
   bringsTask: false,
   isIncomplete: ({ event, repository }) => event === null || repository === null,

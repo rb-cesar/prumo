@@ -7,6 +7,7 @@ import {
   failed,
   finished,
 } from "../../../kernel/block.ts";
+import type { ActionDescription } from "../../../kernel/description.ts";
 import { type FlowData, type FlowField, fits } from "../../../model/data.ts";
 import { perItem } from "../../../model/per-item.ts";
 import {
@@ -189,8 +190,100 @@ function delivers({ operation, list = null }: CalendarActionSettings): Delivered
   ];
 }
 
-/** Action: busca, cria, muda e apaga eventos. */
-export const calendarAction = defineOutput({
+const CALENDAR = { name: "calendar", label: "Agenda", kind: "calendar", required: true } as const;
+const EVENT = {
+  name: "event",
+  label: "Qual evento",
+  kind: "text-value",
+  required: true,
+  example: "{evento}",
+} as const;
+const hasTime = (settings: Readonly<Record<string, unknown>>) => !settings.isAllDay;
+
+const WRITTEN = [
+  { name: "title", label: "Nome", kind: "text", example: "Pagar {titulo}" },
+  { name: "day", label: "Dia", kind: "date", example: "25/01/2027 ou {prazo}" },
+  { name: "isAllDay", label: "Dia inteiro", kind: "flag" },
+  { name: "time", label: "Hora", kind: "time", example: "09:00", when: hasTime },
+  {
+    name: "duration",
+    label: "Duração",
+    kind: "choice",
+    options: { "30": "30 min", "60": "1 h", "120": "2 h" },
+    isNumeric: true,
+    when: hasTime,
+  },
+  { name: "description", label: "Descrição", kind: "text", multiline: true },
+  { name: "location", label: "Local", kind: "text" },
+  {
+    name: "reminder",
+    label: "Lembrete",
+    kind: "choice",
+    options: { "": "Sem", "10": "10 min", "30": "30 min", "60": "1 h" },
+    isNumeric: true,
+  },
+] as const;
+
+const ON_EVENT = { listKey: "list", fills: { event: "evento" } } as const;
+
+const ACTIONS: ActionDescription[] = [
+  {
+    operation: "list",
+    title: "Buscar eventos",
+    purpose: "Traz a lista `eventos` (titulo, dia, inicio, fim, local).",
+    preset: { days: 7 },
+    params: [
+      CALENDAR,
+      {
+        name: "days",
+        label: "Nos próximos",
+        kind: "choice",
+        options: { "1": "1 dia", "7": "7 dias", "30": "30 dias" },
+        isNumeric: true,
+      },
+    ],
+  },
+  {
+    ...ON_EVENT,
+    operation: "get",
+    title: "Ver um evento",
+    purpose: "Lê os dados de um evento.",
+    params: [EVENT],
+  },
+  {
+    operation: "create",
+    title: "Criar evento",
+    purpose: "Cria um evento; um lembrete é um evento com `reminder`.",
+    asksFirst: true,
+    listKey: "list",
+    params: [
+      CALENDAR,
+      ...WRITTEN.map((param) =>
+        ["title", "day", "time"].includes(param.name)
+          ? { ...param, required: true as const }
+          : param,
+      ),
+    ],
+  },
+  {
+    ...ON_EVENT,
+    operation: "change",
+    title: "Mudar evento",
+    purpose: "Muda um evento; só o que for preenchido.",
+    asksFirst: true,
+    params: [EVENT, ...WRITTEN],
+  },
+  {
+    ...ON_EVENT,
+    operation: "delete",
+    title: "Apagar evento",
+    purpose: "Apaga um evento.",
+    asksFirst: true,
+    params: [EVENT],
+  },
+];
+
+/** Action: busca, cria, muda e apaga eventos. */ export const calendarAction = defineOutput({
   type: "calendar-action",
   family: "output",
   settings: settingsSchema,
@@ -208,6 +301,7 @@ export const calendarAction = defineOutput({
     reminder: null,
   },
   needsTask: false,
+  actions: ACTIONS,
   reads: ({ operation }) => operation === "list" || operation === "get",
   touchesMoney: () => false,
   isMissingText: isMissing,

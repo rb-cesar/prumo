@@ -7,6 +7,7 @@ import {
   failed,
   finished,
 } from "../../../kernel/block.ts";
+import type { ActionDescription } from "../../../kernel/description.ts";
 import { FIELDS, type FlowField, fits, textOf } from "../../../model/data.ts";
 import { moneyOf } from "../../../model/money.ts";
 import { perItem } from "../../../model/per-item.ts";
@@ -147,6 +148,85 @@ async function act(run: Run): Promise<BlockResult> {
   return done ? finished(input) : notFound();
 }
 
+const WHICH = {
+  name: "milestoneId",
+  label: "Qual milestone",
+  kind: "milestone-target",
+  required: true,
+} as const;
+const TITLE = {
+  name: "title",
+  label: "Nome",
+  kind: "text-value",
+  example: "Reforma ou {titulo}",
+} as const;
+const DUE_DATE = {
+  name: "dueDate",
+  label: "Prazo",
+  kind: "date",
+  example: "25/01/2027 ou {prazo}",
+} as const;
+
+const onExistingOne = (operation: MilestoneOperation, title: string, purpose: string) => ({
+  operation,
+  title,
+  purpose,
+  asksFirst: true,
+  listKey: "list" as const,
+  fills: { idField: "id" },
+  params: [WHICH],
+});
+
+const ACTIONS: ActionDescription[] = [
+  {
+    operation: "list",
+    title: "Buscar milestones",
+    purpose: "Traz a lista `milestones` (titulo, prazo, tarefas, concluidas).",
+    params: [
+      {
+        name: "situation",
+        label: "Quais",
+        kind: "choice",
+        options: { open: "Abertos", closed: "Fechados", all: "Todos" },
+      },
+    ],
+  },
+  {
+    operation: "create",
+    title: "Criar milestone",
+    purpose: "Cria um milestone, um objetivo que junta tarefas.",
+    asksFirst: true,
+    listKey: "list",
+    params: [{ ...TITLE, required: true }, DUE_DATE],
+  },
+  {
+    operation: "create-task",
+    title: "Criar tarefa num milestone",
+    purpose: "Cria uma tarefa dentro de um milestone.",
+    asksFirst: true,
+    listKey: "list",
+    params: [
+      WHICH,
+      { ...TITLE, required: true },
+      DUE_DATE,
+      { name: "amount", label: "Valor", kind: "number", example: "45,90 ou {valor}" },
+      {
+        name: "direction",
+        label: "Se tiver valor, é",
+        kind: "choice",
+        options: { expense: "A pagar", income: "A receber" },
+      },
+    ],
+  },
+  {
+    ...onExistingOne("change", "Mudar milestone", "Troca o nome ou o prazo."),
+    params: [WHICH, TITLE, DUE_DATE],
+  },
+  onExistingOne("close", "Fechar milestone", "Conclui um milestone."),
+  onExistingOne("reopen", "Reabrir milestone", "Volta um milestone para aberto."),
+  onExistingOne("delete", "Apagar milestone", "Apaga; as tarefas ficam."),
+];
+
 /** Action: busca, cria, muda, fecha e apaga milestones, ou cria uma tarefa num deles. */
 export const milestoneAction = defineOutput({
   type: "milestone-action",
@@ -160,6 +240,7 @@ export const milestoneAction = defineOutput({
     direction: "expense",
   },
   needsTask: false,
+  actions: ACTIONS,
   reads: ({ operation }) => operation === "list",
   touchesMoney: (settings) => operationOf(settings) === "create-task" && settings.amount !== null,
   isMissingText: isMissing,
