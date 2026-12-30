@@ -71,7 +71,12 @@ export class HttpGoogleMailApi implements GoogleMailApi {
       signal: AbortSignal.timeout(TIMEOUT_IN_MS),
     });
     if (response.status === 401) throw new GoogleAccessRevokedError("acesso recusado");
-    if (response.status === 403) throw new GoogleForbiddenError("sem permissão");
+    if (response.status === 403) {
+      // O motivo do Google (API desligada, permissão que falta) só aparece aqui.
+      const reason = (await response.text()).slice(0, 600);
+      console.warn("O Gmail recusou o pedido:", reason);
+      throw new GoogleForbiddenError("sem permissão");
+    }
     // Um id que não existe (ou mal escrito) não é falha do Google.
     if (response.status === 404 || response.status === 400) return null;
     if (!response.ok) throw new Error(`O Google respondeu ${response.status}.`);

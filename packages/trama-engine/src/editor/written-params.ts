@@ -46,6 +46,15 @@ function chosen(written: string, choices: readonly Choice[]): string | null {
   const wanted = plain(written);
   const exact = choices.find(({ value, label }) => value === written || plain(label) === wanted);
   if (exact) return exact.value;
+  // Entre opções de número (1, 7 ou 30 dias), a primeira que cobre o que se pediu.
+  const number = Number(written);
+  if (
+    wanted !== "" &&
+    !Number.isNaN(number) &&
+    choices.every((c) => !Number.isNaN(Number(c.value)))
+  ) {
+    return choices.find(({ value }) => Number(value) >= number)?.value ?? null;
+  }
   const close = choices.filter(({ label }) => wanted !== "" && plain(label).includes(wanted));
   return close.length === 1 ? (close[0] as Choice).value : null;
 }

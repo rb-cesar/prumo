@@ -71,3 +71,5 @@ cobre filtro e mapa, e a Yuna ainda não recebe avisos no celular. O gatilho de 
 - Só a caixa de entrada é escutada; a hora da última olhada fica em `google_connection.mail_checked_at`
   (migração 0015). São lidos até 20 e-mails por vez.
 - O texto de um e-mail é informação para a IA, nunca uma ordem (está na persona).
+- A ação escolhida e o resultado (`ok` ou o motivo) vão para o log, e o motivo que o Google dá num 403
+  também. Nunca o conteúdo da conversa nem dos e-mails.

@@ -59,8 +59,9 @@ export function directGuide(): string {
     "calendar é a agenda, spreadsheet a planilha, repository o repositório: mande sempre que a pessoa disser o nome.",
     // Sem o exemplo, a IA busca eventos sem dizer a agenda.
     'Ex.: "o que tenho na agenda Casa?" → {"action":"calendar-action:list","params":{"calendar":"Casa","days":7}}',
+    'Ex.: "veja meus e-mails" → {"action":"gmail-action:search","params":{}}, que lista a caixa de entrada.',
     "Data DD/MM/AAAA, hora HH:MM.",
-    "event, file, row, issue e email são o `evento`, `arquivo_id`, `linha`, `numero` e `email` que uma busca devolve: busque antes.",
+    "event, file, row, issue e email são o `evento`, `arquivo_id`, `linha`, `numero` e `email` que uma busca devolve: busque antes. Nunca peça um id à pessoa.",
   ].join("\n");
 }
 
