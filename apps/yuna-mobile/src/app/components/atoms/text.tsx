@@ -11,12 +11,16 @@ const VARIANTS = {
   danger: "font-manrope-semibold text-[13px] leading-[18px] text-danger",
 };
 
-const COLOR = /\btext-(ink|muted|accent|on-accent|expense|danger)\b/;
+/* Quem pede cor ou tamanho tira os da variante: com os dois, quem ganha é a ordem do CSS. */
+const OVERRIDES = [/\btext-(ink|muted|accent|on-accent|expense|danger)\b/, /\btext-\[\d+px\]/];
+
+const baseOf = (variant: string, className: string) =>
+  OVERRIDES.reduce((base, rule) => (rule.test(className) ? base.replace(rule, "") : base), variant);
 
 type Props = TextProps & { variant?: keyof typeof VARIANTS };
 
 export function Text({ variant = "body", className = "", ...props }: Props) {
-  // Quem pede uma cor tira a da variante: com as duas, quem ganha é a ordem do CSS, não a do texto.
-  const base = COLOR.test(className) ? VARIANTS[variant].replace(COLOR, "") : VARIANTS[variant];
-  return <NativeText className={`${base} ${className}`} {...props} />;
+  return (
+    <NativeText className={`${baseOf(VARIANTS[variant], className)} ${className}`} {...props} />
+  );
 }
