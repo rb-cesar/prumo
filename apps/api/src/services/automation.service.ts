@@ -4,6 +4,7 @@ import type { FlowRefusal, RunFlowRequest, StepAnswer } from "@prumo/shared/sche
 import {
   type CalendarActions,
   deliverExternalSignals,
+  type EmailActions,
   type ExternalAdapter,
   type FlowTools,
   type GitHubActions,
@@ -33,6 +34,7 @@ type AutomationDependencies = {
   calendar: ExternalAdapter & CalendarActions;
   github: ExternalAdapter & GitHubActions;
   files: GoogleFileActions;
+  email: ExternalAdapter & EmailActions;
   scripts: ScriptSandbox;
   clock: Clock;
 };
@@ -59,7 +61,7 @@ export class AutomationService implements FlowRunCanceller {
     this.flowTaskService = dependencies.flowTaskService;
     this.clock = dependencies.clock;
     this.flowRepository = flowRepository;
-    this.adapters = [dependencies.calendar, dependencies.github];
+    this.adapters = [dependencies.calendar, dependencies.github, dependencies.email];
     this.tools = {
       now: () => this.clock.now(),
       timeZone: this.clock.timeZone,
@@ -69,6 +71,7 @@ export class AutomationService implements FlowRunCanceller {
       calendar: dependencies.calendar,
       github: dependencies.github,
       files: dependencies.files,
+      email: dependencies.email,
       scripts,
     };
     this.engine = new TramaEngine({

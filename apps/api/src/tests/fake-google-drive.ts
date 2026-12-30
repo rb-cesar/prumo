@@ -1,8 +1,5 @@
-import {
-  type DriveFile,
-  type GoogleDriveApi,
-  GoogleForbiddenError,
-} from "../infra/google/google-drive-api.ts";
+import { GoogleForbiddenError } from "../infra/google/google-auth.ts";
+import type { DriveFile, GoogleDriveApi } from "../infra/google/google-drive-api.ts";
 
 type Stored = DriveFile & {
   rows: Array<ReadonlyArray<string | number | boolean>>;

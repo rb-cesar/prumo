@@ -14,6 +14,7 @@ import { createPlanDrafter } from "../infra/chat-engines/create-plan-drafter.ts"
 import type { PhraseInterpreter } from "../infra/chat-engines/phrase-interpreter.ts";
 import type { GoogleCalendarApi } from "../infra/google/google-calendar-api.ts";
 import type { GoogleDriveApi } from "../infra/google/google-drive-api.ts";
+import type { GoogleMailApi } from "../infra/google/google-mail-api.ts";
 import { WorkerScriptSandbox } from "../infra/script-sandbox/worker-script-sandbox.ts";
 import { TaskEventMapper } from "../mappers/task-event.mapper.ts";
 import { InMemoryAccessKeyRepository } from "../repositories/access-key.repository.ts";
@@ -51,6 +52,7 @@ import { FlowPlanService } from "../services/flow-plan.service.ts";
 import { FlowTaskService } from "../services/flow-task.service.ts";
 import { GitHubService } from "../services/github.service.ts";
 import { GitHubConnectionService } from "../services/github-connection.service.ts";
+import { GmailService } from "../services/gmail.service.ts";
 import { GoogleFilesService } from "../services/google-files.service.ts";
 import { LedgerService } from "../services/ledger.service.ts";
 import { MilestoneService } from "../services/milestone.service.ts";
@@ -69,6 +71,7 @@ export async function createTestApp(
   phraseInterpreter: PhraseInterpreter | null = null,
   google: GoogleCalendarApi | null = null,
   drive: GoogleDriveApi | null = null,
+  mail: GoogleMailApi | null = null,
 ) {
   const clock = new FixedClock(today);
   const accessKeyService = new AccessKeyService(new InMemoryAccessKeyRepository(), clock);
@@ -132,6 +135,7 @@ export async function createTestApp(
   const connectionRepository = new InMemoryGoogleConnectionRepository();
   const connectionService = new CalendarConnectionService(connectionRepository, google, clock);
   const filesService = new GoogleFilesService(connectionService, drive);
+  const mailService = new GmailService({ connectionService, connectionRepository, mail, clock });
   const gitHubConnectionRepository = new InMemoryGitHubConnectionRepository();
   const gitHubConnectionService = new GitHubConnectionService(
     gitHubConnectionRepository,
@@ -166,6 +170,7 @@ export async function createTestApp(
       clock,
     }),
     files: filesService,
+    email: mailService,
     scripts,
     clock,
   });
@@ -202,7 +207,7 @@ export async function createTestApp(
     milestoneController: new MilestoneController(milestoneService),
     chatController: new ChatController(chatService),
     flowController,
-    connectionController: new ConnectionController(connectionService, filesService),
+    connectionController: new ConnectionController(connectionService, filesService, mailService),
     gitHubConnectionController: new GitHubConnectionController(gitHubConnectionService),
     voiceController: new VoiceController(new TranscriptionService(null)),
   });

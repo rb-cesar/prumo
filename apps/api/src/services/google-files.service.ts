@@ -12,11 +12,8 @@ import type {
   WrittenFile,
 } from "trama-engine";
 import { ValidationError } from "../helpers/application-error.ts";
-import {
-  type DriveFile,
-  type GoogleDriveApi,
-  GoogleForbiddenError,
-} from "../infra/google/google-drive-api.ts";
+import { GoogleForbiddenError } from "../infra/google/google-auth.ts";
+import type { DriveFile, GoogleDriveApi } from "../infra/google/google-drive-api.ts";
 import type { CalendarConnectionService } from "./calendar-connection.service.ts";
 
 /** A marca do arquivo que um passo criou, e a do último passo que pôs linha numa planilha. */

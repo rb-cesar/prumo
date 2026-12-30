@@ -94,6 +94,7 @@ function setUp(...flows: Flow[]) {
         setClosed: async () => true,
         remove: async () => {},
       },
+      email: {} as never,
       files: {
         createSpreadsheet: async () => "not-connected",
         addRow: async () => "not-connected",

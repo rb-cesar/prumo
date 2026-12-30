@@ -6,6 +6,8 @@ export type GoogleConnection = {
   refreshToken: string | null;
   syncToken: string | null;
   syncedAt: Date | null;
+  /** Até quando a caixa de entrada foi olhada. */
+  mailCheckedAt: Date | null;
   needsReconnect: boolean;
 };
 
@@ -15,6 +17,7 @@ export const NO_CONNECTION: GoogleConnection = {
   refreshToken: null,
   syncToken: null,
   syncedAt: null,
+  mailCheckedAt: null,
   needsReconnect: false,
 };
 
@@ -29,6 +32,7 @@ type Row = {
   refresh_token: string | null;
   sync_token: string | null;
   synced_at: Date | null;
+  mail_checked_at: Date | null;
   needs_reconnect: boolean;
 };
 
@@ -41,7 +45,7 @@ export class PostgresGoogleConnectionRepository implements GoogleConnectionRepos
 
   async find(): Promise<GoogleConnection> {
     const [row] = await this.database<Row[]>`
-      SELECT pending_state, state_expires_at, refresh_token, sync_token, synced_at, needs_reconnect
+      SELECT pending_state, state_expires_at, refresh_token, sync_token, synced_at, mail_checked_at, needs_reconnect
         FROM google_connection
     `;
     if (row === undefined) return NO_CONNECTION;
@@ -51,6 +55,7 @@ export class PostgresGoogleConnectionRepository implements GoogleConnectionRepos
       refreshToken: row.refresh_token,
       syncToken: row.sync_token,
       syncedAt: row.synced_at,
+      mailCheckedAt: row.mail_checked_at,
       needsReconnect: row.needs_reconnect,
     };
   }
@@ -63,6 +68,7 @@ export class PostgresGoogleConnectionRepository implements GoogleConnectionRepos
       refresh_token: connection.refreshToken,
       sync_token: connection.syncToken,
       synced_at: connection.syncedAt,
+      mail_checked_at: connection.mailCheckedAt,
       needs_reconnect: connection.needsReconnect,
     };
     await this.database`

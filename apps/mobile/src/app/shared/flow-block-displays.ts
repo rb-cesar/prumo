@@ -45,6 +45,8 @@ export const BLOCK_DISPLAYS: Record<FlowNodeType, BlockDisplay> = {
     source: "GitHub",
     dataName: "a issue ou o pull request",
   },
+  "gmail-trigger": { title: "Gmail", icon: "bell", source: "Gmail", dataName: "o e-mail" },
+  "gmail-action": { title: "Gmail", icon: "bell", source: "Gmail", dataName: "o resultado" },
   condition: { title: "Condição", icon: "split", source: "Condição", dataName: null },
   filter: { title: "Filter", icon: "filter", source: "Filter", dataName: null },
   map: { title: "Map", icon: "map", source: "Map", dataName: null },

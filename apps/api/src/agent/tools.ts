@@ -172,7 +172,7 @@ export function createTools(services: ToolServices): Tools {
 
     use_service: defineTool({
       description: [
-        "Faz agora, uma vez, uma coisa na agenda, no Drive, nas planilhas ou no GitHub.",
+        "Faz agora, uma vez, uma coisa na agenda, no Drive, nas planilhas, no GitHub ou no Gmail.",
         "Se voltar `problems`, pergunte o que falta, curto.",
         directGuide(),
       ].join("\n"),

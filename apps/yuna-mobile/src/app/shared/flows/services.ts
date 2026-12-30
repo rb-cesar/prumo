@@ -9,6 +9,7 @@ export type ServiceId =
   | "sheets"
   | "drive"
   | "github"
+  | "gmail"
   | "task"
   | "milestone"
   | "code"
@@ -46,6 +47,12 @@ export const SERVICES: Record<ServiceId, Service> = {
     hint: "Issues e PRs",
     color: "#C9B8FF",
     path: "M7 4a2 2 0 1 0 .01 0M7 16a2 2 0 1 0 .01 0M17 16a2 2 0 1 0 .01 0M7 8v8M12 6h3a2 2 0 0 1 2 2v8M14 4l-2 2 2 2",
+  },
+  gmail: {
+    name: "Gmail",
+    hint: "E-mails",
+    color: "#F28B82",
+    path: "M4 6h16v12H4zM4 7l8 6 8-6",
   },
   task: {
     name: "Tarefa",
@@ -93,6 +100,7 @@ export const TRIGGER_LOOKS: Record<string, { hint: string; color: string; path: 
     path: SERVICES.calendar.path,
   },
   "github-trigger": { hint: "Issues e PRs", color: "#C9B8FF", path: SERVICES.github.path },
+  "gmail-trigger": { hint: "Gmail", color: "#F28B82", path: SERVICES.gmail.path },
 };
 
 const SERVICE_OF: Partial<Record<FlowNodeType, ServiceId>> = {
@@ -100,6 +108,7 @@ const SERVICE_OF: Partial<Record<FlowNodeType, ServiceId>> = {
   "sheets-action": "sheets",
   "drive-action": "drive",
   "github-action": "github",
+  "gmail-action": "gmail",
   "task-action": "task",
   "milestone-action": "milestone",
   node: "code",

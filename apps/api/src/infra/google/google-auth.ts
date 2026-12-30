@@ -4,6 +4,9 @@ export type GoogleSettings = { clientId: string; clientSecret: string };
 
 export type FetchFn = (url: string, init?: RequestInit) => Promise<Response>;
 
+/** Falta a permissão, ou a API não está ativada no Google Cloud. */
+export class GoogleForbiddenError extends Error {}
+
 /** O Google não aceita mais o acesso: a pessoa precisa conectar de novo. */
 export class GoogleAccessRevokedError extends Error {}
 
@@ -12,11 +15,14 @@ const TOKEN_URL = "https://oauth2.googleapis.com/token";
 
 /** Só os arquivos que o próprio Prumo criou: o resto do Drive ele não vê. */
 export const FILES_SCOPE = "https://www.googleapis.com/auth/drive.file";
-/** Os eventos, a lista das agendas e os arquivos do Prumo: o resto da conta fica de fora. */
+/** Só ler os e-mails: nada é enviado, mudado nem apagado. */
+export const MAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+/** Os eventos, a lista das agendas, os arquivos do Prumo e a leitura dos e-mails. */
 const SCOPE = [
   "https://www.googleapis.com/auth/calendar.events",
   "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
   FILES_SCOPE,
+  MAIL_SCOPE,
 ].join(" ");
 
 export const TIMEOUT_IN_MS = 10_000;

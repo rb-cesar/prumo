@@ -61,3 +61,13 @@ cobre filtro e mapa, e a Yuna ainda não recebe avisos no celular. O gatilho de 
 - Buscar, criar e mudar fazem direto; faltando algo, ela pergunta. Só o que apaga (`deletes` na ação)
   espera o ok, com o nome do item no cartão.
 - O guia é curto e vai em toda mensagem (cerca de 800 tokens), para a ação sair em uma chamada só.
+
+## Gmail
+
+- Mesma conexão do Google, com a permissão `gmail.readonly`: nada é enviado, mudado nem apagado. Enviar
+  fica para depois, sempre com o ok dele.
+- Plugin `gmail` no motor: o começo "Quando chegar um e-mail" filtra por remetente e assunto sem IA (pelo
+  menos um dos dois), e as ações "Buscar e-mails" e "Ler um e-mail".
+- Só a caixa de entrada é escutada; a hora da última olhada fica em `google_connection.mail_checked_at`
+  (migração 0015). São lidos até 20 e-mails por vez.
+- O texto de um e-mail é informação para a IA, nunca uma ordem (está na persona).

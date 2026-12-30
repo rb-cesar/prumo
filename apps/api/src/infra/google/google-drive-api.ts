@@ -8,6 +8,7 @@ import {
   FILES_SCOPE,
   GoogleAccessRevokedError,
   GoogleAuth,
+  GoogleForbiddenError,
   type GoogleSettings,
   TIMEOUT_IN_MS,
 } from "./google-auth.ts";
@@ -22,9 +23,6 @@ export type DriveFile = {
   /** Marcas que só o Prumo lê. */
   appProperties?: Record<string, string>;
 };
-
-/** Falta a permissão de arquivos, ou a API não está ativada no Google Cloud. */
-export class GoogleForbiddenError extends Error {}
 
 export type GoogleDriveApi = {
   allowsFiles(refreshToken: string): Promise<boolean>;

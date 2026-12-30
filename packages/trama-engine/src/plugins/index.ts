@@ -9,6 +9,8 @@ import { mapNode } from "../node/map.ts";
 import { commonNode } from "../node/node.ts";
 import { gitHubAction } from "./external/github/github.action.ts";
 import { gitHubTrigger } from "./external/github/github.trigger.ts";
+import { gmailAction } from "./external/gmail/gmail.action.ts";
+import { gmailTrigger } from "./external/gmail/gmail.trigger.ts";
 import { calendarAction } from "./external/google-calendar/calendar.action.ts";
 import { calendarTrigger } from "./external/google-calendar/calendar.trigger.ts";
 import { driveAction } from "./external/google-drive/drive.action.ts";
@@ -29,6 +31,7 @@ export const BLOCKS = [
   scheduleTrigger,
   calendarTrigger,
   gitHubTrigger,
+  gmailTrigger,
   sheetsTrigger,
   conditionNode,
   filterNode,
@@ -40,5 +43,6 @@ export const BLOCKS = [
   sheetsAction,
   driveAction,
   gitHubAction,
+  gmailAction,
   noticeAction,
 ] as const;

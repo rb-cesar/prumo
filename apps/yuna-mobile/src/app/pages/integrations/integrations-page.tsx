@@ -31,9 +31,14 @@ export function IntegrationsPage() {
         {google === null ? null : (
           <Card>
             <Text variant="heading">Google</Text>
-            <Text variant="muted">Agenda, Planilhas e Drive. {GOOGLE_TEXTS[google.status]}</Text>
+            <Text variant="muted">
+              Agenda, Planilhas, Drive e Gmail. {GOOGLE_TEXTS[google.status]}
+            </Text>
             {google.status === "connected" && !google.allowsFiles ? (
               <Text variant="muted">Falta liberar Planilhas e Drive: conecte de novo.</Text>
+            ) : null}
+            {google.status === "connected" && !google.allowsMail ? (
+              <Text variant="muted">Falta liberar o Gmail: conecte de novo.</Text>
             ) : null}
             {google.status === "unavailable" ? null : (
               <Button label="Conectar ou liberar" onPress={() => void actions.connectGoogle()} />

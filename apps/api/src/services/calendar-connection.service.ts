@@ -62,8 +62,9 @@ export class CalendarConnectionService {
     // Conta nova, contagem nova: o que já estava na agenda não dispara fluxo. Quem só liberou mais uma
     // permissão, com a conexão funcionando, continua de onde parou.
     const isRenewal = before.refreshToken !== null && !before.needsReconnect;
-    const { syncToken, syncedAt } = isRenewal ? before : NO_CONNECTION;
-    await this.repository.save({ ...NO_CONNECTION, refreshToken, syncToken, syncedAt });
+    const { syncToken, syncedAt, mailCheckedAt } = isRenewal ? before : NO_CONNECTION;
+    const kept = { syncToken, syncedAt, mailCheckedAt };
+    await this.repository.save({ ...NO_CONNECTION, ...kept, refreshToken });
     return true;
   }
 

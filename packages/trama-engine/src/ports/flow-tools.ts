@@ -5,6 +5,7 @@
  */
 
 import type { CalendarActions } from "./calendar.ts";
+import type { EmailActions } from "./email.ts";
 import type { GitHubActions } from "./github.ts";
 import type { GoogleFileActions } from "./google-files.ts";
 import type { MilestoneActions } from "./milestone-actions.ts";
@@ -23,5 +24,6 @@ export type FlowTools = {
   calendar: CalendarActions;
   github: GitHubActions;
   files: GoogleFileActions;
+  email: EmailActions;
   scripts: ScriptSandbox;
 };

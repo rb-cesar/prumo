@@ -48,6 +48,9 @@ const flowStepFailureSchema = z.enum([
   "files-not-connected",
   "files-not-allowed",
   "notices-not-allowed",
+  "email-not-found",
+  "email-not-connected",
+  "email-not-allowed",
   "unexpected",
 ]);
 

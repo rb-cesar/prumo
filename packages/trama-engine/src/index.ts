@@ -46,6 +46,9 @@ export {
   gitHubEventFactory,
 } from "./plugins/external/github/events/index.ts";
 export { GITHUB_SERVICE } from "./plugins/external/github/service.ts";
+export type { EmailItem } from "./plugins/external/gmail/events/index.ts";
+export { emailEventFactory } from "./plugins/external/gmail/events/index.ts";
+export { GMAIL_SERVICE } from "./plugins/external/gmail/service.ts";
 export type {
   CalendarEventType,
   CalendarItem,
@@ -61,6 +64,7 @@ export type {
   ListedCalendarEvent,
   NewCalendarEvent,
 } from "./ports/calendar.ts";
+export type { EmailActions, EmailFailure, EmailSearch, ListedEmail } from "./ports/email.ts";
 export type { FlowTools } from "./ports/flow-tools.ts";
 export type {
   CreatedIssue,

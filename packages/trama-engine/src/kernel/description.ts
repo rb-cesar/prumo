@@ -7,6 +7,8 @@
 export type ParamKind =
   /** Um texto, que pode misturar o que se escreve com `{dados}`. */
   | "text"
+  /** Um texto escrito, sem dados; vazio é `null`. */
+  | "plain"
   /** Um texto, data, hora ou número: escrito ou um `{dado}` sozinho. */
   | "text-value"
   | "date"

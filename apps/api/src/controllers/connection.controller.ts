@@ -3,6 +3,7 @@ import { createFactory } from "hono/factory";
 import { z } from "zod";
 import { validateRequest } from "../middlewares/validation.middleware.ts";
 import type { CalendarConnectionService } from "../services/calendar-connection.service.ts";
+import type { GmailService } from "../services/gmail.service.ts";
 import type { GoogleFilesService } from "../services/google-files.service.ts";
 
 const factory = createFactory();
@@ -26,7 +27,14 @@ export class ConnectionController {
 
   private readonly filesService: GoogleFilesService;
 
-  constructor(connectionService: CalendarConnectionService, filesService: GoogleFilesService) {
+  private readonly mailService: GmailService;
+
+  constructor(
+    connectionService: CalendarConnectionService,
+    filesService: GoogleFilesService,
+    mailService: GmailService,
+  ) {
+    this.mailService = mailService;
     this.connectionService = connectionService;
     this.filesService = filesService;
   }
@@ -37,7 +45,12 @@ export class ConnectionController {
       console.error(error);
       return false;
     });
-    return context.json({ status: await this.connectionService.status(), allowsFiles }, 200);
+    const allowsMail = await this.mailService.allowsMail().catch((error) => {
+      console.error(error);
+      return false;
+    });
+    const status = await this.connectionService.status();
+    return context.json({ status, allowsFiles, allowsMail }, 200);
   });
 
   readonly spreadsheets = factory.createHandlers(async (context) =>

@@ -19,6 +19,7 @@ import type { Database } from "./infra/database/database.ts";
 import { type GitHubApi, HttpGitHubApi } from "./infra/github/github-api.ts";
 import { type GoogleSettings, HttpGoogleCalendarApi } from "./infra/google/google-calendar-api.ts";
 import { HttpGoogleDriveApi } from "./infra/google/google-drive-api.ts";
+import { HttpGoogleMailApi } from "./infra/google/google-mail-api.ts";
 import type { SpeechTranscriber } from "./infra/speech/speech-transcriber.ts";
 import { AccessKeyMapper } from "./mappers/access-key.mapper.ts";
 import { ChatRequestMapper } from "./mappers/chat-request.mapper.ts";
@@ -66,6 +67,7 @@ import { FlowPlanService } from "./services/flow-plan.service.ts";
 import { FlowTaskService } from "./services/flow-task.service.ts";
 import { GitHubService } from "./services/github.service.ts";
 import { GitHubConnectionService } from "./services/github-connection.service.ts";
+import { GmailService } from "./services/gmail.service.ts";
 import { GoogleFilesService } from "./services/google-files.service.ts";
 import { LedgerService } from "./services/ledger.service.ts";
 import { MilestoneService } from "./services/milestone.service.ts";
@@ -154,18 +156,20 @@ export function composeConnections(
     connectionService,
     google === null ? null : new HttpGoogleDriveApi(google),
   );
+  const mailApi = google === null ? null : new HttpGoogleMailApi(google);
   const gitHubConnectionRepository = new PostgresGitHubConnectionRepository(database);
   const gitHubConnectionService = new GitHubConnectionService(gitHubConnectionRepository, github);
   return {
     connectionRepository,
     connectionService,
     filesService,
+    mailApi,
     gitHubConnectionRepository,
     gitHubConnectionService,
   };
 }
 
-/** Os serviços de fora como a Trama Engine os usa: agenda, GitHub e arquivos. */
+/** Os serviços de fora como a Trama Engine os usa: agenda, GitHub, arquivos e e-mails. */
 export function composeServices(
   database: Database,
   clock: Clock,
@@ -173,8 +177,15 @@ export function composeServices(
 ) {
   const { connectionService, connectionRepository, filesService } = connections;
   const calendarLinkRepository = new PostgresCalendarLinkRepository(database);
+  const email = new GmailService({
+    connectionService,
+    connectionRepository,
+    mail: connections.mailApi,
+    clock,
+  });
   return {
     calendarLinkRepository,
+    email,
     calendar: new CalendarService({
       connectionService,
       connectionRepository,
@@ -314,7 +325,7 @@ export function composeApi(pieces: Pieces) {
     milestoneController: new MilestoneController(milestoneService),
     chatController: new ChatController(chatService),
     flowController,
-    connectionController: new ConnectionController(connectionService, filesService),
+    connectionController: new ConnectionController(connectionService, filesService, outside.email),
     gitHubConnectionController: new GitHubConnectionController(gitHubConnectionService),
     voiceController: new VoiceController(new TranscriptionService(transcriber)),
   });

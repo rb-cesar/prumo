@@ -78,3 +78,11 @@ export function kindOf(value: unknown): FlowFieldKind {
   if (fits(value, "date")) return "date";
   return fits(value, "time") ? "time" : "text";
 }
+
+/** Para comparar textos sem olhar maiúsculas, acentos nem espaços nas pontas. */
+export const plainText = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .trim();

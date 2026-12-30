@@ -17,7 +17,10 @@ import type { Directory } from "./params.ts";
 import { configure, valueSchema } from "./written-params.ts";
 
 /** O que uma ação de fora usa para agir. */
-export type ServiceTools = Pick<FlowTools, "now" | "timeZone" | "calendar" | "github" | "files">;
+export type ServiceTools = Pick<
+  FlowTools,
+  "now" | "timeZone" | "calendar" | "github" | "files" | "email"
+>;
 
 /** O resultado vai para quem pediu: lista e texto têm um teto. */
 const MOST_ITEMS = 20;
@@ -57,7 +60,7 @@ export function directGuide(): string {
     // Sem o exemplo, a IA busca eventos sem dizer a agenda.
     'Ex.: "o que tenho na agenda Casa?" → {"action":"calendar-action:list","params":{"calendar":"Casa","days":7}}',
     "Data DD/MM/AAAA, hora HH:MM.",
-    "event, file, row e issue são o `evento`, `arquivo_id`, `linha` e `numero` que uma busca devolve: busque antes.",
+    "event, file, row, issue e email são o `evento`, `arquivo_id`, `linha`, `numero` e `email` que uma busca devolve: busque antes.",
   ].join("\n");
 }
 

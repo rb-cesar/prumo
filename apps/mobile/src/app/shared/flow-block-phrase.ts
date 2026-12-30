@@ -196,6 +196,8 @@ const PHRASES: { [Type in Exclude<FlowNodeType, "node">]: PhraseMaker<Type> } = 
   "sheets-action": sheetsActionPhrase,
   "sheets-trigger": sheetsTriggerPhrase,
   "drive-action": driveActionPhrase,
+  "gmail-trigger": () => [text("Quando chegar um e-mail")],
+  "gmail-action": () => [text("Ver os e-mails")],
   "notice-action": ({ message }) => [
     text("Me avisar: "),
     chosen("message", sourceText(message, quotedText)),

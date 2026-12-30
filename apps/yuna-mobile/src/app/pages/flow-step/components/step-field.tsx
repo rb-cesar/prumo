@@ -96,6 +96,9 @@ function Written({ names, sample, onChange, value, label, placeholder, multiline
   );
 }
 
+/** Os que se escrevem sem usar dados. */
+const WITHOUT_DATA = new Set(["clock", "plain"]);
+
 function TextRow({ param, settings, context, sample, onChange }: Shared) {
   const [written, setWritten] = useState(() => readParam(param, settings) as string);
   return (
@@ -104,7 +107,7 @@ function TextRow({ param, settings, context, sample, onChange }: Shared) {
       value={written}
       placeholder={param.example}
       multiline={param.multiline}
-      names={param.kind === "clock" ? [] : Object.keys(context.kinds)}
+      names={WITHOUT_DATA.has(param.kind) ? [] : Object.keys(context.kinds)}
       sample={sample}
       onChange={(value) => {
         setWritten(value);

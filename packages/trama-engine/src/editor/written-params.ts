@@ -5,6 +5,7 @@
 
 import { z } from "zod";
 import type { ParamDescription } from "../kernel/description.ts";
+import { plainText } from "../model/data.ts";
 import type { FlowDiagram, FlowNode } from "../model/flow.ts";
 import { stepData } from "./action-steps.ts";
 import type { FlowAction } from "./actions.ts";
@@ -38,13 +39,7 @@ export function paramText({ name, label, required, options, kind }: ParamDescrip
   return `${name}${required ? "*" : ""} (${label}${values}${HINTS[kind] ?? ""})`;
 }
 
-const plain = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLowerCase()
-    .replace(/-feira\b/g, "")
-    .trim();
+const plain = (text: string) => plainText(text).replace(/-feira\b/g, "");
 
 /** A opção que a pessoa quis dizer: o valor, o nome, ou o único nome que contém o que ela disse. */
 function chosen(written: string, choices: readonly Choice[]): string | null {
