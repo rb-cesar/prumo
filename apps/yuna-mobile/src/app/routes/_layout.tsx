@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { OpenTaskSheet } from "@/app/components/organisms/task-form-sheet";
 import { STACK_TRANSITION } from "@/app/shared/transitions";
 import { useAppFonts } from "@/app/styles/fonts";
 import { colors } from "@/app/styles/tokens";
@@ -40,7 +41,6 @@ export default function RootLayout() {
             <Stack.Protected guard={accessKey !== null}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="milestones" />
-              <Stack.Screen name="task/[taskId]" />
               <Stack.Screen name="milestone/[milestoneId]" />
               <Stack.Screen name="day/[day]" />
               <Stack.Screen name="flow/[flowId]" />
@@ -50,6 +50,7 @@ export default function RootLayout() {
               <Stack.Screen name="access" />
             </Stack.Protected>
           </Stack>
+          {accessKey === null ? null : <OpenTaskSheet />}
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

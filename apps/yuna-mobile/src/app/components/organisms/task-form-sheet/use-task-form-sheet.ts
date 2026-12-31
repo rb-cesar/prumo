@@ -18,11 +18,9 @@ export type TaskFormSheetProps = {
   /** O milestone que já vem escolhido numa tarefa nova. */
   milestoneId?: string;
   onClose: () => void;
-  /** Depois de excluir a tarefa que se editava. */
-  onRemoved?: () => void;
 };
 
-export function useTaskFormSheet({ task, milestoneId, onClose, onRemoved }: TaskFormSheetProps) {
+export function useTaskFormSheet({ task, milestoneId, onClose }: TaskFormSheetProps) {
   const tasks = useTaskQueries();
   const { milestones } = useMilestoneQueries();
   // O id nasce com a folha: tocar duas vezes em salvar não cria duas tarefas.
@@ -71,7 +69,6 @@ export function useTaskFormSheet({ task, milestoneId, onClose, onRemoved }: Task
         const outcome = await tasks.remove(task.id);
         if (!outcome.ok) return report(outcome.reason);
         onClose();
-        onRemoved?.();
       },
     },
   };
