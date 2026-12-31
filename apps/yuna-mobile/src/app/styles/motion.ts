@@ -6,6 +6,8 @@
 export const TRANSITION_IN_MS = 340;
 /** A curva de Bézier da troca: os dois primeiros números são a arrancada, os dois últimos o freio. */
 export const TRANSITION_CURVE = [0.42, 0, 0.18, 1] as const;
+/** A folha de baixo ao abrir, mudar de tamanho ou fechar. */
+export const SHEET_IN_MS = 300;
 /** Um elemento que surge ou toma o lugar de outro. */
 export const APPEAR_IN_MS = 200;
 /** Cada letra da resposta. */
