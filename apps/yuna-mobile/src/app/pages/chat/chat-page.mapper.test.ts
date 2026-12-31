@@ -128,4 +128,15 @@ describe("chatPageMapper", () => {
       title: "Dentista (2027-01-04)",
     });
   });
+
+  it("mostra na hora o que ainda espera a vez, sem tirar os pontinhos de quem responde", () => {
+    const asked = (id: string) =>
+      ({ id, role: "user", parts: [{ type: "text", text: id }] }) as unknown as UIMessage;
+
+    const waiting = chatPageMapper.toLiveEntries([], [asked("oi")], false);
+    expect(waiting.map(({ kind }) => kind)).toEqual(["bubble", "steps", "typing"]);
+
+    const behind = chatPageMapper.toLiveEntries([asked("oi")], [asked("e mais")], true);
+    expect(behind.map(({ kind }) => kind)).toEqual(["bubble", "steps", "typing", "bubble"]);
+  });
 });

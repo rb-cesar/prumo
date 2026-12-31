@@ -1,11 +1,12 @@
 /* A conversa ao vivo com a Yuna. */
 
 import { useAgentChat } from "@cloudflare/ai-chat/react";
+import { generateId } from "@prumo/shared/helpers/ids";
 import { IDLE_BEFORE_NEW_DAY_IN_MS } from "@prumo/shared/schemas/chat-day.schema";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAgent } from "agents/react";
 import type { UIMessage } from "ai";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppState } from "react-native";
 import { handleError } from "../helpers/handle-error";
 import { yunaConnectionOf, yunaDays } from "../infra/yuna-client";
@@ -34,7 +35,6 @@ export function useYunaQueries(accessKey: string) {
   // A virada do dia. Sem rede, segue como está: o pedido de resposta é que avisa da falta dela.
   const lastSpokeAt = useRef(0);
   const turning = useRef<Promise<void> | null>(null);
-  const isSendWaiting = useRef(false);
   const latest = useRef(chat);
   latest.current = chat;
   /** Se já passou tempo bastante desde o último pedido para o dia poder ter virado. */
@@ -64,32 +64,53 @@ export function useYunaQueries(accessKey: string) {
     return () => listener.remove();
   }, [turnDayIfDue]);
 
-  const say = (text: string) => {
-    lastSpokeAt.current = Date.now();
-    void latest.current.sendMessage({ text });
-  };
+  // O que a pessoa mandou e ainda não entrou na conversa. Aparece na hora; segue quando der.
+  const [queue, setQueue] = useState<UIMessage[]>([]);
+  const [deliveries, setDeliveries] = useState(0);
+  const isDelivering = useRef(false);
+  const isAnswering =
+    chat.status === "submitted" || chat.status === "streaming" || chat.isStreaming;
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `deliveries` chama o próximo da fila
+  useEffect(() => {
+    const [next] = queue;
+    if (next === undefined || isAnswering || isDelivering.current) return;
+    isDelivering.current = true;
+    // Depois de uma pausa, o dia anterior precisa sair antes de o pedido entrar.
+    void turnDayIfDue()
+      .then(() => {
+        lastSpokeAt.current = Date.now();
+        const delivery = latest.current.sendMessage(next);
+        setQueue((waiting) => waiting.slice(1));
+        return delivery;
+      })
+      .finally(() => {
+        isDelivering.current = false;
+        setDeliveries((count) => count + 1);
+      });
+  }, [queue, isAnswering, deliveries, turnDayIfDue]);
+
+  const messages = chat.messages as UIMessage[];
+  const queued = useMemo(
+    () => queue.filter((waiting) => !messages.some(({ id }) => id === waiting.id)),
+    [queue, messages],
+  );
+  const last = messages.at(-1);
+  // Repetir o que já mexeu em alguma coisa poderia fazer a mesma coisa duas vezes.
+  const hasActed = last?.parts.some((part) => part.type.startsWith("tool-")) ?? false;
 
   return {
     turnDayIfDue,
-    messages: chat.messages as UIMessage[],
-    isAnswering: chat.status === "submitted" || chat.status === "streaming" || chat.isStreaming,
+    messages,
+    /** Os que esperam a vez, na ordem em que foram mandados. */
+    queued,
+    isAnswering,
     hasFailed: chat.status === "error",
-    /**
-     * `false` se ainda há um pedido esperando a virada do dia. Só depois de uma pausa há espera: o dia
-     * anterior precisa sair antes de o pedido entrar.
-     */
+    canRetry: chat.status === "error" && !hasActed,
+    retry: () => void chat.regenerate(),
     send(text: string) {
-      if (isSendWaiting.current) return false;
-      if (!isDayInDoubt()) {
-        say(text);
-        return true;
-      }
-      isSendWaiting.current = true;
-      void turnDayIfDue().then(() => {
-        isSendWaiting.current = false;
-        say(text);
-      });
-      return true;
+      const parts = [{ type: "text" as const, text }];
+      setQueue((waiting) => [...waiting, { id: generateId(), role: "user", parts }]);
     },
     /** O ok, ou não, para apagar. */
     answerApproval: (approvalId: string, approved: boolean) =>

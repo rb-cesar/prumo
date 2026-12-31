@@ -292,6 +292,19 @@ function toEntries(messages: readonly UIMessage[], isAnswering = false): ChatEnt
   return hasNoReplyYet ? [...shown, ...waiting(asked.id)] : shown;
 }
 
+/**
+ * A conversa com o que a pessoa mandou e ainda espera a vez: o balão dela aparece na hora. Enquanto há
+ * uma resposta chegando, o que espera fica embaixo dela.
+ */
+function toLiveEntries(
+  messages: readonly UIMessage[],
+  queued: readonly UIMessage[],
+  isAnswering: boolean,
+): ChatEntry[] {
+  if (isAnswering) return [...toEntries(messages, true), ...toEntries(queued)];
+  return toEntries([...messages, ...queued], queued.length > 0);
+}
+
 /** Um dia que já passou: não há o que desfazer nem o que aprovar. */
 function toPastEntries(messages: readonly UIMessage[]): ChatEntry[] {
   return toEntries(messages)
@@ -309,4 +322,4 @@ function toReply(message: UIMessage | undefined): (Reply & { hasText: boolean })
   return { id: message.id, reactions, hasText };
 }
 
-export const chatPageMapper = { toEntries, toPastEntries, toReply };
+export const chatPageMapper = { toEntries, toLiveEntries, toPastEntries, toReply };

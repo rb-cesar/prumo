@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Keyboard } from "react-native";
+import { KeyboardEvents } from "react-native-keyboard-controller";
 import { useYunaQueries } from "@/queries/yuna.queries";
 import { useAccessStore } from "@/stores/access.store";
 import { useYunaStore } from "@/stores/yuna.store";
@@ -16,8 +16,9 @@ export function useChatPage() {
 
   // O teclado some também pelo botão voltar, sem a caixa perder o foco: o que vale é ele.
   useEffect(() => {
-    const shows = Keyboard.addListener("keyboardDidShow", () => setIsKeyboardOpen(true));
-    const hides = Keyboard.addListener("keyboardDidHide", () => setIsKeyboardOpen(false));
+    // Os da biblioteca: a janela não muda mais de tamanho, e é disso que os do React Native dependem.
+    const shows = KeyboardEvents.addListener("keyboardDidShow", () => setIsKeyboardOpen(true));
+    const hides = KeyboardEvents.addListener("keyboardDidHide", () => setIsKeyboardOpen(false));
     return () => {
       shows.remove();
       hides.remove();
@@ -45,13 +46,13 @@ export function useChatPage() {
     if (sent.current === say) return;
     sent.current = say;
     router.setParams({ say: "" });
-    if (!yuna.send(say)) setText(say);
+    yuna.send(say);
   }, [say, yuna.send]);
 
   // A mesma lista e as mesmas funções de um desenho para o outro: é o que deixa a conversa quieta.
   const entries = useMemo(
-    () => chatPageMapper.toEntries(yuna.messages, yuna.isAnswering),
-    [yuna.messages, yuna.isAnswering],
+    () => chatPageMapper.toLiveEntries(yuna.messages, yuna.queued, yuna.isAnswering),
+    [yuna.messages, yuna.queued, yuna.isAnswering],
   );
   const isNew = useCallback(
     (entry: ChatEntry) => entry.kind === "bubble" && !stored.has(entry.messageId),
@@ -69,13 +70,13 @@ export function useChatPage() {
   const reply = last && !stored.has(last.id) ? chatPageMapper.toReply(last) : null;
 
   const send = (request: string) => {
-    if (request.trim() === "" || yuna.isAnswering) return;
-    // Recusado, o texto continua na caixa.
-    if (yuna.send(request.trim())) setText("");
+    if (request.trim() === "") return;
+    yuna.send(request.trim());
+    setText("");
   };
 
   return {
-    state: { isAnswering: yuna.isAnswering, hasFailed: yuna.hasFailed },
+    state: { isAnswering: yuna.isAnswering, hasFailed: yuna.hasFailed, canRetry: yuna.canRetry },
     view: {
       text,
       entries,
@@ -95,6 +96,7 @@ export function useChatPage() {
     actions: {
       send,
       answerApproval,
+      retry: yuna.retry,
     },
   };
 }

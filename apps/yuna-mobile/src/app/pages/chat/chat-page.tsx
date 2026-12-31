@@ -1,6 +1,7 @@
 import { type ComponentRef, Suspense, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, ScrollView, View } from "react-native";
+import { ActivityIndicator, ScrollView, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
+import { Button } from "@/app/components/atoms/button";
 import { Text } from "@/app/components/atoms/text";
 import { Screen } from "@/app/components/molecules/screen";
 import { Composer } from "@/app/components/organisms/composer";
@@ -26,7 +27,8 @@ function Conversation({ mode }: { mode: ChatMode }) {
   const gaze = useFingerGaze();
 
   return (
-    <KeyboardAvoidingView behavior="padding" className="flex-1">
+    // Nada aqui se ajusta ao teclado: ele cobre o que estiver embaixo, e só a caixa de texto sobe.
+    <View className="flex-1">
       <GestureDetector gesture={gaze.gestures.slide}>
         <View className="flex-1" collapsable={false}>
           {mode === "chat" ? null : (
@@ -50,9 +52,12 @@ function Conversation({ mode }: { mode: ChatMode }) {
                 onApproval={actions.answerApproval}
               />
               {state.hasFailed ? (
-                <Text variant="danger">
-                  Não consegui responder. Confira a internet e peça de novo.
-                </Text>
+                <View className="gap-2">
+                  <Text variant="danger">Não consegui responder. Confira a internet.</Text>
+                  {state.canRetry ? (
+                    <Button variant="secondary" label="Tentar de novo" onPress={actions.retry} />
+                  ) : null}
+                </View>
               ) : null}
             </ScrollView>
           </GestureDetector>
@@ -65,7 +70,7 @@ function Conversation({ mode }: { mode: ChatMode }) {
           />
         </View>
       </GestureDetector>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
