@@ -12,7 +12,7 @@ export function timeNoticesOf(tasks: readonly ListedTask[], now: Date, timeZone:
   const today = dayOf(now, timeZone);
   const items: NoticeItem[] = [];
   let next: Date | undefined;
-  for (const { id, title, status, dueDate, dueTime } of tasks) {
+  for (const { id, title, status, dueDate, dueTime, inCalendar } of tasks) {
     if (status !== "open" || dueDate === null || dueTime === null || dueDate < today) continue;
     const [hour = 0, minute = 0] = dueTime.split(":").map(Number);
     const daysAhead = (Date.parse(dueDate) - Date.parse(today)) / DAY_IN_MS;
@@ -22,7 +22,8 @@ export function timeNoticesOf(tasks: readonly ListedTask[], now: Date, timeZone:
       continue;
     }
     const key = `time:${id}:${dueDate}T${dueTime}`;
-    items.push({ key, subject: "time", text: title, taskId: id });
+    // Com evento na agenda, quem toca o celular na hora é ela.
+    items.push({ key, subject: "time", text: title, taskId: id, ringsElsewhere: inCalendar });
   }
   return { items, next };
 }

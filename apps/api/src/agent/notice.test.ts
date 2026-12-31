@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { noticeMessageOf } from "./notice.ts";
+import { noticeMessageOf, phoneAlertOf } from "./notice.ts";
 
 describe("noticeMessageOf", () => {
   it("junta por assunto, com a caixa de tarefas depois da frase", () => {
@@ -25,5 +25,22 @@ describe("noticeMessageOf", () => {
       },
       { type: "text", text: "Automações:\nConta registrada." },
     ]);
+  });
+});
+
+describe("phoneAlertOf", () => {
+  it("leva o texto e os nomes das tarefas, menos o que a agenda já toca", () => {
+    const alert = phoneAlertOf([
+      { key: "a", subject: "time", text: "Médico", taskId: "1", ringsElsewhere: true },
+      { key: "b", subject: "due", text: "Luz", taskId: "2" },
+    ]);
+
+    expect(alert).toEqual({ title: "Yuna", body: "Para hoje:\nLuz" });
+  });
+
+  it("não toca quando tudo já toca em outro app", () => {
+    const item = { key: "a", subject: "time" as const, text: "Médico", ringsElsewhere: true };
+
+    expect(phoneAlertOf([item])).toBeNull();
   });
 });
