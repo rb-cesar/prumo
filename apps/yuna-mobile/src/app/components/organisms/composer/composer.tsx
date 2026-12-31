@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { ActivityIndicator, View } from "react-native";
 import { Appear } from "@/app/components/atoms/appear";
 import { Input } from "@/app/components/atoms/input";
@@ -14,12 +15,17 @@ type Props = {
   value: string;
   onChange: (value: string) => void;
   onSend: (value: string) => void;
+  /** Avisa quando começa e quando para de gravar. */
+  onRecording?: (isRecording: boolean) => void;
 };
 
 /** A caixa de pedir para a Yuna, escrevendo ou falando. */
-export function Composer({ placeholder, value, onChange, onSend }: Props) {
+export function Composer({ placeholder, value, onChange, onSend, onRecording }: Props) {
   const voice = useVoiceInput({ value, onChange, onSend });
   const send = () => onSend(value);
+  const isRecording = voice.status === "recording";
+
+  useEffect(() => onRecording?.(isRecording), [isRecording, onRecording]);
 
   return (
     <View className="mx-3 mb-2 gap-1">
@@ -29,7 +35,7 @@ export function Composer({ placeholder, value, onChange, onSend }: Props) {
         </Text>
       )}
       <View className="flex-row items-end gap-1.5 rounded-[26px] border border-line bg-surface py-1 pl-3.5 pr-1">
-        {voice.status === "recording" ? (
+        {isRecording ? (
           <Appear key="recording" style={ROW}>
             <ComposerButton icon="trash-2" label="Descartar o áudio" onPress={voice.discard} />
             <VoiceWave level={voice.level} />

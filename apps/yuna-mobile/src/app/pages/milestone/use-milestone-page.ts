@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { milestoneCardMapper } from "@/app/pages/milestones/milestone-card.mapper";
-import { failureMapper } from "@/app/shared/failure.mapper";
 import { openTotalMapper } from "@/app/shared/open-total.mapper";
 import { joinedStatus } from "@/app/shared/screen-status";
 import { taskRowMapper } from "@/app/shared/task-row.mapper";
+import { toggleClosed } from "@/app/shared/toggle-closed";
 import { useMilestoneQueries } from "@/queries/milestone.queries";
 import { useTaskQueries } from "@/queries/task.queries";
 
@@ -39,11 +39,8 @@ export function useMilestonePage() {
       goBack: () => (router.canGoBack() ? router.back() : router.replace("/milestones")),
     },
     actions: {
-      async toggleClosed(): Promise<void> {
-        const outcome = await (detail?.closedDate === null
-          ? milestones.close(milestoneId)
-          : milestones.reopen(milestoneId));
-        setErrorText(outcome.ok ? null : failureMapper.toText(outcome.reason));
+      async toggleClosed() {
+        setErrorText(await toggleClosed(milestones, milestoneId, detail?.closedDate !== null));
       },
     },
   };

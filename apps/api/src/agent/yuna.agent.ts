@@ -10,11 +10,7 @@ import type {
   ChatDaysResponse,
   TurnChatDayResponse,
 } from "@prumo/shared/schemas/chat-day.schema";
-import {
-  type NoticeItem,
-  type NoticeTasks,
-  postNoticesRequestSchema,
-} from "@prumo/shared/schemas/chat-notice.schema";
+import type { NoticeItem, NoticeTasks } from "@prumo/shared/schemas/chat-notice.schema";
 import { createAI } from "agents/models/ai-sdk";
 import {
   convertToModelMessages,
@@ -28,6 +24,7 @@ import {
   toUIMessageStream,
   type UIMessage,
 } from "ai";
+import type { ReactionName } from "yuna-character";
 import { composeConnections, composeCore, composeServices, googleOf } from "../compose.ts";
 import { connectDatabase } from "../infra/database/database.ts";
 import { SystemClock } from "../infra/system-clock.ts";
@@ -36,12 +33,12 @@ import { PlanBuilderService } from "../services/plan-builder.service.ts";
 import type { ProfileService } from "../services/profile.service.ts";
 import type { PrumoApi } from "../worker.ts";
 import { AnnouncedStore } from "./announced-store.ts";
-import { cleanHistory, cleanReply } from "./clean-reply.ts";
+import { announceReactions, cleanHistory, cleanReply } from "./clean-reply.ts";
 import { dayOf, isDayOver, previewOf, type Stamps } from "./day-rule.ts";
 import { DayStore } from "./day-store.ts";
 import { dispatch } from "./dispatch.ts";
+import { instructionsOf, momentOf } from "./instructions.ts";
 import { noticeMessageOf } from "./notice.ts";
-import { momentOf, personaOf } from "./persona.ts";
 import { planWriterOf } from "./plan-writer.ts";
 import { createTools, type ToolServices, type Tools } from "./tools.ts";
 
@@ -118,9 +115,10 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
     const tools = createTools({ ...services, writePlan });
     const turn = this.messages.findLast((message) => message.role === "user")?.id ?? "";
 
+    const reactions: ReactionName[] = [];
     const result = streamText({
       model: this.model(),
-      instructions: personaOf(clock, await services.profileService.read()),
+      instructions: instructionsOf(clock, await services.profileService.read()),
       messages: pruneMessages({ messages, reasoning: "all", emptyMessages: "remove" }),
       tools: this.toolSetOf(tools, turn),
       toolApproval: Object.fromEntries(
@@ -129,10 +127,13 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
           .map(([name, { needsApproval }]) => [name, approvalOf(needsApproval)]),
       ),
       stopWhen: isStepCount(MOST_STEPS),
-      experimental_transform: cleanReply(),
+      experimental_transform: cleanReply((reaction) => reactions.push(reaction)),
       ...(options?.abortSignal && { abortSignal: options.abortSignal }),
     });
-    return createUIMessageStreamResponse({ stream: toUIMessageStream({ stream: result.stream }) });
+    const stream = toUIMessageStream({ stream: result.stream });
+    return createUIMessageStreamResponse({
+      stream: stream.pipeThrough(announceReactions(reactions)),
+    });
   }
 
   /** Põe na conversa o que ainda não foi avisado, sem chamar a IA. */
@@ -161,19 +162,14 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
       const isChatEmpty = this.stamps() === null;
       return Response.json({ isChatEmpty } satisfies TurnChatDayResponse);
     }
-    if (pathname.endsWith("/notices") && request.method === "POST") {
-      const body = postNoticesRequestSchema.safeParse(await request.json());
-      if (!body.success) return Response.json({ reason: "invalid-request" }, { status: 400 });
-      await this.post(body.data.items);
-      return new Response(null, { status: 204 });
-    }
     if (pathname.endsWith("/days")) {
       return Response.json({ days: this.listDays() } satisfies ChatDaysResponse);
     }
     const day = /\/days\/(\d{4}-\d{2}-\d{2})$/.exec(pathname)?.[1];
     if (day === undefined) return null;
     const current = this.currentDay() === day ? this.messages : [];
-    const messages = [...this.days.messagesOf(day), ...current];
+    // Os dias antigos podem ter marcas de antes de a limpeza existir.
+    const messages = cleanHistory([...this.days.messagesOf(day), ...current]);
     return Response.json({ messages } satisfies ChatDayResponse);
   }
 

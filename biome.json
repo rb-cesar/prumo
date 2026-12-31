@@ -13,7 +13,8 @@
       "!**/dist",
       "!pnpm-lock.yaml",
       "!**/*.md",
-      "!doc/design/chat-canvas"
+      "!doc/design/chat-canvas",
+      "!packages/yuna-character/src/native/character.html"
     ]
   },
   "formatter": {

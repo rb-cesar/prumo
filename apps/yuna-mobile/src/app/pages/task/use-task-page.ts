@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { failureMapper } from "@/app/shared/failure.mapper";
 import { joinedStatus } from "@/app/shared/screen-status";
 import { taskRowMapper } from "@/app/shared/task-row.mapper";
+import { toggleClosed } from "@/app/shared/toggle-closed";
 import { useMilestoneQueries } from "@/queries/milestone.queries";
 import { useTaskQueries } from "@/queries/task.queries";
 
@@ -36,11 +36,8 @@ export function useTaskPage() {
       goBack: () => (router.canGoBack() ? router.back() : router.replace("/tasks")),
     },
     actions: {
-      async toggleClosed(): Promise<void> {
-        const outcome = await (task?.status === "closed"
-          ? tasks.reopen(taskId)
-          : tasks.close(taskId));
-        setErrorText(outcome.ok ? null : failureMapper.toText(outcome.reason));
+      async toggleClosed() {
+        setErrorText(await toggleClosed(tasks, taskId, task?.status === "closed"));
       },
     },
   };

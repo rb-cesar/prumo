@@ -361,7 +361,7 @@ export function composeApi(pieces: Pieces) {
     [
       new AgendaChangesItem(outside.calendar, calendarLinkRepository, taskService, clock.timeZone),
       new AutomationsItem(automationService),
-      new NewEmailsItem(outside.email, summarizer),
+      new NewEmailsItem(outside.email, summarizer, clock),
       new DueTasksItem(taskRepository, clock),
     ],
     clock,

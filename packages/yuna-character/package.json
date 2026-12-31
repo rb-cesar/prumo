@@ -1,0 +1,32 @@
+{
+  "name": "yuna-character",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A Yuna: a personagem, como ela reage e como fala.",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./native": "./src/native/index.ts",
+    "./face.png": "./src/native/face.png"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "expo-asset": "*",
+    "react": "*",
+    "react-native": "*",
+    "react-native-webview": "*"
+  },
+  "devDependencies": {
+    "@types/react": "~19.3.0",
+    "expo-asset": "~58.0.21",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-webview": "14.0.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.0"
+  }
+}

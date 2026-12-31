@@ -1,8 +1,9 @@
-/* Quem a Yuna é e como fala. */
+/* O que vai em todo pedido à IA: quem ela é, o momento e como usar as tools. */
 
 import { parseIsoDate } from "@prumo/shared/helpers/iso-date";
 import type { Profile } from "@prumo/shared/schemas/profile.schema";
 import { timeOf } from "trama-engine";
+import { HOW_SHE_REACTS, WHO_SHE_IS } from "yuna-character";
 import type { Clock } from "../infra/clock.ts";
 
 const WEEKDAYS = [
@@ -23,9 +24,9 @@ export function momentOf(clock: Clock): string {
 }
 
 /** Curto de propósito: vai em todo pedido, e cada palavra custa. */
-export function personaOf(clock: Clock, { name }: Profile): string {
+export function instructionsOf(clock: Clock, { name }: Profile): string {
   return [
-    "Você é a Yuna, assistente de um app de tarefas e milestones, ligada à agenda, ao Drive, às planilhas, ao GitHub e ao Gmail da pessoa (o Gmail você só lê: ainda não envia). Fale português do Brasil, curto e direto.",
+    WHO_SHE_IS,
     `${momentOf(clock)} Datas vão como AAAA-MM-DD e horários como HH:MM.`,
     ...(name ? [`A pessoa se chama ${name}.`] : []),
     "Para fazer qualquer coisa, use as tools. Nunca diga que fez o que nenhuma tool fez.",
@@ -42,5 +43,6 @@ export function personaOf(clock: Clock, { name }: Profile): string {
     "Pediu para apagar e você achou um item só: chame na hora a tool de apagar, sem perguntar em texto. O app mostra o que é e pede o ok.",
     "Pedido de algo que se repete ou que acontece depois de outra coisa (“toda sexta”, “quando…”) é uma automação: use propose_automation direto, sem procurar as tarefas antes; ela lê a conversa. O app mostra o plano com os botões de criar; não diga que criou.",
     "Para mudar um plano já mostrado, chame propose_automation de novo.",
+    HOW_SHE_REACTS,
   ].join("\n");
 }

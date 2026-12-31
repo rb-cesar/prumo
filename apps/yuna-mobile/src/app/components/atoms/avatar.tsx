@@ -1,13 +1,16 @@
-import { View } from "react-native";
-import { Text } from "./text";
+import { Image } from "react-native";
 
-/** A marca da Yuna ao lado do que ela diz. A figura dela entra quando houver um desenho aprovado. */
-export function Avatar() {
+const FACE = require("yuna-character/face.png");
+
+/** O rosto dela, ao lado do que ela diz; `isLarge` é o da primeira tela. */
+export function Avatar({ isLarge }: { isLarge?: boolean }) {
+  const size = isLarge ? 96 : 32;
   return (
-    <View className="h-8 w-8 items-center justify-center rounded-full border border-line bg-surface">
-      <Text variant="heading" className="text-accent">
-        Y
-      </Text>
-    </View>
+    <Image
+      source={FACE}
+      // Pelo `style`: a imagem traz o próprio tamanho, que passaria por cima das classes.
+      style={{ width: size, height: size }}
+      className="rounded-full border border-line bg-surface"
+    />
   );
 }

@@ -16,7 +16,7 @@ export function runFlowsAfterWriting(
     try {
       await automationService.reactToTasks();
       // Sem esperar: avisar não atrasa a resposta.
-      void newsService?.publishAutomations().catch((error) => console.error(error));
+      void newsService?.publishPending().catch((error) => console.error(error));
     } catch (error) {
       // O que aconteceu continua guardado: a próxima passada tenta de novo.
       console.error(error);

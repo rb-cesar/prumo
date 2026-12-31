@@ -94,14 +94,6 @@ describe("chatPageMapper", () => {
     });
   });
 
-  it("não mostra as marcas do raciocínio de uma conversa já guardada", () => {
-    const [bubble] = chatPageMapper.toEntries([
-      reply("1", { type: "text", text: "<|channel>thought\n<channel|>Pronto." }),
-    ]);
-
-    expect(bubble).toMatchObject({ kind: "bubble", text: "Pronto." });
-  });
-
   it("num dia que passou não oferece desfazer nem pede ok", () => {
     const entries = chatPageMapper.toPastEntries([
       reply("1", {

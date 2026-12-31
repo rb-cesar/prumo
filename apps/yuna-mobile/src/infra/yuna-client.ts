@@ -5,7 +5,7 @@ import type {
   ChatDaysResponse,
   TurnChatDayResponse,
 } from "@prumo/shared/schemas/chat-day.schema";
-import { type NoticeItem, YUNA_CONVERSATION } from "@prumo/shared/schemas/chat-notice.schema";
+import { YUNA_CONVERSATION } from "@prumo/shared/schemas/chat-notice.schema";
 import { API_URL, bearerOf, fetchFromApi } from "./api-client";
 
 const url = new URL(API_URL);
@@ -33,16 +33,6 @@ export const yunaDays = {
   read: (day: string) => ofConversation<ChatDayResponse>(`days/${day}`),
   /** Guarda o dia que acabou, se for a hora. */
   turn: () => ofConversation<TurnChatDayResponse>("today", { method: "POST" }),
-};
-
-export const yunaNotices = {
-  /** Um aviso que o app calcula. A conversa descarta o que já foi avisado. */
-  post: async (items: NoticeItem[]) => {
-    await fetchFromApi(`${API_URL}/agents/${AGENT}/${YUNA_CONVERSATION}/notices`, {
-      method: "POST",
-      body: JSON.stringify({ items }),
-    });
-  },
 };
 
 export function yunaConnectionOf(accessKey: string) {

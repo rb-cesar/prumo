@@ -1,4 +1,5 @@
 import type { ListedEmail } from "trama-engine";
+import type { Clock } from "../../infra/clock.ts";
 import type { GmailService } from "../gmail.service.ts";
 import type { RoutineFindings, RoutineItem } from "../routine.service.ts";
 
@@ -16,13 +17,18 @@ export class NewEmailsItem implements RoutineItem {
   private readonly gmail: GmailService;
   private readonly summarizer: MailSummarizer | null;
 
-  constructor(gmail: GmailService, summarizer: MailSummarizer | null) {
+  private readonly clock: Clock;
+
+  constructor(gmail: GmailService, summarizer: MailSummarizer | null, clock: Clock) {
     this.gmail = gmail;
     this.summarizer = summarizer;
+    this.clock = clock;
   }
 
   async run(since: Date | null): Promise<RoutineFindings> {
-    const emails = await this.gmail.arrivedSince(since ?? new Date(Date.now() - DAY_IN_MS));
+    const emails = await this.gmail.arrivedSince(
+      since ?? new Date(this.clock.now().getTime() - DAY_IN_MS),
+    );
     if (typeof emails === "string" || emails.length === 0) return { emails: null };
     return { emails: { count: emails.length, summary: await this.summaryOf(emails) } };
   }

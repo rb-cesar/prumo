@@ -1,7 +1,8 @@
 # Yuna (app)
 
 O app novo, em Expo com NativeWind. Tem o acesso, a conversa, as tarefas, os milestones e as
-automações (ADR 0025). A conversa mora na API (`apps/api/src/agent`).
+automações (ADR 0025). A conversa mora na API (`apps/api/src/agent`), e a personagem em
+`packages/yuna-character` (ADR 0027).
 
 ## Abrir no celular
 

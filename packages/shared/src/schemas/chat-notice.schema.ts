@@ -23,8 +23,6 @@ export const noticeItemSchema = z.object({
   taskId: z.string().optional(),
 });
 
-export const postNoticesRequestSchema = z.object({ items: z.array(noticeItemSchema).max(50) });
-
 export type NoticeSubject = z.output<typeof noticeSubjectSchema>;
 export type NoticeItem = z.output<typeof noticeItemSchema>;
 /** A parte `data-tasks` de uma mensagem: a caixa de tarefas do aviso. */

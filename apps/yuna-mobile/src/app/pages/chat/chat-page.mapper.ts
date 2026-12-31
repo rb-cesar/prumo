@@ -4,11 +4,11 @@
  */
 
 import { Money } from "@prumo/shared/helpers/money";
-import { withoutReasoning } from "@prumo/shared/helpers/reasoning-marks";
 import type { NoticeTasks } from "@prumo/shared/schemas/chat-notice.schema";
 import type { FlowProposal } from "@prumo/shared/schemas/flow.schema";
 import type { UIMessage } from "ai";
 import { isDeletion } from "trama-engine/editor";
+import type { ReactionName, Reply } from "yuna-character";
 import { type ServiceInput, serviceTitle, targetName } from "./service-action.mapper";
 
 /** Como voltar atrás no que uma tool fez, pelas mesmas rotas das telas. */
@@ -205,9 +205,6 @@ function stepsOf(tools: readonly ToolPart[], hasText: boolean, isLive: boolean):
   return steps;
 }
 
-const textOf = (message: UIMessage, text: string) =>
-  message.role === "user" ? text : withoutReasoning(text);
-
 /** O que uma mensagem mostra, na ordem das partes dela. */
 function entriesOfMessage(
   message: UIMessage,
@@ -220,7 +217,7 @@ function entriesOfMessage(
   message.parts.forEach((part, index) => {
     const key = `${message.id}-${index}`;
     if (part.type === "text") {
-      const text = textOf(message, part.text);
+      const { text } = part;
       if (text.trim() === "") return;
       const mine = message.role === "user";
       entries.push({ kind: "bubble", key, messageId: message.id, mine, text });
@@ -302,4 +299,14 @@ function toPastEntries(messages: readonly UIMessage[]): ChatEntry[] {
     .map((entry) => (entry.kind === "plan" ? { ...entry, isLatest: false } : entry));
 }
 
-export const chatPageMapper = { toEntries, toPastEntries };
+/** O que o Orchestrator precisa saber da última resposta. */
+function toReply(message: UIMessage | undefined): (Reply & { hasText: boolean }) | null {
+  if (message?.role !== "assistant") return null;
+  const reactions = message.parts.flatMap((part) =>
+    part.type === "data-emotions" ? (part as { data: ReactionName[] }).data : [],
+  );
+  const hasText = message.parts.some((part) => part.type === "text" && part.text !== "");
+  return { id: message.id, reactions, hasText };
+}
+
+export const chatPageMapper = { toEntries, toPastEntries, toReply };

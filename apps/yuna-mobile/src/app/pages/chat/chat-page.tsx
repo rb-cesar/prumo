@@ -1,23 +1,35 @@
-import { type ComponentRef, Suspense, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, ScrollView } from "react-native";
+import { type ComponentRef, Suspense, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, View } from "react-native";
 import { Text } from "@/app/components/atoms/text";
 import { Screen } from "@/app/components/molecules/screen";
 import { Composer } from "@/app/components/organisms/composer";
 import { colors } from "@/app/styles/tokens";
+import { type ChatMode, useChatModeStore } from "@/stores/chat-mode.store";
 import { ChatEntries } from "./components/chat-entries";
 import { DaysSheet } from "./components/days-sheet";
 import { Opening } from "./components/opening";
+import { YunaStage } from "./components/yuna-stage";
 import { useChatPage } from "./use-chat-page";
 
-function Conversation() {
+/** Quanto da tela a conversa ocupa, conforme o tamanho dela. */
+const CONVERSATION: Record<ChatMode, string> = {
+  chat: "flex-1",
+  top: "flex-[58]",
+  full: "flex-[46]",
+};
+
+function Conversation({ mode }: { mode: ChatMode }) {
   const { state, view, controls, actions } = useChatPage();
   const list = useRef<ComponentRef<typeof ScrollView>>(null);
 
   return (
     <KeyboardAvoidingView behavior="padding" className="flex-1">
+      {mode === "chat" ? null : <YunaStage mode={mode} situation={view.situation} />}
+      {mode === "full" ? <View className="flex-[54]" /> : null}
       <ScrollView
         ref={list}
-        className="flex-1"
+        className={CONVERSATION[mode]}
+        fadingEdgeLength={mode === "full" ? 60 : 0}
         contentContainerClassName="gap-2 px-3.5 py-3"
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => list.current?.scrollToEnd()}
@@ -37,6 +49,7 @@ function Conversation() {
         value={view.text}
         onChange={controls.change}
         onSend={actions.send}
+        onRecording={controls.setRecording}
       />
     </KeyboardAvoidingView>
   );
@@ -44,10 +57,18 @@ function Conversation() {
 
 export function ChatPage() {
   const [isShowingDays, setIsShowingDays] = useState(false);
+  const { mode, load, cycle } = useChatModeStore();
+  useEffect(() => void load(), [load]);
 
   return (
     <Screen>
       <Screen.Header title="Yuna">
+        <Screen.IconButton
+          icon="maximize-2"
+          color="muted"
+          label="Tamanho da Yuna"
+          onPress={cycle}
+        />
         <Screen.IconButton
           icon="clock"
           color="muted"
@@ -57,7 +78,7 @@ export function ChatPage() {
       </Screen.Header>
       {/* A conversa guardada chega antes de a tela aparecer. */}
       <Suspense fallback={<ActivityIndicator color={colors.accent} />}>
-        <Conversation />
+        <Conversation mode={mode} />
       </Suspense>
       {isShowingDays ? <DaysSheet onClose={() => setIsShowingDays(false)} /> : null}
     </Screen>

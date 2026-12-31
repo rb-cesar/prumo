@@ -1,6 +1,7 @@
 import type { NoticeItem } from "@prumo/shared/schemas/chat-notice.schema";
 import type { RecordedRun } from "@prumo/shared/schemas/flow.schema";
 import type { RoutineItemName, RoutineReport } from "@prumo/shared/schemas/routine.schema";
+import { timeNoticesOf } from "../helpers/time-notices.ts";
 import type { Clock } from "../infra/clock.ts";
 import type { FlowHistoryService } from "./flow-history.service.ts";
 import type { FlowNoticeService } from "./flow-notice.service.ts";
@@ -39,9 +40,20 @@ export class NewsService {
     await this.publish(await this.routineItemsOf(report));
   }
 
-  /** Os avisos dos fluxos, o que espera o ok e o que falhou. */
-  publishAutomations(): Promise<void> {
+  /** A tarefa cuja hora chegou, os avisos dos fluxos, o que espera o ok e o que falhou. */
+  publishPending(): Promise<void> {
     return this.publish([]);
+  }
+
+  /** Quando chega a hora da próxima tarefa: o relógio precisa acordar para avisar. */
+  async nextTimeAt(): Promise<Date | undefined> {
+    return (await this.timeNotices()).next;
+  }
+
+  private async timeNotices() {
+    const { taskService, clock } = this.dependencies;
+    const { tasks } = await taskService.list();
+    return timeNoticesOf(tasks, clock.now(), clock.timeZone);
   }
 
   private async publish(items: NoticeItem[]): Promise<void> {
@@ -52,6 +64,7 @@ export class NewsService {
     const ready = notices.filter(({ showAt }) => showAt === null || showAt <= now);
     const history = await flowHistoryService.list();
     const all: NoticeItem[] = [
+      ...(await this.timeNotices()).items,
       ...items,
       ...ready.map(({ id, text }) => ({
         key: `notice:${id}`,

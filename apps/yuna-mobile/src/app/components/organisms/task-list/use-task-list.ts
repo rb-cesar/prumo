@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { failureMapper } from "@/app/shared/failure.mapper";
 import type { TaskRowView } from "@/app/shared/task-row.mapper";
+import { toggleClosed } from "@/app/shared/toggle-closed";
 import { useTaskQueries } from "@/queries/task.queries";
 
 export function useTaskList() {
@@ -10,10 +10,8 @@ export function useTaskList() {
   return {
     view: { errorText },
     actions: {
-      /** Concluir é um toque só; outro toque reabre. */
-      async toggle({ id, isClosed }: TaskRowView): Promise<void> {
-        const outcome = await (isClosed ? tasks.reopen(id) : tasks.close(id));
-        setErrorText(outcome.ok ? null : failureMapper.toText(outcome.reason));
+      async toggle({ id, isClosed }: TaskRowView) {
+        setErrorText(await toggleClosed(tasks, id, isClosed));
       },
     },
   };

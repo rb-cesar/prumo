@@ -72,7 +72,7 @@ function chatOf({ Yuna }: Environment): ChatInbox {
 
 /**
  * A API inteira mora num objeto só (Durable Object): a fila do motor de fluxos precisa ser uma só, e o
- * alarme dele acorda nos horários da rotina, uma ou duas vezes por dia.
+ * alarme dele acorda nos horários da rotina e na hora marcada das tarefas.
  */
 export class PrumoApi extends DurableObject<Environment> {
   private readonly api: ReturnType<typeof composeApi>;
@@ -98,28 +98,43 @@ export class PrumoApi extends DurableObject<Environment> {
 
   override async fetch(request: Request): Promise<Response> {
     const response = await this.api.app.fetch(request);
-    const changedTimes =
-      request.method === "PUT" && new URL(request.url).pathname === "/routine" && response.ok;
-    if (changedTimes || (await this.ctx.storage.getAlarm()) === null) await this.scheduleRoutine();
+    // Depois de uma escrita, a hora de uma tarefa ou da rotina pode ter mudado.
+    if (request.method !== "GET" || (await this.ctx.storage.getAlarm()) === null) {
+      // Sem esperar: a resposta não depende disso.
+      void this.scheduleNext();
+    }
     return response;
   }
 
   /** Marca o próximo antes de trabalhar: uma falha não para o relógio. */
   override async alarm(): Promise<void> {
-    await this.scheduleRoutine();
+    await this.scheduleNext();
     await this.api.routineService.runIfDue().catch((error) => console.error(error));
+    await this.api.newsService.publishPending().catch((error) => console.error(error));
+    // A rotina traz mudanças da agenda: a hora de uma tarefa pode ser outra.
+    await this.scheduleNext();
   }
 
   /** A Yuna grava tarefas por fora da API: é por aqui que os fluxos ficam sabendo. */
   async reactToTasks(): Promise<void> {
     await this.api.automationService.reactToTasks();
     // Quem chamou está no meio de uma resposta: o aviso não pode fazê-la esperar.
-    void this.api.newsService.publishAutomations().catch((error) => console.error(error));
+    void this.api.newsService.publishPending().catch((error) => console.error(error));
+    void this.scheduleNext();
   }
 
-  private async scheduleRoutine(): Promise<void> {
-    const next = await this.api.routineService.nextRunAt();
-    if (next !== undefined) await this.ctx.storage.setAlarm(next.getTime());
+  /** O relógio acorda no que vier primeiro: um horário da rotina ou a hora de uma tarefa. */
+  private async scheduleNext(): Promise<void> {
+    try {
+      const times = await Promise.all([
+        this.api.routineService.nextRunAt(),
+        this.api.newsService.nextTimeAt(),
+      ]);
+      const [next] = times.flatMap((time) => (time ? [time.getTime()] : [])).sort((a, b) => a - b);
+      if (next !== undefined) await this.ctx.storage.setAlarm(next);
+    } catch (error) {
+      console.error(error);
+    }
   }
 }
 

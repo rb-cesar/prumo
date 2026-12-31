@@ -3,13 +3,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useYunaQueries } from "@/queries/yuna.queries";
 import { useAccessStore } from "@/stores/access.store";
 import { type ChatEntry, chatPageMapper } from "./chat-page.mapper";
-import { useTimeNotices } from "./use-time-notices";
 
 export function useChatPage() {
   const accessKey = useAccessStore((state) => state.accessKey) ?? "";
   const yuna = useYunaQueries(accessKey);
   const [text, setText] = useState("");
-  useTimeNotices();
+  const [isRecording, setIsRecording] = useState(false);
   // O que já estava guardado quando a tela abriu: isso não se anima de novo.
   const [stored] = useState(() => new Set(yuna.messages.map((message) => message.id)));
   const { say } = useLocalSearchParams<{ say?: string }>();
@@ -50,6 +49,10 @@ export function useChatPage() {
     [],
   );
 
+  // Uma conversa que já estava guardada não se anima de novo.
+  const last = yuna.messages.at(-1);
+  const reply = last && !stored.has(last.id) ? chatPageMapper.toReply(last) : null;
+
   const send = (request: string) => {
     if (request.trim() === "" || yuna.isAnswering) return;
     // Recusado, o texto continua na caixa.
@@ -62,8 +65,16 @@ export function useChatPage() {
       text,
       entries,
       isNew,
+      situation: {
+        failed: yuna.hasFailed,
+        answering: yuna.isAnswering,
+        speaking: yuna.isAnswering && (reply?.hasText ?? false),
+        recording: isRecording,
+        typedLength: text.length,
+        reply,
+      },
     },
-    controls: { change: setText },
+    controls: { change: setText, setRecording: setIsRecording },
     actions: {
       send,
       answerApproval,
