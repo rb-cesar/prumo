@@ -7,6 +7,7 @@ import { taskRowMapper } from "@/app/shared/task-row.mapper";
 import { toggleClosed } from "@/app/shared/toggle-closed";
 import { useMilestoneQueries } from "@/queries/milestone.queries";
 import { useTaskQueries } from "@/queries/task.queries";
+import { useYunaStore } from "@/stores/yuna.store";
 
 export function useMilestonePage() {
   const { milestoneId = "" } = useLocalSearchParams<{ milestoneId: string }>();
@@ -14,6 +15,7 @@ export function useMilestonePage() {
   const tasks = useTaskQueries();
   const [openSheet, setOpenSheet] = useState<"task" | "edit" | null>(null);
   const [errorText, setErrorText] = useState<string | null>(null);
+  const celebrate = useYunaStore((state) => state.celebrate);
   const detail = milestones.detailOf(milestoneId);
   const ownTasks = tasks.ofMilestone(milestoneId);
 
@@ -40,7 +42,10 @@ export function useMilestonePage() {
     },
     actions: {
       async toggleClosed() {
-        setErrorText(await toggleClosed(milestones, milestoneId, detail?.closedDate !== null));
+        const isClosed = detail?.closedDate !== null;
+        const error = await toggleClosed(milestones, milestoneId, isClosed);
+        setErrorText(error);
+        if (!isClosed && error === null) celebrate();
       },
     },
   };

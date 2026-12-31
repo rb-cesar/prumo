@@ -20,7 +20,11 @@ export type Situation = {
   /** A resposta já tem texto chegando. */
   speaking: boolean;
   recording: boolean;
+  /** O teclado está aberto. */
+  keyboardOpen: boolean;
   typedLength: number;
+  /** Quantas coisas já foram concluídas: quando sobe, ela comemora. */
+  doneCount: number;
   /** A resposta que está chegando, ou acabou de chegar; `null` para conversa antiga. */
   reply: Reply | null;
 };
@@ -33,15 +37,21 @@ const QUIET: Situation = {
   answering: false,
   speaking: false,
   recording: false,
+  keyboardOpen: false,
   typedLength: 0,
+  doneCount: 0,
   reply: null,
 };
+
+/** O que cada toque nela provoca, em roda. */
+const TOUCHES: readonly ReactionName[] = ["playful", "shy", "surprised", "giggling", "agreeing"];
 
 export class Orchestrator {
   private readonly character: Character;
   private readonly queue: ReactionName[] = [];
   private situation: Situation = QUIET;
   private heard = { id: "", count: 0 };
+  private touches = 0;
   private shown: ReactionName | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -53,6 +63,8 @@ export class Orchestrator {
     const before = this.situation;
     this.situation = situation;
     this.listen(situation.reply);
+    // Na primeira vez não há antes com que comparar: o que já estava feito não se comemora.
+    if (before !== QUIET) this.notice(before, situation);
     if (situation.failed) this.stop();
     this.show();
     if (situation.speaking !== before.speaking) this.character.talk(situation.speaking);
@@ -61,11 +73,26 @@ export class Orchestrator {
     }
   }
 
+  /** Um toque passa na frente do que estiver na tela. */
+  touch(): void {
+    const reaction = TOUCHES[this.touches++ % TOUCHES.length];
+    if (reaction === undefined) return;
+    this.stop();
+    this.queue.push(reaction);
+    this.show();
+  }
+
   /** Quando a tela sai, ou num erro: nada fica na fila. */
   stop(): void {
     clearTimeout(this.timer);
     this.timer = undefined;
     this.queue.length = 0;
+  }
+
+  private notice(before: Situation, now: Situation): void {
+    if (now.doneCount > before.doneCount) this.queue.push("happy");
+    const finished = before.answering && !now.answering && !now.failed;
+    if (finished && (now.reply?.reactions.length ?? 0) === 0) this.queue.push("pleased");
   }
 
   /** Só entram as reações que ainda não tinham chegado. */
@@ -92,11 +119,12 @@ export class Orchestrator {
 
   /** Sem emoção na fila: o que vale agora, do mais ao menos importante. */
   private resting(): ReactionName {
-    const { failed, answering, speaking, recording, typedLength } = this.situation;
+    const { failed, answering, speaking, recording, keyboardOpen, typedLength } = this.situation;
     if (failed) return "worried";
     if (answering && !speaking) return "thinking";
     if (recording) return "listening";
     if (typedLength > 0) return "attentive";
+    if (keyboardOpen) return "listening";
     return "idle";
   }
 }

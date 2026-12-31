@@ -6,7 +6,9 @@ const QUIET: Situation = {
   answering: false,
   speaking: false,
   recording: false,
+  keyboardOpen: false,
   typedLength: 0,
+  doneCount: 0,
   reply: null,
 };
 
@@ -18,7 +20,7 @@ function setup() {
     talk: (isTalking) => commands.push(`talk ${isTalking}`),
   });
   const see = (change: Partial<Situation>) => orchestrator.update({ ...QUIET, ...change });
-  return { commands, see };
+  return { commands, see, touch: () => orchestrator.touch() };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -44,7 +46,8 @@ describe("Orchestrator", () => {
     see({ answering: true, speaking: true });
     see({});
 
-    expect(commands).toEqual(["thinking", "idle", "talk true", "talk false"]);
+    // Sem emoção na resposta, ela ainda sorri ao terminar.
+    expect(commands).toEqual(["thinking", "idle", "talk true", "pleased", "talk false"]);
   });
 
   it("mostra as emoções uma por vez, cada uma pelo tempo mínimo", () => {
@@ -70,5 +73,35 @@ describe("Orchestrator", () => {
     vi.advanceTimersByTime(HOLD_IN_MS * 3);
 
     expect(commands).toEqual(["happy", "worried"]);
+  });
+
+  it("comemora o que for concluído, mas não o que já estava feito", () => {
+    const { commands, see } = setup();
+
+    see({ doneCount: 3 });
+    see({ doneCount: 3 });
+    see({ doneCount: 4 });
+
+    expect(commands).toEqual(["idle", "happy"]);
+  });
+
+  it("cada toque provoca a próxima reação, na frente da que estiver na tela", () => {
+    const { commands, see, touch } = setup();
+
+    see({ reply: { id: "a", reactions: ["happy", "happy"] } });
+    touch();
+    touch();
+    vi.advanceTimersByTime(HOLD_IN_MS);
+
+    expect(commands).toEqual(["happy", "playful", "shy", "idle"]);
+  });
+
+  it("com o teclado aberto, ela escuta", () => {
+    const { commands, see } = setup();
+
+    see({ keyboardOpen: true });
+    see({ keyboardOpen: true, typedLength: 1 });
+
+    expect(commands).toEqual(["listening", "attentive", "follow 1"]);
   });
 });

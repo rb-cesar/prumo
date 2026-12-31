@@ -5,7 +5,10 @@ import type { Character } from "../orchestrator.ts";
 import { type Look, REACTIONS } from "../reactions.ts";
 
 /** O pedaço do modelo que aparece: centro, topo, largura e altura. */
-export type Crop = readonly [x: number, y: number, width: number, height: number];
+export type Crop = readonly [x: number, top: number, width: number, height: number];
+
+/** Para onde olhar, de -1 a 1: da esquerda para a direita e de baixo para cima. */
+export type Point = readonly [x: number, y: number];
 
 /** O WebView 14.0.1 só aceita as próprias props quando o parâmetro de tipo é `object`. */
 export type Page = WebView<object>;
@@ -28,6 +31,10 @@ export class WebViewCharacter implements Character {
 
   talk(isTalking: boolean): void {
     this.call("talk", isTalking);
+  }
+
+  look(point: Point | null): void {
+    this.call("look", point);
   }
 
   view(crop: Crop): void {

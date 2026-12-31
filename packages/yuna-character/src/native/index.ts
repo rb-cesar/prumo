@@ -1,1 +1,1 @@
-export { Yuna } from "./yuna.tsx";
+export { Yuna, type YunaHandle } from "./yuna.tsx";

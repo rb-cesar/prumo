@@ -1,7 +1,9 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Keyboard } from "react-native";
 import { useYunaQueries } from "@/queries/yuna.queries";
 import { useAccessStore } from "@/stores/access.store";
+import { useYunaStore } from "@/stores/yuna.store";
 import { type ChatEntry, chatPageMapper } from "./chat-page.mapper";
 
 export function useChatPage() {
@@ -9,6 +11,19 @@ export function useChatPage() {
   const yuna = useYunaQueries(accessKey);
   const [text, setText] = useState("");
   const [isRecording, setIsRecording] = useState(false);
+  const [isKeyboardOpen, setIsKeyboardOpen] = useState(false);
+  const doneCount = useYunaStore((state) => state.doneCount);
+
+  // O teclado some também pelo botão voltar, sem a caixa perder o foco: o que vale é ele.
+  useEffect(() => {
+    const shows = Keyboard.addListener("keyboardDidShow", () => setIsKeyboardOpen(true));
+    const hides = Keyboard.addListener("keyboardDidHide", () => setIsKeyboardOpen(false));
+    return () => {
+      shows.remove();
+      hides.remove();
+    };
+  }, []);
+
   // O que já estava guardado quando a tela abriu: isso não se anima de novo.
   const [stored] = useState(() => new Set(yuna.messages.map((message) => message.id)));
   const { say } = useLocalSearchParams<{ say?: string }>();
@@ -70,7 +85,9 @@ export function useChatPage() {
         answering: yuna.isAnswering,
         speaking: yuna.isAnswering && (reply?.hasText ?? false),
         recording: isRecording,
+        keyboardOpen: isKeyboardOpen,
         typedLength: text.length,
+        doneCount,
         reply,
       },
     },
