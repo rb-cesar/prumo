@@ -24,6 +24,9 @@ Data: 2026-12-30. Situação: aceito.
 - A conversa é dividida por dia, sem a pessoa escolher: o dia vira quando a data mudou (no fuso
   dela) e houve 30 minutos sem conversa. O chat guarda e relê só o dia atual; os anteriores ficam no
   Durable Object, numa tabela própria, são pedidos só quando abertos e servem apenas para ler.
+- Com o teclado aberto a janela não encolhe (`react-native-keyboard-controller`): só a caixa de texto
+  sobe com ele; as telas e folhas com campos rolam até o campo em uso. A mensagem enviada aparece na
+  hora e, se preciso, espera a vez numa fila no app.
 - A Yuna não chama o TramaFlow. O que ela grava entra no log de eventos como `chat`.
 
 ## Consequências

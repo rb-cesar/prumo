@@ -1,7 +1,9 @@
-import { KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from "react-native";
+import { Modal, Pressable, ScrollView, View } from "react-native";
 import { GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import Animated from "react-native-reanimated";
 import { Text } from "@/app/components/atoms/text";
+import { colors } from "@/app/styles/tokens";
 import { useSheetDrag } from "./use-sheet-drag";
 
 type Props = { title: string; onClose: () => void; children: React.ReactNode };
@@ -17,7 +19,10 @@ export function BottomSheet({ title, onClose, children }: Props) {
     <Modal transparent animationType="fade" onRequestClose={sheet.close}>
       {/* A janela do Modal é outra: os gestos precisam de uma raiz aqui dentro. */}
       <GestureHandlerRootView style={{ flex: 1 }}>
-        <KeyboardAvoidingView behavior="padding" className="flex-1 bg-overlay">
+        <KeyboardAvoidingView
+          behavior="padding"
+          style={{ flex: 1, backgroundColor: colors.overlay }}
+        >
           <View
             className="flex-1"
             style={{ marginTop: sheet.top }}

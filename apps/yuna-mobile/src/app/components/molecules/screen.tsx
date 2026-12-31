@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, ScrollView, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/app/components/atoms/button";
 import { Icon, type IconName } from "@/app/components/atoms/icon";
@@ -69,15 +70,21 @@ function IconButton(props: IconButtonProps) {
   );
 }
 
+const BODY = { gap: 8, paddingHorizontal: 16, paddingVertical: 8 };
+/** A folga entre o campo em que se escreve e o teclado. */
+const ABOVE_KEYBOARD = 16;
+
+/** Rola sozinho até o campo em que se escreve, se o teclado o cobriria. */
 function Body({ children }: { children: React.ReactNode }) {
   return (
-    <ScrollView
-      className="flex-1"
-      contentContainerClassName="gap-2 px-4 py-2"
+    <KeyboardAwareScrollView
+      style={{ flex: 1 }}
+      contentContainerStyle={BODY}
+      bottomOffset={ABOVE_KEYBOARD}
       keyboardShouldPersistTaps="handled"
     >
       {children}
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
 

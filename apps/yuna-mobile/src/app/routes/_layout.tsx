@@ -4,6 +4,7 @@ import { Stack } from "expo-router/js-stack";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { OpenTaskSheet } from "@/app/components/organisms/task-form-sheet";
 import { STACK_TRANSITION } from "@/app/shared/transitions";
@@ -28,31 +29,34 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          <StatusBar style="light" />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              cardStyle: { backgroundColor: colors.bg },
-              ...STACK_TRANSITION,
-            }}
-          >
-            <Stack.Protected guard={accessKey !== null}>
-              <Stack.Screen name="(tabs)" />
-              <Stack.Screen name="milestones" />
-              <Stack.Screen name="milestone/[milestoneId]" />
-              <Stack.Screen name="day/[day]" />
-              <Stack.Screen name="flow/[flowId]" />
-              <Stack.Screen name="flow-step/[flowId]/[nodeId]" />
-            </Stack.Protected>
-            <Stack.Protected guard={accessKey === null}>
-              <Stack.Screen name="access" />
-            </Stack.Protected>
-          </Stack>
-          {accessKey === null ? null : <OpenTaskSheet />}
-        </QueryClientProvider>
-      </SafeAreaProvider>
+      {/* Com ele a janela não encolhe quando o teclado abre: cada peça decide se o acompanha. */}
+      <KeyboardProvider>
+        <SafeAreaProvider>
+          <QueryClientProvider client={queryClient}>
+            <StatusBar style="light" />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                cardStyle: { backgroundColor: colors.bg },
+                ...STACK_TRANSITION,
+              }}
+            >
+              <Stack.Protected guard={accessKey !== null}>
+                <Stack.Screen name="(tabs)" />
+                <Stack.Screen name="milestones" />
+                <Stack.Screen name="milestone/[milestoneId]" />
+                <Stack.Screen name="day/[day]" />
+                <Stack.Screen name="flow/[flowId]" />
+                <Stack.Screen name="flow-step/[flowId]/[nodeId]" />
+              </Stack.Protected>
+              <Stack.Protected guard={accessKey === null}>
+                <Stack.Screen name="access" />
+              </Stack.Protected>
+            </Stack>
+            {accessKey === null ? null : <OpenTaskSheet />}
+          </QueryClientProvider>
+        </SafeAreaProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

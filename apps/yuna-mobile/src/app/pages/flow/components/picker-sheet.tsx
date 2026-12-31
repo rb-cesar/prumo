@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, TextInput, View } from "react-native";
+import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { type FlowAction, listActions } from "trama-engine/editor";
 import { Glyph } from "@/app/components/atoms/glyph";
 import { GLYPHS } from "@/app/components/atoms/glyph-paths";
@@ -89,7 +90,10 @@ export function PickerSheet(props: Props) {
 
   return (
     <Modal transparent animationType="slide" onRequestClose={props.onClose}>
-      <View className="flex-1 justify-end bg-overlay">
+      <KeyboardAvoidingView
+        behavior="padding"
+        style={{ flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay }}
+      >
         <Pressable accessibilityLabel="Fechar" className="flex-1" onPress={props.onClose} />
         <View className="h-[75%] rounded-t-[22px] border-t border-line bg-surface">
           <View className="flex-row items-center gap-1.5 px-3 pb-1.5 pt-3.5">
@@ -131,7 +135,7 @@ export function PickerSheet(props: Props) {
             ))}
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
