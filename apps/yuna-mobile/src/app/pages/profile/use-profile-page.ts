@@ -1,4 +1,5 @@
 import type { GoogleService } from "@prumo/shared/schemas/connection.schema";
+import type { RoutineWindow } from "@prumo/shared/schemas/routine.schema";
 import { useEffect, useState } from "react";
 import { AppState, Linking } from "react-native";
 import { failureMapper } from "@/app/shared/failure.mapper";
@@ -51,7 +52,7 @@ export function useProfilePage() {
         if (name === null || name.trim() === (profile.profile?.name ?? "")) return;
         report(await profile.save({ name: name.trim() }));
       },
-      saveTimes: async (times: string[]) => report(await routine.saveTimes({ times })),
+      saveWindow: async (window: RoutineWindow) => report(await routine.saveWindow(window)),
       runNow: async () => report(await routine.runNow()),
       async connectGoogle(service: GoogleService): Promise<void> {
         setTried(service);

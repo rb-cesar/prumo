@@ -44,11 +44,11 @@ describe("RoutineService", () => {
     expect(working.seen[1]).toBeInstanceOf(Date);
   });
 
-  it("acorda no próximo horário escolhido", async () => {
+  it("acorda na próxima hora dentro da janela", async () => {
     const clock = new FixedClock("2026-12-30");
     const routine = new RoutineService(new InMemoryRoutineRepository(), [], clock);
 
-    await routine.saveTimes({ times: ["23:59"] });
+    await routine.saveWindow({ from: "23:59", to: "23:59" });
     const next = await routine.nextRunAt();
 
     expect(next?.getTime()).toBeGreaterThan(clock.now().getTime());

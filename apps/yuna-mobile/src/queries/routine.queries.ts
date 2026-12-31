@@ -1,4 +1,4 @@
-import type { RoutineTimes } from "@prumo/shared/schemas/routine.schema";
+import type { RoutineWindow } from "@prumo/shared/schemas/routine.schema";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "../infra/api-client";
 import { STALE_TIME_IN_MS, statusOf, useWriteQueries } from "./_queries.base";
@@ -18,7 +18,7 @@ export function useRoutineQueries() {
     status: statusOf(routine),
     routine: routine.data ?? null,
     isRunning: isWriting,
-    saveTimes: (changed: RoutineTimes) =>
+    saveWindow: (changed: RoutineWindow) =>
       write(() => apiClient.routine.$put({ json: changed }), routineKeys.all),
     /** A rodada pode mudar tarefas. */
     runNow: () => write(() => apiClient.routine.run.$post(), routineKeys.all, taskKeys.all),

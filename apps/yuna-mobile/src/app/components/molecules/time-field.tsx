@@ -8,7 +8,8 @@ type Props = {
   label: string;
   /** `HH:MM`; vazio é sem hora. */
   value: string;
-  empty: string;
+  /** O que aparece sem hora. Sem ele, a hora é obrigatória e não há como tirá-la. */
+  empty?: string;
   onChange: (value: string) => void;
 };
 
@@ -40,7 +41,7 @@ export function TimeField({ label, value, empty, onChange }: Props) {
         <Text variant="muted">{label}</Text>
         <Text variant="strong">{value === "" ? empty : value}</Text>
       </Touchable>
-      {value === "" ? null : (
+      {value === "" || empty === undefined ? null : (
         <Touchable
           accessibilityRole="button"
           accessibilityLabel="Tirar a hora"

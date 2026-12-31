@@ -1,4 +1,4 @@
-import { routineTimesSchema } from "@prumo/shared/schemas/routine.schema";
+import { routineWindowSchema } from "@prumo/shared/schemas/routine.schema";
 import { createFactory } from "hono/factory";
 import { validateRequest } from "../middlewares/validation.middleware.ts";
 import type { RoutineService } from "../services/routine.service.ts";
@@ -17,9 +17,9 @@ export class RoutineController {
   );
 
   readonly save = factory.createHandlers(
-    validateRequest("json", routineTimesSchema),
+    validateRequest("json", routineWindowSchema),
     async (context) => {
-      await this.routineService.saveTimes(context.req.valid("json"));
+      await this.routineService.saveWindow(context.req.valid("json"));
       return context.body(null, 204);
     },
   );

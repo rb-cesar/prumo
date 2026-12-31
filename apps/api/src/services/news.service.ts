@@ -101,21 +101,22 @@ export class NewsService {
 
   private async routineItemsOf(report: RoutineReport): Promise<NoticeItem[]> {
     const { ranAt, emails, changedTaskIds, dueTaskIds, failed } = report;
-    const { tasks } = await this.dependencies.taskService.list();
+    const { today, tasks } = await this.dependencies.taskService.list();
     const titles = new Map(tasks.map((task) => [task.id, task.title]));
-    const boxed = (subject: "due" | "agenda", ids: readonly string[]): NoticeItem[] =>
+    const boxed = (subject: "due" | "agenda", ids: readonly string[], when: string): NoticeItem[] =>
       ids.flatMap((taskId) => {
         const text = titles.get(taskId);
-        return text ? [{ key: `${subject}:${taskId}:${ranAt}`, subject, text, taskId }] : [];
+        return text ? [{ key: `${subject}:${taskId}:${when}`, subject, text, taskId }] : [];
       });
     return [
-      ...boxed("due", dueTaskIds),
-      ...boxed("agenda", changedTaskIds),
+      // Prazo e falha aparecem uma vez no dia, e não a cada hora; o que é novo, toda vez.
+      ...boxed("due", dueTaskIds, today),
+      ...boxed("agenda", changedTaskIds, ranAt),
       ...(emails === null
         ? []
         : [{ key: `emails:${ranAt}`, subject: "emails" as const, text: emails.summary }]),
       ...failed.map((item) => ({
-        key: `routine:${item}:${ranAt}`,
+        key: `routine:${item}:${today}`,
         subject: "routine" as const,
         text: `Não consegui olhar ${FAILED_ITEMS[item]}. Tento de novo na próxima rodada.`,
       })),

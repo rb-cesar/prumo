@@ -1,3 +1,4 @@
+import { DEFAULT_ROUTINE_WINDOW } from "@prumo/shared/schemas/routine.schema";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createTestDatabase, type TestDatabase } from "../tests/test-database.ts";
 import { PostgresCalendarLinkRepository } from "./calendar-link.repository.ts";
@@ -11,7 +12,7 @@ beforeAll(async () => {
 afterAll(() => test.drop());
 
 describe("PostgresRoutineRepository", () => {
-  it("nasce com 7h e 18h e guarda o que a rodada achou", async () => {
+  it("nasce das 7h às 22h e guarda o que a rodada achou", async () => {
     const repository = new PostgresRoutineRepository(test.database);
     const report = {
       ranAt: "2026-12-30T10:00:00.000Z",
@@ -21,16 +22,18 @@ describe("PostgresRoutineRepository", () => {
       failed: [],
     };
 
-    expect((await repository.find()).times).toEqual(["07:00", "18:00"]);
+    expect(await repository.find()).toMatchObject(DEFAULT_ROUTINE_WINDOW);
     await repository.save({
-      times: ["08:00"],
+      from: "08:00",
+      to: "20:00",
       ranAt: new Date(report.ranAt),
       checked: { tasks: report.ranAt },
       report,
     });
 
     expect(await repository.find()).toEqual({
-      times: ["08:00"],
+      from: "08:00",
+      to: "20:00",
       ranAt: new Date(report.ranAt),
       checked: { tasks: report.ranAt },
       report,

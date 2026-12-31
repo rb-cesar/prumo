@@ -9,6 +9,7 @@ const TEXTS: Record<string, string> = {
   "invalid-time": "O horário não parece certo.",
   "time-needs-due-date": "Escolha um prazo para usar o horário.",
   "calendar-needs-due-date": "Escolha um prazo para pôr na agenda.",
+  "routine-window-backwards": "O fim não pode ser antes do começo.",
   "calendar-not-connected": "Conecte a Agenda no Perfil para criar o evento.",
   "invalid-amount": "O valor não parece certo. Use um formato como 45,90.",
   "microphone-unavailable": "Não consegui usar o microfone. Confira a permissão do app.",

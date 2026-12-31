@@ -2,13 +2,14 @@ import { z } from "zod";
 
 const clockSchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "invalid-time");
 
-/** Uma ou duas vezes por dia, `HH:MM`, em ordem. */
-export const routineTimesSchema = z.object({
-  times: z
-    .array(clockSchema)
-    .min(1, "routine-needs-time")
-    .max(2, "routine-too-often")
-    .transform((times) => [...new Set(times)].sort()),
+export const DEFAULT_ROUTINE_WINDOW = { from: "07:00", to: "22:00" };
+
+const windowShape = z.object({ from: clockSchema, to: clockSchema });
+
+/** A rotina roda de hora em hora, de `from` até `to`, no mesmo dia. */
+export const routineWindowSchema = windowShape.refine(({ from, to }) => from <= to, {
+  message: "routine-window-backwards",
+  path: ["to"],
 });
 
 export const routineItemSchema = z.enum(["agenda", "automations", "emails", "tasks"]);
@@ -26,11 +27,11 @@ export const routineReportSchema = z.object({
   failed: z.array(routineItemSchema),
 });
 
-export const routineResponseSchema = routineTimesSchema.extend({
+export const routineResponseSchema = windowShape.extend({
   lastReport: routineReportSchema.nullable(),
 });
 
-export type RoutineTimes = z.output<typeof routineTimesSchema>;
+export type RoutineWindow = z.output<typeof routineWindowSchema>;
 export type RoutineItemName = z.output<typeof routineItemSchema>;
 export type RoutineReport = z.output<typeof routineReportSchema>;
 export type RoutineResponse = z.input<typeof routineResponseSchema>;

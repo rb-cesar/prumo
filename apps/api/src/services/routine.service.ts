@@ -3,9 +3,9 @@ import type {
   RoutineItemName,
   RoutineReport,
   RoutineResponse,
-  RoutineTimes,
+  RoutineWindow,
 } from "@prumo/shared/schemas/routine.schema";
-import { lastSlot, nextSlot } from "../helpers/routine-times.ts";
+import { hourlyTimes, lastSlot, nextSlot } from "../helpers/routine-times.ts";
 import type { Clock } from "../infra/clock.ts";
 import type { RoutineRepository } from "../repositories/routine.repository.ts";
 
@@ -21,7 +21,7 @@ export type RoutineItem = {
 };
 
 /**
- * A fila do que se repete, uma ou duas vezes por dia. Cada parte tem a sua marca de até onde olhou: a
+ * A fila do que se repete, de hora em hora. Cada parte tem a sua marca de até onde olhou: a
  * que falha não anda com a marca, e volta na próxima rodada sem segurar as outras.
  */
 export class RoutineService {
@@ -44,25 +44,26 @@ export class RoutineService {
   }
 
   async read(): Promise<RoutineResponse> {
-    const { times, report } = await this.repository.find();
-    return { times, lastReport: report };
+    const { from, to, report } = await this.repository.find();
+    return { from, to, lastReport: report };
   }
 
-  async saveTimes({ times }: RoutineTimes): Promise<void> {
-    await this.repository.save({ ...(await this.repository.find()), times });
+  async saveWindow(window: RoutineWindow): Promise<void> {
+    await this.repository.save({ ...(await this.repository.find()), ...window });
   }
 
   /** Quando o relógio precisa acordar de novo. */
   async nextRunAt(): Promise<Date | undefined> {
-    const { times } = await this.repository.find();
+    const times = hourlyTimes(await this.repository.find());
     return nextSlot(this.clock.now(), times, this.clock.timeZone);
   }
 
   /** Roda se um horário chegou e ainda não foi atendido. */
   runIfDue(): Promise<void> {
     return this.queue.add(async () => {
-      const { times, ranAt } = await this.repository.find();
-      const slot = lastSlot(this.clock.now(), times, this.clock.timeZone);
+      const state = await this.repository.find();
+      const { ranAt } = state;
+      const slot = lastSlot(this.clock.now(), hourlyTimes(state), this.clock.timeZone);
       if (slot !== undefined && (ranAt === null || ranAt < slot)) await this.run();
     });
   }

@@ -1,4 +1,5 @@
-import type { RoutineResponse } from "@prumo/shared/schemas/routine.schema";
+import type { RoutineResponse, RoutineWindow } from "@prumo/shared/schemas/routine.schema";
+import { View } from "react-native";
 import { Button } from "@/app/components/atoms/button";
 import { Text } from "@/app/components/atoms/text";
 import { Card } from "@/app/components/molecules/card";
@@ -8,32 +9,36 @@ import { lastRunText } from "./routine-card.mapper";
 type Props = {
   routine: RoutineResponse;
   isRunning: boolean;
-  onChangeTimes: (times: string[]) => void;
+  onChangeWindow: (window: RoutineWindow) => void;
   onRunNow: () => void;
 };
 
-export function RoutineCard({ routine, isRunning, onChangeTimes, onRunNow }: Props) {
-  const [first = "07:00", second = ""] = routine.times;
-  const save = (...times: string[]) => onChangeTimes(times.filter((time) => time !== ""));
+export function RoutineCard({ routine, isRunning, onChangeWindow, onRunNow }: Props) {
+  const { from, to } = routine;
 
   return (
     <Card>
       <Text variant="heading">Rotina</Text>
       <Text variant="muted">
-        Uma ou duas vezes por dia a Yuna olha e-mails, agenda, prazos e automações.
+        De hora em hora a Yuna olha e-mails, agenda, prazos e automações. Só fala quando há
+        novidade.
       </Text>
-      <TimeField
-        label="Primeiro horário"
-        value={first}
-        empty=""
-        onChange={(time) => save(time || second, time ? second : "")}
-      />
-      <TimeField
-        label="Segundo horário"
-        value={second}
-        empty="Não usar"
-        onChange={(time) => save(first, time)}
-      />
+      <View className="flex-row justify-between">
+        <View className="w-[48.5%]">
+          <TimeField
+            label="Começa às"
+            value={from}
+            onChange={(time) => onChangeWindow({ from: time, to })}
+          />
+        </View>
+        <View className="w-[48.5%]">
+          <TimeField
+            label="Vai até"
+            value={to}
+            onChange={(time) => onChangeWindow({ from, to: time })}
+          />
+        </View>
+      </View>
       <Text variant="muted">{lastRunText(routine.lastReport)}</Text>
       <Button
         variant="secondary"

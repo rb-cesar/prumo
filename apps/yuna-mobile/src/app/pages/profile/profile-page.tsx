@@ -28,7 +28,7 @@ export function ProfilePage() {
           <RoutineCard
             routine={view.routine}
             isRunning={state.isRunning}
-            onChangeTimes={(times) => void actions.saveTimes(times)}
+            onChangeWindow={(window) => void actions.saveWindow(window)}
             onRunNow={() => void actions.runNow()}
           />
         )}
