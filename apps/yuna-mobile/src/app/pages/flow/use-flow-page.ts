@@ -191,10 +191,10 @@ export function useFlowPage() {
         report(await flows.setActive(flowId, isOn));
       },
       remove(): void {
-        Alert.alert("Apagar esta automação?", "Não dá para desfazer.", [
+        Alert.alert("Excluir esta automação?", "Não dá para desfazer.", [
           { text: "Cancelar", style: "cancel" },
           {
-            text: "Apagar",
+            text: "Excluir",
             style: "destructive",
             onPress: () => void flows.remove(flowId).then((outcome) => report(outcome) && goBack()),
           },

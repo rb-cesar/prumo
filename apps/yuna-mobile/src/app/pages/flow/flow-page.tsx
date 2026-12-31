@@ -25,11 +25,19 @@ export function FlowPage() {
           isCompact
         >
           {flow === null ? null : (
-            <Toggle
-              value={flow.isOn}
-              label="Ligar automação"
-              onChange={(isOn) => void actions.setActive(isOn)}
-            />
+            <>
+              <Screen.IconButton
+                icon="trash-2"
+                color="muted"
+                label="Excluir automação"
+                onPress={actions.remove}
+              />
+              <Toggle
+                value={flow.isOn}
+                label="Ligar automação"
+                onChange={(isOn) => void actions.setActive(isOn)}
+              />
+            </>
           )}
         </Screen.Header>
       </View>
@@ -56,7 +64,6 @@ export function FlowPage() {
         <NameSheet
           name={flow.name}
           onSave={(name) => void actions.rename(name)}
-          onRemove={actions.remove}
           onClose={controls.closeName}
         />
       ) : null}

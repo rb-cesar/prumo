@@ -106,6 +106,9 @@ export function useFlowStepPage() {
         // No código o resultado aparece embaixo dele.
         if (node?.type !== "node") setTab("output");
       },
+      async remove(): Promise<void> {
+        if (await step.remove()) goBack();
+      },
     },
   };
 }

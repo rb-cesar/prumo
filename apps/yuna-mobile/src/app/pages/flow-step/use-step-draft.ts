@@ -8,6 +8,7 @@ import {
   type FlowDiagram,
   type FlowNode,
   type RehearsedDiagram,
+  removeStep,
   replaceBlock,
 } from "trama-engine/editor";
 import { failureMapper } from "@/app/shared/failure.mapper";
@@ -96,5 +97,21 @@ export function useStepDraft(flowId: string, nodeId: string) {
       setDraft(next);
     },
     run,
+    /** Tira o passo do desenho, depois do que ainda está gravando; os vizinhos se ligam. */
+    async remove(): Promise<boolean> {
+      dirty.current = false;
+      // A tela segue mostrando o passo até sair.
+      setDraft(node);
+      let isRemoved = false;
+      queue.current = queue.current.then(async () => {
+        const current = latest.current.diagram;
+        if (current === null) return;
+        const outcome = await flows.edit(flowId, { diagram: removeStep(current, nodeId) });
+        isRemoved = outcome.ok;
+        if (!outcome.ok) setErrorText(failureMapper.toText(outcome.reason));
+      });
+      await queue.current;
+      return isRemoved;
+    },
   };
 }

@@ -2,6 +2,7 @@ import { Glyph } from "@/app/components/atoms/glyph";
 import { Text } from "@/app/components/atoms/text";
 import { Touchable } from "@/app/components/atoms/touchable";
 import { EmptyCard } from "@/app/components/molecules/empty-card";
+import { RemoveButton } from "@/app/components/molecules/remove-button";
 import { Screen } from "@/app/components/molecules/screen";
 import { DataItems } from "./components/data-items";
 import { StepSettings, type ViewPage } from "./components/step-settings";
@@ -78,7 +79,12 @@ export function FlowStepPage() {
         {state.status === "ready" && view === null ? (
           <EmptyCard title="Este passo não existe mais" hint="Volte para o diagrama." />
         ) : null}
-        {view === null ? null : <Step {...page} view={view} />}
+        {view === null ? null : (
+          <>
+            <Step {...page} view={view} />
+            <RemoveButton label="Excluir card" onConfirm={() => void actions.remove()} />
+          </>
+        )}
       </Screen.Body>
     </Screen>
   );

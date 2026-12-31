@@ -21,7 +21,7 @@ function Menu({ state, view, actions, controls }: Page) {
       ? [
           { label: "Abrir", path: GLYPHS.edit, onPress: () => controls.openStep(selection.id) },
           {
-            label: "Apagar",
+            label: "Excluir",
             path: GLYPHS.trash,
             isDanger: true,
             onPress: () => actions.removeNode(selection.id),
@@ -34,7 +34,7 @@ function Menu({ state, view, actions, controls }: Page) {
             onPress: () => actions.insertOnWire(selection.index),
           },
           {
-            label: "Apagar fio",
+            label: "Excluir fio",
             path: GLYPHS.trash,
             isDanger: true,
             onPress: () => actions.removeWire(selection.index),

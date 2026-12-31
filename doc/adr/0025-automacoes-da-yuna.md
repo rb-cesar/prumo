@@ -13,8 +13,8 @@ Data: 2026-12-30. Situação: aceito.
 - Buscas rodam de verdade no teste de um passo; o que cria, muda ou apaga nunca roda no teste.
 - Um texto pode misturar o que se escreve com `{dados}`.
 - A automação é um diagrama livre, como no n8n: arrastar cards, zoom, puxar fio, "+" com busca, um
-  toque para Abrir ou Apagar e dois para abrir. Executar pinta o caminho de verde com a contagem de
-  itens. O nome e apagar a automação ficam no toque sobre o título.
+  toque para Abrir ou Excluir e dois para abrir. Executar pinta o caminho de verde com a contagem de
+  itens. O card também se exclui dentro dele; a automação, na lixeira do cabeçalho, com confirmação. O nome fica no toque sobre o título.
 - O diagrama é um desenho só: quem sente os dedos é a área toda, e o que se move anda por
   `transform` na thread de interface (reanimated), sem refazer a tela. Os fios são SVG
   (`react-native-svg`).
