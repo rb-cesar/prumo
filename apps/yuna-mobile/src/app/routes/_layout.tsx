@@ -10,6 +10,7 @@ import { OpenTaskSheet } from "@/app/components/organisms/task-form-sheet";
 import { STACK_TRANSITION } from "@/app/shared/transitions";
 import { useAppFonts } from "@/app/styles/fonts";
 import { colors } from "@/app/styles/tokens";
+import { usePhoneAlerts } from "@/queries/phone-alerts.queries";
 import { useAccessStore } from "@/stores/access.store";
 
 const queryClient = new QueryClient();
@@ -20,6 +21,7 @@ export default function RootLayout() {
   const accessKey = useAccessStore((state) => state.accessKey);
   const load = useAccessStore((state) => state.load);
   const [isLoaded, setIsLoaded] = useState(false);
+  usePhoneAlerts(accessKey);
 
   useEffect(() => {
     void load().then(() => setIsLoaded(true));
