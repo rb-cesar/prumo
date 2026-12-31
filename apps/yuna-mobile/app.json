@@ -7,7 +7,14 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#101117",
-    "android": { "package": "com.rbcesar.yuna" },
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "com.rbcesar.yuna",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "backgroundImage": "./assets/adaptive-background.png"
+      }
+    },
     "plugins": [
       ["expo-router", { "root": "./src/app/routes" }],
       "expo-secure-store",
