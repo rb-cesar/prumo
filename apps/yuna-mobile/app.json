@@ -7,15 +7,11 @@
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#101117",
-    "android": {
-      "package": "com.rbcesar.yuna",
-      "googleServicesFile": "./google-services.json"
-    },
+    "android": { "package": "com.rbcesar.yuna" },
     "plugins": [
       ["expo-router", { "root": "./src/app/routes" }],
       "expo-secure-store",
       "expo-font",
-      ["expo-notifications", { "icon": "./assets/notification-icon.png", "color": "#101117" }],
       ["expo-audio", { "microphonePermission": "A Yuna ouve o pedido falado." }]
     ]
   }

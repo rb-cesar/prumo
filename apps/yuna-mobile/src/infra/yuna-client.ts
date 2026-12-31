@@ -25,18 +25,8 @@ async function ofConversation<Answer>(path: string, init?: RequestInit): Promise
     `${API_URL}/agents/${AGENT}/${YUNA_CONVERSATION}/${path}`,
     init,
   );
-  // 204: deu certo e não há o que ler.
-  return (response.status === 204 ? undefined : await response.json()) as Answer;
+  return (await response.json()) as Answer;
 }
-
-export const yunaDevices = {
-  add: (token: string) =>
-    ofConversation<void>("devices", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token }),
-    }),
-};
 
 export const yunaDays = {
   list: () => ofConversation<ChatDaysResponse>("days"),

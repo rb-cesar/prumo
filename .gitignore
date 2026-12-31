@@ -9,5 +9,3 @@ dist/
 
 # Estado local do Wrangler
 .wrangler/
-# Chaves do Firebase: cada um baixa as suas (apps/yuna-mobile/README.md).
-google-services.json

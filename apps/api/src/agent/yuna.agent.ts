@@ -10,11 +10,7 @@ import type {
   ChatDaysResponse,
   TurnChatDayResponse,
 } from "@prumo/shared/schemas/chat-day.schema";
-import {
-  deviceSchema,
-  type NoticeItem,
-  type NoticeTasks,
-} from "@prumo/shared/schemas/chat-notice.schema";
+import type { NoticeItem, NoticeTasks } from "@prumo/shared/schemas/chat-notice.schema";
 import { createAI } from "agents/models/ai-sdk";
 import {
   convertToModelMessages,
@@ -31,8 +27,6 @@ import {
 import type { ReactionName } from "yuna-character";
 import { composeConnections, composeCore, composeServices, googleOf } from "../compose.ts";
 import { connectDatabase } from "../infra/database/database.ts";
-import { FcmPushSender } from "../infra/push/fcm-push-sender.ts";
-import type { PushSender } from "../infra/push/push-sender.ts";
 import { SystemClock } from "../infra/system-clock.ts";
 import { DirectActionService } from "../services/direct-action.service.ts";
 import { PlanBuilderService } from "../services/plan-builder.service.ts";
@@ -42,10 +36,9 @@ import { AnnouncedStore } from "./announced-store.ts";
 import { announceReactions, cleanHistory, cleanReply } from "./clean-reply.ts";
 import { dayOf, isDayOver, previewOf, type Stamps } from "./day-rule.ts";
 import { DayStore } from "./day-store.ts";
-import { DeviceStore } from "./device-store.ts";
 import { dispatch } from "./dispatch.ts";
 import { instructionsOf, momentOf } from "./instructions.ts";
-import { noticeMessageOf, phoneAlertOf } from "./notice.ts";
+import { noticeMessageOf } from "./notice.ts";
 import { planWriterOf } from "./plan-writer.ts";
 import { createTools, type ToolServices, type Tools } from "./tools.ts";
 
@@ -55,8 +48,6 @@ export type YunaEnvironment = {
   TIME_ZONE: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
-  /** Segredo do Worker: o arquivo de chave do Firebase. Sem ele, os avisos ficam só na conversa. */
-  FCM_SERVICE_ACCOUNT?: string;
   /** O objeto da API, onde mora o motor de fluxos; os testes rodam sem. */
   API?: DurableObjectNamespace<Pick<PrumoApi, "reactToTasks">>;
 };
@@ -81,18 +72,14 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
 
   private readonly days: DayStore;
   private readonly announced: AnnouncedStore;
-  private readonly devices: DeviceStore;
-  private push: PushSender | null = null;
 
   constructor(context: DurableObjectState, environment: YunaEnvironment) {
     super(context, environment);
     this.days = new DayStore(this.sql.bind(this));
     this.announced = new AnnouncedStore(this.sql.bind(this));
-    this.devices = new DeviceStore(this.sql.bind(this));
     // A biblioteca responde o `get-messages` sozinha: o dia vira antes de ela ser chamada.
     const serve = this.onRequest.bind(this);
-    this.onRequest = async (request) =>
-      (await this.aboutDevices(request)) ?? (await this.aboutDays(request)) ?? serve(request);
+    this.onRequest = async (request) => (await this.aboutDays(request)) ?? serve(request);
   }
 
   /**
@@ -158,36 +145,6 @@ export class Yuna extends AIChatAgent<YunaEnvironment> {
     const message = noticeMessageOf(fresh, `notice:${crypto.randomUUID()}`);
     await this.persistMessages([...this.messages, message]);
     for (const { key } of fresh) this.announced.add(key);
-    // A mensagem já está na conversa: uma falha na notificação não a repete.
-    await this.ring(fresh).catch((error) => console.error(error));
-  }
-
-  /** Toca o celular com o que acabou de entrar na conversa. Com o app aberto, o Android não mostra. */
-  private async ring(items: readonly NoticeItem[]): Promise<void> {
-    const sender = this.pushSender();
-    const alert = phoneAlertOf(items);
-    if (sender === null || alert === null) return;
-    for (const token of this.devices.list()) {
-      if ((await sender.send(token, alert)) === "unknown-device") this.devices.remove(token);
-    }
-  }
-
-  /** `POST devices`: o app instalado diz para onde mandar as notificações. */
-  private async aboutDevices(request: Request): Promise<Response | null> {
-    const { pathname } = new URL(request.url);
-    if (!pathname.endsWith("/devices") || request.method !== "POST") return null;
-    const device = deviceSchema.safeParse(await request.json().catch(() => null));
-    if (!device.success) return Response.json({ reason: "invalid-device" }, { status: 400 });
-    this.devices.add(device.data.token);
-    return new Response(null, { status: 204 });
-  }
-
-  /** `null`: falta a chave do Firebase. */
-  private pushSender(): PushSender | null {
-    const account = this.env.FCM_SERVICE_ACCOUNT;
-    if (!account) return null;
-    this.push ??= new FcmPushSender(JSON.parse(account));
-    return this.push;
   }
 
   /**
